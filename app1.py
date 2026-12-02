@@ -12077,18 +12077,16 @@ def pagina_snapshot():
         )
         st.caption("Snapshot, histórico trimestral e Carteira 4.966.")
         individual_comite = base == "Individual"
-        if individual_comite:
-            codigo_comite = identities.get(banco)
-            if codigo_comite not in _cnpjs_balancete_individual(get_cache_manager(), _cache_version_token("balancete_individual")):
-                codigo_comite = None
-        else:
-            codigo_comite = _codigo_comite_snapshot(df_bank_all, banco)
-        if codigo_comite:
-            periodos_comite = _periodos_comite_snapshot(periodo_atual)
+        codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco)
+        periodos_comite = _periodos_comite_snapshot(codigo_comite, individual_comite) if codigo_comite else []
+        if periodos_comite:
+            from utils.prudential_presentation import period_label
+            referencia_cosif = periodos_comite[-1]
+            st.caption(f"Snapshot IF.data · {periodo_para_exibicao(periodo_atual)}. Balanço e DRE COSIF · {period_label(referencia_cosif)}.")
             st.download_button(
                 "Exportar material de comitê",
                 data=lambda: _material_comite_snapshot(snapshot_for_export, df_bank_all, codigo_comite, periodos_comite, individual_comite),
-                file_name=f"Comite_{bank_filename}_{periodo_atual.replace('/', '-')}.pptx",
+                file_name=f"Comite_{bank_filename}_IFdata_{periodo_atual.replace('/', '-')}_COSIF_{referencia_cosif}.pptx",
                 mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 key="snapshot_download_comite", on_click="ignore", width="stretch",
             )
@@ -12097,13 +12095,13 @@ def pagina_snapshot():
             st.download_button(
                 "Excel",
                 data=lambda: _excel_comite_snapshot(codigo_comite, periodos_comite, individual_comite),
-                file_name=f"Dados_{bank_filename}_{periodo_atual.replace('/', '-')}.xlsx",
+                file_name=f"Dados_{bank_filename}_COSIF_{referencia_cosif}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key="snapshot_download_excel", on_click="ignore", width="stretch",
             )
             st.caption("Demonstrações completas, com fórmulas.")
-        elif individual_comite:
-            st.caption("Sem balancete individual desta instituição para o material de comitê e o Excel.")
+        else:
+            st.caption("Sem balancete trimestral COSIF neste perímetro para o material de comitê e o Excel.")
     anomalias_delta_snapshot = _audit_deltas_snapshot(
         todas_metricas_snapshot,
         periodo_atual,
@@ -16247,19 +16245,19 @@ def _codigo_comite_snapshot(df_bank_all, banco):
     return None
 
 
-def _periodos_comite_snapshot(periodo_atual):
-    """Quatro fins de trimestre consecutivos terminados na data-base do Snapshot."""
-    parsed = _parse_periodo(str(periodo_atual))
-    tri = _parte_periodo_para_trimestre_idx(parsed[0]) if parsed else None
-    if tri is None:
+def _periodos_comite_snapshot(codigo, individual):
+    """Usa os últimos trimestres COSIF da própria instituição para as páginas contábeis."""
+    from tabs.prudential_analysis import statement_catalog
+    from utils.prudential_presentation import default_periods
+    manager = get_cache_manager()
+    cache_name = "balancete_individual" if individual else "bloprudencial"
+    cache = manager.get_cache(cache_name)
+    if cache is None or not cache.arquivo_dados.exists():
         return []
-    ano, periodos = int(parsed[1]), []
-    for _ in range(4):
-        periodos.append(f"{ano}{tri * 3:02d}")
-        tri -= 1
-        if tri == 0:
-            ano, tri = ano - 1, 4
-    return sorted(periodos)
+    data = statement_catalog(manager, _cache_version_token(cache_name), individual)
+    available = data.loc[data.COD_CONGL.eq(codigo), "DATA_BASE"]
+    quarters = available[available.str.endswith(("03", "06", "09", "12"))].unique().tolist()
+    return sorted(default_periods(quarters, datetime.now(ZoneInfo("America/Sao_Paulo")).date()))
 
 
 def _sincronizar_bloprudencial_publicado(manager):
@@ -16287,11 +16285,6 @@ def _analise_comite_snapshot(codigo, periodos, individual=False):
     from tabs.prudential_analysis import load_analysis
     _sincronizar_bloprudencial_publicado(get_cache_manager())
     return load_analysis(get_cache_manager(), codigo, periodos, individual=individual)
-
-
-@st.cache_data(show_spinner=False, max_entries=2)
-def _cnpjs_balancete_individual(_manager, token):
-    return frozenset(_manager.get_cache("balancete_individual").catalog().CNPJ)
 
 
 def _material_comite_snapshot(snapshot, df_bank_all, codigo, periodos, individual=False):

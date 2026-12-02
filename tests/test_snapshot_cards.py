@@ -634,3 +634,21 @@ def test_sparkbars_start_at_zero_so_losses_go_down():
     (y_gain, h_gain), (y_loss, h_loss) = [tuple(map(float, pair)) for pair in re.findall(r'y="([\d.]+)"[^>]*height="([\d.]+)"', svg)]
     assert y_gain + h_gain == pytest.approx(y_loss)
     assert h_gain == h_loss == pytest.approx(10)
+
+
+def test_snapshot_export_uses_each_institutions_latest_cosif_quarter(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from tabs import prudential_analysis
+    file = tmp_path / "dados.parquet"
+    file.touch()
+    manager = SimpleNamespace(get_cache=lambda name: SimpleNamespace(arquivo_dados=file))
+    monkeypatch.setattr(app1, "get_cache_manager", lambda: manager)
+    monkeypatch.setattr(app1, "_cache_version_token", lambda name: name)
+    def catalog(manager, token, individual):
+        assert token == ("balancete_individual" if individual else "bloprudencial")
+        return pd.DataFrame({"COD_CONGL": ["A","A","A","B"], "DATA_BASE": ["202606","202609","202610","202606"]})
+    monkeypatch.setattr(prudential_analysis, "statement_catalog", catalog)
+    for individual in (True, False):
+        assert app1._periodos_comite_snapshot("A", individual) == ["202606","202609"]
+        assert app1._periodos_comite_snapshot("B", individual) == ["202606"]
+        assert app1._periodos_comite_snapshot("X", individual) == []
