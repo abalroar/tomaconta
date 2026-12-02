@@ -5402,9 +5402,9 @@ def _fmt_tooltip_mm(valor) -> str:
 
 
 def _tooltip_ll_peers(df, banco, periodo, coluna, valor):
-    """Tooltip para Lucro Líquido (BCB Rel. 1 já publica YTD acumulado)."""
+    """Tooltip para Lucro Líquido (saldo semestral do Rel. 1 recomposto com junho no segundo semestre)."""
     fmt = _fmt_tooltip_mm
-    return f"LL YTD: {fmt(valor)}"
+    return f"Lucro de janeiro à data-base: {fmt(valor)}"
 
 
 def _tooltip_ratio_peers(label, valor_num, valor_den, valor_ratio):

@@ -609,7 +609,7 @@ def extrair_lucro_periodo(ano_mes: str) -> pd.DataFrame:
         return pd.DataFrame()
 
     df_lucro = df[df["NomeColuna"] == "Lucro Líquido"].copy()
-    df_lucro = df_lucro.groupby("CodInst")["Saldo"].sum().reset_index()
+    df_lucro = df_lucro.groupby("CodInst")["Saldo"].sum(min_count=1).reset_index()
     df_lucro.columns = ["CodInst", "Lucro Líquido Acumulado YTD"]
 
     cache_lucros[ano_mes] = df_lucro
@@ -620,40 +620,18 @@ def extrair_lucro_periodo(ano_mes: str) -> pd.DataFrame:
 # FUNÇÕES DE CÁLCULO E PROCESSAMENTO
 # =============================================================================
 def calcular_lucro_semestral(ano_mes: str, df_pivot: pd.DataFrame) -> pd.DataFrame:
-    """Ajusta lucro para acumulado semestral/anual conforme o trimestre."""
-    ano = ano_mes[:4]
-    mes = ano_mes[4:6]
-    df_result = df_pivot.copy()
-
-    if mes == "09":
-        periodo_anterior = f"{ano}06"
-        df_lucro_anterior = extrair_lucro_periodo(periodo_anterior)
-
-        if not df_lucro_anterior.empty and "Lucro Líquido Acumulado YTD" in df_result.columns:
-            df_result = df_result.merge(
-                df_lucro_anterior, on="CodInst", how="left", suffixes=("", "_06")
-            )
-            df_result["Lucro Líquido Acumulado YTD"] = (
-                df_result["Lucro Líquido Acumulado YTD"].fillna(0) +
-                df_result["Lucro Líquido Acumulado YTD_06"].fillna(0)
-            )
-            df_result = df_result.drop(columns=["Lucro Líquido Acumulado YTD_06"], errors="ignore")
-
-    elif mes == "12":
-        periodo_anterior = f"{ano}09"
-        df_lucro_anterior = extrair_lucro_periodo(periodo_anterior)
-
-        if not df_lucro_anterior.empty and "Lucro Líquido Acumulado YTD" in df_result.columns:
-            df_result = df_result.merge(
-                df_lucro_anterior, on="CodInst", how="left", suffixes=("", "_09")
-            )
-            df_result["Lucro Líquido Acumulado YTD"] = (
-                df_result["Lucro Líquido Acumulado YTD"].fillna(0) +
-                df_result["Lucro Líquido Acumulado YTD_09"].fillna(0)
-            )
-            df_result = df_result.drop(columns=["Lucro Líquido Acumulado YTD_09"], errors="ignore")
-
-    return df_result
+    """Converte o saldo semestral do Relatório 1 em lucro de janeiro à data-base."""
+    result = df_pivot.copy()
+    field = "Lucro Líquido Acumulado YTD"
+    if field not in result or int(ano_mes[4:6]) <= 6:
+        return result
+    june = extrair_lucro_periodo(ano_mes[:4] + "06")
+    if june.empty:
+        result[field] = np.nan
+    else:
+        first_half = result["CodInst"].map(june.set_index("CodInst", verify_integrity=True)[field])
+        result[field] = pd.to_numeric(result[field], errors="coerce") + pd.to_numeric(first_half, errors="coerce")
+    return result
 
 
 def aplicar_aliases(df: pd.DataFrame, dict_aliases: dict) -> pd.DataFrame:
@@ -715,7 +693,7 @@ def processar_periodo(ano_mes: str, dict_aliases: dict) -> pd.DataFrame:
         index="CodInst",
         columns="NomeColuna",
         values="Saldo",
-        aggfunc="sum",
+        aggfunc=lambda series: series.sum(min_count=1),
     ).reset_index()
     df_pivot.columns.name = None
 
@@ -770,7 +748,7 @@ def processar_periodo(ano_mes: str, dict_aliases: dict) -> pd.DataFrame:
         fator = 12 / mes if mes else 1
 
         df_out["ROE Ac. YTD an. (%)"] = (
-            (fator * df_out["Lucro Líquido Acumulado YTD"].fillna(0)) /
+            (fator * df_out["Lucro Líquido Acumulado YTD"]) /
             df_out["Patrimônio Líquido"].replace(0, np.nan)
         )
 

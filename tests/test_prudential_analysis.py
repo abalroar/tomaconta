@@ -84,12 +84,48 @@ def test_year_to_date_dre_for_the_four_base_dates(simple_sources):
     december = build_analysis(data, {}, "C1", ["202606", "202612"])
     assert value(december, "DRE", "net", "E") == pytest.approx(2 * one)
     assert value(december, "DRE", "net", "C") == one
-    assert "jan–dez/26" in december.sheets["DRE"].cells["E5"].value
+    assert "jan–jun + jul–dez" in december.sheets["DRE"].cells["E5"].value
 
 
 def test_year_to_date_is_unavailable_without_june_instead_of_partial(simple_sources):
     a = build_analysis(simple_sources.assign(DATA_BASE="202612"), {}, "C1", ["202612"])
     assert value(a, "DRE", "net", "C") == "N/D"
+
+
+@pytest.mark.parametrize("doc", ["4010", "4060"])
+def test_september_result_requires_result_accounts_in_both_windows(simple_sources, doc):
+    june = simple_sources[simple_sources.DOCUMENTO.eq("4060")].assign(DOCUMENTO=doc)
+    september = june.assign(DATA_BASE="202609", SALDO=june.SALDO * 2)
+    # July and August are overlapping within-semester balances.
+    data = pd.concat([june, september.assign(DATA_BASE="202607"), september.assign(DATA_BASE="202608"), september])
+    opts = {"result_doc": doc}
+    full = build_analysis(data, {}, "C1", ["202609"], **opts)
+    assert value(full, "DRE", "net") == pytest.approx((50 + 100) / 1e6)
+    assert value(full, "Balanço", "assets") == pytest.approx(.002)
+    assert value(full, "Balanço", "equity") == pytest.approx(.0004)
+    for missing in ["202606", "202609"]:
+        filtered = data[~(data.DATA_BASE.eq(missing) & data.CONTA.str.startswith(("7", "8")))]
+        partial = build_analysis(filtered, {}, "C1", ["202609"], **opts)
+        assert value(partial, "DRE", "net") == "N/D"
+        assert value(partial, "Balanço", "assets") == pytest.approx(.002)
+        if missing == "202606":
+            assert any(c["check"].startswith("DRE: composição da janela") and c["status"] == "OK" for c in partial.checks)
+
+
+def test_ifdata_ytd_preserves_missing_and_uses_june_for_both_third_and_fourth_quarters(monkeypatch):
+    from utils import ifdata_extractor
+    field = "Lucro Líquido Acumulado YTD"
+    current = pd.DataFrame({"CodInst":["A","B","C","D"], field:[3.,0.,1.,None]})
+    def load(period):
+        assert period == "202606"
+        return pd.DataFrame({"CodInst":["A","B","D"], field:[7.,0.,8.]})
+    monkeypatch.setattr(ifdata_extractor, "extrair_lucro_periodo", load)
+    for period in ["202609", "202612"]:
+        values = ifdata_extractor.calcular_lucro_semestral(period, current)[field]
+        assert values[:2].tolist() == [10.,0.]
+        assert values[2:].isna().all()
+    monkeypatch.setattr(ifdata_extractor, "extrair_lucro_periodo", lambda _: pd.DataFrame())
+    assert ifdata_extractor.calcular_lucro_semestral("202609", current)[field].isna().all()
 
 
 def test_reference_note_is_automatic_and_only_on_opposite_signs(simple_sources):

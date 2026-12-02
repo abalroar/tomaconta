@@ -14,10 +14,11 @@
     "202509",
     "202512",
     "202603",
-    "202606"
+    "202606",
+    "202609"
   ],
-  "total_periodos": 14,
-  "total_registros": 2190763,
+  "total_periodos": 15,
+  "total_registros": 2436335,
   "colunas": [
     "DATA_BASE",
     "Período",
@@ -31,9 +32,12 @@
   ],
   "integridade": {
     "versao": 1,
-    "geracao": "8452c89f113a4d2eb85ef5706eeff10a",
+    "geracao": "37e60646dd7d40ad993857339d9da902",
     "arquivo_dados": "dados.parquet",
-    "sha256": "6e26c90809c9b94e283229f048c32182ced38bf74e9fe8cae1ee5d71c8a26dd9",
-    "tamanho_bytes": 19273120
-  }
+    "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
+    "tamanho_bytes": 21379068
+  },
+  "publication_id": "cosif-202609-bcb-20261130",
+  "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
+  "timestamp_salvamento": "2026-12-02T20:40:08.608210+00:00"
 }

@@ -132,14 +132,20 @@ def validate_candidate(cosif, sources, period, *, rules=None, overrides=None, kn
         missing = [prefix for prefix in ("1", "4", "6") if not accounts.select(prefix)[0]]
         if missing:
             report["errors"].append({"code": code, "check": "Grupos patrimoniais obrigatórios", "missing": missing})
+        june = period[:4] + "06"
+        june_result = institution_history.DOCUMENTO.eq("4060") & institution_history.DATA_BASE.eq(june) & institution_history.CONTA.str.startswith(("7", "8"))
+        without_first_half = period[4:] > "06" and not june_result.any()
         for check in analysis.checks:
             report["checks"] += 1
             if check["status"] == "OK":
                 continue
             name, difference = check["check"], check["difference"]
-            critical = name.startswith(("Balanço:", "DRE: resultado", "Carteira: C1–C5"))
+            critical = name.startswith(("Balanço:", "DRE: resultado", "DRE: composição da janela", "Carteira: C1–C5"))
             # Absence of a report (e.g. monthly IF.data) is data availability.
-            required = name.startswith(("Balanço: Ativo", "Balanço: composição", "DRE: resultado"))
+            required = name.startswith(("Balanço: Ativo", "Balanço: composição", "DRE: resultado", "DRE: composição da janela"))
+            if name.startswith("DRE: resultado") and without_first_half and check["status"] == "N/D":
+                report["warnings"].append({"code": code, **check, "missing_result_period": june})
+                continue
             blocking = (check["status"] == "N/D" and required) or (
                 check["status"] == "Divergência" and critical and abs(difference) > rules["rounding_brl"] + .0001)
             if check["status"] == "Divergência" and name.startswith("Subcontas") and abs(difference) > rules["rounding_brl"] + .0001:
@@ -238,7 +244,7 @@ def individual_review(cache, period, overrides):
         if not frame.DATA_BASE.eq(period).any():
             continue
         analysis = build_analysis(frame, {}, code, [period], overrides=overrides, result_doc="4010", has_portfolio=False)
-        if any(check["status"] == "Divergência" and check["check"].startswith(("Balanço:", "DRE: resultado", "Subcontas"))
+        if any(check["status"] == "Divergência" and check["check"].startswith(("Balanço:", "DRE: resultado", "DRE: composição da janela", "Subcontas"))
                and abs(check["difference"]) > DEFAULT_RULES["rounding_brl"] + .0001 for check in analysis.checks):
             failed.append(code)
     if failed:
