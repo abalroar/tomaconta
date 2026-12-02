@@ -1,0 +1,27 @@
+{
+  "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202607BLOPRUDENCIAL.csv.zip",
+  "filename": "202607BLOPRUDENCIAL.CSV",
+  "sha256": "74447549b8dd91515f94f82f82cf82d60be802f625f9b0f7933da1caaa87187e",
+  "rows": 49829,
+  "period": "202607",
+  "unit": "BRL",
+  "documents": {
+    "4060": 49829
+  },
+  "institutions": 168,
+  "parser": "strict-v1",
+  "header": [
+    "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+    "Data de geracao dos dados: 2026-11-30",
+    "Fonte: Instituicoes financeiras"
+  ],
+  "comparison": {
+    "previous_rows": 0,
+    "added": 49829,
+    "removed": 0,
+    "changed_balances": 0
+  },
+  "historical_duplicate_rows_preserved": 0,
+  "archive": "data/bundled/bloprudencial/sources/202607-74447549b8dd.zip",
+  "cache_sha256": "6971e2595428f8356daec840f76859dd9eb5da746b9ae451b0cd4f47f2f6101c"
+}

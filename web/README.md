@@ -7,10 +7,12 @@ Aplicação React estática, publicada em `https://matheusprat.es/tomaconta/` pe
 - Landing em Hanken Grotesk, com crédito do SFN, relação entre porte e ROE, corrida histórica dos dez maiores por ativos e busca em todo o catálogo. A seleção é refeita pela competência publicada; a animação usa os valores de ROE existentes, sem recalculá-los. Busca e links para a análise conservam a identidade e o perímetro. A URL `?view=institutions&bank=<id>` permite reabrir a instituição selecionada.
 
 - 3.163 instituições históricas, 46 trimestres, 63.379 observações da base curada IF.data. Análise por competência, histórico, ranking e comparação por perímetro. Ausência é `null`/N/D e zero permanece zero. Este catálogo não representa um agregado do SFN sem sobreposições.
-- Balanço/DRE: 1.938 identidades individuais COSIF 4010 e 205 conglomerados prudenciais COSIF 4060/4066. Na competência jun/26 são 1.771 e 168, respectivamente. O histórico disponível começa em mar/23. As demonstrações usam R$ milhões e percentuais em fração; o catálogo IF.data usa R$ e percentuais 0–100. O vínculo com a análise usa código oficial e nome original exato na mesma competência, registrado em `statements/crosswalk.json`.
+- Balanço/DRE: 1.945 identidades individuais COSIF 4010 e 209 conglomerados prudenciais COSIF 4060/4066. Em set/26 são 1.744 e 165, respectivamente. A DRE de nove meses soma o junho reemitido (jan–jun) ao balancete de setembro (jul–set). As bases de junho e setembro precisam ter contas de resultado da mesma instituição. O histórico disponível começa em mar/23. As demonstrações usam R$ milhões e percentuais em fração; o catálogo IF.data usa R$ e percentuais 0–100. O vínculo com a análise usa código oficial e nome original exato na mesma competência, registrado em `statements/crosswalk.json`.
 - 42 gráficos SGS, 9 SCR.data, 24 Mercado Imobiliário e 29 SPB. Cada gráfico preserva unidade, competência e origem; eixos secundários são explícitos. Brasil e UFs no bloco imobiliário. BNDU excluído e risco AA–D ou mais encerrado em dezembro/2024.
 - Filtros por janela/intervalo, tabelas, CSV e PPTX com gráficos Office editáveis em Calibri, branco, laranja, cinza e preto. Exportação da visão, dos 24 gráficos imobiliários e deck SFN completo de 75 gráficos. Dados monetários no PPTX seguem a unidade da tela; percentuais 0–100 são divididos por 100 uma vez para Office.
 - Atualizar Base consulta publicações BCB, séries SGS ao vivo e atualiza a cópia imobiliária local, com validação e substituição mensal completa. Falhas preservam a cópia anterior. O usuário pode restaurar a versão publicada. O serviço compartilhado de jobs do projeto Python ainda não está conectado ao piloto; as atualizações locais não alteram a publicação para os demais visitantes.
+
+[Conciliação da DRE de setembro de 2026 com os arquivos do Banco Central](../docs/arquivo/balancetes_cosif_2026-09.md)
 
 ## Preparar e verificar
 
@@ -46,7 +48,7 @@ cd ..
 .venv/bin/python -m unittest discover -s web/tests -p test_statements_bridge.py
 ```
 
-Os testes publicados percorrem os 4.286 assets comprimidos sequencialmente, conferem identidade, competência, unidades, SHA-256 e módulos originais. Conferem também ativo/PL/lucro do Itaú individual, PL/lucro/CET1/Basileia prudenciais e preservam o resíduo observado de R$ 105,56 entre os ativos COSIF prudenciais e o IF.data curado. Crédito e provisão têm definições próprias nas fontes. Os testes locais com Parquet comparam o modelo original em seleções de 1/2/8 competências; essas verificações delimitadas não substituem a leitura das validações contábeis de cada análise.
+Os testes publicados percorrem os 4.308 assets comprimidos sequencialmente, conferem identidade, competência, unidades, SHA-256 e módulos originais. Conferem também ativo/PL/lucro do Itaú individual, PL/lucro/CET1/Basileia prudenciais e preservam o resíduo observado de R$ 105,56 entre os ativos COSIF prudenciais e o IF.data curado. Crédito e provisão têm definições próprias nas fontes. Os testes locais com Parquet comparam o modelo original em seleções de 1/2/8 competências; essas verificações delimitadas não substituem a leitura das validações contábeis de cada análise.
 
 ## Publicar no domínio existente
 

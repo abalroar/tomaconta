@@ -10,20 +10,20 @@ import streamlit as st
 
 from utils.ifdata_cache.bloprudencial_cache import load_bloprudencial_parquet_slice
 from utils.ifdata_cache.revision_cache import revision_cache_data
-from utils.prudential_analysis import build_analysis, text_id
+from utils.prudential_analysis import DRE_WINDOW_NOTE, build_analysis, text_id
 from tabs.carteira_4966 import render_carteira_4966_html
 from utils.prudential_presentation import default_periods, reference_note, export_filename, institution_label, period_label, render_statement_html
 from utils.prudential_workbook import render_xlsx
 from utils.prudential_pptx import render_pptx
 from utils.prudential_nim import add_nim_rows, apply_average_roe, credit_balances, equity_balances, prior_periods, required_periods
 
-MODEL_VERSION = "statement-v6"
+MODEL_VERSION = "statement-v7"
 SOURCES = ("bloprudencial", "ativo", "dre", "capital", "principal", "carteira_instrumentos")
 
 
 def statement_note(analysis):
     """Nota da tela. O Markdown leria dois "$" como fórmula e apagaria o "R$"."""
-    note = "R$ milhões. DRE acumulada no ano. –: dado não disponível na fonte para o período. " + reference_note(analysis)
+    note = f"R$ milhões. {DRE_WINDOW_NOTE} – indica dado indisponível. " + reference_note(analysis)
     return note.rstrip().replace("$", r"\$")
 
 

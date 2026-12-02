@@ -24,7 +24,7 @@ test('the complete shipped generation satisfies the shared publication dependenc
   const item=byHash.get(key.split('/').at(-1));
   return item?{size:item.size,text:()=>readFile(item.filename,'utf8')}:null;
  }};
- const summary={validation:{complete:true,failures:0},generation:{sourceCommit:'a'.repeat(40),modelVersion:'statement-v6',sourceFiles:inventory.filter(f=>f.path.startsWith('cache/bundled/')&&f.path.endsWith('.parquet')).map(({path,sha256,size})=>({path,sha256,size}))}};
+ const summary={validation:{complete:true,failures:0},generation:{sourceCommit:'a'.repeat(40),modelVersion:'statement-v7',sourceFiles:inventory.filter(f=>f.path.startsWith('cache/bundled/')&&f.path.endsWith('.parquet')).map(({path,sha256,size})=>({path,sha256,size}))}};
  await validateDependencies(bucket,files,summary);
  assert.ok(files.size>1000,'full generation rather than a selected-entity sample');
  assert.ok(summary.generation.sourceFiles.length>10,'original source Parquets accompany the web dataset');

@@ -1,7 +1,108 @@
 {
-  "timestamp_salvamento": "2026-09-10T17:41:07.911882",
+  "schema_version": "cosif_4010_v1",
+  "documento": "4010",
+  "perimetro": "individual",
+  "unidade": "R$",
+  "release_tag": "v1.1-cache",
+  "cobertura": {
+    "202606": {
+      "registros": 348628,
+      "instituicoes": 1776,
+      "contas": 1112,
+      "saldos_ausentes": 0,
+      "grupos": {
+        "Administradoras-de-consorcios": 124,
+        "Bancos": 169,
+        "Cooperativas-de-credito": 756,
+        "Instituicoes-em-regime-especial": 5,
+        "Sociedades": 722
+      },
+      "fgc": {
+        "AR": {
+          "conta": "3822000003",
+          "instituicoes": 271
+        },
+        "VR": {
+          "conta": "9822500002",
+          "instituicoes": 107
+        }
+      }
+    },
+    "202607": {
+      "registros": 342007,
+      "instituicoes": 1765,
+      "contas": 1112,
+      "saldos_ausentes": 0,
+      "grupos": {
+        "Administradoras-de-consorcios": 124,
+        "Bancos": 169,
+        "Cooperativas-de-credito": 755,
+        "Instituicoes-em-regime-especial": 1,
+        "Sociedades": 716
+      },
+      "fgc": {
+        "AR": {
+          "conta": "3822000003",
+          "instituicoes": 307
+        },
+        "VR": {
+          "conta": "9822500002",
+          "instituicoes": 185
+        }
+      }
+    },
+    "202608": {
+      "registros": 343544,
+      "instituicoes": 1751,
+      "contas": 1111,
+      "saldos_ausentes": 0,
+      "grupos": {
+        "Administradoras-de-consorcios": 123,
+        "Bancos": 169,
+        "Cooperativas-de-credito": 750,
+        "Instituicoes-em-regime-especial": 1,
+        "Sociedades": 708
+      },
+      "fgc": {
+        "AR": {
+          "conta": "3822000003",
+          "instituicoes": 283
+        },
+        "VR": {
+          "conta": "9822500002",
+          "instituicoes": 188
+        }
+      }
+    },
+    "202609": {
+      "registros": 346431,
+      "instituicoes": 1744,
+      "contas": 1118,
+      "saldos_ausentes": 0,
+      "grupos": {
+        "Administradoras-de-consorcios": 122,
+        "Bancos": 168,
+        "Cooperativas-de-credito": 746,
+        "Instituicoes-em-regime-especial": 4,
+        "Sociedades": 704
+      },
+      "fgc": {
+        "AR": {
+          "conta": "3822000003",
+          "instituicoes": 279
+        },
+        "VR": {
+          "conta": "9822500002",
+          "instituicoes": 186
+        }
+      }
+    }
+  },
+  "baseline_sha256": "6ce0d2bcd1a3f823bdb7d4ee5a776100e27b888c297dd3ff1bbe4ebc34a42953",
+  "sha256": "cec042373dbae29241153b92d01315db3efe2fce269877ae73097230d6d42b1c",
+  "timestamp_salvamento": "2026-12-02T17:31:18.112681",
   "fonte": "bcb_cosif",
-  "total_registros": 345835,
+  "total_registros": 1380610,
   "colunas": [
     "DATA_BASE",
     "DOCUMENTO",
@@ -20,9 +121,12 @@
   ],
   "formato": "parquet",
   "periodos": [
-    "202606"
+    "202606",
+    "202607",
+    "202608",
+    "202609"
   ],
-  "total_periodos": 1,
+  "total_periodos": 4,
   "extra": {
     "fontes_por_periodo": {
       "202606": [
@@ -30,11 +134,11 @@
           "grupo": "Bancos",
           "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202606BANCOS.csv.zip",
           "arquivo": "202606BANCOS.csv.zip",
-          "sha256_zip": "591d04f66f7c9888c7736c697650769e350ab41c5ef241ed112ef3ecd89fa379",
+          "sha256_zip": "eb1fc91505774bcf853f3e9fff5b3458ba97a89940d18f7ffc83516acba2b47c",
           "csv": "202606BANCOS.CSV",
           "preambulo": [
             "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
-            "Data de geracao dos dados: 2026-08-31",
+            "Data de geracao dos dados: 2026-11-30",
             "Fonte: Instituicoes financeiras"
           ],
           "documentos_na_fonte": {
@@ -48,107 +152,346 @@
           "grupo": "Cooperativas-de-credito",
           "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202606COOPERATIVAS.csv.zip",
           "arquivo": "202606COOPERATIVAS.csv.zip",
-          "sha256_zip": "2618eb5bddc668ec0b4e87f3eb724324a995c65de153b26a2fc3ea764587ec52",
+          "sha256_zip": "c99726fdb7b884d56974863ae3b8e3c38d3972a0094de7a77e0a259b6b1e2465",
           "csv": "202606COOPERATIVAS.CSV",
           "preambulo": [
             "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
-            "Data de geracao dos dados: 2026-08-31",
+            "Data de geracao dos dados: 2026-11-30",
             "Fonte: Instituicoes financeiras"
           ],
           "documentos_na_fonte": {
-            "4010": 182583,
-            "4016": 125093
+            "4010": 183800,
+            "4016": 126394
           },
-          "registros_4010": 182583,
-          "instituicoes_4010": 747
+          "registros_4010": 183800,
+          "instituicoes_4010": 756
         },
         {
           "grupo": "Administradoras-de-consorcios",
           "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202606CONSORCIOS.csv.zip",
           "arquivo": "202606CONSORCIOS.csv.zip",
-          "sha256_zip": "7c68d6e33d359f1b178ddd491591065a46e28496f004282dfb3cd79fe08831dc",
+          "sha256_zip": "42c5625dc154d55e101cda678a9052182c57d8d23fd06092525e244561a78acb",
           "csv": "202606CONSORCIOS.CSV",
           "preambulo": [
             "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
-            "Data de geracao dos dados: 2026-08-31",
+            "Data de geracao dos dados: 2026-11-30",
             "Fonte: Instituicoes financeiras"
           ],
           "documentos_na_fonte": {
-            "4010": 15236,
-            "4016": 9811,
-            "4110": 3462
+            "4010": 15283,
+            "4016": 9822,
+            "4110": 3523
           },
-          "registros_4010": 15236,
+          "registros_4010": 15283,
           "instituicoes_4010": 124
         },
         {
           "grupo": "Sociedades",
           "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202606SOCIEDADES.csv.zip",
           "arquivo": "202606SOCIEDADES.csv.zip",
-          "sha256_zip": "f43b02678bdd78f18dcdf5eac476a7d8d85b2c6012c6d5b8c8aea488e8b661c5",
+          "sha256_zip": "ba07ab0f81a2f759cad5e40806db51d78d2596e75becc355a8c814eae1c690ce",
           "csv": "202606SOCIEDADES.CSV",
           "preambulo": [
             "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
-            "Data de geracao dos dados: 2026-08-31",
+            "Data de geracao dos dados: 2026-11-30",
             "Fonte: Instituicoes financeiras"
           ],
           "documentos_na_fonte": {
-            "4010": 96474,
-            "4016": 64336
+            "4010": 97726,
+            "4016": 65463
           },
-          "registros_4010": 96474,
-          "instituicoes_4010": 710
+          "registros_4010": 97726,
+          "instituicoes_4010": 722
         },
         {
           "grupo": "Instituicoes-em-regime-especial",
           "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202606LIQUIDACAO.csv.zip",
           "arquivo": "202606LIQUIDACAO.csv.zip",
-          "sha256_zip": "d8dada0ef60fd07d8b2860911a4583923f14810fbd6b7dac1f5b1901954ed57f",
+          "sha256_zip": "870333928bf1834043a2c02f8ed67d275ceac5a9cfecb50363432fa95f26f304",
           "csv": "202606LIQUIDACAO.CSV",
           "preambulo": [
             "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
-            "Data de geracao dos dados: 2026-08-31",
+            "Data de geracao dos dados: 2026-11-30",
             "Fonte: Instituicoes financeiras"
           ],
           "documentos_na_fonte": {
-            "4010": 277,
-            "4016": 187
+            "4010": 554,
+            "4016": 325
           },
-          "registros_4010": 277,
-          "instituicoes_4010": 2
+          "registros_4010": 554,
+          "instituicoes_4010": 5
+        }
+      ],
+      "202607": [
+        {
+          "grupo": "Bancos",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202607BANCOS.csv.zip",
+          "arquivo": "202607BANCOS.csv.zip",
+          "sha256_zip": "fdb9e983ad073b9e692df921655736f4de377282be4c8cb68dd91edfd5909036",
+          "csv": "202607BANCOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 50577
+          },
+          "registros_4010": 50577,
+          "instituicoes_4010": 169
+        },
+        {
+          "grupo": "Cooperativas-de-credito",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202607COOPERATIVAS.csv.zip",
+          "arquivo": "202607COOPERATIVAS.csv.zip",
+          "sha256_zip": "8e2e3cbec89e4c5581eeeb96f0d5aaba5bedc9d414fc084c55ac1312533a96d4",
+          "csv": "202607COOPERATIVAS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 181774
+          },
+          "registros_4010": 181774,
+          "instituicoes_4010": 755
+        },
+        {
+          "grupo": "Administradoras-de-consorcios",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202607CONSORCIOS.csv.zip",
+          "arquivo": "202607CONSORCIOS.csv.zip",
+          "sha256_zip": "428b7e712d1f96b85233ec5566c342b02ce39047c95e6608b46af81889da557c",
+          "csv": "202607CONSORCIOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 14826
+          },
+          "registros_4010": 14826,
+          "instituicoes_4010": 124
+        },
+        {
+          "grupo": "Sociedades",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202607SOCIEDADES.csv.zip",
+          "arquivo": "202607SOCIEDADES.csv.zip",
+          "sha256_zip": "76b3f4767ff809e27392dda620615f5d8b7ec18064b345287cfa4439039a4101",
+          "csv": "202607SOCIEDADES.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 94688
+          },
+          "registros_4010": 94688,
+          "instituicoes_4010": 716
+        },
+        {
+          "grupo": "Instituicoes-em-regime-especial",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202607LIQUIDACAO.csv.zip",
+          "arquivo": "202607LIQUIDACAO.csv.zip",
+          "sha256_zip": "f8b049b100bc28a7dac67b7afcd40950e2731481fe3a3c6d8052f0f93f0482cb",
+          "csv": "202607LIQUIDACAO.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 142
+          },
+          "registros_4010": 142,
+          "instituicoes_4010": 1
+        }
+      ],
+      "202608": [
+        {
+          "grupo": "Bancos",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202608BANCOS.csv.zip",
+          "arquivo": "202608BANCOS.csv.zip",
+          "sha256_zip": "4f627d26907b55f3731c1f435bea1121410d7c61696457533347801c52ebfdc7",
+          "csv": "202608BANCOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 51018
+          },
+          "registros_4010": 51018,
+          "instituicoes_4010": 169
+        },
+        {
+          "grupo": "Cooperativas-de-credito",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202608COOPERATIVAS.csv.zip",
+          "arquivo": "202608COOPERATIVAS.csv.zip",
+          "sha256_zip": "e7676892637f70d8c2781e80077443428d97a92024e724f86ffdbabeb284f9d7",
+          "csv": "202608COOPERATIVAS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 182444
+          },
+          "registros_4010": 182444,
+          "instituicoes_4010": 750
+        },
+        {
+          "grupo": "Administradoras-de-consorcios",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202608CONSORCIOS.csv.zip",
+          "arquivo": "202608CONSORCIOS.csv.zip",
+          "sha256_zip": "3900b6f93bbd90d128ce229b2b6cd2f8f46b853399c554d9943c8fbce5564e2b",
+          "csv": "202608CONSORCIOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 14909
+          },
+          "registros_4010": 14909,
+          "instituicoes_4010": 123
+        },
+        {
+          "grupo": "Sociedades",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202608SOCIEDADES.csv.zip",
+          "arquivo": "202608SOCIEDADES.csv.zip",
+          "sha256_zip": "2f0132234e47e566a7883ac72bd3a905c9abb8a0f9ba6b9ce7590401804e9578",
+          "csv": "202608SOCIEDADES.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 95030
+          },
+          "registros_4010": 95030,
+          "instituicoes_4010": 708
+        },
+        {
+          "grupo": "Instituicoes-em-regime-especial",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202608LIQUIDACAO.csv.zip",
+          "arquivo": "202608LIQUIDACAO.csv.zip",
+          "sha256_zip": "193f46ef4ff97b0a387d2cf2dfa5650466d320a795b9321e82dded49bb6f9ef0",
+          "csv": "202608LIQUIDACAO.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 143
+          },
+          "registros_4010": 143,
+          "instituicoes_4010": 1
+        }
+      ],
+      "202609": [
+        {
+          "grupo": "Bancos",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202609BANCOS.csv.zip",
+          "arquivo": "202609BANCOS.csv.zip",
+          "sha256_zip": "8fcd330c382a2f5a00bf7b843521d29a759bd1ec7d2653a320ceac67d3b9f9b5",
+          "csv": "202609BANCOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 51315
+          },
+          "registros_4010": 51315,
+          "instituicoes_4010": 168
+        },
+        {
+          "grupo": "Cooperativas-de-credito",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202609COOPERATIVAS.csv.zip",
+          "arquivo": "202609COOPERATIVAS.csv.zip",
+          "sha256_zip": "3cfc08184d2de117de2605a835198f5075d99587d879b967ec69c2e4d6ab2f5b",
+          "csv": "202609COOPERATIVAS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 184102
+          },
+          "registros_4010": 184102,
+          "instituicoes_4010": 746
+        },
+        {
+          "grupo": "Administradoras-de-consorcios",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202609CONSORCIOS.csv.zip",
+          "arquivo": "202609CONSORCIOS.csv.zip",
+          "sha256_zip": "64c06680defb66440db1e57fb4d21b0870ee5bfde8f18eecc3944929c97b8455",
+          "csv": "202609CONSORCIOS.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 14970,
+            "4110": 3309
+          },
+          "registros_4010": 14970,
+          "instituicoes_4010": 122
+        },
+        {
+          "grupo": "Sociedades",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202609SOCIEDADES.csv.zip",
+          "arquivo": "202609SOCIEDADES.csv.zip",
+          "sha256_zip": "55b9971ac4323fceb45910ca5ac8d6fc751ff98d34f00b598a95f5c18d422685",
+          "csv": "202609SOCIEDADES.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 95609
+          },
+          "registros_4010": 95609,
+          "instituicoes_4010": 704
+        },
+        {
+          "grupo": "Instituicoes-em-regime-especial",
+          "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202609LIQUIDACAO.csv.zip",
+          "arquivo": "202609LIQUIDACAO.csv.zip",
+          "sha256_zip": "09cf561c0790b8769087c6cdbb47d65061cdde4c96398c53b13dbade93bcd0e4",
+          "csv": "202609LIQUIDACAO.CSV",
+          "preambulo": [
+            "Balancete/Balanco Geral (Documentos: 4010 - 4016 - 4020 - 4026)",
+            "Data de geracao dos dados: 2026-11-30",
+            "Fonte: Instituicoes financeiras"
+          ],
+          "documentos_na_fonte": {
+            "4010": 435
+          },
+          "registros_4010": 435,
+          "instituicoes_4010": 4
         }
       ]
     }
   },
-  "schema_version": "cosif_4010_v1",
-  "documento": "4010",
-  "perimetro": "individual",
-  "unidade": "R$",
-  "release_tag": "v1.1-cache",
-  "sha256": "6ce0d2bcd1a3f823bdb7d4ee5a776100e27b888c297dd3ff1bbe4ebc34a42953",
-  "cobertura": {
-    "202606": {
-      "registros": 345835,
-      "instituicoes": 1752,
-      "contas": 1114,
-      "saldos_ausentes": 0,
-      "grupos": {
-        "Administradoras-de-consorcios": 124,
-        "Bancos": 169,
-        "Cooperativas-de-credito": 747,
-        "Instituicoes-em-regime-especial": 2,
-        "Sociedades": 710
-      },
-      "fgc": {
-        "AR": {
-          "conta": "3822000003",
-          "instituicoes": 270
-        },
-        "VR": {
-          "conta": "9822500002",
-          "instituicoes": 107
-        }
-      }
-    }
-  }
+  "integridade": {
+    "versao": 1,
+    "geracao": "0e9f744a14c041d1972c17f54536d213",
+    "arquivo_dados": "dados.parquet",
+    "sha256": "cec042373dbae29241153b92d01315db3efe2fce269877ae73097230d6d42b1c",
+    "tamanho_bytes": 11031637
+  },
+  "publication_id": "cosif-202609-bcb-20261130"
 }

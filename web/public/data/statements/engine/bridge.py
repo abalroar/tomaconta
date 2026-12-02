@@ -16,7 +16,7 @@ from utils.prudential_nim import (add_nim_rows, apply_average_roe, credit_balanc
 from utils.prudential_presentation import (PAGE_GROUPS, display_rows, format_cell,
     period_cells, period_source, reference_note, row_tier, value_tone, export_filename)
 
-MODEL_VERSION = "statement-v6"
+MODEL_VERSION = "statement-v7"
 INPUT_VERSION = 2
 
 

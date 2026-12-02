@@ -29,22 +29,22 @@ test('published statement index fixes historical coverage and exact official ide
   assert.equal(index.schemaVersion, 2);
   assert.equal(index.coverage, 'all-source-identities');
   assert.deepEqual(index.selection, {scopes: ['individual', 'prudential'], codes: null});
-  assert.equal(index.institutions.length, 2143);
-  assert.equal(byId.size, 2143);
-  assert.deepEqual(index.counts, {individual: 1938, prudential: 205});
+  assert.equal(index.institutions.length, 2154);
+  assert.equal(byId.size, 2154);
+  assert.deepEqual(index.counts, {individual: 1945, prudential: 209});
   assert.deepEqual(index.transport, {encoding: 'gzip', deterministic: true, mtime: 0});
   assert.equal(index.modelVersion, manifest.modelVersion);
   assert.equal(index.unit, 'R$ milhões');
   assert.equal(index.percentUnit, 'fraction');
-  for (const [scope, expected] of Object.entries({individual: [1938, 1771, 14], prudential: [205, 168, 34]})) {
+  for (const [scope, expected] of Object.entries({individual: [1945, 1744, 15], prudential: [209, 165, 37]})) {
     const entities = index.institutions.filter(entity => entity.scope === scope);
     assert.equal(entities.length, expected[0]);
-    assert.equal(entities.filter(entity => entity.latestPeriod === '202606').length, expected[1]);
+    assert.equal(entities.filter(entity => entity.latestPeriod === '202609').length, expected[1]);
     assert.equal(new Set(entities.flatMap(entity => entity.periods)).size, expected[2]);
   }
 });
 
-test('all 4286 indexed gzip assets retain bytes, SHA-256, identity, coverage and model context', async () => {
+test('all 4308 indexed gzip assets retain bytes, SHA-256, identity, coverage and model context', async () => {
   // Deliberately serial: inflated JSON totals about 874 MB, but no catalog of
   // parsed packets is retained. A failed file reports its official identity.
   let checked = 0;
@@ -82,7 +82,7 @@ test('all 4286 indexed gzip assets retain bytes, SHA-256, identity, coverage and
       checked++;
     }
   }
-  assert.equal(checked, 4286);
+  assert.equal(checked, 4308);
   assert.deepEqual(errors, []);
 });
 
@@ -119,7 +119,7 @@ test('crosswalk preserves exact official prudential scope without name or indivi
   assert.equal(preferredStatement(index, {id: 'unmatched', name: bank.name, perimeter: 'Prudencial'}, crosswalk), null);
   assert.equal(preferredStatement(index, {id: '60701190', name: individual.name, perimeter: 'Individual'}, crosswalk), null);
   const choices = statementSearchCatalog(index, 'individual').institutions;
-  assert.equal(choices.length, 1938);
+  assert.equal(choices.length, 1945);
   assert.ok(choices.every(entity => entity.scope === 'individual' && entity.perimeter.startsWith('Individual · CNPJ-base ')));
   assert.equal(choices.find(entity => entity.code === '60701190').id, individual.id);
 });
@@ -150,9 +150,27 @@ test('Itaú individual reconciles only to its own CNPJ-base sources and leaves p
   close(amount(packet, 'DRE', 'net') * 1e6, principal['Lucro Líquido Acumulado YTD'], .01, 'individual YTD profit (R$)');
   assert.equal(amount(packet, 'Balanço', 'cet1'), null);
   assert.equal(amount(packet, 'Balanço', 'basel'), null);
-  const zero = packet.tables.find(table => table.name === 'DRE').rows.find(row => row.id === 'other_close').cells['202509'].amount;
+  const zero = packet.tables.find(table => table.name === 'DRE').rows.find(row => row.id === 'other_close').cells['202609'].amount;
   assert.deepEqual([zero.value, zero.state, zero.display], [0, 'value', '0']);
   assert.notEqual(amount(packet, 'Balanço', 'assets'), bank.latest.assets / 1e6);
+});
+
+test('September reconciles to the reissued first half and the standalone third quarter', async () => {
+  for (const [entity, firstHalf, thirdQuarter] of [
+    [prudential, 24670305939.70, 12192176430.35],
+    [individual, 19759836676.86, 8078693845.10],
+  ]) {
+    const packet = await compressed(entity.path);
+    close(amount(packet, 'DRE', 'net', '202606') * 1e6, firstHalf, .01, 'January to June');
+    close(amount(packet, 'DRE', 'net', '202609') * 1e6, firstHalf + thirdQuarter, .01, 'January to September');
+    assert.match(packet.tables.find(t => t.name === 'DRE').sources['202609'], /jan–jun \+ jul–set/);
+    assert.equal(amount(packet, 'Balanço', 'basel', '202609'), null);
+  }
+  for (const id of ['prudential-C0089007','individual-42563672','individual-65513969']) {
+    const packet = await compressed(byId.get(id).path);
+    assert.ok(amount(packet, 'Balanço', 'assets', '202609') > 0);
+    assert.equal(amount(packet, 'DRE', 'net', '202609'), null);
+  }
 });
 
 test('selection helpers retain 1–8 periods and reject a default snapshot for another context', async () => {
