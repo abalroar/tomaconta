@@ -1,22 +1,5 @@
 {
-  "timestamp_salvamento": "2026-10-30T20:08:53.015357",
   "fonte": "bcb_cosif",
-  "total_registros": 1241803,
-  "colunas": [
-    "DATA_BASE",
-    "DOCUMENTO",
-    "CNPJ",
-    "AGENCIA",
-    "NOME_INSTITUICAO",
-    "COD_CONGL",
-    "NOME_CONGL",
-    "TAXONOMIA",
-    "CONTA",
-    "NOME_CONTA",
-    "SALDO",
-    "Período"
-  ],
-  "formato": "parquet",
   "periodos": [
     "202303",
     "202306",
@@ -51,36 +34,197 @@
     "202603",
     "202604",
     "202605",
-    "202606"
+    "202606",
+    "202607",
+    "202608",
+    "202609"
   ],
-  "total_periodos": 34,
-  "extra": {
+  "total_periodos": 37,
+  "total_registros": 1391501,
+  "colunas": [
+    "DATA_BASE",
+    "DOCUMENTO",
+    "CNPJ",
+    "AGENCIA",
+    "NOME_INSTITUICAO",
+    "COD_CONGL",
+    "NOME_CONGL",
+    "TAXONOMIA",
+    "CONTA",
+    "NOME_CONTA",
+    "SALDO",
+    "Período"
+  ],
+  "info": {
     "source_import": {
-      "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202510BLOPRUDENCIAL.csv.zip",
-      "filename": "202510BLOPRUDENCIAL.CSV",
-      "sha256": "e74f22724f3b20bad00bc1b40f91c726fa00542ca22f6ddaa0bbd0657f4a38ad",
-      "rows": 49264,
-      "period": "202510",
+      "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202609BLOPRUDENCIAL.csv.zip",
+      "filename": "202609BLOPRUDENCIAL.CSV",
+      "sha256": "9418ca8b7c40c9f3f8866b2d7544580a0a6aa90780c015d881d800afeed0e30e",
+      "rows": 49973,
+      "period": "202609",
       "unit": "BRL",
       "documents": {
-        "4060": 49264
+        "4060": 49973
       },
-      "institutions": 167,
+      "institutions": 165,
       "parser": "strict-v1",
       "header": [
         "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
-        "Data de geracao dos dados: 2026-10-19",
+        "Data de geracao dos dados: 2026-11-30",
         "Fonte: Instituicoes financeiras"
       ],
       "comparison": {
-        "previous_rows": 52890,
-        "added": 32,
-        "removed": 37,
-        "changed_balances": 349
+        "previous_rows": 0,
+        "added": 49973,
+        "removed": 0,
+        "changed_balances": 0
       },
       "historical_duplicate_rows_preserved": 0,
-      "archive": "data/bundled/bloprudencial/sources/202510-e74f22724f3b.zip",
-      "cache_sha256": "f81fadba4ef1f01c6162da3a34fdf677ca4409a40a1e98975d1964f6f0099932"
+      "archive": "data/bundled/bloprudencial/sources/202609-9418ca8b7c40.zip",
+      "cache_sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655"
+    }
+  },
+  "source_import": {
+    "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202609BLOPRUDENCIAL.csv.zip",
+    "filename": "202609BLOPRUDENCIAL.CSV",
+    "sha256": "9418ca8b7c40c9f3f8866b2d7544580a0a6aa90780c015d881d800afeed0e30e",
+    "rows": 49973,
+    "period": "202609",
+    "unit": "BRL",
+    "documents": {
+      "4060": 49973
+    },
+    "institutions": 165,
+    "parser": "strict-v1",
+    "header": [
+      "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+      "Data de geracao dos dados: 2026-11-30",
+      "Fonte: Instituicoes financeiras"
+    ],
+    "comparison": {
+      "previous_rows": 0,
+      "added": 49973,
+      "removed": 0,
+      "changed_balances": 0
+    },
+    "historical_duplicate_rows_preserved": 0,
+    "archive": "data/bundled/bloprudencial/sources/202609-9418ca8b7c40.zip",
+    "cache_sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655"
+  },
+  "cosif_decisions": [
+    {
+      "id": "nova:4010:7970000009",
+      "account": "7970000009",
+      "document": "4010",
+      "row": null,
+      "reviewed_at": "2026-12-02",
+      "reason": "Grupo 7.9.7 em Participações nos Lucros, uma vez por hierarquia."
+    },
+    {
+      "id": "nova:4010:7971000008",
+      "account": "7971000008",
+      "document": "4010",
+      "row": null,
+      "reviewed_at": "2026-12-02",
+      "reason": "Grupo 7.9.7 em Participações nos Lucros, uma vez por hierarquia."
+    },
+    {
+      "id": "nova:4010:8176200004",
+      "account": "8176200004",
+      "document": "4010",
+      "row": null,
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta 8.1.7.62 em Despesas Administrativas pelo totalizador 8.1.7."
+    },
+    {
+      "id": "nova:4060:8176200004",
+      "account": "8176200004",
+      "document": "4060",
+      "row": null,
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta 8.1.7.62 em Despesas Administrativas pelo totalizador 8.1.7."
+    },
+    {
+      "id": "sumiu:4060:4397000001",
+      "document": "4060",
+      "account": "4397000001",
+      "row": null,
+      "period": "202606",
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta patrimonial ausente nas duas versões de junho. Variação do elenco em relação à competência anterior. A conta sintética 4.3.9 mantém o saldo de obrigações subordinadas."
+    },
+    {
+      "id": "sumiu:4066:4397000001",
+      "document": "4066",
+      "account": "4397000001",
+      "row": null,
+      "period": "202606",
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta patrimonial ausente nas duas versões de junho. Variação do elenco em relação à competência anterior. A conta sintética 4.3.9 mantém o saldo de obrigações subordinadas."
+    },
+    {
+      "id": "nova:4066:1815000005",
+      "document": "4066",
+      "account": "1815000005",
+      "row": null,
+      "period": "202606",
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta patrimonial presente em 11 conglomerados nas duas versões de junho, com o mesmo total de R$ 105.851.099.854,19."
+    },
+    {
+      "id": "sumiu:4066:4392000006",
+      "document": "4066",
+      "account": "4392000006",
+      "row": null,
+      "period": "202606",
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta patrimonial ausente nas duas versões de junho. Variação do elenco em relação à competência anterior. A conta sintética 4.3.9 mantém o saldo de obrigações subordinadas."
+    },
+    {
+      "id": "sumiu:4060:4392000006",
+      "document": "4060",
+      "account": "4392000006",
+      "row": null,
+      "period": "202606",
+      "reviewed_at": "2026-12-02",
+      "reason": "Conta patrimonial ausente nas duas versões de junho. Variação do elenco em relação à competência anterior. A conta sintética 4.3.9 mantém o saldo de obrigações subordinadas."
+    }
+  ],
+  "baseline_publication_id": "tomaconta-prudencial-historico-20261030-v2",
+  "integridade": {
+    "versao": 1,
+    "geracao": "823424c13cac45cd958c19c3056e7adc",
+    "arquivo_dados": "dados.parquet",
+    "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
+    "tamanho_bytes": 11672638
+  },
+  "extra": {
+    "source_import": {
+      "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202609BLOPRUDENCIAL.csv.zip",
+      "filename": "202609BLOPRUDENCIAL.CSV",
+      "sha256": "9418ca8b7c40c9f3f8866b2d7544580a0a6aa90780c015d881d800afeed0e30e",
+      "rows": 49973,
+      "period": "202609",
+      "unit": "BRL",
+      "documents": {
+        "4060": 49973
+      },
+      "institutions": 165,
+      "parser": "strict-v1",
+      "header": [
+        "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+        "Data de geracao dos dados: 2026-11-30",
+        "Fonte: Instituicoes financeiras"
+      ],
+      "comparison": {
+        "previous_rows": 0,
+        "added": 49973,
+        "removed": 0,
+        "changed_balances": 0
+      },
+      "historical_duplicate_rows_preserved": 0,
+      "archive": "data/bundled/bloprudencial/sources/202609-9418ca8b7c40.zip",
+      "cache_sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655"
     },
     "source_imports": [
       {
@@ -246,17 +390,120 @@
         "historical_duplicate_rows_preserved": 0,
         "archive": "data/bundled/bloprudencial/sources/202510-e74f22724f3b.zip",
         "cache_sha256": "f81fadba4ef1f01c6162da3a34fdf677ca4409a40a1e98975d1964f6f0099932"
+      },
+      {
+        "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202606BLOPRUDENCIAL.csv.zip",
+        "filename": "202606BLOPRUDENCIAL.CSV",
+        "sha256": "ed64f7ac265d494e8514f2f6bae5e3acebb36a215d137ae88a8119fdd15f10df",
+        "rows": 85705,
+        "period": "202606",
+        "unit": "BRL",
+        "documents": {
+          "4060": 50348,
+          "4066": 35357
+        },
+        "institutions": 168,
+        "parser": "strict-v1",
+        "header": [
+          "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+          "Data de geracao dos dados: 2026-11-30",
+          "Fonte: Instituicoes financeiras"
+        ],
+        "comparison": {
+          "previous_rows": 85656,
+          "added": 61,
+          "removed": 12,
+          "changed_balances": 434
+        },
+        "historical_duplicate_rows_preserved": 0,
+        "archive": "data/bundled/bloprudencial/sources/202606-ed64f7ac265d.zip",
+        "cache_sha256": "59ad38a98c9168b98825c287e917a2a79faed3a110378e66e6839a5b9653ad14"
+      },
+      {
+        "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202607BLOPRUDENCIAL.csv.zip",
+        "filename": "202607BLOPRUDENCIAL.CSV",
+        "sha256": "74447549b8dd91515f94f82f82cf82d60be802f625f9b0f7933da1caaa87187e",
+        "rows": 49829,
+        "period": "202607",
+        "unit": "BRL",
+        "documents": {
+          "4060": 49829
+        },
+        "institutions": 168,
+        "parser": "strict-v1",
+        "header": [
+          "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+          "Data de geracao dos dados: 2026-11-30",
+          "Fonte: Instituicoes financeiras"
+        ],
+        "comparison": {
+          "previous_rows": 0,
+          "added": 49829,
+          "removed": 0,
+          "changed_balances": 0
+        },
+        "historical_duplicate_rows_preserved": 0,
+        "archive": "data/bundled/bloprudencial/sources/202607-74447549b8dd.zip",
+        "cache_sha256": "6971e2595428f8356daec840f76859dd9eb5da746b9ae451b0cd4f47f2f6101c"
+      },
+      {
+        "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202608BLOPRUDENCIAL.csv.zip",
+        "filename": "202608BLOPRUDENCIAL.CSV",
+        "sha256": "5837ca0ecda49c31949120a55f5b7ee92d133d8771f66e32e22004eb6f447078",
+        "rows": 49847,
+        "period": "202608",
+        "unit": "BRL",
+        "documents": {
+          "4060": 49847
+        },
+        "institutions": 165,
+        "parser": "strict-v1",
+        "header": [
+          "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+          "Data de geracao dos dados: 2026-11-30",
+          "Fonte: Instituicoes financeiras"
+        ],
+        "comparison": {
+          "previous_rows": 0,
+          "added": 49847,
+          "removed": 0,
+          "changed_balances": 0
+        },
+        "historical_duplicate_rows_preserved": 0,
+        "archive": "data/bundled/bloprudencial/sources/202608-5837ca0ecda4.zip",
+        "cache_sha256": "b94ae1667998b6579d5a39fa2c061067fa1ed8c158efe23e62402a07e5ea1d6c"
+      },
+      {
+        "source_url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202609BLOPRUDENCIAL.csv.zip",
+        "filename": "202609BLOPRUDENCIAL.CSV",
+        "sha256": "9418ca8b7c40c9f3f8866b2d7544580a0a6aa90780c015d881d800afeed0e30e",
+        "rows": 49973,
+        "period": "202609",
+        "unit": "BRL",
+        "documents": {
+          "4060": 49973
+        },
+        "institutions": 165,
+        "parser": "strict-v1",
+        "header": [
+          "Balancete/Balanco Geral Consolidado Prudencial (Documentos: 4060 - 4066)",
+          "Data de geracao dos dados: 2026-11-30",
+          "Fonte: Instituicoes financeiras"
+        ],
+        "comparison": {
+          "previous_rows": 0,
+          "added": 49973,
+          "removed": 0,
+          "changed_balances": 0
+        },
+        "historical_duplicate_rows_preserved": 0,
+        "archive": "data/bundled/bloprudencial/sources/202609-9418ca8b7c40.zip",
+        "cache_sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655"
       }
     ],
-    "scope": "Retificações oficiais 202507–202510, 202512 e 202606; outras competências preservadas."
+    "scope": "Retificações e novas competências COSIF. As versões dos arquivos por data-base constam em source_imports."
   },
-  "integridade": {
-    "versao": 1,
-    "geracao": "fb345a9f47654e8bafe120cadca41413",
-    "arquivo_dados": "dados.parquet",
-    "sha256": "f81fadba4ef1f01c6162da3a34fdf677ca4409a40a1e98975d1964f6f0099932",
-    "tamanho_bytes": 10301600
-  },
-  "publication_id": "tomaconta-prudencial-historico-20261030-v2",
-  "sha256": "f81fadba4ef1f01c6162da3a34fdf677ca4409a40a1e98975d1964f6f0099932"
+  "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
+  "publication_id": "cosif-202609-bcb-20261130",
+  "timestamp_salvamento": "2026-12-02T20:40:08.608210+00:00"
 }
