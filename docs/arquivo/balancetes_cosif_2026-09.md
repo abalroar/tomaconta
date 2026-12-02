@@ -15,6 +15,12 @@ O BCB informa que os grupos credores e devedores de resultado encerram em junho 
 
 A DRE individual usa o 4010 da pessoa jurídica e a prudencial usa o 4060 do conglomerado. O balanço prudencial prioriza o 4066 quando publicado. O Relatório 4 do IF.data é confrontado na janela do semestre correspondente. O capital regulatório e os dados de carteira dependentes do IF.data respeitam a data de publicação de cada relatório.
 
+## Onde encontrar
+
+- No app com menus por grupo, abra **Contábil e crédito → DRE (Ind. e Congl.)**. Escolha **Análise · Prudencial** ou **Análise · Individual**, selecione a instituição e set/26 e abra **Exportar → Excel** ou **PowerPoint**.
+- Em **Instituições → Snapshot → Exportar**, o botão **Excel** e o **Exportar material de comitê** usam os trimestres COSIF mais recentes da instituição nas demonstrações. Os cartões e o arquivo **Exportar Snapshot** usam a competência do IF.data. O menu e os nomes dos arquivos informam as duas referências.
+- Na versão web em matheusprat.es, abra **Instituições → Demonstrações**, escolha a instituição e o perímetro, e use **Exportar → Excel da análise** ou **PPTX**.
+
 ## Conciliação com os arquivos originais
 
 | Itaú, em R$ | Jan–jun reemitido | Jul–set | Jan–set |

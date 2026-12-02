@@ -89,6 +89,20 @@ def _load_individual_analysis(manager, code, periods):
     return analysis
 
 
+@revision_cache_data(show_spinner=False, max_entries=4)
+def statement_catalog(_manager, token, individual):
+    """Identidades e datas efetivamente publicadas em cada perímetro COSIF."""
+    if individual:
+        frame = _manager.get_cache("balancete_individual").catalog()
+        frame = frame.rename(columns={"CNPJ": "COD_CONGL", "NOME_INSTITUICAO": "NOME_CONGL"})
+    else:
+        path = _manager.get_cache("bloprudencial").arquivo_dados
+        frame = pd.read_parquet(path, columns=["COD_CONGL", "NOME_CONGL", "DATA_BASE"])
+        frame = frame.drop_duplicates()
+    frame["DATA_BASE"] = frame.DATA_BASE.map(text_id)
+    return frame.sort_values("DATA_BASE")
+
+
 def render(manager, cache_token, *, portfolio_model=None, evolution_payload=None, individual=False):
     """``portfolio_model`` e ``evolution_payload`` entregam as visões dos menus Carteira 4.966 e Evolução."""
     cache = manager.get_cache("balancete_individual" if individual else "bloprudencial")
@@ -97,19 +111,8 @@ def render(manager, cache_token, *, portfolio_model=None, evolution_payload=None
         return
     prefix = "individual_" if individual else ""
 
-    @revision_cache_data(show_spinner=False, max_entries=4)
-    def catalog(token, individual_view):
-        # A visão integra a chave: este cache é compartilhado entre as abas e os usuários.
-        if individual_view:
-            frame = manager.get_cache("balancete_individual").catalog()
-            return frame.rename(columns={"CNPJ": "COD_CONGL", "NOME_INSTITUICAO": "NOME_CONGL"}).sort_values("DATA_BASE")
-        path = manager.get_cache("bloprudencial").arquivo_dados
-        frame = pd.read_parquet(path, columns=["COD_CONGL", "NOME_CONGL", "DATA_BASE"])
-        frame["DATA_BASE"] = frame.DATA_BASE.map(text_id)
-        return frame.drop_duplicates().sort_values("DATA_BASE")
-
     source_token = tuple((kind, cache_token(kind)) for kind in (*SOURCES, "balancete_individual"))
-    data = catalog(source_token, individual)
+    data = statement_catalog(manager, cache_token("balancete_individual" if individual else "bloprudencial"), individual)
     names = data.drop_duplicates("COD_CONGL", keep="last").set_index("COD_CONGL").NOME_CONGL.to_dict()
     codes = sorted(names, key=lambda code: names[code])
     default = next((i for i, code in enumerate(codes) if code == "60701190" or (not individual and "ITAU" in names[code].upper())), 0)
