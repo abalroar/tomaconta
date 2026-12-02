@@ -277,12 +277,15 @@ def test_published_individual_history_is_adopted_only_when_newer(tmp_path, monke
 
 
 def test_statement_catalog_cache_is_keyed_by_the_view():
-    import ast
-    tree = ast.parse(Path("tabs/prudential_analysis.py").read_text(encoding="utf-8"))
-    catalog = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "catalog")
-    assert [arg.arg for arg in catalog.args.args] == ["token", "individual_view"]
-    # Variáveis livres ficam fora da chave do cache: a visão não pode vir do escopo externo.
-    assert "individual" not in {node.id for node in ast.walk(catalog) if isinstance(node, ast.Name)}
+    from tabs.prudential_analysis import statement_catalog
+    from utils.ifdata_cache import CacheManager
+    manager = CacheManager(Path(__file__).resolve().parents[1])
+    individual = statement_catalog(manager, "same-generation", True)
+    prudential = statement_catalog(manager, "same-generation", False)
+    assert individual.COD_CONGL.str.fullmatch(r"[0-9]{8}").all()
+    assert prudential.COD_CONGL.str.fullmatch(r"C[0-9]{7}").all()
+    assert "60701190" in set(individual.COD_CONGL)
+    assert "C0080099" in set(prudential.COD_CONGL)
 
 
 def test_screen_note_keeps_every_currency_sign_literal(monkeypatch):
