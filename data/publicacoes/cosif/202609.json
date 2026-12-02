@@ -1,0 +1,500 @@
+{
+  "period": "202609",
+  "generated_by_bcb": "2026-11-30",
+  "methodology": "https://dadosabertos.bcb.gov.br/dataset/ifs-balancetes",
+  "ifdata_period": "202606",
+  "bundles": {
+    "balancete_individual": {
+      "previous_sha256": "6e26c90809c9b94e283229f048c32182ced38bf74e9fe8cae1ee5d71c8a26dd9",
+      "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
+      "metadata_sha256": "bdcedd327167e281c9543cae562b1c9097c8003982322e190da3cdab6a2ac853"
+    },
+    "bloprudencial": {
+      "previous_sha256": "f81fadba4ef1f01c6162da3a34fdf677ca4409a40a1e98975d1964f6f0099932",
+      "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
+      "metadata_sha256": "12a14c70782ca8d0ab1460a243f3598d023d4380a789c5c582fbfed9b5421ef2"
+    },
+    "cosif_4010": {
+      "previous_sha256": "6ce0d2bcd1a3f823bdb7d4ee5a776100e27b888c297dd3ff1bbe4ebc34a42953",
+      "sha256": "cec042373dbae29241153b92d01315db3efe2fce269877ae73097230d6d42b1c",
+      "metadata_sha256": "d3fb0f4fa5bb8505eb7da005a066ae30f0ae14b3a69f6eb27eaca78f003c22f1"
+    }
+  },
+  "june_revision": {
+    "cosif_4010": {
+      "documento": "4010",
+      "entidades_anterior": 1752,
+      "entidades_atual": 1776,
+      "registros_anteriores": 345835,
+      "registros_atuais": 348628,
+      "chaves_incluidas": 2942,
+      "chaves_excluidas": 149,
+      "saldos_alterados_mais_de_um_centavo": 2840,
+      "entidades_com_resultado_de_junho_alterado_mais_de_um_real": 65,
+      "maior_alteracao_de_resultado_junho_brl": 72557144.86,
+      "presentes_em_setembro_com_resultado_de_junho_alterado_mais_de_um_real": 64
+    },
+    "balancete_individual": {
+      "documento": "4010",
+      "entidades_anterior": 1771,
+      "entidades_atual": 1776,
+      "registros_anteriores": 246979,
+      "registros_atuais": 247443,
+      "chaves_incluidas": 510,
+      "chaves_excluidas": 46,
+      "saldos_alterados_mais_de_um_centavo": 582,
+      "entidades_com_resultado_de_junho_alterado_mais_de_um_real": 16,
+      "maior_alteracao_de_resultado_junho_brl": 26133517.72,
+      "presentes_em_setembro_com_resultado_de_junho_alterado_mais_de_um_real": 16
+    },
+    "bloprudencial": {
+      "documento": "4060",
+      "entidades_anterior": 168,
+      "entidades_atual": 168,
+      "registros_anteriores": 50319,
+      "registros_atuais": 50348,
+      "chaves_incluidas": 36,
+      "chaves_excluidas": 7,
+      "saldos_alterados_mais_de_um_centavo": 245,
+      "entidades_com_resultado_de_junho_alterado_mais_de_um_real": 2,
+      "maior_alteracao_de_resultado_junho_brl": 299641.54,
+      "grupos_presentes_em_setembro_com_resultado_de_junho_alterado_mais_de_um_real": 2
+    }
+  },
+  "sources": [
+    {
+      "period": "202606",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202606BANCOS.csv.zip",
+      "sha256": "eb1fc91505774bcf853f3e9fff5b3458ba97a89940d18f7ffc83516acba2b47c",
+      "rows": 51265
+    },
+    {
+      "period": "202606",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202606COOPERATIVAS.csv.zip",
+      "sha256": "c99726fdb7b884d56974863ae3b8e3c38d3972a0094de7a77e0a259b6b1e2465",
+      "rows": 183800
+    },
+    {
+      "period": "202606",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202606CONSORCIOS.csv.zip",
+      "sha256": "42c5625dc154d55e101cda678a9052182c57d8d23fd06092525e244561a78acb",
+      "rows": 15283
+    },
+    {
+      "period": "202606",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202606SOCIEDADES.csv.zip",
+      "sha256": "ba07ab0f81a2f759cad5e40806db51d78d2596e75becc355a8c814eae1c690ce",
+      "rows": 97726
+    },
+    {
+      "period": "202606",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202606LIQUIDACAO.csv.zip",
+      "sha256": "870333928bf1834043a2c02f8ed67d275ceac5a9cfecb50363432fa95f26f304",
+      "rows": 554
+    },
+    {
+      "period": "202606",
+      "document": "4060/4066",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202606BLOPRUDENCIAL.csv.zip",
+      "sha256": "5452c9897b931262c4b5d4b5c143876a633f212af384d400ce6b2ba82b8968dd",
+      "csv_sha256": "ed64f7ac265d494e8514f2f6bae5e3acebb36a215d137ae88a8119fdd15f10df",
+      "rows": {
+        "4060": 50348,
+        "4066": 35357
+      }
+    },
+    {
+      "period": "202607",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202607BANCOS.csv.zip",
+      "sha256": "fdb9e983ad073b9e692df921655736f4de377282be4c8cb68dd91edfd5909036",
+      "rows": 50577
+    },
+    {
+      "period": "202607",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202607COOPERATIVAS.csv.zip",
+      "sha256": "8e2e3cbec89e4c5581eeeb96f0d5aaba5bedc9d414fc084c55ac1312533a96d4",
+      "rows": 181774
+    },
+    {
+      "period": "202607",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202607CONSORCIOS.csv.zip",
+      "sha256": "428b7e712d1f96b85233ec5566c342b02ce39047c95e6608b46af81889da557c",
+      "rows": 14826
+    },
+    {
+      "period": "202607",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202607SOCIEDADES.csv.zip",
+      "sha256": "76b3f4767ff809e27392dda620615f5d8b7ec18064b345287cfa4439039a4101",
+      "rows": 94688
+    },
+    {
+      "period": "202607",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202607LIQUIDACAO.csv.zip",
+      "sha256": "f8b049b100bc28a7dac67b7afcd40950e2731481fe3a3c6d8052f0f93f0482cb",
+      "rows": 142
+    },
+    {
+      "period": "202607",
+      "document": "4060/4066",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202607BLOPRUDENCIAL.csv.zip",
+      "sha256": "9a93386201d76dd79fc37b2d15bda3f0b08065d765e10033d8165d1eae0b0cc5",
+      "csv_sha256": "74447549b8dd91515f94f82f82cf82d60be802f625f9b0f7933da1caaa87187e",
+      "rows": {
+        "4060": 49829
+      }
+    },
+    {
+      "period": "202608",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202608BANCOS.csv.zip",
+      "sha256": "4f627d26907b55f3731c1f435bea1121410d7c61696457533347801c52ebfdc7",
+      "rows": 51018
+    },
+    {
+      "period": "202608",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202608COOPERATIVAS.csv.zip",
+      "sha256": "e7676892637f70d8c2781e80077443428d97a92024e724f86ffdbabeb284f9d7",
+      "rows": 182444
+    },
+    {
+      "period": "202608",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202608CONSORCIOS.csv.zip",
+      "sha256": "3900b6f93bbd90d128ce229b2b6cd2f8f46b853399c554d9943c8fbce5564e2b",
+      "rows": 14909
+    },
+    {
+      "period": "202608",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202608SOCIEDADES.csv.zip",
+      "sha256": "2f0132234e47e566a7883ac72bd3a905c9abb8a0f9ba6b9ce7590401804e9578",
+      "rows": 95030
+    },
+    {
+      "period": "202608",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202608LIQUIDACAO.csv.zip",
+      "sha256": "193f46ef4ff97b0a387d2cf2dfa5650466d320a795b9321e82dded49bb6f9ef0",
+      "rows": 143
+    },
+    {
+      "period": "202608",
+      "document": "4060/4066",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202608BLOPRUDENCIAL.csv.zip",
+      "sha256": "a5047aa74822395f31fcf429e5e4b0fa6f00e5b326d0873cf9abcedaa10798df",
+      "csv_sha256": "5837ca0ecda49c31949120a55f5b7ee92d133d8771f66e32e22004eb6f447078",
+      "rows": {
+        "4060": 49847
+      }
+    },
+    {
+      "period": "202609",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Bancos/202609BANCOS.csv.zip",
+      "sha256": "8fcd330c382a2f5a00bf7b843521d29a759bd1ec7d2653a320ceac67d3b9f9b5",
+      "rows": 51315
+    },
+    {
+      "period": "202609",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Cooperativas-de-credito/202609COOPERATIVAS.csv.zip",
+      "sha256": "3cfc08184d2de117de2605a835198f5075d99587d879b967ec69c2e4d6ab2f5b",
+      "rows": 184102
+    },
+    {
+      "period": "202609",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Administradoras-de-consorcios/202609CONSORCIOS.csv.zip",
+      "sha256": "64c06680defb66440db1e57fb4d21b0870ee5bfde8f18eecc3944929c97b8455",
+      "rows": 14970
+    },
+    {
+      "period": "202609",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Sociedades/202609SOCIEDADES.csv.zip",
+      "sha256": "55b9971ac4323fceb45910ca5ac8d6fc751ff98d34f00b598a95f5c18d422685",
+      "rows": 95609
+    },
+    {
+      "period": "202609",
+      "document": "4010",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Instituicoes-em-regime-especial/202609LIQUIDACAO.csv.zip",
+      "sha256": "09cf561c0790b8769087c6cdbb47d65061cdde4c96398c53b13dbade93bcd0e4",
+      "rows": 435
+    },
+    {
+      "period": "202609",
+      "document": "4060/4066",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/202609BLOPRUDENCIAL.csv.zip",
+      "sha256": "25f075a025744cb2dc1ad21a3bcb948c3cdf76c09b22f60d6f547ac7406a1b69",
+      "csv_sha256": "9418ca8b7c40c9f3f8866b2d7544580a0a6aa90780c015d881d800afeed0e30e",
+      "rows": {
+        "4060": 49973
+      }
+    }
+  ],
+  "statements_index_sha256": "59bc1c76517810bade3b62ac7e4740e5c4cd0f65561853a5a3e07651aa3c0f5d",
+  "model_version": "statement-v7",
+  "validation": {
+    "unit_of_differences": "centavos de real",
+    "tolerance_cents": 100,
+    "native_source_generation": "2026-11-30",
+    "prudential_accounting_checks": {
+      "202606": 33843,
+      "202607": 20165,
+      "202608": 20021,
+      "202609": 20007
+    },
+    "accounting_errors": 0,
+    "pending_account_reviews": 0,
+    "september": {
+      "individual": {
+        "institutions": 1744,
+        "ytd_numeric": 1732,
+        "ytd_missing": [
+          {
+            "code": "07136847",
+            "name": "HYPER WALLET IP LTDA.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "14821124",
+            "name": "TARGET IP S.A.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "17028875",
+            "name": "MAGEN IP LTDA.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "42563672",
+            "name": "PAGALEVE IP LTDA.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "57102558",
+            "name": "NIIVO SCD S.A.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "60849822",
+            "name": "COOP CREDI COOPERALFA",
+            "missing_document": [],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "61575702",
+            "name": "TRINUS FINANCEIRA S.A. - CFI",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606",
+              "202609"
+            ]
+          },
+          {
+            "code": "62912820",
+            "name": "CECM SUVINIL COATINGS",
+            "missing_document": [],
+            "missing_result": [
+              "202606",
+              "202609"
+            ]
+          },
+          {
+            "code": "65513969",
+            "name": "HUMU SCD",
+            "missing_document": [],
+            "missing_result": [
+              "202606",
+              "202609"
+            ]
+          },
+          {
+            "code": "67753549",
+            "name": "CANAL SCD S.A.",
+            "missing_document": [],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "68845863",
+            "name": "LIFETIME CTVM LTDA.",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "68928553",
+            "name": "ONSTAR CAPITAL SCD S.A.",
+            "missing_document": [],
+            "missing_result": [
+              "202606"
+            ]
+          }
+        ],
+        "examples_brl": {
+          "60701190": {
+            "jan_jun": "19759836676.86",
+            "jul_set": "8078693845.10",
+            "jan_set": "27838530521.96"
+          }
+        },
+        "max_difference_cents": {
+          "net_ytd": 1,
+          "net_in_balance": 1,
+          "assets_at_date": 0,
+          "equity_at_date": 0,
+          "one_sided_result": 0
+        },
+        "checks": {
+          "net_ytd": 1744,
+          "net_in_balance": 1744,
+          "assets_at_date": 1744,
+          "equity_at_date": 1742,
+          "one_sided_result": 7
+        },
+        "one_sided_result_reconciled": [
+          [
+            "42547503",
+            "202606"
+          ],
+          [
+            "42547503",
+            "202609"
+          ],
+          [
+            "53480858",
+            "202606"
+          ],
+          [
+            "54211458",
+            "202606"
+          ],
+          [
+            "57487320",
+            "202606"
+          ],
+          [
+            "57487320",
+            "202609"
+          ],
+          [
+            "77162881",
+            "202609"
+          ]
+        ]
+      },
+      "prudential": {
+        "institutions": 165,
+        "ytd_numeric": 161,
+        "ytd_missing": [
+          {
+            "code": "C0086385",
+            "name": "MAG IP - PRUDENCIAL",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "C0086615",
+            "name": "QUEROCRED SCD - PRUDENCIAL",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "C0088345",
+            "name": "PAGSMILE IP - PRUDENCIAL",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          },
+          {
+            "code": "C0089007",
+            "name": "PAGALEVE IP - PRUDENCIAL",
+            "missing_document": [
+              "202606"
+            ],
+            "missing_result": [
+              "202606"
+            ]
+          }
+        ],
+        "examples_brl": {
+          "C0080099": {
+            "jan_jun": "24670305939.70",
+            "jul_set": "12192176430.35",
+            "jan_set": "36862482370.05"
+          }
+        },
+        "max_difference_cents": {
+          "net_ytd": 6,
+          "net_in_balance": 6,
+          "assets_at_date": 4,
+          "equity_at_date": 0
+        },
+        "checks": {
+          "net_ytd": 165,
+          "net_in_balance": 165,
+          "assets_at_date": 165,
+          "equity_at_date": 165
+        },
+        "one_sided_result_reconciled": []
+      }
+    }
+  }
+}

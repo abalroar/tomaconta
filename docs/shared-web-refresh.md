@@ -55,6 +55,9 @@ Prefixo de todas as rotas: `/tomaconta/api/shared`.
 
 Planos: `{kind,mode?,period?,start?,end?,uf?}`. `kind` aceita `financeiro`, `individual`, `mercado_credito_sgs`, `mercado_imobiliario`, `scr_data`, `spb_meios_pagamento`, `rede_agencias` ou `tudo`; `mode` aceita `incremental` (padrão) ou `overwrite`. `period` usa `YYYY-MM` nos planos financeiros; a visão individual exige mês de fim de trimestre. As demais fontes de séries aceitam `start` e `end` juntos, até 24 meses. `rede_agencias` atualiza o cadastro atual BCB/IBGE e rejeita competência, janela histórica e UF. `uf` aceita `br` e as 27 siglas apenas no plano imobiliário. O coletor imobiliário original conserva as 28 abrangências na geração.
 
+Um pedido financeiro incremental com competência explícita também pode promover demonstrativos COSIF já conferidos no repositório. O executor confere o recibo de `data/publicacoes/cosif`, a versão dos três Parquets que será substituída, os insumos IF.data e os hashes do índice, arquivos por instituição e motor de exportação. A geração passa pela validação e ativação compartilhadas. Quando a base de partida mudou ou a competência já foi promovida, o pedido segue a coleta habitual.
+
+
 A fila admite até quatro pedidos pendentes e uma execução ativa global. Há deduplicação por plano, uma atualização ativa por fonte, intervalo de 15 minutos após sucesso e de 60 segundos após falha. A API pública não aceita decisões de classificação contábil nem `rebuild`. A criação pública de pedidos fica indisponível até a importação inicial explícita.
 
 ## API do executor

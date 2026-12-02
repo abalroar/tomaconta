@@ -16,6 +16,8 @@ import pandas as pd
 
 BCB_URL = "https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais"
 IFDATA_URL = "https://www.bcb.gov.br/estabilidadefinanceira/ifdata"
+COSIF_METHOD_URL = "https://dadosabertos.bcb.gov.br/dataset/ifs-balancetes"
+DRE_WINDOW_NOTE = "DRE acumulada no ano. Em setembro, jan–set = jan–jun + jul–set. Sem base de resultado em uma das duas competências, o acumulado fica N/D."
 ND = "N/D"
 INTERMEDIATION_FIELD = "Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j)"
 MONEY = '#,##0;[Red]-#,##0;0'
@@ -153,10 +155,10 @@ DRE_DEFINITIONS=(
     ("other_rec","Outras Receitas Operacionais","indent",[("719",1),("71915",-1),("71920",-1),("71992",-1)]),
     ("operating","Resultado Operacional","total",None),
     ("non_op","Resultado Não Operacional","body",[("73",1),("83",1)]),
-    ("profit_share","Participações nos Lucros","body",[("897",1)]),
+    ("profit_share","Participações nos Lucros","body",[("797",1),("897",1)]),
     ("tax_income","IR / CS","section",[("794",1),("894",1)]),
     ("tax_credit","dos quais créditos de IR / CS","detail",[("794",1)]),
-    ("other_close","Outros Ajustes de Apuração","body",[("79",1),("89",1),("794",-1),("894",-1),("897",-1)]),
+    ("other_close","Outros Ajustes de Apuração","body",[("79",1),("89",1),("794",-1),("797",-1),("894",-1),("897",-1)]),
     ("net","Resultado Líquido (acumulado no ano)","total",None),
         )
 
@@ -249,6 +251,8 @@ class Builder:
         for name in ["Balanço", "DRE", "Carteira 4.966", "Mapa COSIF", "Dados COSIF", "Dados IFData", "Validações"]:
             self.a.sheet(name)
         self.indexes = {(p, doc): Accounts(g) for (p, doc), g in self.cosif.groupby(["DATA_BASE", "DOCUMENTO"])}
+        self.result_periods = set(self.cosif.loc[
+            self.cosif.DOCUMENTO.eq(result_doc) & self.cosif.CONTA.str.startswith(("7", "8")), "DATA_BASE"])
         self.ifdata = ifdata
         self.raw_cosif = {}
         self.raw_ifdata = {}
@@ -380,7 +384,7 @@ class Builder:
         last=col_name(2+len(self.a.periods)*2)
         s.merges += [f"B2:{last}2",f"B3:{last}3"]
         s.put("B2",f"{self.a.institution}",style="title")
-        s.put("B3",f"{name} · Conglomerado prudencial · {self.a.code}",style="note")
+        s.put("B3",f"{name} · {self.scope_label} · {self.a.code}",style="note")
         s.put("B4",name,style="header")
         s.put("B5","Fonte / período",style="source")
         s.put("B6","R$ MM",style="header")
@@ -433,6 +437,14 @@ class Builder:
     def dre(self):
         months=("jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez")
         labels={p:f"COSIF {self.result_doc} · jan–{months[int(p[4:])-1]}/{p[2:4]}" for p in self.a.periods}
+        for p, june in self.ytd_base.items():
+            month = months[int(p[4:])-1]
+            if june not in self.result_periods:
+                labels[p] = f"COSIF {self.result_doc} · N/D (sem jun/{p[2:4]})"
+            elif p not in self.result_periods:
+                labels[p] = f"COSIF {self.result_doc} · N/D (sem {month}/{p[2:4]})"
+            else:
+                labels[p] = f"COSIF {self.result_doc} · jan–jun + jul–{month}"
         s=self.header("DRE",labels)
         definitions=dre_definitions(self.overrides)
         for id,label,style,rule in definitions:
@@ -464,6 +476,17 @@ class Builder:
             self.check("DRE: resultado apresentado x grupos 7 + 8",p,Ref(net.address+"*1000000",None if net.value is None else net.value*1e6),raw)
             # O Rel. 4 publica a janela do semestre: a comparação usa essa mesma janela.
             window=self._control(p,self.result_doc,["7","8"],f"Resultado {self.result_doc} na janela do Rel. 4")
+            if p in self.ytd_base and p in self.result_periods:
+                # Reconcile the standalone second-semester window even when June is absent.
+                terms = [(r, sign) for _, _, style, rule in definitions if rule and style != "detail"
+                         for prefix, sign in rule for r in self.account(p, self.result_doc, prefix)]
+                audit = self.a.sheets["Mapa COSIF"]
+                row = self.map_row
+                self.map_row += 1
+                audit.put(f"D{row}", f"{p} · composição do resultado desde julho")
+                classified = self.sum_refs(audit, row, "I", terms, scale=1)
+                self.check("DRE: composição da janela x grupos 7 + 8", p, classified, window,
+                           note="Contas de resultado da própria competência, desde julho.")
             report=self.metric(p,"dre",["Lucro Líquido (z) = (w) + (x) + (y)","Lucro Líquido (aa) = (x) + (y) + (z)","Lucro Líquido (j) = (g) + (h) + (i)"])
             self.check(f"DRE: {self.result_doc} x IFData Rel. 4",p,window,report,note=f"Divergência pode refletir retificação ou composição. O {self.result_doc} é a fonte da DRE apresentada.")
             intermediation=self.metric(p,"dre",INTERMEDIATION_FIELD)
@@ -483,7 +506,7 @@ class Builder:
         if base is None:
             return [p]
         # Sem o mês, a soma repetiria junho como se fosse a competência pedida.
-        return [base,p] if (base,self.result_doc) in self.indexes and (p,self.result_doc) in self.indexes else []
+        return [base,p] if {base,p} <= self.result_periods else []
 
     def _control_ytd(self,p,prefixes,label):
         s=self.a.sheets["Mapa COSIF"]
@@ -694,8 +717,11 @@ class Builder:
 
     def notes(self):
         notes=[
-            "Balanço: preferência pelo 4066. No 4060, o PL inclui os grupos 7 + 8, sem somar os dois documentos.",
-            "DRE: resultado acumulado no ano até a data-base. As contas 7/8 encerram em junho e dezembro, então setembro e dezembro somam o fechamento de junho. Sem junho, a DRE fica N/D.",
+            ("Balanço individual pelo 4010 na data de fechamento. O patrimônio líquido incorpora o resultado da janela contábil."
+             if self.result_doc == "4010" else
+             "Balanço prudencial na data de fechamento. Preferência pelo 4066. No 4060, o PL incorpora os grupos 7 e 8 da própria data."),
+            DRE_WINDOW_NOTE,
+            f"O BCB encerra as contas de resultado dos grupos 7 e 8 em junho e dezembro. O balancete de setembro já reúne julho, agosto e setembro. O de dezembro reúne julho a dezembro. Para apurar o ano, soma-se junho uma vez, no mesmo documento e na mesma instituição. Fonte BCB · {COSIF_METHOD_URL}",
             "ROE: resultado acumulado no ano × 12 / meses do ano / PL de fechamento. Não utiliza PL médio. PL nulo ou negativo gera N/D.",
             "Intermediação: subtotais pelas contas COSIF, com a mesma regra para todas as instituições. A comparação com o Rel. 4 usa a janela que ele publica: jan–mar, jan–jun, jul–set e jul–dez. Quando o sinal difere, a linha recebe asterisco e nota. Nenhuma conta é reclassificada caso a caso.",
             "Mapa: código exato, depois conta sintética ou fronteira de contas-filhas sem sobreposição. A descrição original permanece nos dados.",

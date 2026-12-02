@@ -13,7 +13,7 @@ import math
 
 import xlsxwriter
 
-from .prudential_analysis import Analysis, col_name
+from .prudential_analysis import Analysis, DRE_WINDOW_NOTE, col_name
 from .prudential_presentation import (PERIODS_PER_PAGE, ZERO_EPSILON, committee_panel, reference_note, display_rows, institution_label, period_chunks,
                                       row_tier)
 from .financial_statement_style import (FONT, INK, MUTED, GRID, RULE, ACCENT, NEGATIVE, BAND_NEGATIVE, BAND_MUTED, MISSING,
@@ -164,7 +164,7 @@ def _committee_sheet(wb, fmt, analysis):
                         else:
                             committee.write_blank(target_row, destination, None, f)
         note_row = top + HEADER_ROWS + body_rows + 1
-        committee.merge_range(note_row, 1, note_row, end_col, f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. DRE acumulada no ano. " + f"{MISSING}: dado não disponível. {reference_note(analysis)}".rstrip(), fmt("note"))
+        committee.merge_range(note_row, 1, note_row, end_col, f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {DRE_WINDOW_NOTE} " + f"{MISSING}: dado não disponível. {reference_note(analysis)}".rstrip(), fmt("note"))
         if reference_note(analysis):
             committee.set_row(note_row, 38)
     _value_rules(wb, committee, light)
@@ -417,7 +417,7 @@ def render_xlsx(analysis: Analysis, *, portfolio=None, evolution=None) -> bytes:
             labels["B3"] = f"{name} · {analysis.scope_label} · R$ milhões"
             labels["B5"] = "Fonte"
             labels["B6"] = "R$ milhões"
-            note = "DRE acumulada no ano. " if name == "DRE" else ""
+            note = DRE_WINDOW_NOTE + " " if name == "DRE" else ""
             labels.update({address: f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {note}{MISSING}: dado não disponível. {reference_note(analysis) if name == 'DRE' else ''}".rstrip()
                            for address, cell in s.cells.items() if cell.style == "note" and address != "B3"})
         values = []

@@ -61,20 +61,23 @@ def test_bundle_is_complete_and_source_coverage_is_auditable():
     assert hashlib.sha256((BUNDLE/'dados.parquet').read_bytes()).hexdigest() == metadata['sha256']
     data = pd.read_parquet(BUNDLE/'dados.parquet')
     validate_frame(data)
-    assert len(data) == 345835
-    assert data.CNPJ.nunique() == 1752
-    assert set(data.DATA_BASE) == {'202606'}
+    expected = {'202606': (348628, 1776), '202607': (342007, 1765),
+                '202608': (343544, 1751), '202609': (346431, 1744)}
+    assert set(expected) <= set(data.DATA_BASE)
     assert '00000000' in set(data.CNPJ)
-    sources = metadata['extra']['fontes_por_periodo']['202606']
-    assert sum(source['registros_4010'] for source in sources) == len(data)
-    assert len(sources) == 5
+    for period, (rows, identities) in expected.items():
+        frame = data[data.DATA_BASE.eq(period)]
+        assert (len(frame), frame.CNPJ.nunique()) == (rows, identities)
+        sources = metadata['extra']['fontes_por_periodo'][period]
+        assert sum(source['registros_4010'] for source in sources) == rows
+        assert len(sources) == 5
     assert not data.duplicated(KEY_COLUMNS).any()
 
 
 def test_fgc_keeps_all_names_and_does_not_infer_cr():
     data = fgc_reference_frame(Cosif4010Cache(ROOT), ('202606',))
-    assert len(data) == 1752
-    assert data['AR'].notna().sum() == 270
+    assert len(data) == 1776
+    assert data['AR'].notna().sum() == 271
     assert data['VR'].notna().sum() == 107
     assert data['CR'].isna().all()
     original = data.set_index('CNPJ').loc['92894922']
@@ -90,9 +93,9 @@ def test_stale_runtime_cannot_shadow_deployed_bundle(tmp_path, monkeypatch):
     for name in ('dados.parquet', 'metadata.json'):
         shutil.copy2(BUNDLE/name, cache.bundled_dir/name)
     monkeypatch.setattr('requests.get', lambda *a, **k: pytest.fail('bundle deve funcionar offline'))
-    assert cache.available_periods() == ['202606']
+    assert cache.available_periods() == json.loads((BUNDLE/'metadata.json').read_text())['periodos']
     assert cache.arquivo_dados.parent == cache.bundled_dir
-    assert len(cache.load_slice(('202606',), contas=('3822000003',))) == 270
+    assert len(cache.load_slice(('202606',), contas=('3822000003',))) == 271
 
 
 def test_new_ingestion_preserves_history_and_follows_current_bundle(tmp_path, monkeypatch):
@@ -125,7 +128,7 @@ def test_cold_download_uses_published_tag_and_rejects_wrong_hash(tmp_path, monke
         urls.append(url)
         return Response((BUNDLE/'dados.parquet').read_bytes() if '.parquet' in url else b'')
     monkeypatch.setattr('requests.get',get)
-    assert cache.available_periods() == ['202606']
+    assert cache.available_periods() == metadata['periodos']
     assert all('/v1.1-cache/' in url for url in urls)
     assert cache.arquivo_dados.exists()
     assert len(cache.load_slice(('202606',),contas=('9822500002',))) == 107
@@ -135,13 +138,15 @@ def test_cold_download_uses_published_tag_and_rejects_wrong_hash(tmp_path, monke
     assert 'SHA-256' in result.mensagem
 
 
-def test_manifest_patch_preserves_other_caches_and_their_periods():
+def test_manifest_patch_preserves_other_caches_and_their_periods(tmp_path):
     from utils.ifdata_cache.cosif_4010 import merge_release_manifest
+    cache = Cosif4010Cache(tmp_path)
+    assert cache.salvar_local(pd.concat([sample('202606'), sample('202609')])).sucesso
     old = {'caches': {'principal': {'sha256':'original','max_period':'202603'}},
            'expected_periods': {'quarterly':'202603'}, 'gates':{'snapshot':'original'}}
-    merged = merge_release_manifest(old, Cosif4010Cache(ROOT))
+    merged = merge_release_manifest(old, cache)
     assert merged['caches']['principal'] == old['caches']['principal']
     assert merged['expected_periods'] == old['expected_periods']
     assert merged['gates'] == old['gates']
-    assert merged['caches']['cosif_4010']['max_period_ref'] == '202606'
+    assert merged['caches']['cosif_4010']['max_period_ref'] == '202609'
     assert 'cosif_4010' not in old['caches']

@@ -437,30 +437,32 @@ def latest_ifdata_quarter(root):
     return max(periods)
 
 
-def update_individual(root, manager, period, progress):
+def update_individual(root, manager, period, progress, *, ifdata_period=None, collect_cosif=True):
     from utils.ifdata_cache.financial_analysis_update import individual_review
     from utils.ifdata_cache.financial_analysis_review import pending_items
     from utils.ifdata_cache.ifdata_web import get_web_source
     from utils.ifdata_cache.bloprudencial_cache import row_overrides
-    cache = manager.get_cache("balancete_individual")
-    result = cache.extrair_periodo(period, cache_dir=root / "data/cache/bcb_cosif_4010", force_refresh=True)
-    source_receipt = checked_result(result)
-    receipt_path = root / "data/cache/bcb_cosif_4010" / (period + "-receipt.json")
-    receipt_path.parent.mkdir(parents=True, exist_ok=True)
-    receipt_path.write_text(json.dumps(source_receipt, ensure_ascii=False, allow_nan=False, default=str), encoding="utf-8")
-    cache.add_period(result.dados)
-    decisions = manager.get_cache("bloprudencial").cosif_decisions()
-    items = pending_items(individual_review(cache, period, row_overrides(decisions)), {item["id"] for item in decisions})
-    if items:
-        raise NeedsReview({"period": period, "pending_review": items[:40], "pending_count": len(items)})
+    names = []
+    if collect_cosif:
+        cache = manager.get_cache("balancete_individual")
+        result = cache.extrair_periodo(period, cache_dir=root / "data/cache/bcb_cosif_4010", force_refresh=True)
+        source_receipt = checked_result(result)
+        receipt_path = root / "data/cache/bcb_cosif_4010" / (period + "-receipt.json")
+        receipt_path.parent.mkdir(parents=True, exist_ok=True)
+        receipt_path.write_text(json.dumps(source_receipt, ensure_ascii=False, allow_nan=False, default=str), encoding="utf-8")
+        cache.add_period(result.dados)
+        decisions = manager.get_cache("bloprudencial").cosif_decisions()
+        items = pending_items(individual_review(cache, period, row_overrides(decisions)), {item["id"] for item in decisions})
+        if items:
+            raise NeedsReview({"period": period, "pending_review": items[:40], "pending_count": len(items)})
+        names.append("balancete_individual")
     os.environ["TOMACONTA_IFDATA_SOURCE"] = "web"
     os.environ["TOMACONTA_IFDATA_WEB_DIR"] = str(root / "data/cache/bcb_ifdata_web")
     os.environ["TOMACONTA_IFDATA_REGISTRY_DIR"] = str(root / "data/cache/institution_registry")
     get_web_source.cache_clear()
-    names = ["balancete_individual"]
     for name in ("principal_individual", "dre_individual"):
         progress.update(.35, f"Atualizando {name}")
-        checked_result(manager.extrair_periodos_com_salvamento(name, [period], modo="overwrite", force_refresh=True))
+        checked_result(manager.extrair_periodos_com_salvamento(name, [ifdata_period or period], modo="overwrite", force_refresh=True))
         names.append(name)
     from utils.ifdata_cache.release_ops import materialize_for_publication
     details = materialize_for_publication(manager, cache_names=names, base_dir=root)
@@ -489,11 +491,15 @@ def refresh_sources(root, plan, progress):
             reports["financeiro"] = {k: report.get(k) for k in ("status", "period", "ifdata_period", "changed", "validation", "source_quality", "sources")}
             quarter = report.get("ifdata_period")
             if quarter:
-                changed.extend(update_individual(root, manager, quarter, progress))
+                # The financial collector already reviewed the COSIF quarter. IF.data has its own calendar.
+                missing_cosif = quarter not in manager.get_cache("balancete_individual").available_periods()
+                changed.extend(update_individual(root, manager, quarter, progress, collect_cosif=missing_cosif))
         elif kind == "individual":
-            period = plan.get("period", "").replace("-", "") or latest_ifdata_quarter(root)
-            changed.extend(update_individual(root, manager, period, progress))
-            reports["individual"] = {"period": period, "status": "updated"}
+            last_ifdata = latest_ifdata_quarter(root)
+            period = plan.get("period", "").replace("-", "") or last_ifdata
+            quarter = min(period, last_ifdata)
+            changed.extend(update_individual(root, manager, period, progress, ifdata_period=quarter))
+            reports["individual"] = {"period": period, "ifdata_period": quarter, "status": "updated"}
         for name in ("mercado_credito_sgs", "mercado_imobiliario", "spb_meios_pagamento", "scr_data"):
             if kind not in {name, "tudo"}:
                 continue
@@ -638,7 +644,7 @@ def validate_artifacts(root):
         if not re.fullmatch(r"[a-z]{2}", uf) or not (data / f"imob-{uf}.json").is_file():
             raise RunnerError("Cobertura UF incompleta")
     index = json.loads((data / "statements/index.json").read_text())
-    if index.get("coverage") != "all-source-identities" or index.get("modelVersion") != "statement-v6":
+    if index.get("coverage") != "all-source-identities" or index.get("modelVersion") not in {"statement-v6", "statement-v7"}:
         raise RunnerError("A geração deve preservar o universo completo das demonstrações")
     for entity in index["institutions"]:
         for field, sha in (("path", "snapshotSha256"), ("inputPath", "inputSha256")):
@@ -662,7 +668,60 @@ def validate_artifacts(root):
     return result
 
 
+def reviewed_cosif_generation(root, plan, progress, source_root=ROOT):
+    """Adopt an audited quarter if the active COSIF and IF.data inputs match its receipt."""
+    period = (plan.get("period") or "").replace("-", "")
+    if (plan.get("kind") != "financeiro" or plan.get("mode", "incremental") != "incremental"
+            or not re.fullmatch(r"20\d{2}(03|06|09|12)", period)):
+        return None
+    receipt_path = source_root / "data/publicacoes/cosif" / (period + ".json")
+    if not receipt_path.is_file():
+        return None
+    receipt = json.loads(receipt_path.read_text())
+    names = {"cosif_4010", "balancete_individual", "bloprudencial"}
+    if receipt["period"] != period or set(receipt["bundles"]) != names:
+        raise RunnerError("Recibo de publicação COSIF inválido")
+    current = root / "data/bundled"
+    pinned = source_root / "data/bundled"
+    # A later revision or a repeated request uses the ordinary live collector.
+    for name, item in receipt["bundles"].items():
+        if digest(current / name / "dados.parquet") != item["previous_sha256"]:
+            return None
+    statements = source_root / "web/public/data/statements"
+    if digest(statements / "index.json") != receipt["statements_index_sha256"]:
+        raise RunnerError("Índice de demonstrações divergente da conferência contábil")
+    index = json.loads((statements / "index.json").read_text())
+    crosswalk = json.loads((statements / "crosswalk.json").read_text())
+    for name, item in {**index["sources"], **crosswalk["sources"]}.items():
+        if name not in names and digest(current / name / "dados.parquet") != item["sha256"]:
+            return None
+    progress.update(.45, "Conferindo as fontes COSIF e os demonstrativos revisados")
+    for name, item in receipt["bundles"].items():
+        folder = pinned / name
+        if digest(folder / "dados.parquet") != item["sha256"] or digest(folder / "metadata.json") != item["metadata_sha256"]:
+            raise RunnerError("Fonte COSIF divergente do recibo: " + name)
+        if name in index["sources"] and index["sources"][name]["sha256"] != item["sha256"]:
+            raise RunnerError("Demonstrações e fonte COSIF com versões diferentes")
+        shutil.copytree(folder, current / name, dirs_exist_ok=True)
+    # Every identity and Office engine file is replaced together in the private candidate.
+    destination = root / "web/public/data/statements"
+    with tempfile.TemporaryDirectory(dir=root) as backup:
+        destination.rename(Path(backup) / "statements")
+        shutil.copytree(statements, destination)
+    progress.update(.78, "Validando a cobertura e os hashes da geração pública")
+    coverage = validate_artifacts(root)
+    copies = root / "data/cache/shared_runs"
+    copies.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(receipt_path, copies / ("cosif-" + period + ".json"))
+    return {"changed": sorted(names), "coverage": coverage, "reports": {"financeiro": {
+        "period": period, "ifdata_period": receipt["ifdata_period"], "status": "updated",
+        "source_receipt_sha256": digest(receipt_path), "validation": receipt["validation"]}}}
+
+
 def materialize_generation(root, plan, progress):
+    reviewed = reviewed_cosif_generation(root, plan, progress)
+    if reviewed is not None:
+        return reviewed
     changed, reports = refresh_sources(root, plan, progress)
     output = root / "web/public/data"
     if set(changed) & {"scr_data", "spb_meios_pagamento"}:
@@ -778,7 +837,7 @@ def execute_claim(api, claim, *, processor=materialize_generation, source_root=R
                                 (f["path"].startswith("cache/bundled/") and f["path"].endswith(".parquet")) or
                                 f["path"].startswith("cache/runtime/bank-network/")]
                 summary = {"validation": {"complete": True, "failures": 0},
-                           "generation": {"sourceCommit": os.environ.get("GITHUB_SHA", ""), "modelVersion": "statement-v6", "sourceFiles": source_files},
+                           "generation": {"sourceCommit": os.environ.get("GITHUB_SHA", ""), "modelVersion": report["coverage"].get("modelVersion", "statement-v6"), "sourceFiles": source_files},
                            "coverage": report["coverage"], "changed": report["changed"], "requested": plan,
                            "receipt": {"path": "cache/runtime/shared_runs/" + receipt_path.name, "sha256": digest(receipt_path)}}
                 progress.update(.94, "Preparando a publicação atômica")

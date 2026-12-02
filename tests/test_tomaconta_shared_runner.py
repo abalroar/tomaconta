@@ -696,3 +696,44 @@ def test_runner_identifies_itself_with_fixed_application_user_agent(monkeypatch)
     assert calls[0].get_header("User-agent") == "TomaContaSharedRunner/1.0 (+https://github.com/abalroar/tomaconta)"
     assert r.API_ROOT == "https://matheusprat.es/tomaconta/api/shared"
     assert r.AUDIENCE == "https://matheusprat.es/tomaconta/api/shared/runner"
+
+
+def test_reviewed_quarter_preserves_published_ifdata_and_requires_its_exact_baseline(tmp_path, monkeypatch):
+    source, target = tmp_path / "source", tmp_path / "candidate"
+    names = ("balancete_individual", "cosif_4010", "bloprudencial")
+    def put(root, path, text):
+        path = root / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+    receipt = {"period": "202609", "ifdata_period": "202606", "bundles": {}, "validation": {}}
+    sources = {}
+    for name in names:
+        folder = f"data/bundled/{name}/"
+        old = put(target, folder + "dados.parquet", name + "-june")
+        new = put(source, folder + "dados.parquet", name + "-september")
+        metadata = put(source, folder + "metadata.json", "{}")
+        receipt["bundles"][name] = {"previous_sha256": r.digest(old), "sha256": r.digest(new),
+                                    "metadata_sha256": r.digest(metadata)}
+        sources[name] = {"sha256": r.digest(new)}
+    ifdata = put(target, "data/bundled/principal/dados.parquet", "IF.data unchanged")
+    sources["principal"] = {"sha256": r.digest(ifdata)}
+    index_path = "web/public/data/statements/index.json"
+    index = put(source, index_path, json.dumps({"sources": sources}))
+    put(source, "web/public/data/statements/crosswalk.json", '{"sources":{}}')
+    put(target, index_path, "old")
+    receipt["statements_index_sha256"] = r.digest(index)
+    put(source, "data/publicacoes/cosif/202609.json", json.dumps(receipt))
+    plan = {"kind": "financeiro", "period": "2026-09"}
+    progress = type("Progress", (), {"update": lambda self, *args: None})()
+    monkeypatch.setattr(r, "validate_artifacts", lambda root: {"modelVersion":"statement-v7"})
+    ifdata.write_text("a later IF.data revision")
+    assert r.reviewed_cosif_generation(target, plan, progress, source) is None
+    assert (target / index_path).read_text() == "old"
+    ifdata.write_text("IF.data unchanged")
+    result = r.reviewed_cosif_generation(target, plan, progress, source)
+    assert result["changed"] == sorted(names)
+    assert result["reports"]["financeiro"]["ifdata_period"] == "202606"
+    assert r.digest(target / index_path) == r.digest(index)
+    assert ifdata.read_text() == "IF.data unchanged"
+    assert r.reviewed_cosif_generation(target, plan, progress, source) is None

@@ -1,6 +1,6 @@
 {
-  "run_id": "tomaconta-credito-202610-scr-202609-20261127-v2",
-  "generated_at_utc": "2026-11-27T18:54:33.001847+00:00",
+  "run_id": "cosif-202609-bcb-20261130",
+  "generated_at_utc": "2026-12-02T20:40:08.608210+00:00",
   "release": {
     "repo": "abalroar/tomaconta",
     "tag": "v1.1-cache",
@@ -179,18 +179,20 @@
     "bloprudencial": {
       "cache": "bloprudencial",
       "exists": true,
-      "source": "bcb_bloprudencial",
-      "timestamp": "2026-09-10T22:28:47.741607",
-      "max_period": "202606",
-      "max_period_ref": "202606",
-      "period_count": 34,
-      "record_count": 1244497,
-      "path": "data/cache/bloprudencial/dados.parquet",
-      "metadata_path": "data/cache/bloprudencial/metadata.json",
-      "sha256": "cf556a0bef881053bd38e23da8399090df6bfe2dac0d384689aa9934e244fb04",
+      "source": "bcb_cosif",
+      "timestamp": "2026-12-02T20:40:08.608210+00:00",
+      "max_period": "202609",
+      "max_period_ref": "202609",
+      "period_count": 37,
+      "record_count": 1391501,
+      "path": "data/bundled/bloprudencial/dados.parquet",
+      "metadata_path": "data/bundled/bloprudencial/metadata.json",
+      "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
-      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache",
+      "metadata_sha256": "12a14c70782ca8d0ab1460a243f3598d023d4380a789c5c582fbfed9b5421ef2",
+      "size_bytes": 11672638
     },
     "derived_metrics": {
       "cache": "derived_metrics",
@@ -244,17 +246,19 @@
       "cache": "cosif_4010",
       "exists": true,
       "source": "bcb_cosif",
-      "timestamp": "2026-09-10T17:41:07.911882",
-      "max_period": "202606",
-      "max_period_ref": "202606",
-      "period_count": 1,
-      "record_count": 345835,
+      "timestamp": "2026-12-02T20:40:08.608210+00:00",
+      "max_period": "202609",
+      "max_period_ref": "202609",
+      "period_count": 4,
+      "record_count": 1380610,
       "path": "data/bundled/cosif_4010/dados.parquet",
       "metadata_path": "data/bundled/cosif_4010/metadata.json",
-      "sha256": "6ce0d2bcd1a3f823bdb7d4ee5a776100e27b888c297dd3ff1bbe4ebc34a42953",
+      "sha256": "cec042373dbae29241153b92d01315db3efe2fce269877ae73097230d6d42b1c",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
-      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache",
+      "metadata_sha256": "d3fb0f4fa5bb8505eb7da005a066ae30f0ae14b3a69f6eb27eaca78f003c22f1",
+      "size_bytes": 11031637
     },
     "mercado_credito_sgs": {
       "cache": "mercado_credito_sgs",
@@ -323,6 +327,24 @@
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.2-scr-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.2-scr-cache"
+    },
+    "balancete_individual": {
+      "cache": "balancete_individual",
+      "exists": true,
+      "source": "bcb_cosif",
+      "timestamp": "2026-12-02T20:40:08.608210+00:00",
+      "max_period": "202609",
+      "max_period_ref": "202609",
+      "period_count": 15,
+      "record_count": 2436335,
+      "path": "data/bundled/balancete_individual/dados.parquet",
+      "metadata_path": "data/bundled/balancete_individual/metadata.json",
+      "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
+      "metadata_sha256": "bdcedd327167e281c9543cae562b1c9097c8003982322e190da3cdab6a2ac853",
+      "size_bytes": 21379068,
+      "release_repo": "abalroar/tomaconta",
+      "release_tag": "v1.1-cache",
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
     }
   },
   "gates": {
@@ -528,17 +550,19 @@
     }
   },
   "expected_periods_by_cache": {
-    "cosif_4010": "202606",
+    "cosif_4010": "202609",
     "mercado_credito_sgs": "202610",
-    "scr_data": "202609"
+    "scr_data": "202609",
+    "balancete_individual": "202609",
+    "bloprudencial": "202609"
   },
   "summary": {
-    "total_caches": 19,
-    "present_caches": 19,
+    "total_caches": 20,
+    "present_caches": 20,
     "successful_gates": 4,
     "total_gates": 4
   },
-  "publication_id": "tomaconta-credito-202610-scr-202609-20261127-v2",
+  "publication_id": "cosif-202609-bcb-20261130",
   "supplemental": {
     "spb": {
       "nucleo_trimestral": {
@@ -949,6 +973,12 @@
       },
       "individual_identity": "CodInst",
       "individual_scope": "Rel. 1 + Rel. 4; sem Rel. 2/16 prudencial"
+    },
+    "cosif_202609": {
+      "competencia": "202609",
+      "junho_reemitido": "202606",
+      "geracao_bcb": "2026-11-30",
+      "publicacao": "data/publicacoes/cosif/202609.json"
     }
   },
   "published_assets": {
@@ -1057,12 +1087,12 @@
       "bytes": 612646
     },
     "bloprudencial_dados.parquet": {
-      "sha256": "cf556a0bef881053bd38e23da8399090df6bfe2dac0d384689aa9934e244fb04",
-      "bytes": 12068184
+      "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
+      "bytes": 11672638
     },
     "bloprudencial_metadata.json": {
-      "sha256": "576f2e244e92ffbf8ad42b7942fb2f596f0c4809ba834fb0e0768857f9dccff1",
-      "bytes": 1725
+      "sha256": "12a14c70782ca8d0ab1460a243f3598d023d4380a789c5c582fbfed9b5421ef2",
+      "bytes": 18186
     },
     "mercado_credito_sgs_dados.parquet": {
       "sha256": "acaf4dbf6ea7d46973cbace5658238a15b433c5b47a0d224dc7a3de1fecc306b",
@@ -1151,6 +1181,22 @@
     "taxas_juros_historico_manifest.json": {
       "sha256": "ebb2910dfe63d44bde4cbe99441d9e5822746c4fcd2f3496ad81c917ee01840e",
       "bytes": 2309
+    },
+    "balancete_individual_dados.parquet": {
+      "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
+      "bytes": 21379068
+    },
+    "balancete_individual_metadata.json": {
+      "sha256": "bdcedd327167e281c9543cae562b1c9097c8003982322e190da3cdab6a2ac853",
+      "bytes": 912
+    },
+    "cosif_4010_dados.parquet": {
+      "sha256": "cec042373dbae29241153b92d01315db3efe2fce269877ae73097230d6d42b1c",
+      "bytes": 11031637
+    },
+    "cosif_4010_metadata.json": {
+      "sha256": "d3fb0f4fa5bb8505eb7da005a066ae30f0ae14b3a69f6eb27eaca78f003c22f1",
+      "bytes": 18196
     }
   }
 }
