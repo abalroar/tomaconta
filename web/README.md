@@ -1,6 +1,6 @@
 # Toma Conta — piloto web independente
 
-Aplicação React estática, publicada em `https://matheusprat.es/tomaconta/` pelo Worker Cloudflare já usado no domínio. O navegador consulta JSON versionado e um proxy restrito às APIs públicas SGS e Olinda. O site funciona sem servidor Streamlit, sem login e sem credenciais de terceiros no cliente. Supabase não é necessária para este primeiro piloto.
+O Toma Conta público, com os menus Instituições e Contábil e crédito, está hospedado no Streamlit. Este diretório contém o piloto React e seus dados versionados. O endereço histórico `matheusprat.es/tomaconta/` passou a ser atendido pelo Atlas SFN, que mantém repositório e publicação próprios. [Toma Conta público](https://tomaconta.streamlit.app/) · [Hospedagem do Atlas SFN](https://github.com/abalroar/atlas-sfn#readme)
 
 ## Funcionalidade
 
@@ -50,14 +50,14 @@ cd ..
 
 Os testes publicados percorrem os 4.308 assets comprimidos sequencialmente, conferem identidade, competência, unidades, SHA-256 e módulos originais. Conferem também ativo/PL/lucro do Itaú individual, PL/lucro/CET1/Basileia prudenciais e preservam o resíduo observado de R$ 105,56 entre os ativos COSIF prudenciais e o IF.data curado. Crédito e provisão têm definições próprias nas fontes. Os testes locais com Parquet comparam o modelo original em seleções de 1/2/8 competências; essas verificações delimitadas não substituem a leitura das validações contábeis de cada análise.
 
-## Publicar no domínio existente
+## Empacotamento histórico do piloto
 
 ```sh
 # Após build, com checkout isolado e atualizado do repo abalroar/matheusprat.es:
 node tools/package_site.mjs /caminho/checkout-isolado-do-site
 ```
 
-O domínio precisa manter a importação de `bcbProxy` de `worker/tomaconta.js`, a rota GET `/tomaconta/api/bcb` e `run_worker_first: ["/tomaconta/api/*"]` junto das rotas existentes. O helper copia apenas os assets do piloto e seu módulo de proxy. Não modifica galeria, banco de fotos, autenticação, DNS ou domínio. O push na `main` do site dispara Cloudflare Workers Builds; o comando `npm run deploy:cloudflare` é a alternativa manual já existente.
+Esse comando reproduz o empacotamento usado quando o Worker do site pessoal hospedava o piloto. A publicação atual do Atlas e o encaminhamento do endereço histórico estão documentados no repositório do aplicativo. [Publicação do Atlas SFN](https://github.com/abalroar/atlas-sfn/blob/main/docs/deployment.md)
 
 `build.json` distingue a versão dos dados (`sourceData`, `builtAt`) da versão da interface (`frontendCommit`, `frontendBuiltAt`). A Hanken Grotesk é servida pelo próprio site; sua licença está em `fonts/Hanken-Grotesk-OFL.txt`.
 
