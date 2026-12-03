@@ -1,6 +1,6 @@
 # Balancetes COSIF de setembro de 2026
 
-Os arquivos do BCB gerados em 30 de novembro de 2026 dão cobertura ao terceiro trimestre e retificam junho. Em setembro, há 1.744 CNPJs-base no documento 4010 e 165 conglomerados no documento 4060. O cadastro e os relatórios do IF.data têm junho de 2026 como última referência na consulta de 2 de dezembro. [Balancetes e Balanços Patrimoniais](https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais) · [Catálogo IF.data](https://www3.bcb.gov.br/ifdata/rest/relatorios2025a2030)
+Os arquivos do BCB gerados em 30 de novembro de 2026 dão cobertura ao terceiro trimestre e retificam junho. Em setembro, há 1.744 CNPJs-base no documento 4010 e 165 conglomerados no documento 4060. Na consulta de 3 de dezembro, junho de 2026 seguia como última referência do cadastro e dos relatórios no catálogo do IF.data. [Balancetes e Balanços Patrimoniais](https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais) · [Catálogo IF.data](https://www3.bcb.gov.br/ifdata/rest/relatorios2025a2030)
 
 ## Período da DRE
 
@@ -17,9 +17,9 @@ A DRE individual usa o 4010 da pessoa jurídica e a prudencial usa o 4060 do con
 
 ## Onde encontrar
 
-- No app com menus por grupo, abra **Contábil e crédito → DRE (Ind. e Congl.)**. Escolha **Análise · Prudencial** ou **Análise · Individual**, selecione a instituição e set/26 e abra **Exportar → Excel** ou **PowerPoint**.
-- Em **Instituições → Snapshot → Exportar**, o botão **Excel** e o **Exportar material de comitê** usam os trimestres COSIF mais recentes da instituição nas demonstrações. Os cartões e o arquivo **Exportar Snapshot** usam a competência do IF.data. O menu e os nomes dos arquivos informam as duas referências.
-- Na versão web em matheusprat.es, abra **Instituições → Demonstrações**, escolha a instituição e o perímetro, e use **Exportar → Excel da análise** ou **PPTX**.
+- No Toma Conta público, abra **Contábil e crédito → DRE (Ind. e Congl.)**, escolha **Análise · Prudencial** ou **Análise · Individual** e selecione a instituição e **set/26**. Consulte as abas **Balanço** e **DRE** ou abra **Exportar → Excel** ou **PowerPoint**. [Abrir a análise contábil](https://tomaconta.streamlit.app/?menu=DRE%20%28Ind.%20e%20Congl.%29)
+- Em **Instituições → Snapshot → Exportar**, **Excel** entrega as demonstrações com fórmulas e **Exportar material de comitê** inclui os slides de Balanço e DRE. As demonstrações usam os trimestres COSIF mais recentes disponíveis para a instituição. Os cartões e o arquivo **Exportar Snapshot** usam a competência do IF.data. O menu identifica as duas referências. [Abrir o Snapshot](https://tomaconta.streamlit.app/?menu=Snapshot)
+- Para consultar o saldo de uma conta no balancete original, abra **Contábil e crédito → Contas COSIF**, escolha **Instituição individual · 4010** ou **Conglomerado prudencial · 4060** em **Base** e marque **set/26** em **Períodos**. [Abrir as contas COSIF](https://tomaconta.streamlit.app/?menu=Contas%20COSIF)
 
 ## Conciliação com os arquivos originais
 

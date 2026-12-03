@@ -1,4 +1,6 @@
-# Atualização compartilhada do Toma Conta
+# Atualização compartilhada do piloto web do Toma Conta
+
+Este documento descreve o mecanismo do piloto React preservado neste repositório. O Toma Conta público no Streamlit distribui os balancetes pelo manifesto do release `v1.1-cache`. O domínio histórico `matheusprat.es/tomaconta/` hoje encaminha ao Atlas SFN, que opera sua própria fila e revisão publicada. [Toma Conta público](https://tomaconta.streamlit.app/) · [Release de dados](https://github.com/abalroar/tomaconta/releases/tag/v1.1-cache) · [Hospedagem do Atlas SFN](https://github.com/abalroar/atlas-sfn#readme)
 
 O site lê uma geração imutável de dados e dos módulos contábeis originais. O usuário solicita uma atualização; o Worker registra a fila; um workflow do próprio repositório executa os coletores Python existentes, valida os resultados e publica um novo manifesto. A troca da geração ativa ocorre em uma operação condicional no D1. Falhas deixam a geração publicada disponível.
 
