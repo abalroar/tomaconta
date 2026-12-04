@@ -24,6 +24,7 @@ MODULES = (
     Module("Garantias de Arranjo", "Risco", "Obrigações em arranjos de pagamento, títulos dados em garantia e a razão entre eles, mês a mês, por conglomerado."),
     Module("Carteira 4.966", "Risco", "Carteira, ativos problemáticos, inadimplência, provisões e coberturas por instituição."),
     Module("Estatísticas Crédito BC", "Crédito agregado", "SGS e SCR.data: concessões, saldos, inadimplência, renda, regiões, endividamento e spreads."),
+    Module("Crédito por Porte (S1–S5)", "Crédito agregado", "SCR.data por segmento prudencial: carteira, participação, inadimplência e ativo problemático por produto e faixa de renda ou porte."),
     Module("Taxas de Juros por Produto", "Juros", "Taxas PF/PJ por modalidade, instituição e janela de consulta, com exportação de gráficos."),
     Module("Meios de Pagamento (SPB)", "Pagamentos", "Volume, valor e evolução dos instrumentos de pagamento do Banco Central."),
     Module("Glossário", "Referência", "Definições, fórmulas, fontes, unidades, perímetros e limites dos indicadores."),
