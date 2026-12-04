@@ -109,6 +109,7 @@ test('plans whitelist source/mode/window and archive paths without accepting pub
   assert.deepEqual(validatePlan({kind: 'mercado_imobiliario', start: '2025-01', end: '2026-12'}), {kind: 'mercado_imobiliario', mode: 'incremental', start: '2025-01', end: '2026-12'});
   assert.deepEqual(validatePlan({kind: 'financeiro'}), {kind: 'financeiro', mode: 'incremental'});
   assert.deepEqual(validatePlan({kind: 'rede_agencias'}), {kind: 'rede_agencias', mode: 'incremental'});
+  assert.deepEqual(validatePlan({kind: 'scr_segmento'}), {kind: 'scr_segmento', mode: 'incremental'});
   for (const fields of [{period: '2026-06'}, {start: '2026-01', end: '2026-06'}, {uf: 'sp'}]) assert.throws(() => validatePlan({kind: 'rede_agencias', ...fields}), /cadastro atual/);
   assert.throws(() => validatePlan({kind: 'financeiro', decisions: {account: 'ignored'}}), /Campo/);
   assert.throws(() => validatePlan({kind: 'financeiro', mode: 'rebuild'}), /Modo/);

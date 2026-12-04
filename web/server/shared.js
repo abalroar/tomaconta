@@ -9,7 +9,7 @@ const REPOSITORY_ID = '1141557164', OWNER_ID = '255978345';
 const HEX = /^[a-f0-9]{64}$/, ID = /^[a-f0-9]{32}$/, COMMIT = /^[a-f0-9]{40}$/;
 const LEASE_MS = 180000, MAX_ATTEMPTS = 3, MAX_PENDING = 4;
 const SUCCESS_COOLDOWN = 15 * 60000, FAILED_COOLDOWN = 60000;
-const KINDS = new Set(['financeiro', 'individual', 'mercado_credito_sgs', 'mercado_imobiliario', 'scr_data', 'spb_meios_pagamento', 'rede_agencias', 'tudo']);
+const KINDS = new Set(['financeiro', 'individual', 'mercado_credito_sgs', 'mercado_imobiliario', 'scr_data', 'scr_segmento', 'spb_meios_pagamento', 'rede_agencias', 'tudo']);
 const UFS = 'br ac al ap am ba ce df es go ma mt ms mg pa pb pr pe pi rj rn rs ro rr sc sp se to'.split(' ');
 const REQUIRED_FILES = ['manifest.json', 'institutions.json', 'sfn.json', 'imob-br.json', 'imob-catalog.json', 'extra.json', 'statements/index.json', 'statements/engine/manifest.json', 'bank-network.json', 'bank-network-ufs.geojson'].map(path => `web/data/${path}`);
 const initialized = new WeakMap(), keyCaches = new WeakMap(), manifestCache = new Map();

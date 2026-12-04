@@ -159,3 +159,40 @@ def test_tela_renderiza_as_abas_e_avisa_meses_incompletos(aba, agrupamento):
     app.run()
     assert not app.exception
     assert any("Dez/25" in item.value for item in app.info)
+
+
+def test_base_publicada_e_lida_direto_e_atualizacao_parcial_preserva_os_meses_antigos(tmp_path):
+    import json
+    import zipfile
+
+    from utils.ifdata_cache.scr_segmento import SCRSegmentoCache
+
+    def zip_do_ano(ano, meses):
+        caminho = tmp_path / f"planilha_{ano}.zip"
+        with zipfile.ZipFile(caminho, "w") as pacote:
+            for mes in meses:
+                linhas = [_linha(seg, "PF", "Micro", "Veículos", "100,00", "5,00", "8,00").replace(
+                    "2026-03-31", f"{ano}-{mes:02d}-28") for seg in ("S1", "S2", "S3", "S4", "S5")]
+                pacote.writestr(f"planilha_{ano}{mes:02d}.csv", "\n".join([CABECALHO, *linhas]) + "\n")
+        return caminho
+
+    publicado = tmp_path / "data" / "bundled" / "scr_segmento"
+    publicado.mkdir(parents=True)
+    antigo = pd.DataFrame([{"data_base": "2024-09", "sr": seg, "cliente": "PF", "modalidade": "Veículos",
+                            "porte": "Micro", "carteira_ativa": 90.0, "carteira_inadimplida_arrastada": 4.0,
+                            "ativo_problematico": 6.0} for seg in ("S1", "S2", "S3", "S4", "S5")])
+    antigo.to_parquet(publicado / "dados.parquet", index=False)
+    (publicado / "metadata.json").write_text(json.dumps({
+        "publication_id": "teste-v1", "meses_incompletos": {"2024-10": ["S1", "S3"]}}))
+
+    cache = SCRSegmentoCache(tmp_path)
+    lido = cache.carregar()
+    assert lido.sucesso and lido.fonte == "cache_local" and len(lido.dados) == 5
+
+    resultado = cache.materialize_history(ano_inicial=2026, ano_final=2026,
+                                          zips={2026: zip_do_ano(2026, (1, 2))})
+    assert resultado.sucesso, resultado.mensagem
+    assert set(resultado.dados["data_base"]) == {"2024-09", "2026-01", "2026-02"}
+    metadata = json.loads(cache.arquivo_metadata_runtime.read_text())
+    assert metadata["meses_incompletos"] == {"2024-10": ["S1", "S3"]}
+    assert metadata["baseline_publication_id"] == "teste-v1"
