@@ -360,6 +360,30 @@ def _execute(args, manager) -> int:
                 return 1
             continue
 
+        if tipo == "scr_segmento":
+            from utils.ifdata_cache.scr_segmento import PRIMEIRO_ANO as SCR_SEGMENTO_PRIMEIRO_ANO
+
+            cache = manager.get_cache("scr_segmento")
+            ano_inicial = args.scr_ano_inicial or SCR_SEGMENTO_PRIMEIRO_ANO
+            ano_final = args.scr_ano_final
+            _print(
+                f"==> Atualizando cache 'scr_segmento' (anos {ano_inicial}-{ano_final or 'corrente'}), "
+                f"modo={args.modo}"
+            )
+            result = _materialize_with_receipt(manager, tipo, args.modo, lambda: cache.materialize_history(
+                ano_inicial=ano_inicial,
+                ano_final=ano_final,
+                overwrite=(args.modo in {"overwrite", "rebuild"}),
+                progress_callback=lambda p, m: _print(f"[{p:.0%}] {m}"),
+            ))
+            if result.sucesso:
+                _print(f"OK: {result.mensagem}")
+                tipos_atualizados.add(tipo)
+            else:
+                _print(f"ERRO: {result.mensagem}")
+                return 1
+            continue
+
         periodos_tipo = list(periodos)
         if tipo == "bloprudencial":
             if args.mensal_inicio and args.mensal_fim:

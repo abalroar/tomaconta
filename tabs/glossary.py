@@ -123,6 +123,7 @@ def _render_sources() -> None:
                        "ifdata": "Instituição ou grupo", "ifdata_credit": "Carteira por instituição ou grupo",
                        "cosif_4010": "Conta por instituição", "cosif_prudential": "Conta por conglomerado",
                        "statements": "Demonstração individual", "scr": "Recorte agregado de operações",
+                       "scr_segmento": "Segmento prudencial, produto e faixa ou porte",
                        "sgs": "Mercado ou segmento", "rates": "Instituição e produto",
                        "payments": "Instrumento, canal ou infraestrutura", "registry": "Pessoa jurídica e vínculos",
                    }[source.key]} for source in SOURCES])
