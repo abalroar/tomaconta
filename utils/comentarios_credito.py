@@ -28,6 +28,7 @@ CHAVES = (
     "credito_estoque",
     "credito_tomador",
     "credito_produto",
+    "credito_consignado",
     "credito_empresa",
     "credito_controle",
     "situacao",
