@@ -192,23 +192,29 @@ class SCRSegmentoCache(BaseCache):
     def materialize_history(
         self,
         *,
-        ano_inicial: int = PRIMEIRO_ANO,
+        ano_inicial: Optional[int] = PRIMEIRO_ANO,
         ano_final: Optional[int] = None,
         overwrite: bool = False,
         progress_callback: Callable[[float, str], None] | None = None,
         zips: Optional[Dict[int, Path]] = None,
     ) -> CacheResult:
         ano_final = ano_final or date.today().year
-        anos = list(range(int(ano_inicial), int(ano_final) + 1))
+        anos = list(range(int(ano_inicial or PRIMEIRO_ANO), int(ano_final) + 1))
         if not anos:
             return CacheResult(False, "Ano inicial posterior ao final", fonte="nenhum")
 
         anterior = pd.DataFrame(columns=COLUNAS)
+        incompletos_anteriores: Dict[str, list] = {}
         if not overwrite and self.existe_leitura():
             carregado = self.carregar_local()
             if not carregado.sucesso:
                 return CacheResult(False, f"Base existente não pôde ser preservada: {carregado.mensagem}", fonte="nenhum")
             anterior = carregado.dados
+            # Meses truncados de anos não reextraídos continuam fora da base e no aviso.
+            incompletos_anteriores = {
+                mes: segmentos for mes, segmentos in ((carregado.metadata or {}).get("meses_incompletos") or {}).items()
+                if int(str(mes)[:4]) not in anos
+            }
 
         partes = []
         for posicao, ano in enumerate(anos):
@@ -230,6 +236,7 @@ class SCRSegmentoCache(BaseCache):
 
         incompletos = meses_incompletos(combinado)
         completos = combinado[~combinado["data_base"].isin(incompletos)]
+        incompletos = dict(sorted({**incompletos_anteriores, **incompletos}.items()))
         completos = completos.sort_values(DIMENSOES).reset_index(drop=True)
         if completos.empty:
             return CacheResult(False, "Nenhum mês completo na fonte", fonte="nenhum")
@@ -246,6 +253,7 @@ class SCRSegmentoCache(BaseCache):
                 "meses_incompletos": incompletos,
                 "fonte_url": PLANILHA_URL_TEMPLATE.format(ano="{ano}"),
                 "pagina_fonte": SCR_PAGINA_URL,
+                "baseline_publication_id": self._publication_metadata().get("publication_id"),
             },
             info_extra={"anos_extraidos": anos},
         )
@@ -282,6 +290,12 @@ class SCRSegmentoCache(BaseCache):
             return CacheResult(False, f"Falha ao baixar o cache remoto: {exc}", fonte="nenhum")
 
     def carregar(self, forcar_remoto: bool = False) -> CacheResult:
+        # A base publicada vai junto com o código (data/bundled); a leitura local
+        # não expira e não depende de asset no release.
+        if not forcar_remoto and self.existe_leitura():
+            local = self.carregar_local()
+            if local.sucesso:
+                return local
         resultado = super().carregar(forcar_remoto=forcar_remoto)
         if resultado.sucesso and resultado.fonte == "github_releases" and resultado.metadata:
             with mutation_lock(self.base_dir):
