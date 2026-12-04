@@ -59,6 +59,14 @@
       ],
       "texto": "O consignado privado chegou a R$ 129,8 bi em outubro, alta de 98,3% em um ano. No pessoal sem consignação, o saldo cresceu 0,1% no mês e a inadimplência passou de 11,05% para 11,48%.\n\nO Bradesco relatou expansão em consignado privado e veículos e redução no pessoal sem garantia. Para avaliar o consignado privado, acompanhe suas próprias safras. O índice de 3,90% do consignado agregado inclui servidores e beneficiários do INSS."
     },
+    "credito_consignado": {
+      "titulo": "Consignado",
+      "data_base": "2026-10",
+      "fontes": [
+        "BC, séries SGS"
+      ],
+      "texto": "Em outubro, o consignado privado chegou a R$ 129,8 bi, alta de 98,3% em um ano, e já é 16,1% do saldo do consignado (9,0% um ano antes). O público (R$ 392,4 bi) e o INSS (R$ 281,8 bi) encolheram em termos reais. Nas concessões do mês, o privado (R$ 8,3 bi) superou o público (R$ 7,4 bi) e o INSS (R$ 7,1 bi).\n\nA inadimplência acima de 90 dias do privado foi de 10,80%, contra 5,15% um ano antes; o público ficou em 2,68% e o INSS em 2,43%. O atraso de 15 a 90 dias do privado subiu de 3,91% para 5,75%, o que indica mais pressão adiante. A taxa do privado, de 54,9% a.a., é mais que o dobro das demais (cerca de 23% a.a.)."
+    },
     "credito_empresa": {
       "titulo": "Por tipo de empresa",
       "data_base": "2026-10",

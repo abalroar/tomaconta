@@ -108,6 +108,9 @@ _SERIES = [
     _s("concessoes_livre_pj_capital_giro", 20642, "Capital de giro", "Concessões de crédito com recursos livres - Pessoas jurídicas - Capital de giro total", "brl_million"),
     _s("concessoes_livre_pf", 20662, "PF livre", "Concessões de crédito com recursos livres - Pessoas físicas - Total", "brl_million"),
     _s("concessoes_livre_pf_nao_consignado", 20666, "Crédito pessoal não consignado", "Concessões de crédito com recursos livres - Pessoas físicas - Crédito pessoal não consignado", "brl_million"),
+    _s("concessoes_livre_pf_consignado_privado", 20668, "Consignado privado", "Concessões de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor privado", "brl_million"),
+    _s("concessoes_livre_pf_consignado_publico", 20669, "Consignado público", "Concessões de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor público", "brl_million"),
+    _s("concessoes_livre_pf_consignado_inss", 20670, "Consignado INSS", "Concessões de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para aposentados e pensionistas do INSS", "brl_million"),
     _s("concessoes_livre_pf_consignado", 20671, "Consignado", "Concessões de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado total", "brl_million"),
     _s("concessoes_livre_pf_veiculos", 20673, "Veículos", "Concessões de crédito com recursos livres - Pessoas físicas - Aquisição de veículos", "brl_million"),
     _s("concessoes_livre_pf_cartao", 20682, "Cartão de crédito", "Concessões de crédito com recursos livres - Pessoas físicas - Cartão de crédito total", "brl_million"),
@@ -144,6 +147,9 @@ _SERIES = [
     _s("pre_inad_livre_pf", 21033, "PF pré-inad", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Total", "pct"),
     _s("pre_inad_livre_pf_cheque", 21034, "Cheque especial", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Cheque especial", "pct"),
     _s("pre_inad_livre_pf_nao_consignado", 21035, "Crédito pessoal não consignado", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Crédito pessoal não consignado", "pct"),
+    _s("pre_inad_livre_pf_consignado_privado", 21037, "Consignado privado", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor privado", "pct"),
+    _s("pre_inad_livre_pf_consignado_publico", 21038, "Consignado público", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor público", "pct"),
+    _s("pre_inad_livre_pf_consignado_inss", 21039, "Consignado INSS", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Crédito pessoal consignado para aposentados e pensionistas do INSS", "pct"),
     _s("pre_inad_livre_pf_consignado", 21040, "Consignado", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Crédito pessoal consignado total", "pct"),
     _s("pre_inad_livre_pf_veiculos", 21042, "Veículos", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Aquisição de veículos", "pct"),
     _s("pre_inad_livre_pf_cartao_rotativo", 21048, "Cartão rotativo", "Percentual da carteira de crédito com recursos livres com atraso entre 15 e 90 dias - Pessoas físicas - Cartão de crédito rotativo", "pct"),
@@ -161,6 +167,9 @@ _SERIES = [
     _s("inad_livre_pf", 21112, "PF inad", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Total", "pct"),
     _s("inad_livre_pf_cheque", 21113, "Cheque especial", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Cheque especial", "pct"),
     _s("inad_livre_pf_nao_consignado", 21114, "Crédito pessoal não consignado", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Crédito pessoal não consignado", "pct"),
+    _s("inad_livre_pf_consignado_privado", 21116, "Consignado privado", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor privado", "pct"),
+    _s("inad_livre_pf_consignado_publico", 21117, "Consignado público", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor público", "pct"),
+    _s("inad_livre_pf_consignado_inss", 21118, "Consignado INSS", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para aposentados e pensionistas do INSS", "pct"),
     _s("inad_livre_pf_consignado", 21119, "Consignado", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado total", "pct"),
     _s("inad_livre_pf_veiculos", 21121, "Veículos", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Aquisição de veículos", "pct"),
     _s("inad_livre_pf_cartao_rotativo", 21127, "Cartão rotativo", "Inadimplência da carteira de crédito com recursos livres - Pessoas físicas - Cartão de crédito rotativo", "pct"),
@@ -186,6 +195,9 @@ _SERIES = [
     _s("taxa_pf_livre", 20740, "Taxa PF livre", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Total", "pct_year"),
     _s("taxa_pf_cheque", 20741, "Cheque especial", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Cheque especial", "pct_year"),
     _s("taxa_pf_nao_consignado", 20742, "Crédito pessoal não consignado", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Crédito pessoal não consignado", "pct_year"),
+    _s("taxa_pf_consignado_privado", 20744, "Consignado privado", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor privado", "pct_year"),
+    _s("taxa_pf_consignado_publico", 20745, "Consignado público", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para trabalhadores do setor público", "pct_year"),
+    _s("taxa_pf_consignado_inss", 20746, "Consignado INSS", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado para aposentados e pensionistas do INSS", "pct_year"),
     _s("taxa_pf_consignado", 20747, "Consignado", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Crédito pessoal consignado total", "pct_year"),
     _s("taxa_pf_veiculos", 20749, "Veículos", "Taxa média de juros das operações de crédito com recursos livres - Pessoas físicas - Aquisição de veículos", "pct_year"),
     _s("taxa_pf_imobiliario", 20774, "Imobiliário", "Taxa média de juros das operações de crédito com recursos direcionados - Pessoas físicas - Financiamento imobiliário total", "pct_year"),
@@ -210,14 +222,12 @@ SGS_SERIES_BY_CODE: Dict[int, SeriesSpec] = {
 # Inventário fotografado ainda pendente de associação inequívoca a um card.
 UNRESOLVED_SGS_CODES = frozenset(
     {
-        1619, 20576, 20577, 20578, 20636, 20643, 20647, 20657, 20659,
-        20663, 20668, 20669, 20670, 20679, 20680, 20744, 20745, 20746,
+        1619, 20636, 20643, 20647, 20657, 20659, 20663, 20679, 20680,
         20756, 20757, 20768, 20852, 20857, 20863, 20866, 20873, 20875,
         20878, 20881, 20882, 20883, 20899, 20902, 20906, 20908, 20911,
-        20918, 20922, 21004, 21005, 21037, 21038, 21039, 21053, 21054,
-        21066, 21083, 21084, 21116, 21117, 21118, 21132, 21133, 21145,
-        21400, 27705, 27706, 27707, 28185, 28186, 28187, 28189, 28190,
-        28191, 28193, 28194, 28195,
+        20918, 20922, 21004, 21005, 21053, 21054, 21066, 21083, 21084,
+        21132, 21133, 21145, 21400, 27705, 27706, 27707, 28185, 28186,
+        28187, 28189, 28190, 28191, 28193, 28194, 28195,
     }
 )
 
