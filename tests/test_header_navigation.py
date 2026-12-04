@@ -62,10 +62,27 @@ render_header_navigation(st.session_state.menu_atual, "", navigate,
 st.write("Página: " + st.session_state.menu_atual)
 ''').run()
     assert not app.exception
-    app.button(key="header_nav_desktop_1_3").click().run()
+    app.button(key="header_nav_desktop_1_10").click().run()
     assert not app.exception
     assert app.session_state["menu_atual"] == "Carteira 4.966"
-    app.button(key="header_nav_mobile_0_3").click().run()
+    app.button(key="header_nav_mobile_1_3").click().run()
     assert not app.exception
     assert app.session_state["menu_atual"] == "Tabela de Peers"
     assert app.session_state["revision"] == 2
+
+
+def test_blocos_separam_sistema_instituicoes_e_meios_de_pagamento():
+    grupos = dict(NAVIGATION_GROUPS)
+    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Meios de Pagamento", "Ajuda e dados"]
+    assert "Estatísticas Crédito BC" in grupos["Sistema Financeiro"]
+    assert "Taxas de Juros por Produto" in grupos["Instituições"]
+    assert set(grupos["Meios de Pagamento"]) == {
+        "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
+    }
+
+
+def test_subtitulos_apontam_para_telas_do_mesmo_bloco():
+    from utils.header_navigation import NAVIGATION_SUBSECTIONS
+    instituicoes = dict(NAVIGATION_GROUPS)["Instituições"]
+    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes)
+    assert instituicoes[0] in NAVIGATION_SUBSECTIONS
