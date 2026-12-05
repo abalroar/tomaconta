@@ -8,7 +8,7 @@ import unicodedata
 from datetime import timedelta
 
 from .financial_statement_style import (FONT_FAMILY, ACCENT as HEADER_BACKGROUND, GRID as LINE_COLOR,
-                                        SECTION as SECTION_BACKGROUND, KEY_FILL, RULE, INK, MUTED, NEGATIVE,
+                                        SECTION as SECTION_BACKGROUND, RULE, INK, MUTED, NEGATIVE,
                                         BAND, BAND_MUTED, BAND_NEGATIVE, MISSING,
                                         AMOUNT_PX, PERCENT_PX, PERIOD_MAX_PX, label_width, LABEL_MOBILE_PX)
 from .prudential_analysis import Analysis, Cell, col_name
