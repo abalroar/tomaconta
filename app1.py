@@ -15409,6 +15409,8 @@ def _nota_cache_dependencia(cache_nome: str) -> str:
 
 
 def _render_cache_status_por_aba(menu_nome: str) -> None:
+    if not _debug_liberado():
+        return
     if (
         menu_nome == "Taxas de Juros por Produto"
         and not st.session_state.get("modo_diagnostico")
