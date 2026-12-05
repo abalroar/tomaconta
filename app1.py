@@ -6430,7 +6430,9 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
             fig.update_layout(xaxis_title="R$ milhões · valor absoluto", yaxis_title=None,
                 separators=",.", height=chart_height,
                 plot_bgcolor="white", paper_bgcolor="white", font=dict(family="IBM Plex Sans"),
-                legend=dict(orientation="h", y=1.04, x=0), margin=dict(l=10, r=35, t=55, b=45))
+                # Legenda numa linha, acima da área do gráfico: com o título "Período" ela descia sobre a 1ª barra.
+                legend=dict(orientation="h", yanchor="bottom", y=1.01, x=0, title_text=""),
+                margin=dict(l=10, r=35, t=48, b=45))
             if chart_height > 800:
                 with st.container(height=720, border=False):
                     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
