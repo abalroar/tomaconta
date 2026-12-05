@@ -539,6 +539,19 @@ def _render_credit_stock(wide: pd.DataFrame) -> None:
         ),
         "sgs_credito_sfn",
     )
+    if _available(wide, ["credito_pib"]):
+        # Série do BC (SGS 20622): saldo do SFN sobre o PIB acumulado em 12 meses a preços correntes.
+        _chart(
+            line_figure(
+                wide,
+                ["credito_pib"],
+                title="Crédito do SFN em relação ao PIB",
+                y_title="% do PIB",
+                suffix="%",
+                labels={"credito_pib": "Saldo de crédito / PIB"},
+            ),
+            "sgs_credito_pib",
+        )
     growth = _real_growth_frame(wide, expanded + ["credito_ampliado_total"])
     _chart(
         line_figure(
