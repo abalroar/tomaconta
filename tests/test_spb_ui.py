@@ -90,9 +90,9 @@ def test_export_preserves_each_section_filter_and_persists_download():
     presentation = Presentation(BytesIO(payload))
     charts = [shape.chart for slide in presentation.slides for shape in slide.shapes if shape.has_chart]
     assert [series.name for series in charts[0].series] == ["Pix"]
-    assert [category.label for category in charts[0].plots[0].categories] == ["02-2025", "03-2025"]
+    assert [category.label for category in charts[0].plots[0].categories] == ["Fev/25", "Mar/25"]
     assert [series.name for series in charts[2].series] == ["TED"]
-    assert [category.label for category in charts[2].plots[0].categories] == ["dez-24", "mar-25", "jun-25"]
+    assert [category.label for category in charts[2].plots[0].categories] == ["4T24", "1T25", "2T25"]
     assert {series.name for series in charts[4].series} == {"Pix", "TED"}
     assert len(charts[4].plots[0].categories) == 4
     app.selectbox(key="spb_outros_cartoes_pagina").set_value(2).run()
