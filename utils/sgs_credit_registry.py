@@ -96,6 +96,19 @@ _SERIES = [
     _s("credito_ampliado_emprestimos", 28184, "Empréstimos", "Saldo de empréstimos e financiamentos ao setor não financeiro - total", "brl_million"),
     _s("credito_ampliado_titulos", 28188, "Títulos de dívida", "Saldo de títulos de dívida - Total", "brl_million"),
     _s("credito_ampliado_divida_externa", 28192, "Dívida externa", "Saldo de dívida externa - Total", "brl_million"),
+    # Crédito ampliado por devedor: sem o governo geral sobra o crédito a empresas e famílias, em que o
+    # título é privado (debênture, nota comercial) ou securitizado (CRI, CRA, FIDC) — o papel do mercado de capitais.
+    _s("credito_ampliado_governo", 28196, "Governo geral", "Saldo de crédito ampliado concedido ao governo geral - Total", "brl_million"),
+    _s("credito_ampliado_privado", 28203, "Empresas e famílias", "Saldo de crédito ampliado concedido a empresas e famílias - Total", "brl_million"),
+    _s("credito_ampliado_privado_emprestimos", 28204, "Empréstimos", "Saldo de empréstimos e financiamentos a empresas e famílias - Total", "brl_million"),
+    _s("credito_ampliado_privado_titulos_privados", 28209, "Títulos privados", "Saldo de títulos de dívida emitidos por empresas e famílias - títulos privados", "brl_million"),
+    _s("credito_ampliado_privado_securitizados", 28210, "Securitizados", "Saldo de títulos de dívida emitidos por empresas e famílias - securitizados", "brl_million"),
+    _s("credito_ampliado_privado_divida_externa", 28211, "Dívida externa", "Saldo de dívida externa - Concedido a empresas e famílias - Total", "brl_million"),
+    _s("credito_ampliado_empresas", 28846, "Empresas", "Saldo de crédito ampliado concedido a empresas - Total", "brl_million"),
+    _s("credito_ampliado_empresas_emprestimos", 28847, "Empréstimos", "Saldo de empréstimos e financiamentos a empresas - Total", "brl_million"),
+    _s("credito_ampliado_empresas_titulos", 28851, "Títulos", "Saldo de títulos de dívida emitidos por empresas - Total", "brl_million"),
+    _s("credito_ampliado_empresas_divida_externa", 28854, "Dívida externa", "Saldo de dívida externa - Concedido a empresas - Total", "brl_million"),
+    _s("credito_ampliado_familias", 28858, "Famílias", "Saldo de crédito ampliado concedido a famílias - Total", "brl_million"),
     # Porte e controle.
     _s("saldo_controle_publico", 2007, "SF público", "Saldos das operações de crédito das instituições financeiras sob controle público - Total", "brl_million"),
     _s("saldo_controle_privado_nacional", 12106, "SF privado nacional", "Saldos das operações de crédito das instituições financeiras sob controle privado nacional - Total", "brl_million"),
