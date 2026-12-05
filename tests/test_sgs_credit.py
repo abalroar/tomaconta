@@ -144,6 +144,23 @@ def test_eixo_escolhe_passo_adaptativo_e_inclui_ultimo_mes_disponivel():
     assert fig.layout.xaxis.tickangle == 0
 
 
+def test_eixo_de_meia_largura_conta_do_ultimo_mes_e_fica_na_horizontal():
+    datas = pd.date_range("2025-11-30", "2026-10-31", freq="ME")
+    valores, rotulos = eixo_datas_semestral(datas)
+    assert rotulos[-2:] == ["Set/26", "Out/26"]
+
+    from utils.sgs_credit_analytics import eixo_datas_adaptativo
+    _, compactos = eixo_datas_adaptativo(datas, compacto=True)
+    assert compactos == ["Dez/25", "Fev/26", "Abr/26", "Jun/26", "Ago/26", "Out/26"]
+
+    fig = line_figure(
+        pd.DataFrame({"taxa_pf_livre": range(len(datas))}, index=datas),
+        ["taxa_pf_livre"], title="Taxa", y_title="%", compacto=True,
+    )
+    assert list(fig.layout.xaxis.ticktext) == compactos
+    assert fig.layout.xaxis.tickangle == 0
+
+
 def test_eixo_nao_repete_mes_quando_series_fecham_em_dias_distintos():
     valores, rotulos = eixo_datas_semestral([
         "2025-12-29", "2025-12-31", "2026-06-29", "2026-06-30", "2026-07-30"
