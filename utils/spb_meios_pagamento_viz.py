@@ -73,6 +73,27 @@ QUARTERLY_DEFAULT_INSTRUMENTS = [
 _MONTHS_ABBR = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
 
+def media_ponderada_por_valor(
+    df: pd.DataFrame, taxa: str, valor: str, chaves: Sequence[str] = ("trimestre", "funcao_cartao"),
+) -> pd.DataFrame:
+    """Taxa média de cada grupo ponderada pelo valor das transações: Σ(taxa × valor) ÷ Σ valor.
+
+    O BC publica MDR e intercâmbio por combinação de bandeira, captura, parcelas (e produto, no intercâmbio).
+    A média simples dá o mesmo peso a uma combinação com seis transações e a outra com bilhões, e superestima
+    a taxa (MDR crédito 1T26: 2,64% simples contra 2,13% ponderado). Combinações sem valor ficam de fora.
+    """
+    chaves = list(chaves)
+    if df.empty:
+        return pd.DataFrame(columns=[*chaves, taxa])
+    base = df.dropna(subset=[taxa, valor])
+    pesos = pd.to_numeric(base[valor], errors="coerce").astype(float)
+    base = base.assign(_valor=pesos, _produto=pd.to_numeric(base[taxa], errors="coerce").astype(float) * pesos)
+    base = base[base["_valor"] > 0]
+    grupos = base.groupby(chaves, as_index=False)[["_produto", "_valor"]].sum()
+    grupos[taxa] = grupos["_produto"] / grupos["_valor"]
+    return grupos[[*chaves, taxa]]
+
+
 def format_ano_mes_label(value) -> str:
     s = str(value)
     if len(s) == 6 and s.isdigit():

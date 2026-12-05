@@ -610,6 +610,7 @@ from utils.spb_meios_pagamento_viz import (
     filter_period_range as spb_filter_period_range,
     format_trimestre_label as spb_format_trimestre_label,
     latest_summary as spb_latest_summary,
+    media_ponderada_por_valor as spb_media_ponderada_por_valor,
     melt_nucleo_spb,
     period_label_map as spb_period_label_map,
     period_options as spb_period_options,
@@ -24648,38 +24649,32 @@ elif menu == "Meios de Pagamento (SPB)":
                 if df_intercambio.empty:
                     st.warning("Dataset 'intercambio' (INTERCAMDA) ainda não materializado localmente.")
                 else:
-                    agg_int = (
-                        df_intercambio.dropna(subset=["tarifa_intercambio_ponderada"])
-                        .groupby(["trimestre", "funcao_cartao"], as_index=False)["tarifa_intercambio_ponderada"]
-                        .mean()
+                    agg_int = spb_media_ponderada_por_valor(
+                        df_intercambio, "tarifa_intercambio_ponderada", "valor_transacoes"
                     )
                     agg_int = agg_int.merge(tarifas_selected, on=["trimestre", "funcao_cartao"], how="inner")
                     agg_int["periodo_label"] = agg_int["trimestre"].map(_spb_trimestre_label)
                     fig_int = px.line(
                         agg_int.sort_values("trimestre"), x="periodo_label", y="tarifa_intercambio_ponderada",
-                        color="funcao_cartao", title="Tarifa de Intercâmbio por Função (% média ponderada)", markers=True,
+                        color="funcao_cartao", title="Tarifa de Intercâmbio por Função (% ponderada pelo valor)", markers=True,
                     )
                     style_spb_figure(fig_int, title="Tarifa de Intercâmbio por Função", yaxis_title="%", series_order=tarifas_order, period_order=agg_int.sort_values("trimestre")["periodo_label"].drop_duplicates().tolist())
                     st.plotly_chart(fig_int, width="stretch", config=spb_plot_config)
-                    st.caption("Intercâmbio é a tarifa entre os participantes do arranjo de cartão. O app calcula uma média simples das taxas publicadas por produto, bandeira e captura; cada combinação tem o mesmo peso, sem nova ponderação pelo volume de transações.")
+                    st.caption("Intercâmbio é a tarifa paga pelo credenciador ao emissor do cartão. A média de cada função pondera a tarifa de cada combinação de produto, bandeira, captura e parcelas pelo valor das transações.")
             with col_desc:
                 if df_desconto.empty:
                     st.warning("Dataset 'desconto' (DESCONTODA) ainda não materializado localmente.")
                 else:
-                    agg_desc = (
-                        df_desconto.dropna(subset=["tx_media_desconto"])
-                        .groupby(["trimestre", "funcao_cartao"], as_index=False)["tx_media_desconto"]
-                        .mean()
-                    )
+                    agg_desc = spb_media_ponderada_por_valor(df_desconto, "tx_media_desconto", "valor_desconto")
                     agg_desc = agg_desc.merge(tarifas_selected, on=["trimestre", "funcao_cartao"], how="inner")
                     agg_desc["periodo_label"] = agg_desc["trimestre"].map(_spb_trimestre_label)
                     fig_desc = px.line(
                         agg_desc.sort_values("trimestre"), x="periodo_label", y="tx_media_desconto",
-                        color="funcao_cartao", title="Taxa de Desconto por Função (% média ponderada)", markers=True,
+                        color="funcao_cartao", title="Taxa de Desconto por Função (% ponderada pelo valor)", markers=True,
                     )
                     style_spb_figure(fig_desc, title="Taxa de Desconto (MDR) por Função", yaxis_title="%", series_order=tarifas_order, period_order=agg_desc.sort_values("trimestre")["periodo_label"].drop_duplicates().tolist())
                     st.plotly_chart(fig_desc, width="stretch", config=spb_plot_config)
-                    st.caption("MDR é a taxa de desconto cobrada do estabelecimento. O app calcula uma média simples das taxas publicadas por bandeira, captura e parcelas; cada combinação tem o mesmo peso, sem nova ponderação pelo volume de transações.")
+                    st.caption("MDR é a taxa de desconto cobrada do estabelecimento. A média de cada função pondera a taxa de cada combinação de bandeira, captura e parcelas pelo valor das transações, como nas estatísticas do BC.")
 
         with tab_canais:
             df_canais_serv = _spb_carregar_dataset("canais_servicos")

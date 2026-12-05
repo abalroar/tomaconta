@@ -47,14 +47,15 @@ from utils.spb_meios_pagamento_viz import (
     format_ano_mes_label as spb_format_ano_mes_label,
     format_trimestre_label as spb_format_trimestre_label,
     latest_summary as spb_latest_summary,
+    media_ponderada_por_valor as spb_media_ponderada_por_valor,
     period_label_map as spb_period_label_map,
     period_options as spb_period_options,
 )
 samples = {{
     "nucleo_mensal": pd.DataFrame({{"ano_mes": ["202501", "202502", "202503"], "quantidade_pix": [10,20,30], "quantidade_ted": [4,5,6], "valor_pix": [100,200,300], "valor_ted": [40,50,60]}}),
     "nucleo_trimestral": pd.DataFrame({{"trimestre": ["20243", "20244", "20251", "20252"], "quantidade_pix": [10,20,30,40], "quantidade_ted": [4,5,6,7], "valor_pix": [100,200,300,400], "valor_ted": [40,50,60,70]}}),
-    "intercambio": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tarifa_intercambio_ponderada": [1.2,1.3]}}),
-    "desconto": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tx_media_desconto": [2.2,2.3]}}),
+    "intercambio": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tarifa_intercambio_ponderada": [1.2,1.3], "valor_transacoes": [100.0, 120.0]}}),
+    "desconto": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tx_media_desconto": [2.2,2.3], "valor_desconto": [100.0, 120.0]}}),
     "canais_servicos": pd.DataFrame({{"trimestre": ["20251", "20252"], "operacao": ["Celular", "Celular"], "qtd_transacoes": [100,200]}}),
     "canais_transacoes": pd.DataFrame({{"trimestre": ["20251", "20252"], "canal_acesso": ["Celular", "Celular"], "produto": ["Pix", "Pix"], "qtd_transacoes": [100,200]}}),
     "cartoes": pd.DataFrame({{"trimestre": ["20251"] * 510 + ["20252"] * 10, "valor": list(range(520))}}),
