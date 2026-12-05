@@ -802,9 +802,11 @@ def aplicar_estilo(
 
     datas = _valid_trace_dates(fig)
     tickvals, ticktext = eixo_datas_adaptativo(datas, compacto=compacto)
+    # Até 16 rótulos cabem deitados na largura cheia e 8 na meia; só acima disso inclina.
     tickangle = (
         -35
-        if any(
+        if len(tickvals) > (8 if compacto else 16)
+        and any(
             (right - left).days <= 45
             for left, right in zip(tickvals, tickvals[1:])
         )
