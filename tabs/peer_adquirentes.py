@@ -202,6 +202,8 @@ def _fontes(d: V.Dados) -> None:
     else:
         st.caption(f"Próxima data-base: {rotulo_mes(prox)} (o IF.data publica entre 75 e 90 dias depois do fechamento).")
 
+    st.markdown("##### Critério")
+    st.markdown(C.CRITERIO)
     st.markdown("##### Perímetro")
     st.markdown("\n".join(f"- **{v['nome']}** ({v['cod']}): {v['perimetro'].split(': ', 1)[1]}" for v in C.INSTITUICOES.values()))
 
@@ -233,7 +235,7 @@ def _fontes(d: V.Dados) -> None:
 def render_peer_adquirentes() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
     st.markdown("## Peer de Adquirentes")
-    st.caption("Stone, PagBank, Mercado Pago, CloudWalk e SumUp pelo IF.data do Banco Central (COSIF, conglomerado prudencial). "
+    st.caption("Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv pelo IF.data do Banco Central (COSIF, conglomerado prudencial). "
                "Dados regulatórios, não o gerencial de RI.")
     if not C.BASE_CSV.exists():
         st.error("Base do peer ainda não gerada: rode `python -m utils.peer_adquirentes atualizar`.")
