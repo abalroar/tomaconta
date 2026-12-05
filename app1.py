@@ -15532,6 +15532,14 @@ with st.sidebar:
             args=("Atualizar Base",),
         )
 
+AVISO_CARTEIRA_REFERENCIA = (
+    "Carteira de referência desta tela: Carteira de Crédito Bruta do Rel. 2 (Ativo), o valor contábil bruto das "
+    "operações de crédito (e1 + f1 + g1 + h1), antes da provisão. A aba Carteira 4.966 usa o Total Geral do Rel. 16: "
+    "a carteira ativa por carteira de risco (C1 a C5), mais a não informada, o exterior e o não individualizado. "
+    "Os dois totais não batem; para comparar bancos ou trimestres, use sempre o mesmo."
+)
+
+
 def _evolucao_enriquecer(df_ano, df_ev, instituicao):
     """Core Funding, Carteira, ROE e capital da Evolução, usados pela aba e pelas exportações."""
     evolucao_avisos = []
@@ -16569,6 +16577,7 @@ elif menu == "Evolução":
         )
         for _aviso in _avisos_evolucao:
             st.caption(_aviso)
+        st.caption(AVISO_CARTEIRA_REFERENCIA)
         periodos_capital_evolucao = tuple(
             df_ano.get("Período", pd.Series(dtype="object")).dropna().astype(str).unique().tolist()
         )
@@ -22383,6 +22392,10 @@ elif menu == "Carteira 4.966":
                 st.markdown(
                     render_carteira_4966_html(modelo_4966),
                     unsafe_allow_html=True,
+                )
+                st.caption(
+                    "Carteira de referência desta tela: Total Geral do Rel. 16. A Evolução e o Peers usam a "
+                    "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
                 )
 
                 missing_delinquency = [
