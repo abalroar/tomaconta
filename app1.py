@@ -24422,7 +24422,7 @@ elif menu == "Meios de Pagamento (SPB)":
             st.warning("Escolha um trimestre final igual ou posterior ao inicial.")
             return df.iloc[0:0]
         if not selected:
-            st.info(f"Selecione ao menos uma opção em {series_label}.")
+            st.info(f"Selecione ao menos uma opção em {series_label.lower()}.")
             return df.iloc[0:0]
         return df[df["trimestre"].between(start, end) & df[series_column].isin(selected)].copy()
 
@@ -24675,7 +24675,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 ignore_index=True,
             ).dropna().drop_duplicates()
             tarifas_selected = _spb_chart_controls(
-                tarifas_options, key="spb_tarifas", series_column="funcao_cartao", series_label="funções do cartão",
+                tarifas_options, key="spb_tarifas", series_column="funcao_cartao", series_label="Funções do cartão",
             )
             tarifas_order = sorted(tarifas_options["funcao_cartao"].unique().tolist())
             col_int, col_desc = st.columns(2)
@@ -24719,7 +24719,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 df_cs["qtd_milhoes"] = pd.to_numeric(df_cs["qtd_transacoes"], errors="coerce") / 1e6
                 df_cs["periodo_label"] = df_cs["trimestre"].map(_spb_trimestre_label)
                 canais_serv_order = sorted(df_cs["operacao"].dropna().unique().tolist())
-                df_cs = _spb_chart_controls(df_cs, key="spb_canais_servicos", series_column="operacao", series_label="canais de acesso")
+                df_cs = _spb_chart_controls(df_cs, key="spb_canais_servicos", series_column="operacao", series_label="Canais de acesso")
                 fig_cs = px.line(
                     df_cs.sort_values("trimestre"), x="periodo_label", y="qtd_milhoes", color="operacao",
                     title="Serviços por Canal de Acesso - Quantidade de Transações (milhão)", markers=True,
@@ -24739,7 +24739,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 df_ct["qtd_milhoes"] = pd.to_numeric(df_ct["qtd_transacoes"], errors="coerce") / 1e6
                 df_ct["periodo_label"] = df_ct["trimestre"].map(_spb_trimestre_label)
                 canais_trans_order = sorted(df_canais_trans["canal_acesso"].dropna().unique().tolist())
-                df_ct = _spb_chart_controls(df_ct, key="spb_canais_transacoes", series_column="canal_acesso", series_label="canais de acesso")
+                df_ct = _spb_chart_controls(df_ct, key="spb_canais_transacoes", series_column="canal_acesso", series_label="Canais de acesso")
                 fig_ct = px.line(
                     df_ct.sort_values("trimestre"), x="periodo_label", y="qtd_milhoes", color="canal_acesso",
                     title=f"Pagamento de Conta/Transferência/Pix por Canal de Acesso ({produto_sel_ct or 'todos'}) - Milhão",
