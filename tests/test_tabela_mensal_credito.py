@@ -151,3 +151,13 @@ def test_foto_vira_slides_editaveis_com_continuacao_da_secao(historia):
 def test_html_da_foto_agrupa_as_colunas_por_metrica(historia):
     texto = T.html_foto(T.montar_foto(historia, pd.Timestamp("2026-10-01")))
     assert 'colspan="3" style="text-align:center">Saldo (R$ bi)' in texto and "Δ 12m p.p." in texto and "Out/26" in texto
+
+
+def test_variacao_que_arredonda_a_zero_sai_sem_sinal_e_sem_vermelho():
+    from utils.tabela_mensal_credito import _negativo, formatar
+
+    assert formatar(-0.04, 1, sinal=True) == "0,0"
+    assert formatar(-0.06, 1, sinal=True) == "−0,1"
+    assert formatar(0.04, 1, sinal=True) == "0,0"
+    assert not _negativo(-0.04, 1)
+    assert _negativo(-0.06, 1)
