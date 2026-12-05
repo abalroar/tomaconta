@@ -24413,9 +24413,9 @@ elif menu == "Meios de Pagamento (SPB)":
             return df.iloc[0:0]
         first, last, instruments = st.columns([1, 1, 2])
         with first:
-            start = st.selectbox("trimestre inicial", periods, format_func=_spb_trimestre_label, key=f"{key}_ini")
+            start = st.selectbox("Trimestre inicial", periods, format_func=_spb_trimestre_label, key=f"{key}_ini")
         with last:
-            end = st.selectbox("trimestre final", periods, index=len(periods) - 1, format_func=_spb_trimestre_label, key=f"{key}_fim")
+            end = st.selectbox("Trimestre final", periods, index=len(periods) - 1, format_func=_spb_trimestre_label, key=f"{key}_fim")
         with instruments:
             selected = st.multiselect(series_label, series, default=series, key=f"{key}_series")
         if start > end:
@@ -24445,7 +24445,7 @@ elif menu == "Meios de Pagamento (SPB)":
 
         with tab_nucleo:
             periodicidade_spb = st.segmented_control(
-                "periodicidade",
+                "Periodicidade",
                 options=["Trimestral", "Mensal"],
                 default="Trimestral",
                 key="spb_nucleo_periodicidade",
@@ -24483,7 +24483,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 col_ini, col_fim, col_inst = st.columns([1, 1, 2])
                 with col_ini:
                     periodo_ini_spb = st.selectbox(
-                        "período inicial",
+                        "Período inicial",
                         options=periodos_nucleo,
                         index=default_ini_idx,
                         format_func=lambda p: labels_nucleo.get(p, str(p)),
@@ -24491,7 +24491,7 @@ elif menu == "Meios de Pagamento (SPB)":
                     )
                 with col_fim:
                     periodo_fim_spb = st.selectbox(
-                        "período final",
+                        "Período final",
                         options=periodos_nucleo,
                         index=default_fim_idx,
                         format_func=lambda p: labels_nucleo.get(p, str(p)),
@@ -24499,7 +24499,7 @@ elif menu == "Meios de Pagamento (SPB)":
                     )
                 with col_inst:
                     instrumentos_sel_spb = st.multiselect(
-                        "modalidades",
+                        "Modalidades",
                         options=instrumentos_nucleo,
                         default=default_instrumentos or instrumentos_nucleo,
                         key=f"spb_nucleo_{periodicidade_key}_instrumentos",
@@ -24575,7 +24575,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 col_ini_part, col_fim_part, col_inst_part = st.columns([1, 1, 2])
                 with col_ini_part:
                     periodo_ini_part = st.selectbox(
-                        "trimestre inicial",
+                        "Trimestre inicial",
                         options=periodos_part,
                         index=default_part_idx,
                         format_func=lambda p: labels_part.get(p, str(p)),
@@ -24583,7 +24583,7 @@ elif menu == "Meios de Pagamento (SPB)":
                     )
                 with col_fim_part:
                     periodo_fim_part = st.selectbox(
-                        "trimestre final",
+                        "Trimestre final",
                         options=periodos_part,
                         index=len(periodos_part) - 1,
                         format_func=lambda p: labels_part.get(p, str(p)),
@@ -24591,7 +24591,7 @@ elif menu == "Meios de Pagamento (SPB)":
                     )
                 with col_inst_part:
                     instrumentos_part_sel = st.multiselect(
-                        "modalidades na participação",
+                        "Modalidades na participação",
                         options=instrumentos_part,
                         default=default_part_instrumentos or instrumentos_part,
                         key="spb_participacao_instrumentos",
@@ -24733,7 +24733,7 @@ elif menu == "Meios de Pagamento (SPB)":
             else:
                 df_ct = df_canais_trans.dropna(subset=["canal_acesso"]).copy()
                 produtos_ct = sorted(df_ct["produto"].dropna().unique().tolist())
-                produto_sel_ct = st.selectbox("produto", options=produtos_ct, key="spb_canais_produto") if produtos_ct else None
+                produto_sel_ct = st.selectbox("Produto", options=produtos_ct, key="spb_canais_produto") if produtos_ct else None
                 if produto_sel_ct:
                     df_ct = df_ct[df_ct["produto"] == produto_sel_ct]
                 df_ct["qtd_milhoes"] = pd.to_numeric(df_ct["qtd_transacoes"], errors="coerce") / 1e6
@@ -24762,7 +24762,7 @@ elif menu == "Meios de Pagamento (SPB)":
                 "infra_estabelecimentos": "Infraestrutura de captura por UF do estabelecimento",
             }
             dataset_outro_sel = st.selectbox(
-                "conjunto de dados", options=list(opcoes_outros_spb.keys()),
+                "Conjunto de dados", options=list(opcoes_outros_spb.keys()),
                 format_func=lambda k: opcoes_outros_spb[k], key="spb_outros_dataset",
             )
             df_outro = _spb_carregar_dataset(dataset_outro_sel)
@@ -24774,7 +24774,7 @@ elif menu == "Meios de Pagamento (SPB)":
                     if "trimestre" in df_outro.columns:
                         periodos_outro = sorted(df_outro["trimestre"].dropna().unique().tolist())
                         periodo_outro = st.selectbox(
-                            "trimestre", [None] + periodos_outro,
+                            "Trimestre", [None] + periodos_outro,
                             format_func=lambda p: "Todos os trimestres" if p is None else _spb_trimestre_label(p),
                             key=f"spb_outros_{dataset_outro_sel}_periodo",
                         )
@@ -24782,7 +24782,7 @@ elif menu == "Meios de Pagamento (SPB)":
                             df_outro = df_outro[df_outro["trimestre"] == periodo_outro]
                 paginas_outro = max(1, (len(df_outro) + 499) // 500)
                 with col_pagina_outro:
-                    pagina_outro = st.selectbox("página da tabela", range(1, paginas_outro + 1), key=f"spb_outros_{dataset_outro_sel}_pagina")
+                    pagina_outro = st.selectbox("Página da tabela", range(1, paginas_outro + 1), key=f"spb_outros_{dataset_outro_sel}_pagina")
                 inicio_outro = (pagina_outro - 1) * 500
                 st.caption(f"{len(df_outro):,} linhas · {len(df_outro.columns)} colunas · página {pagina_outro} de {paginas_outro}")
                 st.dataframe(df_outro.iloc[inicio_outro:inicio_outro + 500], width="stretch", hide_index=True)
