@@ -485,7 +485,8 @@ def _texto_foto(valor: float | None, coluna: ColunaFoto) -> str:
 def html_foto(foto: Foto) -> str:
     inicio_grupo = {i for i, c in enumerate(COLUNAS_FOTO) if i == 0 or COLUNAS_FOTO[i - 1].grupo != c.grupo}
     grupos = "".join(f'<th class="var" colspan="{n}" style="text-align:center">{g}</th>' for g, n in foto.grupos)
-    subs = "".join(f'<th{" class=\"var\"" if i in inicio_grupo else ""}>{c.rotulo}</th>' for i, c in enumerate(COLUNAS_FOTO))
+    marca = ' class="var"'
+    subs = "".join(f"<th{marca if i in inicio_grupo else ''}>{c.rotulo}</th>" for i, c in enumerate(COLUNAS_FOTO))
     corpo = []
     for linha, valores in foto.linhas:
         if linha.estilo == "secao":
