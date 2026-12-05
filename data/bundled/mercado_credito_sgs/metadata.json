@@ -194,10 +194,10 @@
     "202612"
   ],
   "total_periodos": 192,
-  "series": 441,
-  "timestamp_salvamento": "2026-12-05T08:13:25.257382",
+  "series": 445,
+  "timestamp_salvamento": "2026-12-05T16:57:50-03:00",
   "fonte": "BCData/SGS",
-  "total_registros": 82739,
+  "total_registros": 83043,
   "colunas": [
     "data",
     "codigo",
@@ -212,13 +212,14 @@
   "extra": {
     "inicio_solicitado": "2011-01-01",
     "fim_solicitado": "2026-12-05",
-    "series_no_arquivo": 441,
-    "series_da_rodada": 441,
-    "series_solicitadas": 441,
-    "series_com_dados": 441,
+    "series_no_arquivo": 445,
+    "series_da_rodada": 4,
+    "series_solicitadas": 445,
+    "series_com_dados": 445,
     "falhas": [],
-    "registry_size": 441,
+    "registry_size": 445,
     "latest_period_by_series": {
+      "basileia_sfn": "2026-09",
       "cdi_aa": "2026-12",
       "comprometimento_amortizacao": "2026-09",
       "comprometimento_juros": "2026-09",
@@ -333,6 +334,7 @@
       "credito_pib": "2026-10",
       "desocupacao": "2026-10",
       "endividamento_renda": "2026-09",
+      "il_bancario": "2026-06",
       "inad_direcionado_pf": "2026-10",
       "inad_direcionado_pf_bndes": "2026-10",
       "inad_direcionado_pf_bndes_agro": "2026-10",
@@ -415,6 +417,8 @@
       "inad_publico": "2026-10",
       "inad_total": "2026-10",
       "ipca_mensal": "2026-10",
+      "lcr_s1": "2026-06",
+      "nsfr_s1": "2026-06",
       "prazo_direcionado_pf_imobiliario": "2026-10",
       "prazo_direcionado_pj": "2026-10",
       "prazo_livre_pf_cartao_parcelado": "2026-10",
@@ -665,15 +669,15 @@
     "household_latest_period": "2026-09",
     "publication_date": "2026-12-05"
   },
-  "baseline_publication_id": "tomaconta-credito-202610-scr-202609-20261205-v5",
+  "baseline_publication_id": "tomaconta-credito-202610-scr-202609-20261205-v6",
   "integridade": {
     "versao": 1,
-    "geracao": "ae19bee8a8d746a78a524703322f474b",
+    "geracao": "dc10a7118e234ef9b01b653071e6c494",
     "arquivo_dados": "dados.parquet",
-    "sha256": "c11dfc69fe419a1b19385fce46c52bce514b9036628477614c4a48cad484d76e",
-    "tamanho_bytes": 347951
+    "sha256": "a717961e2f638d8a2092748f82eec35d12cb5ae211d6ccaeb95fee443ef48aa5",
+    "tamanho_bytes": 286378
   },
-  "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v6",
+  "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v7",
   "release_tag": "v1.1-cache",
-  "sha256": "c11dfc69fe419a1b19385fce46c52bce514b9036628477614c4a48cad484d76e"
+  "sha256": "a717961e2f638d8a2092748f82eec35d12cb5ae211d6ccaeb95fee443ef48aa5"
 }
