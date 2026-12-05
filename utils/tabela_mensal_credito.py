@@ -265,13 +265,19 @@ def montar(historia: pd.DataFrame, metrica: str | Metrica, meses: Sequence[pd.Ti
     return Tabela(m, list(meses), limpas)
 
 
+def _negativo(valor: float | None, casas: int) -> bool:
+    """Negativo depois de arredondar: −0,04 com uma casa vira 0,0, sem sinal nem vermelho."""
+    return valor is not None and not pd.isna(valor) and round(float(valor), casas) < 0
+
+
 def formatar(valor: float | None, casas: int, sinal: bool = False) -> str:
     if valor is None or pd.isna(valor):
         return MISSING
-    texto = formatar_numero(abs(valor) if sinal else valor, casas)
     if sinal:
-        return ("+" if valor > 0 else "−" if valor < 0 else "") + texto
-    return texto
+        arredondado = round(float(valor), casas)
+        texto = formatar_numero(abs(arredondado), casas)
+        return ("+" if arredondado > 0 else "−" if arredondado < 0 else "") + texto
+    return formatar_numero(valor, casas)
 
 
 # ---------------------------------------------------------------- tela
@@ -308,10 +314,10 @@ def html(t: Tabela) -> str:
         if linha.estilo == "secao":
             corpo.append(f'<tr class="secao"><td colspan="{len(t.colunas) + 2}"><span class="fixo">{linha.rotulo}</span></td></tr>')
             continue
-        neg = lambda v: ' class="neg"' if v is not None and v < 0 else ""  # noqa: E731
+        neg = lambda v: ' class="neg"' if _negativo(v, t.metrica.casas) else ""  # noqa: E731
         celulas = "".join(f"<td{neg(v)}>{formatar(v, t.metrica.casas)}</td>" for v in valores)
-        classe_var = "var neg" if variacao is not None and variacao < 0 else "var"
         casas_var = 1 if t.metrica.variacao == "pct" else t.metrica.casas
+        classe_var = "var neg" if _negativo(variacao, casas_var) else "var"
         celulas += f'<td class="{classe_var}">{formatar(variacao, casas_var, sinal=True)}</td>'
         corpo.append(f'<tr class="{linha.estilo}"><td>{linha.rotulo}</td>{celulas}</tr>')
     return (CSS + '<div class="tc-tabmensal-wrap"><table class="tc-tabmensal" aria-label="Tabela mensal de crédito">'
@@ -494,7 +500,7 @@ def html_foto(foto: Foto) -> str:
             continue
         celulas = []
         for i, (coluna, valor) in enumerate(zip(COLUNAS_FOTO, valores)):
-            classes = [c for c in ("var" if i in inicio_grupo else "", "neg" if coluna.variacao and valor is not None and valor < 0 else "") if c]
+            classes = [c for c in ("var" if i in inicio_grupo else "", "neg" if coluna.variacao and _negativo(valor, coluna.casas) else "") if c]
             atributo = f' class="{" ".join(classes)}"' if classes else ""
             celulas.append(f"<td{atributo}>{_texto_foto(valor, coluna)}</td>")
         corpo.append(f'<tr class="{linha.estilo}"><td>{linha.rotulo}</td>{"".join(celulas)}</tr>')
