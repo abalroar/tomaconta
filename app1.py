@@ -139,6 +139,7 @@ from utils.ui_help import (
 )
 from utils.evolucao_visual import METRIC_LABELS, axis_scale, build_evolucao_chart, period_label, render_evolucao_table
 from utils.device_detection import detect_device_from_headers
+from utils.header_navigation import PAINEL_RES_5114_URL, render_header_navigation
 from utils.institution_search import search_institutions
 from tabs.carteira_4966 import (
     TITLE as CARTEIRA_4966_TITLE,
@@ -6193,10 +6194,6 @@ def _comparar_valores_conta_bloprudencial(
         "Componente Base Anterior": componentes_anterior.get("base"),
         "Período Base Anterior": componentes_anterior.get("periodo_base") or "",
     }, None
-
-
-# Painel externo (público) de enquadramento na Res. CMN 5.114, linkado no bloco do FGC.
-PAINEL_RES_5114_URL = "https://dashboard-resolucao-5114.vercel.app/ranking"
 
 
 def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
@@ -15341,9 +15338,7 @@ else:
     st.session_state['nav_bcb'] = None
     st.session_state['nav_sec'] = menu_atual
 
-# Quatro grupos no desktop e lista vertical em telas estreitas.
-from utils.header_navigation import render_header_navigation
-
+# Blocos temáticos no desktop e lista vertical em telas estreitas.
 render_header_navigation(
     menu_atual,
     _carregar_logo_base64(LOGO_PATH, target_width=48),

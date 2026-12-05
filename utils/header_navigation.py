@@ -4,20 +4,30 @@ from html import escape
 
 import streamlit as st
 
+PAINEL_RES_5114_URL = "https://dashboard-resolucao-5114.vercel.app/ranking"
+EXTERNAL_DESTINATIONS = {
+    "Crédito por porte no IBBA Financials Hub": "https://financials-data-hub.vercel.app/bcb-scr",
+    "Fundos de investimento": "https://financials-data-hub.vercel.app/capital-markets/funds",
+    "Emissões primárias": "https://financials-data-hub.vercel.app/capital-markets/issuance",
+    "FGC · Aderência às Resoluções 5.114 e 5.295": PAINEL_RES_5114_URL,
+}
 
 # Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
 # separado das análises por instituição, e o que é de meios de pagamento fica
 # num único bloco.
 NAVIGATION_GROUPS = (
-    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)")),
+    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)",
+                            "Crédito por porte no IBBA Financials Hub")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
+        "FGC · Aderência às Resoluções 5.114 e 5.295",
     )),
     ("Meios de Pagamento", (
         "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
     )),
+    ("Mercado de Capitais", ("Fundos de investimento", "Emissões primárias")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
 )
 
@@ -25,6 +35,7 @@ NAVIGATION_GROUPS = (
 NAVIGATION_SUBSECTIONS = {
     "Cockpit": "Visão geral",
     "DRE (Ind. e Congl.)": "Demonstrações e contas",
+    "Fundos de investimento": "IBBA Financials Hub",
 }
 
 
@@ -102,6 +113,10 @@ HEADER_NAVIGATION_CSS = """
     color: #344452;
 }
 [class*="st-key-header_navigation_menu_"] [data-testid="stButton"] > button > div {justify-content: flex-start;}
+[class*="st-key-header_navigation_menu_"] [data-testid="stLinkButton"] a {
+    min-height: 44px; justify-content: flex-start; padding: 9px 12px;
+    text-align: left; color: #344452; text-decoration: none;
+}
 [class*="st-key-header_navigation_menu_"] [data-testid="stButton"] > button p {
     font-size: .9rem;
     font-weight: 400;
@@ -139,12 +154,12 @@ HEADER_NAVIGATION_CSS = """
     [class*="st-key-header_navigation_menu_"] button:hover {background: #f0f5f8;}
 }
 /* The content width also accounts for an expanded sidebar and browser zoom. */
-@container tc-navigation (max-width: 760px) {
+@container tc-navigation (max-width: 940px) {
     .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_desktop) {display: none;}
     .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_mobile) {display: flex; margin-left: auto;}
 }
 /* Fallback for browsers without container queries. */
-@media (max-width: 820px) {
+@media (max-width: 1000px) {
     .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_desktop) {display: none;}
     .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_mobile) {display: flex; margin-left: auto;}
 }
@@ -158,6 +173,10 @@ def _render_destinations(prefix: str, labels: tuple[str, ...], current: str,
         subsection = NAVIGATION_SUBSECTIONS.get(label)
         if subsection:
             st.html(f'<p class="tc-nav-subsection-label">{escape(subsection)}</p>')
+        if label in EXTERNAL_DESTINATIONS:
+            st.link_button(label, EXTERNAL_DESTINATIONS[label], type="tertiary",
+                           icon=":material/open_in_new:", icon_position="right", width="stretch")
+            continue
         st.button(
             label,
             key=f"header_nav_{prefix}_{index}",
