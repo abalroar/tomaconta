@@ -36,7 +36,9 @@ METRICAS: tuple[Metrica, ...] = (
     Metrica("concessoes", "Concessões", "R$ bi", 1, "pct",
             "Fluxo do mês, sem ajuste sazonal; por isso a comparação é com o mesmo mês do ano anterior."),
     Metrica("inad", "Inadimplência acima de 90 dias", "% da carteira", 2, "pp",
-            "Saldo com atraso acima de 90 dias sobre a carteira. Última coluna: diferença em p.p. em 12 meses."),
+            "Saldo com atraso acima de 90 dias sobre a carteira. Última coluna: diferença em p.p. em 12 meses. "
+            "Quebra em jan/25: com a Res. 4.966, cada banco define quando baixa a prejuízo, e quem alongou a baixa "
+            "mantém mais atraso na carteira; compare 2025 em diante com cautela."),
     Metrica("atraso", "Atraso de 15 a 90 dias", "% da carteira", 2, "pp",
             "Pré-inadimplência: saldo com atraso de 15 a 90 dias sobre a carteira. "
             "Última coluna: diferença em p.p. em 12 meses."),
