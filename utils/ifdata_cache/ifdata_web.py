@@ -1,8 +1,10 @@
-"""Leitura dos arquivos públicos que alimentam o site IF.data (2025+).
+"""Leitura dos arquivos públicos que alimentam o site IF.data (dez/2000 a 2030).
 
 Backend explícito para manutenção da API Olinda. Usa os valores brutos do
 BCB, em R$ / decimal, antes da formatação em milhares e percentuais do site.
-Não executa JavaScript nem aplica as imputações visuais do site.
+Não executa JavaScript nem aplica as imputações visuais do site; o único filtro de
+relatório aceito é o de cadastro (`if (cad.cN == V) { return 0; } else { return 1; }`),
+que o site usa no Passivo prudencial até 2024 para esconder linhas.
 """
 from __future__ import annotations
 
@@ -18,6 +20,11 @@ import pandas as pd
 import requests
 
 BASE_URL = "https://www3.bcb.gov.br/ifdata/rest"
+# O site separa o catálogo em dois arquivos: até 2024 e de 2025 em diante.
+CATALOGOS = (("2000", "2024", "relatorios2000a2024"), ("2025", "2030", "relatorios2025a2030"))
+FILTRO_CADASTRO = re.compile(
+    r"if\s*\(\s*cad\.(c\d+)\s*==\s*'?([^)'\s]*)'?\s*\)\s*\{\s*return 0;\s*\}\s*"
+    r"else\s*\{\s*return 1;\s*\}")
 SELECTORS = {1: 1009, 2: 1005, 3: 1006}
 REPORTS = {
     1: "Resumo", 2: "Ativo", 3: "Passivo", 4: "Demonstração de Resultado",
@@ -38,13 +45,14 @@ def _leaves(columns):
 
 class IFDataWeb:
     def __init__(self, periodo: str, root: Path):
-        if not re.fullmatch(r"202[5-9](03|06|09|12)|2030(03|06|09|12)", str(periodo)):
-            raise ValueError("Backend IF.data web suporta trimestres de 2025 a 2030")
+        if not re.fullmatch(r"(?:20[0-2]\d|2030)(?:03|06|09|12)", str(periodo)):
+            raise ValueError("Backend IF.data web suporta trimestres de 2000 a 2030")
         self.periodo = str(periodo)
         self.root = Path(root) / self.periodo
         self.root.mkdir(parents=True, exist_ok=True)
         self.sources = {}
-        catalog = self._read("relatorios2025a2030.json", f"{BASE_URL}/relatorios2025a2030")
+        nome = next(n for inicio, fim, n in CATALOGOS if inicio <= self.periodo[:4] <= fim)
+        catalog = self._read(f"{nome}.json", f"{BASE_URL}/{nome}")
         matches = [item for item in catalog if str(item.get("dt")) == self.periodo]
         if len(matches) != 1:
             raise ValueError(f"Competência {periodo} não publicada no catálogo IF.data")
@@ -87,6 +95,14 @@ class IFDataWeb:
             if not rows or any(str(row["c1"]) != self.periodo for row in rows):
                 raise ValueError("Cadastro vazio ou com competência divergente")
             for row in rows:
+                if "c33" not in row:
+                    # Leiaute até set/24, sem CodInst (c33) nem perímetro (c34). No cadastro de dez/24, que traz os
+                    # dois leiautes, c33 é sempre o fim de c0, e c34 = 4 exatamente quando c0 tem 10 dígitos
+                    # (1 + código do conglomerado prudencial). O cadastro financeiro não tem regra equivalente.
+                    if selector == SELECTORS[2]:
+                        raise ValueError("Cadastro financeiro anterior a dez/24 não suportado pelo backend web")
+                    row["c33"] = str(row["c0"]).zfill(8)[-8:]
+                    row["c34"] = "4" if selector == SELECTORS[1] and len(str(row["c0"])) == 10 else "1"
                 # Arquivos históricos codificam o conglomerado sem C.
                 # c34=4/5 identifica o perímetro prudencial/financeiro; c0 preserva a chave
                 # interna de leitura dos valores e nunca é substituído.
@@ -129,11 +145,19 @@ class IFDataWeb:
 
     def valores(self, relatorio: int, tipo: int):
         name, selector = REPORTS[relatorio], SELECTORS[tipo]
+        # Os catálogos antigos trazem nomes com espaço no fim ("Resumo ").
         reports = [item["trel"] for item in self.catalog["files"]
-                   if item.get("trel", {}).get("n") == name
+                   if str(item.get("trel", {}).get("n", "")).strip() == name
                    and {"id": selector} in item["trel"].get("s", [])]
-        if len(reports) != 1 or reports[0].get("fx"):
-            raise ValueError("Relatório/perímetro ausente, ambíguo ou com filtro não suportado")
+        if len(reports) != 1:
+            raise ValueError("Relatório/perímetro ausente ou ambíguo")
+        entities = self.cadastro(tipo)
+        if reports[0].get("fx"):
+            regra = FILTRO_CADASTRO.fullmatch(reports[0]["fx"].strip())
+            if not regra:
+                raise ValueError("Relatório com filtro não suportado")
+            campo, oculto = regra.groups()
+            entities = [e for e in entities if str(e.get(campo)) != oculto]
         rows = []
         for column in _leaves(reports[0]["c"]):
             info = self.info[column["ifd"]]
@@ -144,7 +168,7 @@ class IFDataWeb:
             if info["td"] == 1 and info["lid"] not in (16, 17):
                 continue
             values = self._area(info["a"]) if info["td"] == 3 else None
-            for entity in self.cadastro(tipo):
+            for entity in entities:
                 value = (values.get((entity["c0"], info["lid"])) if values is not None
                          else entity.get(f"c{info['lid']}"))
                 # Omitir célula ausente impede o pivot histórico de convertê-la em zero.
