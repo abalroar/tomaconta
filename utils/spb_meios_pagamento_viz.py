@@ -94,14 +94,20 @@ def media_ponderada_por_valor(
     return grupos[[*chaves, taxa]]
 
 
+_MESES_ROTULO = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+# Quantos rótulos de fim de linha cabem sem encavalar num gráfico de meia largura.
+MAXIMO_ROTULOS_FINAIS = 3
+
+
 def format_ano_mes_label(value) -> str:
+    """Mês no padrão do resto do app: Dez/20."""
     s = str(value)
     if len(s) == 6 and s.isdigit():
-        return f"{s[4:6]}-{s[:4]}"
+        return f"{_MESES_ROTULO[int(s[4:6]) - 1]}/{s[2:4]}"
     try:
         dt = pd.Timestamp(value)
         if not pd.isna(dt):
-            return f"{dt.month:02d}-{dt.year}"
+            return f"{_MESES_ROTULO[dt.month - 1]}/{str(dt.year)[-2:]}"
     except Exception:
         pass
     return s
@@ -111,7 +117,8 @@ def format_trimestre_label(value) -> str:
     dt = _period_to_timestamp(value, "trimestral")
     if pd.isna(dt):
         return str(value)
-    return f"{_MONTHS_ABBR[dt.month - 1]}-{str(dt.year)[-2:]}"
+    # Trimestre como o mercado escreve (e o IBBA Hub): 4T20.
+    return f"{(dt.month - 1) // 3 + 1}T{str(dt.year)[-2:]}"
 
 
 def _period_to_timestamp(value, periodicidade: str) -> pd.Timestamp:
@@ -634,9 +641,8 @@ def build_spb_native_pptx(
 def _apply_base_layout(fig: go.Figure, title: str, yaxis_title: str, x_order: Sequence[str]) -> None:
     legend_rows = max(1, ceil(len(fig.data) / 3))
     tick_step = max(1, ceil(len(x_order) / 8))
-    ticks = list(x_order)[::tick_step]
-    if x_order and x_order[-1] not in ticks:
-        ticks.append(x_order[-1])
+    # Contados do último período para trás: o último sempre aparece e nunca cola no penúltimo.
+    ticks = list(x_order)[::-1][::tick_step][::-1]
     magnitudes = [abs(float(value)) for trace in fig.data for value in trace.y if pd.notna(value)]
     max_magnitude = max(magnitudes, default=0)
     decimals = max(0, min(8, 1 - floor(log10(max_magnitude)))) if max_magnitude else 0
@@ -688,7 +694,12 @@ def _add_latest_labels(fig: go.Figure, value_range: tuple[float, float] | None =
             items.append((trace, index, float(trace.y[index])))
     if not items:
         return
+    # A escala vem de todas as séries, mesmo as que ficam sem rótulo.
     all_values = [float(value) for trace, _, _ in items for value in trace.y if pd.notna(value)]
+    if len(items) > MAXIMO_ROTULOS_FINAIS + 1:
+        # Com muitas séries os rótulos se empilham e ninguém lê nenhum: ficam os das maiores,
+        # as demais seguem na legenda e no hover.
+        items = sorted(items, key=lambda item: item[2], reverse=True)[:MAXIMO_ROTULOS_FINAIS]
     lower, upper = value_range or (min(all_values), max(all_values))
     span = upper - lower or max(abs(upper), 1)
     plot_height = fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
