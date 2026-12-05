@@ -94,7 +94,9 @@ def _debug_liberado() -> bool:
 
 
 def _timer_render_caption(timer_key: str, container, label: str) -> None:
-    """Renderiza cronômetro de carregamento para a aba."""
+    """Renderiza cronômetro de carregamento para a aba, só com ?debug=1 ou o modo diagnóstico."""
+    if not _debug_liberado():
+        return
     state = st.session_state.get(timer_key, {})
     elapsed = state.get("elapsed")
     if elapsed is None:
@@ -16500,14 +16502,14 @@ elif menu == "Evolução":
         insts = ordenar_bancos_com_alias(instituicoes_contexto, st.session_state.get("dict_aliases", {}))
         idx_inst_padrao = _indice_default_itau_unibanco(insts)
 
-        instituicao = st.selectbox("instituição", insts, index=idx_inst_padrao)
+        instituicao = st.selectbox("Instituição", insts, index=idx_inst_padrao)
         periodo_final_padrao = periodos_validos.iloc[-1]["Período"]
         idx_inicio_padrao = max(0, len(periodos_dez) - 5)
 
         col_inicio, col_fim = st.columns(2)
         with col_inicio:
             periodo_inicio = st.selectbox(
-                "período inicial (dezembro)",
+                "Período inicial (dezembro)",
                 periodos_dez,
                 index=idx_inicio_padrao,
                 format_func=periodo_para_exibicao,
@@ -16520,7 +16522,7 @@ elif menu == "Evolução":
 
         with col_fim:
             periodo_final = st.selectbox(
-                "período final",
+                "Período final",
                 periodos_finais_validos,
                 index=idx_fim_padrao,
                 format_func=periodo_para_exibicao,
@@ -16969,23 +16971,23 @@ elif menu == "Scatter Plot":
 
         with col1:
             idx_x = colunas_scatter.index('Índice de Basileia') if 'Índice de Basileia' in colunas_scatter else 0
-            var_x_ui = st.selectbox("eixo x", colunas_scatter, index=idx_x)
+            var_x_ui = st.selectbox("Eixo X", colunas_scatter, index=idx_x)
         with col2:
             idx_y = colunas_scatter.index('ROE YTD Ac. Anualizado (%)') if 'ROE YTD Ac. Anualizado (%)' in colunas_scatter else min(1, len(colunas_scatter) - 1)
-            var_y_ui = st.selectbox("eixo y", colunas_scatter, index=idx_y)
+            var_y_ui = st.selectbox("Eixo Y", colunas_scatter, index=idx_y)
         with col3:
             opcoes_tamanho = ['Tamanho Fixo'] + colunas_scatter
-            var_size_ui = st.selectbox("tamanho", opcoes_tamanho, index=0)
+            var_size_ui = st.selectbox("Tamanho", opcoes_tamanho, index=0)
         with col4:
             periodo_scatter = st.selectbox(
-                "período",
+                "Período",
                 periodos,
                 index=_indice_periodo_mais_recente(periodos),
                 format_func=periodo_para_exibicao,
                 help=PERIOD_HELP,
             )
         with col5:
-            mostrar_labels_scatter = st.toggle("data labels", value=False, key="scatter_labels_t1")
+            mostrar_labels_scatter = st.toggle("Rótulos", value=False, key="scatter_labels_t1")
         with col6:
             st.markdown("<div style='margin-top:1.65rem'></div>", unsafe_allow_html=True)
             with st.popover("ℹ️", use_container_width=True):
@@ -17011,7 +17013,7 @@ elif menu == "Scatter Plot":
         col_t1, col_t2 = st.columns([1, 2])
         with col_t1:
             pool_scatter = st.selectbox(
-                "pool",
+                "Grupo",
                 ["Top 5", "Top 10", "Top 15", "Top 20"],
                 index=1,
                 key="pool_scatter_top_n",
@@ -17023,7 +17025,7 @@ elif menu == "Scatter Plot":
         col_f = st.columns(1)[0]
         with col_f:
             bancos_selecionados = st.multiselect(
-                "selecionar bancos",
+                "Selecionar bancos",
                 todos_bancos,
                 default=[],
                 key="bancos_multiselect",
@@ -17266,21 +17268,21 @@ elif menu == "Scatter Plot":
         st.markdown("---")
         st.markdown("#### Scatter Plot t=2")
         st.caption("Visualize a movimentação dos bancos entre dois períodos")
-        mostrar_labels_scatter_n2 = st.toggle("data labels", value=False, key="scatter_labels_t2")
+        mostrar_labels_scatter_n2 = st.toggle("Rótulos", value=False, key="scatter_labels_t2")
 
         # Seletores para os dois períodos
         col_p1, col_p2, col_p3, col_p4 = st.columns(4)
 
         with col_p1:
             var_x_n2 = st.selectbox(
-                "eixo x",
+                "Eixo X",
                 colunas_scatter,
                 index=colunas_scatter.index('Índice de Basileia') if 'Índice de Basileia' in colunas_scatter else 0,
                 key="var_x_n2"
             )
         with col_p2:
             var_y_n2 = st.selectbox(
-                "eixo y",
+                "Eixo Y",
                 colunas_scatter,
                 index=colunas_scatter.index('ROE YTD Ac. Anualizado (%)') if 'ROE YTD Ac. Anualizado (%)' in colunas_scatter else min(1, len(colunas_scatter) - 1),
                 key="var_y_n2"
@@ -17294,7 +17296,7 @@ elif menu == "Scatter Plot":
             )
             _idx_ini_n2 = periodos.index(_periodo_inicial_n2_default) if _periodo_inicial_n2_default in periodos else 0
             periodo_inicial = st.selectbox(
-                "período inicial",
+                "Período inicial",
                 periodos,
                 index=_idx_ini_n2,
                 key="periodo_inicial_n2",
@@ -17304,7 +17306,7 @@ elif menu == "Scatter Plot":
         with col_p4:
             _idx_sub_n2 = _indice_periodo_mais_recente(periodos)
             periodo_subseq = st.selectbox(
-                "período subsequente",
+                "Período subsequente",
                 periodos,
                 index=_idx_sub_n2,
                 key="periodo_subseq_n2",
@@ -17319,14 +17321,14 @@ elif menu == "Scatter Plot":
         col_n2_t1 = st.columns(1)[0]
         with col_n2_t1:
             opcoes_tamanho_n2 = ['Tamanho Fixo'] + colunas_scatter
-            var_size_n2_ui = st.selectbox("tamanho", opcoes_tamanho_n2, index=0, key="var_size_n2")
+            var_size_n2_ui = st.selectbox("Tamanho", opcoes_tamanho_n2, index=0, key="var_size_n2")
             var_size_n2 = scatter_display_to_internal.get(var_size_n2_ui, var_size_n2_ui) if var_size_n2_ui != "Tamanho Fixo" else "Tamanho Fixo"
 
         # Terceira linha: Seleção de bancos
         col_n2_f = st.columns(1)[0]
         with col_n2_f:
             bancos_selecionados_n2 = st.multiselect(
-                "selecionar bancos",
+                "Selecionar bancos",
                 todos_bancos,
                 default=[],
                 key="bancos_multiselect_n2",
@@ -17650,7 +17652,7 @@ elif menu == "Rankings":
         if st.session_state.get("grafico_rankings_toggle_v2") not in opcoes_grafico:
             st.session_state["grafico_rankings_toggle_v2"] = opcoes_grafico[0]
         grafico_escolhido = st.radio(
-            "gráfico",
+            "Gráfico",
             opcoes_grafico,
             key="grafico_rankings_toggle_v2",
             index=0,
@@ -17730,7 +17732,7 @@ elif menu == "Rankings":
             with col_periodo:
                 periodo_default_rank = _periodo_mais_recente(periodos)
                 periodo_resumo = st.multiselect(
-                    "períodos",
+                    "Períodos",
                     periodos,
                     default=[periodo_default_rank] if periodo_default_rank else [],
                     key="periodos_resumo_v2",
@@ -17741,7 +17743,7 @@ elif menu == "Rankings":
                     periodo_resumo = [periodo_default_rank] if periodo_default_rank else []
             with col_indicador:
                 indicador_label = st.selectbox(
-                    "indicador",
+                    "Indicador",
                     indicadores_ordenados,
                     key="indicador_resumo"
                 )
@@ -17801,7 +17803,7 @@ elif menu == "Rankings":
             col_pool, col_bancos, col_ordem = st.columns([1.1, 2.2, 1.2])
             with col_pool:
                 pool_base = st.selectbox(
-                    "pool base",
+                    "Grupo base",
                     ["Top 5", "Top 10", "Top 20", "Manual"],
                     index=1,
                     key="ranking_pool_base_v2"
@@ -17810,7 +17812,7 @@ elif menu == "Rankings":
                 bancos_pool = _obter_top_instituicoes_por_ativo(_df_periodo_raw, top_map.get(pool_base, 0)) if pool_base != "Manual" else []
             with col_bancos:
                 bancos_manualmente_adicionados = st.multiselect(
-                    "adicionar instituições (manual)",
+                    "Adicionar instituições (manual)",
                     bancos_todos,
                     default=[] if pool_base != "Manual" else _default_bancos_rank,
                     key="bancos_resumo_v2",
@@ -17822,7 +17824,7 @@ elif menu == "Rankings":
                     periodo_resumo = periodo_resumo[:4]
             with col_ordem:
                 direcao_top = st.radio(
-                    "ordem",
+                    "Ordem",
                     ["Maior → Menor", "Menor → Maior"],
                     horizontal=True,
                     key="ordem_resumo"
@@ -19366,7 +19368,7 @@ elif menu == "Rankings":
                         st.info("períodos não-consecutivos — comparação acumulada")
                     else:
                         tipo_comparacao_delta = st.radio(
-                            "comparação",
+                            "Comparação",
                             ["Tri vs tri anterior", "Acumulado vs acumulado anterior"],
                             index=0,
                             key="tipo_comparacao_delta_v2",
@@ -19398,7 +19400,7 @@ elif menu == "Rankings":
                     if st.session_state.get("tipo_variacao_delta") not in delta_opcoes:
                         st.session_state.pop("tipo_variacao_delta", None)
                     tipo_variacao = st.radio(
-                        "ordenar por",
+                        "Ordenar por",
                         delta_opcoes,
                         index=len(delta_opcoes)-1,
                         key="tipo_variacao_delta",
@@ -19757,7 +19759,7 @@ elif menu == "Rankings":
 
                 with col_tab_periodo:
                     periodo_tabela = st.selectbox(
-                        "período",
+                        "Período",
                         periodos,
                         index=_indice_periodo_mais_recente(periodos),
                         key="periodo_tabela_v1",
@@ -19767,7 +19769,7 @@ elif menu == "Rankings":
 
                 with col_tab_pool:
                     pool_tabela = st.selectbox(
-                        "pool",
+                        "Grupo",
                         ["Top 5", "Top 10", "Top 15", "Top 20"],
                         index=1,
                         key="pool_tabela_v1",
@@ -19775,7 +19777,7 @@ elif menu == "Rankings":
 
                 with col_tab_modo:
                     modo_tabela = st.radio(
-                        "modo",
+                        "Modo",
                         ["Trimestral", "Acumulado"],
                         index=0,
                         key="modo_tabela_v1",
@@ -19793,7 +19795,7 @@ elif menu == "Rankings":
                 # Filtrar opções do multiselect para excluir IFs já no pool
                 bancos_fora_pool = [b for b in bancos_tab_todos if b not in bancos_pool_tab]
                 bancos_adicionados = st.multiselect(
-                    "adicionar instituições ao ranking",
+                    "Adicionar instituições ao ranking",
                     bancos_fora_pool,
                     default=[],
                     key="bancos_tabela_add_v1",
