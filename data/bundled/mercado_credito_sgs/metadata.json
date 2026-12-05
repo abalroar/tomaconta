@@ -193,10 +193,10 @@
     "202611"
   ],
   "total_periodos": 191,
-  "series": 138,
-  "timestamp_salvamento": "2026-11-27T15:49:16.155848",
+  "series": 150,
+  "timestamp_salvamento": "2026-12-05T01:00:03.072192",
   "fonte": "BCData/SGS",
-  "total_registros": 25922,
+  "total_registros": 28178,
   "colunas": [
     "data",
     "codigo",
@@ -211,12 +211,12 @@
   "extra": {
     "inicio_solicitado": "2011-01-01",
     "fim_solicitado": "2026-11-27",
-    "series_no_arquivo": 138,
-    "series_da_rodada": 17,
-    "series_solicitadas": 138,
-    "series_com_dados": 138,
+    "series_no_arquivo": 150,
+    "series_da_rodada": 12,
+    "series_solicitadas": 150,
+    "series_com_dados": 150,
     "falhas": [],
-    "registry_size": 138,
+    "registry_size": 150,
     "latest_period_by_series": {
       "cdi_aa": "2026-11",
       "comprometimento_amortizacao": "2026-09",
@@ -228,6 +228,9 @@
       "concessoes_livre_pf": "2026-10",
       "concessoes_livre_pf_cartao": "2026-10",
       "concessoes_livre_pf_consignado": "2026-10",
+      "concessoes_livre_pf_consignado_inss": "2026-10",
+      "concessoes_livre_pf_consignado_privado": "2026-10",
+      "concessoes_livre_pf_consignado_publico": "2026-10",
       "concessoes_livre_pf_nao_consignado": "2026-10",
       "concessoes_livre_pf_veiculos": "2026-10",
       "concessoes_livre_pj": "2026-10",
@@ -262,6 +265,9 @@
       "inad_livre_pf_cartao_total": "2026-10",
       "inad_livre_pf_cheque": "2026-10",
       "inad_livre_pf_consignado": "2026-10",
+      "inad_livre_pf_consignado_inss": "2026-10",
+      "inad_livre_pf_consignado_privado": "2026-10",
+      "inad_livre_pf_consignado_publico": "2026-10",
       "inad_livre_pf_nao_consignado": "2026-10",
       "inad_livre_pf_veiculos": "2026-10",
       "inad_livre_pj": "2026-10",
@@ -289,6 +295,9 @@
       "pre_inad_livre_pf_cartao_total": "2026-10",
       "pre_inad_livre_pf_cheque": "2026-10",
       "pre_inad_livre_pf_consignado": "2026-10",
+      "pre_inad_livre_pf_consignado_inss": "2026-10",
+      "pre_inad_livre_pf_consignado_privado": "2026-10",
+      "pre_inad_livre_pf_consignado_publico": "2026-10",
       "pre_inad_livre_pf_nao_consignado": "2026-10",
       "pre_inad_livre_pf_veiculos": "2026-10",
       "pre_inad_livre_pj": "2026-10",
@@ -348,6 +357,9 @@
       "taxa_pf_cartao_total": "2026-10",
       "taxa_pf_cheque": "2026-10",
       "taxa_pf_consignado": "2026-10",
+      "taxa_pf_consignado_inss": "2026-10",
+      "taxa_pf_consignado_privado": "2026-10",
+      "taxa_pf_consignado_publico": "2026-10",
       "taxa_pf_imobiliario": "2026-10",
       "taxa_pf_livre": "2026-10",
       "taxa_pf_nao_consignado": "2026-10",
@@ -359,17 +371,17 @@
     },
     "credit_latest_period": "2026-10",
     "household_latest_period": "2026-09",
-    "publication_date": "2026-11-27"
+    "publication_date": "2026-12-05"
   },
   "baseline_publication_id": "tomaconta-credito-202610-scr-202609-20261127-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "0113401abd6448bd8b853197d15af6b2",
+    "geracao": "135103f4244c46efb8dd467cadb71033",
     "arquivo_dados": "dados.parquet",
-    "sha256": "acaf4dbf6ea7d46973cbace5658238a15b433c5b47a0d224dc7a3de1fecc306b",
-    "tamanho_bytes": 143940
+    "sha256": "12340b5b3e1e375e892beef56c96d660b695895b6d3149eb7d6df07dbf6bf78d",
+    "tamanho_bytes": 151623
   },
-  "publication_id": "tomaconta-credito-202610-scr-202609-20261127-v2",
+  "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v3",
   "release_tag": "v1.1-cache",
-  "sha256": "acaf4dbf6ea7d46973cbace5658238a15b433c5b47a0d224dc7a3de1fecc306b"
+  "sha256": "12340b5b3e1e375e892beef56c96d660b695895b6d3149eb7d6df07dbf6bf78d"
 }
