@@ -134,8 +134,18 @@ def test_baixar_cai_para_o_site_do_ifdata_quando_a_olinda_falha(monkeypatch):
     linhas = ifdata.baixar("202606", "1", ["C0084710"], tentativas=1)
     assert linhas == [{"CodInst": "C0084710", "AnoMes": "202606", "NumeroRelatorio": "1", "Conta": "140220",
                        "NomeColuna": "Ativo Total", "Saldo": 10.0}]
-    # Antes de 2025 o site não tem o leiaute: o período fica como falha.
-    assert ifdata.baixar("202412", "1", ["C0084710"], tentativas=1) is None
+    # O site também cobre o leiaute antigo; lá a Olinda não traz agências (16) e postos (17), e o site deixa de trazer.
+    class SiteAntigo:
+        def valores(self, relatorio, tipo):
+            return pd.DataFrame([
+                {"CodInst": "C0084710", "AnoMes": "202412", "NumeroRelatorio": "1", "Conta": conta,
+                 "NomeColuna": nome, "Saldo": 5.0}
+                for conta, nome in (("78182", "Ativo Total"), ("16", "Número de Agências"))
+            ])
+
+    monkeypatch.setattr(web, "get_web_source", lambda periodo: SiteAntigo())
+    linhas = ifdata.baixar("202412", "1", ["C0084710"], tentativas=1)
+    assert [x["Conta"] for x in linhas] == ["78182"]
 
 
 def test_criterio_do_peer_inclui_cielo_e_fiserv():

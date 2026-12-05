@@ -57,8 +57,8 @@ def _url(periodo: str, relatorio: str, cods: list[str]) -> str:
 def baixar(periodo: str, relatorio: str, cods: list[str] | None = None, tentativas: int = 4) -> list[dict] | None:
     """Linhas do relatório no período para os conglomerados pedidos. [] = ainda não publicado; None = falha de rede.
 
-    Se a API Olinda não responder, de 2025 em diante lê os arquivos do site IF.data: mesmas contas e mesmos valores
-    (conferido conta a conta contra a base em jun/26). Antes de 2025 não há alternativa, e o período fica como falha."""
+    Se a API Olinda não responder, lê os arquivos do site IF.data: mesmas contas e mesmos valores (conferido conta a
+    conta contra a base em jun/26, e de dez/23 a dez/24 nas cinco instituições que já vinham da Olinda)."""
     import requests
 
     cods = cods or [v["cod"] for v in C.INSTITUICOES.values()]
@@ -73,9 +73,7 @@ def baixar(periodo: str, relatorio: str, cods: list[str] | None = None, tentativ
 
 
 def baixar_site(periodo: str, relatorio: str, cods: list[str]) -> list[dict] | None:
-    """Mesmo formato da Olinda, lido dos arquivos públicos do site IF.data (só 2025 em diante)."""
-    if periodo < "202503":
-        return None
+    """Mesmo formato da Olinda, lido dos arquivos públicos do site IF.data."""
     try:
         from utils.ifdata_cache.ifdata_web import get_web_source
 
@@ -89,6 +87,9 @@ def baixar_site(periodo: str, relatorio: str, cods: list[str]) -> list[dict] | N
     except Exception:  # noqa: BLE001
         return None
     quadro = quadro[quadro["CodInst"].isin(cods)]
+    if periodo <= C.ULTIMO_LEIAUTE_ANTIGO:
+        # No leiaute antigo a Olinda não traz agências (16) e postos (17), que o site lê do cadastro.
+        quadro = quadro[~quadro["Conta"].isin(["16", "17"])]
     return [
         {"CodInst": x.CodInst, "AnoMes": str(x.AnoMes), "NumeroRelatorio": str(x.NumeroRelatorio),
          "Conta": str(x.Conta), "NomeColuna": x.NomeColuna, "Saldo": x.Saldo}
