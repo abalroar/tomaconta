@@ -252,10 +252,6 @@ def get_series(alias: str) -> SeriesSpec:
         raise KeyError(f"Série SGS não registrada: {alias}") from exc
 
 
-def series_for_aliases(aliases: Iterable[str]) -> Mapping[str, SeriesSpec]:
-    return {alias: get_series(alias) for alias in aliases}
-
-
 def bcb_series() -> tuple[SeriesSpec, ...]:
     return tuple(
         spec for spec in SGS_SERIES.values()

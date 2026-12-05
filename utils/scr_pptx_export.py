@@ -1495,16 +1495,6 @@ def _bloco_de_leitura(
     return altura
 
 
-def _slide_de_leitura(prs, *, titulo: str, texto: str, fontes: str) -> None:
-    """Comentário longo demais para a faixa ganha lâmina própria."""
-    slide = _slide_em_branco(prs)
-    linhas = linhas_do_comentario(texto, int(LARGURA_LEITURA), FONTE_COMENTARIO_PT)
-    _bloco_de_leitura(
-        slide, titulo=titulo, texto=texto, fontes=fontes,
-        linhas=linhas, largura=int(LARGURA_LEITURA),
-    )
-
-
 def _desenhar_grade(
     slide, paineis: Sequence[Any], *, altura_cabecalho: int, rotulo_serie_fn
 ) -> List[Dict[str, Any]]:

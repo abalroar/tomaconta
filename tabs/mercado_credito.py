@@ -1076,15 +1076,6 @@ def _figuras_da_secao(chave_render: str, wide: pd.DataFrame) -> list[go.Figure]:
     return figuras
 
 
-def _figuras_da_subsecao(nome: str, wide: pd.DataFrame) -> list[go.Figure]:
-    """Compatibilidade: uma aba de Crédito SFN pelo nome curto."""
-    alvo = next(
-        render for titulo, _, render in SECOES_DECK
-        if render and titulo.split(" · ")[-1] == nome
-    )
-    return _figuras_da_secao(alvo, wide)
-
-
 def _figuras_faixa_de_renda(
     get_cache_manager, *, inicio: pd.Timestamp | None = None,
     fim: pd.Timestamp | None = None,

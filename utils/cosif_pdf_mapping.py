@@ -177,9 +177,3 @@ def get_cosif_description_map_cached() -> Dict[str, str]:
         return {}
 
 
-def get_cosif_description(cosif_code: str) -> Optional[str]:
-    """Busca descrição COSIF por código (aceita com/sem pontuação)."""
-    digits = normalize_cosif_code_digits(cosif_code)
-    if not digits:
-        return None
-    return get_cosif_description_map_cached().get(digits)

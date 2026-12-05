@@ -2796,7 +2796,3 @@ def _runtime_period_year(periodo: str) -> Optional[int]:
         return None
 
 
-def supported_periods_for_cache(cache_name: str, periodos: Sequence[str]) -> List[str]:
-    """Retorna apenas períodos suportados para um cache."""
-    suportados, _ = filter_supported_periods(cache_name, periodos)
-    return suportados
