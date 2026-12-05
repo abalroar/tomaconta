@@ -151,8 +151,6 @@ render_credito_porte(get_cache_manager=lambda: manager)
 def test_tela_renderiza_as_abas_e_avisa_meses_incompletos(aba, agrupamento):
     from streamlit.testing.v1 import AppTest
 
-    # O AppTest desta versão não relê segmented_control num rerun; cada aba
-    # é desenhada numa execução nova, com o estado definido antes.
     app = AppTest.from_string(TELA, default_timeout=60)
     app.session_state["porte_aba"] = aba
     app.session_state["porte_agrupamento"] = agrupamento
@@ -223,10 +221,31 @@ def test_eixo_de_meia_largura_vai_de_seis_em_seis_meses_a_partir_do_ultimo():
     assert len(T._ticks(meses, compacto=False)[1]) == 12
 
 
-def test_destaques_tem_sempre_o_mesmo_numero_de_linhas():
+def test_destaques_mostram_apenas_produtos_com_referencia():
     from tabs import credito_porte as T
     html = T._html_destaques((
         ("A", pd.Series({"Cartão": 12.3}), lambda v: f"{v}"),
         ("B", pd.Series(dtype=float), lambda v: f"{v}"),
     ))
-    assert html.count("<tr>") == 8 and "Cartão" in html
+    assert html.count("<tr>") == 1 and "Cartão" in html and "Sem base de comparação" in html
+
+
+def test_foto_do_mes_usa_referencias_de_calendario_e_separa_zero_de_ausencia():
+    from tabs.credito_porte import _intervalo, _resumo_mensal
+
+    dados = _base()
+    series = A.series_por_grupo(dados, A.AGRUPAMENTOS_PRONTOS["S1–S5 separados"])
+    foto = A.posicao_mensal(series, pd.Timestamp("2026-01-01"))
+    assert pd.isna(foto.loc["S1", "Inad. mês (p.p.)"])
+    assert foto.loc["S1", "Inad. 12m (p.p.)"] == pytest.approx(0)
+    assert foto.loc["S1", "Carteira 12m (%)"] == pytest.approx(50)
+    resumo = _resumo_mensal(A.series_total(dados), pd.Timestamp("2026-01-01"))
+    assert pd.isna(resumo.loc["Carteira ativa", "Variação no mês"])
+    assert resumo.loc["Inadimplência", "Variação em 12 meses"] == pytest.approx(0)
+    meses = pd.DatetimeIndex(["2025-01-01", "2025-04-01", "2026-02-01"])
+    assert _intervalo(meses, "12M") == (meses[1], meses[-1])
+    dados.loc[dados["mes"] == meses[0], "carteira_ativa"] = 0.0
+    saldo = A.matriz(dados, cliente="PF", metrica="carteira", mes=meses[0])
+    assert saldo.loc["Veículos", "Até 1 SM"] == 0.0
+    assert pd.isna(saldo.loc["Veículos", "Sem rendimento"])
+    assert pd.isna(A.series_total(dados)["inadimplencia"].loc[meses[0], "Total"])
