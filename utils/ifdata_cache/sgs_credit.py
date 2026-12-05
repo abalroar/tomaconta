@@ -1,4 +1,4 @@
-"""Cache Parquet mensal das séries SGS do módulo Mercado de Crédito."""
+"""Cache Parquet das séries SGS do módulo Mercado de Crédito."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .release_config import add_release_cache_buster, build_release_asset_url, g
 
 SGS_CREDIT_CONFIG = CacheConfig(
     nome="mercado_credito_sgs",
-    descricao="Mercado de Crédito - séries temporais mensais SGS/BCB",
+    descricao="Mercado de Crédito - séries temporais SGS/BCB",
     subdir="mercado_credito_sgs",
     arquivo_dados="dados.parquet",
     arquivo_metadata="metadata.json",

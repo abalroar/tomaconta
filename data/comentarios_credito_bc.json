@@ -19,6 +19,12 @@
     "BC, arquivo mensal do SCR de 2026": "https://www.bcb.gov.br/pda/desig/scrdata_2026.zip"
   },
   "paginas": {
+    "liquidez_solvencia": {
+      "titulo": "Liquidez e solvência",
+      "data_base": "2026-09",
+      "fontes": ["BC, séries SGS"],
+      "texto": "No 2T26, o índice de liquidez do sistema bancário passou de 2,34x para 2,38x. Entre os bancos do S1, o LCR subiu de 194,3% para 197,3% e o NSFR recuou de 119,3% para 118,8%.\n\nEm setembro, o índice de Basileia do SFN foi de 17,16%, ante 16,97% em agosto."
+    },
     "concessoes": {
       "titulo": "Concessões",
       "data_base": "2026-10",

@@ -47,7 +47,7 @@ from utils.credito_bc_glossario import (
 
 
 TITLE = "Estatísticas Crédito BC"
-SUBTITLE = "Estatísticas mensais do Banco Central · SGS, SCR.data e Mercado Imobiliário"
+SUBTITLE = "Estatísticas do Banco Central · SGS, SCR.data e Mercado Imobiliário"
 MAIN_SECTIONS = (
     "Concessões",
     "Crédito SFN",
@@ -55,6 +55,7 @@ MAIN_SECTIONS = (
     "Situação dos Agentes",
     "Inadimplência e Provisionamento",
     "Taxas de Juros e Spread",
+    "Liquidez e solvência",
     "Mercado Imobiliário",
     "Glossário",
 )
@@ -98,6 +99,7 @@ SECOES_DECK = (
     ("Inadimplência · Cobertura e provisionamento", "npl_cobertura", "_render_npl_cobertura"),
     ("Inadimplência · Inadimplência por faixa de renda", "npl_faixa_renda", None),
     ("Taxas de Juros e Spread", "taxas", "_render_rates"),
+    ("Liquidez e solvência", "liquidez_solvencia", "_render_liquidez_solvencia"),
 )
 SECOES_CREDITO_DECK = tuple(
     (titulo.split(" · ")[-1], chave)
@@ -184,7 +186,7 @@ def _chart(fig: go.Figure, key: str) -> None:
                             st.markdown(f"- **SGS {spec.code}**: [{name}]({spec.metadata_url})")
                         else:
                             st.markdown(f"- **{spec.label}**: {name}")
-                        unit = {"brl_million": "R$ milhões", "pct": "%", "pct_month": "% ao mês", "pct_year": "% ao ano", "pp": "pontos percentuais", "months": "meses"}.get(spec.unit, spec.unit)
+                        unit = {"brl_million": "R$ milhões", "pct": "%", "pct_month": "% ao mês", "pct_year": "% ao ano", "pp": "pontos percentuais", "months": "meses", "multiple": "vezes"}.get(spec.unit, spec.unit)
                         frequency = {"monthly": "mensal", "quarterly": "trimestral", "daily": "diária"}.get(spec.frequency, spec.frequency)
                         st.caption(f"Unidade: {unit} · Frequência da fonte: {frequency}.")
                         if spec.note:
@@ -1461,6 +1463,13 @@ def _render_tabela_mensal(wide: pd.DataFrame) -> None:
         )
 
 
+def _render_liquidez_solvencia(wide: pd.DataFrame) -> None:
+    from tabs.liquidez_solvencia import PERIMETROS, render
+
+    _leitura("liquidez_solvencia", wide, tuple(PERIMETROS))
+    render(wide, silencioso=_SILENCIOSO.get(), cards_em_grade=_cards_em_grade)
+
+
 def _render_situation(wide: pd.DataFrame) -> None:
     _leitura(
         "situacao",
@@ -1816,7 +1825,9 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     st.markdown(f"### {TITLE}")
     render_module_help(TITLE)
     selected = st.segmented_control(
-        "Área", MAIN_SECTIONS, default=MAIN_SECTIONS[0], key="sgs_credit_main_section",
+        "Área", MAIN_SECTIONS,
+        default="Liquidez e solvência" if st.query_params.get("area") == "liquidez" else MAIN_SECTIONS[0],
+        key="sgs_credit_main_section",
     )
     from types import SimpleNamespace
     result = cache.carregar() if cache is not None else SimpleNamespace(sucesso=False, dados=None, metadata={}, mensagem="Cache SGS não registrado")
@@ -1836,7 +1847,8 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     # As duas fontes da seção têm calendários diferentes, e dentro do próprio
     # SGS o bloco de endividamento das famílias sai depois do de crédito.
     competencias = _competencias_por_fonte(full_wide)
-    if competencias and selected != "Mercado Imobiliário":
+    mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência")
+    if competencias and mostrar_competencias_credito:
         st.caption(
             "Competência no cache · "
             + " · ".join(
@@ -1844,7 +1856,7 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
                 for rotulo, data in competencias.items()
             )
         )
-    if sgs_available and selected != "Mercado Imobiliário":
+    if sgs_available and mostrar_competencias_credito:
         _aviso_de_defasagem(full_wide)
 
     # Os dois downloads ficam num popover: dois botões primários no topo
@@ -1871,6 +1883,8 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
             _render_npl(full_wide, get_cache_manager)
         elif selected == "Taxas de Juros e Spread":
             _render_rates(_period_filter(full_wide))
+        elif selected == "Liquidez e solvência":
+            _render_liquidez_solvencia(_period_filter(full_wide))
         elif selected == "Glossário":
             _render_glossary(result.dados, result.metadata)
         else:
