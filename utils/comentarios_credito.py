@@ -31,6 +31,7 @@ CHAVES = (
     "credito_consignado",
     "credito_empresa",
     "credito_controle",
+    "credito_ciclo",
     "situacao",
     "npl_pre_inad",
     "npl_cobertura",
