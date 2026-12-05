@@ -51,6 +51,7 @@ SUBTITLE = "Estatísticas mensais do Banco Central · SGS, SCR.data e Mercado Im
 MAIN_SECTIONS = (
     "Concessões",
     "Crédito SFN",
+    "Tabela Mensal",
     "Situação dos Agentes",
     "Inadimplência e Provisionamento",
     "Taxas de Juros e Spread",
@@ -454,6 +455,25 @@ def _render_concessoes(wide: pd.DataFrame) -> None:
         )
 
 
+def _peso_mercado_de_capitais(wide: pd.DataFrame) -> pd.DataFrame:
+    """Títulos de dívida sobre o crédito ampliado: o papel do mercado de capitais no financiamento privado."""
+    quadro = pd.DataFrame(index=wide.index)
+    if {"credito_ampliado_empresas_titulos", "credito_ampliado_empresas"} <= set(wide.columns):
+        quadro["titulos_empresas"] = (
+            wide["credito_ampliado_empresas_titulos"] / wide["credito_ampliado_empresas"] * 100.0
+        )
+    partes = ["credito_ampliado_privado_titulos_privados", "credito_ampliado_privado_securitizados"]
+    if {*partes, "credito_ampliado_privado"} <= set(wide.columns):
+        quadro["titulos_privado"] = (
+            (wide[partes[0]] + wide[partes[1]]) / wide["credito_ampliado_privado"] * 100.0
+        )
+    quadro = quadro.dropna(how="all")
+    quadro.attrs["source_aliases"] = [
+        "credito_ampliado_empresas_titulos", "credito_ampliado_empresas", *partes, "credito_ampliado_privado",
+    ]
+    return quadro
+
+
 def _render_credit_stock(wide: pd.DataFrame) -> None:
     _leitura("credito_estoque", wide)
     expanded = [
@@ -472,6 +492,41 @@ def _render_credit_stock(wide: pd.DataFrame) -> None:
         ),
         "sgs_credito_ampliado",
     )
+    # Sem o governo geral: o crédito ampliado a empresas e famílias mostra o peso do mercado de capitais.
+    privado = [
+        "credito_ampliado_privado_emprestimos",
+        "credito_ampliado_privado_titulos_privados",
+        "credito_ampliado_privado_securitizados",
+        "credito_ampliado_privado_divida_externa",
+    ]
+    if _available(wide, privado):
+        _chart(
+            stacked_figure(
+                wide,
+                privado,
+                title="Crédito ampliado a empresas e famílias (sem governo)",
+                y_title="R$ bi",
+                scale=0.001,
+                total=wide.get("credito_ampliado_privado"),
+            ),
+            "sgs_credito_ampliado_privado",
+        )
+    capitais = _peso_mercado_de_capitais(wide)
+    if not capitais.empty:
+        _chart(
+            line_figure(
+                capitais,
+                list(capitais.columns),
+                title="Peso dos títulos no crédito ampliado",
+                y_title="% do crédito ampliado",
+                suffix="%",
+                labels={
+                    "titulos_empresas": "Empresas (títulos / total)",
+                    "titulos_privado": "Empresas e famílias (privados + securitizados)",
+                },
+            ),
+            "sgs_credito_ampliado_capitais",
+        )
     components = ["saldo_livre_pj", "saldo_livre_pf", "saldo_direcionado_pj", "saldo_direcionado_pf"]
     _chart(
         stacked_figure(
@@ -1347,6 +1402,39 @@ def _render_credit(wide: pd.DataFrame) -> None:
         _render_credit_stock(wide)
 
 
+def _render_tabela_mensal(wide: pd.DataFrame) -> None:
+    """Produtos nas linhas e meses nas colunas, uma métrica por vez, como o flash mensal do IBBA."""
+    from utils import tabela_mensal_credito as T
+
+    historia = wide.attrs.get("full_history", wide)
+    ultimo = T.ultimo_mes(historia)
+    if ultimo is None:
+        st.info("A base SGS não tem saldo de crédito para montar a tabela.")
+        return
+    meses = T.escolher_meses(wide.index, ultimo)
+    if not meses:
+        st.info("O período selecionado não tem mês com saldo de crédito publicado.")
+        return
+    chave = st.segmented_control(
+        "Métrica", [m.chave for m in T.METRICAS], default="saldo",
+        format_func=lambda c: T.POR_CHAVE[c].rotulo, key="sgs_tabela_mensal_metrica",
+    ) or "saldo"
+    tabela = T.montar(historia, chave, meses)
+    st.markdown(T.html(tabela), unsafe_allow_html=True)
+    janela = "" if len(meses) == len([m for m in wide.index if m <= ultimo]) else (
+        " Janela longa: dezembros anteriores mais os últimos 13 meses."
+    )
+    st.caption(f"{tabela.metrica.nota}{janela} Fonte: {T.FONTE}. Séries não dessazonalizadas.")
+    st.download_button(
+        "Baixar as seis tabelas em Excel",
+        data=T.excel(historia, meses),
+        file_name=f"tabela_mensal_credito_{ultimo:%Y%m}.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        key="sgs_tabela_mensal_excel",
+        help="Uma aba por métrica, com os meses nas colunas e a variação em 12 meses no fim.",
+    )
+
+
 def _render_situation(wide: pd.DataFrame) -> None:
     _leitura(
         "situacao",
@@ -1740,6 +1828,8 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
             imobiliario_context = render_imobiliario(get_cache_manager)
         elif selected == "Crédito SFN":
             _render_credit(_period_filter(full_wide))
+        elif selected == "Tabela Mensal":
+            _render_tabela_mensal(_period_filter(full_wide))
         elif selected == "Situação dos Agentes":
             _render_situation(_period_filter(full_wide))
         elif selected == "Inadimplência e Provisionamento":
