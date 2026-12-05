@@ -13,7 +13,7 @@ NAVIGATION_GROUPS = (
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
-        "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Contas COSIF",
+        "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
     )),
     ("Meios de Pagamento", (
         "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",

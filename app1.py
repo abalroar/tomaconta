@@ -610,6 +610,7 @@ from utils.spb_meios_pagamento_viz import (
     filter_period_range as spb_filter_period_range,
     format_trimestre_label as spb_format_trimestre_label,
     latest_summary as spb_latest_summary,
+    media_ponderada_por_valor as spb_media_ponderada_por_valor,
     melt_nucleo_spb,
     period_label_map as spb_period_label_map,
     period_options as spb_period_options,
@@ -6181,6 +6182,10 @@ def _comparar_valores_conta_bloprudencial(
     }, None
 
 
+# Painel externo (público) de enquadramento na Res. CMN 5.114, linkado no bloco do FGC.
+PAINEL_RES_5114_URL = "https://dashboard-resolucao-5114.vercel.app/ranking"
+
+
 def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
     from utils.cosif_view import account_label, compact_table, period_label
 
@@ -6466,6 +6471,11 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
                 mime="text/csv", key="cosif_4010_fgc_csv",
             )
             st.caption(f"[Fonte BCB]({SOURCE_PAGE}) • Caderno 4010 • R$ • perímetro individual.")
+            st.caption(
+                "Enquadramento das instituições nos limites da Res. CMN 5.114 (FGC): "
+                f"[painel externo com ranking, metodologia e comparador]({PAINEL_RES_5114_URL}). "
+                "É outro app, com fonte e critérios próprios."
+            )
 
     with export_slot:
         buffer_excel = BytesIO()
@@ -15054,8 +15064,9 @@ def _normalizar_rotulo_menu(valor):
         "Inadimplência (SCR)": "Estatísticas Crédito BC",
         "Atualização Base": "Atualizar Base",
         "Painel": "Rankings",
-        "Contribuições FGC": "Contas COSIF",
-        "Contribuições FGC/FGCoop": "Contas COSIF",
+        "Contas COSIF": "Explorador COSIF",
+        "Contribuições FGC": "Explorador COSIF",
+        "Contribuições FGC/FGCoop": "Explorador COSIF",
         "DRE": "DRE (Ind. e Congl.)",
         "DRE Individual": "DRE (Ind. e Congl.)",
         "Balanco, DRE e DMPL Ind.": "Balanço, DRE e DMPL (Ind.)",
@@ -15076,7 +15087,7 @@ MENU_PRINCIPAL = [
     "Scatter Plot",
     "DRE (Ind. e Congl.)",
     "Balanço, DRE e DMPL (Ind.)",
-    "Contas COSIF",
+    "Explorador COSIF",
     "Carteira 4.966",
     "Garantias de Arranjo",
 ]
@@ -15348,7 +15359,7 @@ CACHE_DEPENDENCIAS_POR_ABA = {
     "Crédito por Porte (S1–S5)": ["scr_segmento"],
     "Taxas de Juros por Produto": ["taxas_juros_historico"],
     "Meios de Pagamento (SPB)": ["spb_meios_pagamento"],
-    "Contas COSIF": ["bloprudencial", "cosif_4010"],
+    "Explorador COSIF": ["bloprudencial", "cosif_4010"],
     "Atualizar Base": [
         "principal", "capital", "ativo", "passivo", "dre", "carteira_pf",
         "carteira_pj", "carteira_instrumentos", "bloprudencial", "taxas_juros_historico",
@@ -15431,7 +15442,7 @@ def _render_cache_status_por_aba(menu_nome: str) -> None:
             st.caption("Métricas derivadas não possuem extração direta no BCB.")
 
 
-if menu not in {"Contas COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)"} and (menu not in {"Snapshot", "Cockpit"} or _modo_diagnostico()):
+if menu not in {"Explorador COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)"} and (menu not in {"Snapshot", "Cockpit"} or _modo_diagnostico()):
     _render_cache_status_por_aba(menu)
 
 # Sidebar apenas para informações básicas
@@ -15530,6 +15541,14 @@ with st.sidebar:
             on_click=_nav_para_menu,
             args=("Atualizar Base",),
         )
+
+AVISO_CARTEIRA_REFERENCIA = (
+    "Carteira de referência desta tela: Carteira de Crédito Bruta do Rel. 2 (Ativo), o valor contábil bruto das "
+    "operações de crédito (e1 + f1 + g1 + h1), antes da provisão. A aba Carteira 4.966 usa o Total Geral do Rel. 16: "
+    "a carteira ativa por carteira de risco (C1 a C5), mais a não informada, o exterior e o não individualizado. "
+    "Os dois totais não batem; para comparar bancos ou trimestres, use sempre o mesmo."
+)
+
 
 def _evolucao_enriquecer(df_ano, df_ev, instituicao):
     """Core Funding, Carteira, ROE e capital da Evolução, usados pela aba e pelas exportações."""
@@ -16212,7 +16231,7 @@ if (
     menu in MENU_PRINCIPAL + MENU_BCB
     and menu not in {"Snapshot", "Cockpit", "Garantias de Arranjo", "Tabela de Peers", "DRE (Ind. e Congl.)", "Evolução", "Rankings"}
     and (
-        menu not in {"Taxas de Juros por Produto", "Contas COSIF"}
+        menu not in {"Taxas de Juros por Produto", "Explorador COSIF"}
         or st.session_state.get("modo_diagnostico")
     )
 ):
@@ -16568,6 +16587,7 @@ elif menu == "Evolução":
         )
         for _aviso in _avisos_evolucao:
             st.caption(_aviso)
+        st.caption(AVISO_CARTEIRA_REFERENCIA)
         periodos_capital_evolucao = tuple(
             df_ano.get("Período", pd.Series(dtype="object")).dropna().astype(str).unique().tolist()
         )
@@ -19926,9 +19946,9 @@ elif menu == "Rankings":
         st.info("carregando dados automaticamente do github...")
         st.markdown("por favor, aguarde alguns segundos e recarregue a página")
 
-elif menu == "Contas COSIF":
-    st.markdown("### Contas COSIF")
-    render_module_help("Contas COSIF")
+elif menu == "Explorador COSIF":
+    st.markdown("### Explorador COSIF")
+    render_module_help("Explorador COSIF")
     periodos_yyyymm = _listar_periodos_bloprudencial_disponiveis(_cache_version_token("bloprudencial"))
     _render_contas_cosif_unificado(periodos_yyyymm)
 
@@ -22383,6 +22403,10 @@ elif menu == "Carteira 4.966":
                     render_carteira_4966_html(modelo_4966),
                     unsafe_allow_html=True,
                 )
+                st.caption(
+                    "Carteira de referência desta tela: Total Geral do Rel. 16. A Evolução e o Peers usam a "
+                    "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
+                )
 
                 missing_delinquency = [
                     period
@@ -24648,38 +24672,32 @@ elif menu == "Meios de Pagamento (SPB)":
                 if df_intercambio.empty:
                     st.warning("Dataset 'intercambio' (INTERCAMDA) ainda não materializado localmente.")
                 else:
-                    agg_int = (
-                        df_intercambio.dropna(subset=["tarifa_intercambio_ponderada"])
-                        .groupby(["trimestre", "funcao_cartao"], as_index=False)["tarifa_intercambio_ponderada"]
-                        .mean()
+                    agg_int = spb_media_ponderada_por_valor(
+                        df_intercambio, "tarifa_intercambio_ponderada", "valor_transacoes"
                     )
                     agg_int = agg_int.merge(tarifas_selected, on=["trimestre", "funcao_cartao"], how="inner")
                     agg_int["periodo_label"] = agg_int["trimestre"].map(_spb_trimestre_label)
                     fig_int = px.line(
                         agg_int.sort_values("trimestre"), x="periodo_label", y="tarifa_intercambio_ponderada",
-                        color="funcao_cartao", title="Tarifa de Intercâmbio por Função (% média ponderada)", markers=True,
+                        color="funcao_cartao", title="Tarifa de Intercâmbio por Função (% ponderada pelo valor)", markers=True,
                     )
                     style_spb_figure(fig_int, title="Tarifa de Intercâmbio por Função", yaxis_title="%", series_order=tarifas_order, period_order=agg_int.sort_values("trimestre")["periodo_label"].drop_duplicates().tolist())
                     st.plotly_chart(fig_int, width="stretch", config=spb_plot_config)
-                    st.caption("Intercâmbio é a tarifa entre os participantes do arranjo de cartão. O app calcula uma média simples das taxas publicadas por produto, bandeira e captura; cada combinação tem o mesmo peso, sem nova ponderação pelo volume de transações.")
+                    st.caption("Intercâmbio é a tarifa paga pelo credenciador ao emissor do cartão. A média de cada função pondera a tarifa de cada combinação de produto, bandeira, captura e parcelas pelo valor das transações.")
             with col_desc:
                 if df_desconto.empty:
                     st.warning("Dataset 'desconto' (DESCONTODA) ainda não materializado localmente.")
                 else:
-                    agg_desc = (
-                        df_desconto.dropna(subset=["tx_media_desconto"])
-                        .groupby(["trimestre", "funcao_cartao"], as_index=False)["tx_media_desconto"]
-                        .mean()
-                    )
+                    agg_desc = spb_media_ponderada_por_valor(df_desconto, "tx_media_desconto", "valor_desconto")
                     agg_desc = agg_desc.merge(tarifas_selected, on=["trimestre", "funcao_cartao"], how="inner")
                     agg_desc["periodo_label"] = agg_desc["trimestre"].map(_spb_trimestre_label)
                     fig_desc = px.line(
                         agg_desc.sort_values("trimestre"), x="periodo_label", y="tx_media_desconto",
-                        color="funcao_cartao", title="Taxa de Desconto por Função (% média ponderada)", markers=True,
+                        color="funcao_cartao", title="Taxa de Desconto por Função (% ponderada pelo valor)", markers=True,
                     )
                     style_spb_figure(fig_desc, title="Taxa de Desconto (MDR) por Função", yaxis_title="%", series_order=tarifas_order, period_order=agg_desc.sort_values("trimestre")["periodo_label"].drop_duplicates().tolist())
                     st.plotly_chart(fig_desc, width="stretch", config=spb_plot_config)
-                    st.caption("MDR é a taxa de desconto cobrada do estabelecimento. O app calcula uma média simples das taxas publicadas por bandeira, captura e parcelas; cada combinação tem o mesmo peso, sem nova ponderação pelo volume de transações.")
+                    st.caption("MDR é a taxa de desconto cobrada do estabelecimento. A média de cada função pondera a taxa de cada combinação de bandeira, captura e parcelas pelo valor das transações, como nas estatísticas do BC.")
 
         with tab_canais:
             df_canais_serv = _spb_carregar_dataset("canais_servicos")
@@ -26531,7 +26549,7 @@ elif menu == "Glossário":
     from tabs.glossary import render as render_glossary
     render_glossary()
 
-if menu in {"Contas COSIF", "DRE (Ind. e Congl.)"} and not (
+if menu in {"Explorador COSIF", "DRE (Ind. e Congl.)"} and not (
     menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Balanço, DRE e Carteira (Congl.)"
 ):
     _render_cache_status_por_aba(menu)
@@ -26540,3 +26558,9 @@ if timer_box_menu is not None and menu_timer_state_key and menu_timer_signature 
     tempo_total_menu = time.perf_counter() - t0_menu_timer
     _timer_store_elapsed(menu_timer_state_key, menu_timer_signature, tempo_total_menu)
     _timer_render_caption(menu_timer_state_key, timer_box_menu, f"Tempo de carregamento da aba {menu}")
+
+st.divider()
+st.caption(
+    "Uso interno, não oficial e sujeito a revisão. Os números vêm de dados públicos do Banco Central e das "
+    "fontes indicadas em cada tela; confira a fonte antes de citar."
+)
