@@ -8,6 +8,7 @@ avisados no topo, em vez de aparecerem como queda da carteira.
 
 from __future__ import annotations
 
+from html import escape
 from io import BytesIO
 from typing import Dict, List, Mapping, Optional, Sequence
 
@@ -22,6 +23,7 @@ from utils.sgs_credit_analytics import (
     cor_de_preenchimento,
     formatar_competencia,
     formatar_numero,
+    passo_eixo_mensal,
     tracejado_de_linha,
 )
 
@@ -36,8 +38,29 @@ FONTE = (
     "R$ correntes. A soma de S1 a S5 equivale a 93%–96% da carteira total do SCR.data v2 (Estatísticas "
     "Crédito BC) em todos os meses desde 2020."
 )
-PLOTLY_CONFIG = {"displayModeBar": "hover", "displaylogo": False, "responsive": True}
+# Meses em português para o cabeçalho do hover ("%b/%y" vira "Jun/25", igual aos rótulos do eixo).
+_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro",
+          "Outubro", "Novembro", "Dezembro"]
+PLOTLY_CONFIG = {
+    "displayModeBar": False, "displaylogo": False, "responsive": True, "locale": "pt-BR-tc",
+    "locales": {"pt-BR-tc": {"format": {
+        "months": _MESES, "shortMonths": [m[:3] for m in _MESES],
+        "decimal": ",", "thousands": ".",
+    }}},
+}
 MAXIMO_GRUPOS = 5
+
+# Uma cor por segmento, a mesma em todos os gráficos da aba. Alterna tom e claridade
+# para separar vizinhos: laranja, preto, laranja claro, cinza e bege. Grupos com mais de
+# um segmento (ex.: "Demais") e as outras dimensões seguem a paleta por posição.
+CORES_SEGMENTO = {"S1": "#EC7000", "S2": "#141414", "S3": "#F7B267", "S4": "#757575", "S5": "#C8B497"}
+# Laranja claro e bege ficam abaixo de 3:1 sobre o branco; como linha, compensam na espessura.
+SEGMENTOS_CLAROS = {"S3", "S5"}
+FONTE_GRAFICO = "IBM Plex Sans, Arial, sans-serif"
+COR_FAIXA_EXCLUIDA = "#EFEFEF"
+AVISO_MES_EXCLUIDO = "mês excluído: publicação incompleta do BCB"
+# Largura útil aproximada da área de plotagem numa tela de 1440 px.
+LARGURA_COMPACTA_PX, LARGURA_CHEIA_PX = 560, 1180
 
 
 # =============================================================================
@@ -177,7 +200,7 @@ def _filtros(dados: pd.DataFrame) -> Dict:
     if inicio > fim:
         inicio, fim = fim, inicio
     return {
-        "tomador": tomador, "produtos": produtos, "portes": portes,
+        "tomador": tomador, "produtos": produtos, "portes": portes, "agrupamento": agrupamento,
         "grupos": grupos or A.AGRUPAMENTOS_PRONTOS["S1–S5 separados"],
         "inicio": pd.Timestamp(inicio), "fim": pd.Timestamp(fim),
     }
@@ -188,45 +211,100 @@ def _filtros(dados: pd.DataFrame) -> Dict:
 # =============================================================================
 
 
-def _figura_linhas(quadro: pd.DataFrame, *, titulo: str, eixo: str, sufixo: str = "",
-                   casas: int = 1, escala: float = 1.0, altura: int = 380) -> go.Figure:
+def _cor(nome, posicao: int, *, preenchimento: bool = False) -> str:
+    if str(nome) in CORES_SEGMENTO:
+        return CORES_SEGMENTO[str(nome)]
+    return cor_de_preenchimento(posicao) if preenchimento else cor_de_linha(posicao)
+
+
+def _largura(nome) -> float:
+    return 3.2 if str(nome) in SEGMENTOS_CLAROS else 2.4
+
+
+def _ticks(meses: Sequence[pd.Timestamp], compacto: bool) -> tuple[list[pd.Timestamp], list[str]]:
+    """Rótulos do eixo de datas contados a partir do último mês. Gráfico de meia largura
+    usa o passo de uma série com o dobro de meses: 36 meses saem de 6 em 6."""
+    meses = sorted(pd.DatetimeIndex(meses).dropna().unique())
+    if not meses:
+        return [], []
+    passo = passo_eixo_mensal(len(meses) * (2 if compacto else 1))
+    escolhidos = meses[::-1][::passo][::-1]
+    return escolhidos, [formatar_competencia(m) for m in escolhidos]
+
+
+def _estilo(fig: go.Figure, *, titulo: str, eixo: str, meses: Sequence[pd.Timestamp],
+            excluidos: Sequence[pd.Timestamp] = (), compacto: bool = True, altura: int = 380) -> go.Figure:
+    """Estilo comum da seção mais o que é só desta aba: fonte do app, legenda S1→S5,
+    régua por largura e os meses excluídos como faixa cinza com hover próprio."""
+    aplicar_estilo(fig, title=titulo, y_title=eixo, height=altura, compacto=compacto)
+    valores, rotulos = _ticks(meses, compacto)
+    fig.update_xaxes(tickmode="array", tickvals=valores, ticktext=rotulos, tickangle=0, hoverformat="%b/%y")
+    fig.update_layout(font={"family": FONTE_GRAFICO}, hoverlabel={"font": {"family": FONTE_GRAFICO}},
+                      legend={"traceorder": "normal"})
+    if len(meses):
+        # O hover unificado busca o ponto mais próximo de cada série; num mês excluído ele pegaria o
+        # vizinho e mostraria um valor que não existe. O raio de busca fica abaixo da distância entre
+        # dois meses (largura estimada do gráfico: meia tela ou tela cheia).
+        largura = LARGURA_COMPACTA_PX if compacto else LARGURA_CHEIA_PX
+        fig.update_layout(hoverdistance=max(2, int(0.45 * largura / max(len(meses), 1))))
+        inicio, fim = min(meses), max(meses)
+        dentro = [m for m in excluidos if inicio <= m <= fim]
+        for mes in dentro:
+            fig.add_vrect(x0=mes - pd.Timedelta(days=15), x1=mes + pd.Timedelta(days=15),
+                          fillcolor=COR_FAIXA_EXCLUIDA, line_width=0, layer="below")
+        if dentro:
+            # Forma não tem hover: um ponto invisível num eixo oculto leva o aviso ao hover do mês.
+            fig.add_trace(go.Scatter(
+                x=dentro, y=[0.5] * len(dentro), yaxis="y2", mode="markers", marker={"opacity": 0},
+                name="Mês excluído", showlegend=False, hovertemplate=AVISO_MES_EXCLUIDO + "<extra></extra>",
+            ))
+            fig.update_layout(yaxis2={"overlaying": "y", "range": [0, 1], "visible": False, "fixedrange": True})
+    return fig
+
+
+def _hover(prefixo: str, casas: int, sufixo: str, nome) -> str:
+    return f"{prefixo}%{{y:,.{casas}f}}{sufixo}<extra>{nome}</extra>"
+
+
+def _figura_linhas(quadro: pd.DataFrame, *, titulo: str, eixo: str, prefixo: str = "", sufixo: str = "",
+                   casas: int = 1, escala: float = 1.0, altura: int = 380,
+                   excluidos: Sequence[pd.Timestamp] = (), compacto: bool = True) -> go.Figure:
     fig = go.Figure()
     for posicao, coluna in enumerate(quadro.columns):
         serie = quadro[coluna] * escala
         fig.add_trace(go.Scatter(
             x=serie.index, y=serie.values, name=str(coluna), mode="lines",
-            line={"color": cor_de_linha(posicao), "width": 2.4, "dash": tracejado_de_linha(posicao)},
-            hovertemplate=f"%{{y:,.{casas}f}}{sufixo}<extra>{coluna}</extra>",
+            line={"color": _cor(coluna, posicao), "width": _largura(coluna), "dash": tracejado_de_linha(posicao)},
+            hovertemplate=_hover(prefixo, casas, sufixo, coluna),
         ))
-    return aplicar_estilo(fig, title=titulo, y_title=eixo, height=altura, compacto=True)
+    return _estilo(fig, titulo=titulo, eixo=eixo, meses=quadro.index, excluidos=excluidos,
+                   compacto=compacto, altura=altura)
 
 
-def _figura_area(quadro: pd.DataFrame, *, titulo: str, eixo: str, escala: float, altura: int = 380) -> go.Figure:
-    # Na área empilhada um mês ausente vira zero e desenha um vale até o eixo;
-    # aqui a área liga os meses vizinhos, e as linhas mostram a lacuna.
-    quadro = quadro.dropna(how="all")
+def _trechos(quadro: pd.DataFrame) -> List[pd.DataFrame]:
+    """Partes contínuas da série: o mês sem nenhum dado separa um trecho do outro."""
+    validos = quadro.notna().any(axis=1)
+    rotulo = (validos != validos.shift()).cumsum()
+    return [quadro[validos & (rotulo == r)] for r in rotulo[validos].unique()]
+
+
+def _figura_area(quadro: pd.DataFrame, *, titulo: str, eixo: str, escala: float = 1.0, prefixo: str = "",
+                 sufixo: str = "", casas: int = 1, altura: int = 380,
+                 excluidos: Sequence[pd.Timestamp] = (), compacto: bool = True) -> go.Figure:
+    # A área empilhada não quebra sozinha num mês vazio (liga os vizinhos ou desce a zero).
+    # Cada trecho contínuo vira uma pilha própria, e a legenda agrupa os trechos do mesmo segmento.
     fig = go.Figure()
-    for posicao, coluna in enumerate(quadro.columns):
-        cor = cor_de_preenchimento(posicao)
-        fig.add_trace(go.Scatter(
-            x=quadro.index, y=quadro[coluna] * escala, name=str(coluna), mode="lines",
-            stackgroup="carteira", line={"width": 0.6, "color": cor}, fillcolor=cor,
-            hovertemplate="%{y:,.1f}<extra>" + str(coluna) + "</extra>",
-        ))
-    return aplicar_estilo(fig, title=titulo, y_title=eixo, height=altura, compacto=True)
-
-
-def _figura_barras(quadro: pd.DataFrame, *, titulo: str, eixo: str, escala: float,
-                   empilhar: bool = False, altura: int = 380) -> go.Figure:
-    fig = go.Figure()
-    for posicao, coluna in enumerate(quadro.columns):
-        fig.add_trace(go.Bar(
-            x=quadro.index, y=quadro[coluna] * escala, name=str(coluna),
-            marker_color=cor_de_preenchimento(posicao),
-            hovertemplate="%{y:,.1f}<extra>" + str(coluna) + "</extra>",
-        ))
-    fig.update_layout(barmode="relative" if empilhar else "group", bargap=0.25)
-    return aplicar_estilo(fig, title=titulo, y_title=eixo, height=altura, compacto=True)
+    for numero, trecho in enumerate(_trechos(quadro)):
+        for posicao, coluna in enumerate(quadro.columns):
+            cor = _cor(coluna, posicao, preenchimento=True)
+            fig.add_trace(go.Scatter(
+                x=trecho.index, y=trecho[coluna] * escala, name=str(coluna), mode="lines",
+                stackgroup=f"trecho{numero}", legendgroup=str(coluna), showlegend=numero == 0,
+                line={"width": 0.6, "color": cor}, fillcolor=cor,
+                hovertemplate=_hover(prefixo, casas, sufixo, coluna),
+            ))
+    return _estilo(fig, titulo=titulo, eixo=eixo, meses=quadro.index, excluidos=excluidos,
+                   compacto=compacto, altura=altura)
 
 
 def _mostrar(fig: go.Figure, chave: str) -> None:
@@ -245,8 +323,18 @@ def _rotulo_escopo(filtros: Dict) -> str:
     )
 
 
+def _resumo_filtros(filtros: Dict) -> None:
+    """Uma linha com os filtros ativos: o bloco de filtros sai da tela ao rolar."""
+    partes = [filtros["tomador"], f"{formatar_competencia(filtros['inicio'])} → {formatar_competencia(filtros['fim'])}",
+              filtros.get("agrupamento", "")]
+    if filtros["produtos"]:
+        partes.append(", ".join(A.rotulo_produto(p) for p in filtros["produtos"]))
+    if filtros["portes"]:
+        partes.append(", ".join(A.rotulo_faixa(p) for p in filtros["portes"]))
+    st.caption("Filtros: " + " · ".join(p for p in partes if p))
+
+
 def _painel(total: Dict[str, pd.DataFrame], filtros: Dict) -> None:
-    st.markdown("##### Panorama — escopo filtrado")
     recorte = A.recortar_periodo(total, filtros["inicio"], filtros["fim"])
     mes = A.ultimo_mes_valido(recorte["carteira"])
     if mes is None:
@@ -254,149 +342,223 @@ def _painel(total: Dict[str, pd.DataFrame], filtros: Dict) -> None:
         return
     serie = {chave: quadro["Total"] for chave, quadro in total.items()}
     anterior = mes - pd.DateOffset(months=1)
+    contra = f"vs {formatar_competencia(anterior)}"
 
     def valor(chave, data=mes):
-        return serie[chave].get(data)
+        numero = serie[chave].get(data)
+        return None if numero is None or pd.isna(numero) else float(numero)
 
     def faisca(chave):
         return recorte[chave]["Total"].dropna().round(4).tolist()
 
-    cartoes = st.columns(5)
-    cartoes[0].metric(f"Carteira · {formatar_competencia(mes)}", _reais(valor("carteira")),
-                      chart_data=faisca("carteira"), border=True)
-    for coluna, chave, rotulo in ((cartoes[1], "inadimplencia", "Inadimplência"),
-                                  (cartoes[2], "ativo_problematico", "Ativo problemático")):
-        delta = (valor(chave) or float("nan")) - (valor(chave, anterior) or float("nan"))
-        coluna.metric(rotulo, _pct(valor(chave)), f"{_pp(delta)} m/m" if pd.notna(delta) else None,
-                      delta_color="inverse", chart_data=faisca(chave), border=True)
-    cartoes[3].metric(f"Adição no mês · vs {formatar_competencia(anterior)}",
-                      _reais(valor("adicao_mes"), sinal=True),
-                      chart_data=faisca("adicao_mes"), border=True)
-    cartoes[4].metric(f"Crescimento a/a · vs {formatar_competencia(mes - pd.DateOffset(months=12))}",
-                      _pct(valor("crescimento_aa"), 1, sinal=True),
-                      chart_data=faisca("crescimento_aa"), border=True)
+    def delta(chave, formato):
+        atual, antes = valor(chave), valor(chave, anterior)
+        if atual is None or antes is None:
+            return "sem o mês anterior"
+        return f"{formato(atual, antes)} {contra}"
+
+    # Todos os cartões têm delta, para ficarem da mesma altura. Carteira e adição em cinza:
+    # crescer não é bom nem ruim por si. Inadimplência e ativo problemático: alta em vermelho.
+    cartoes = (
+        (f"Carteira · {formatar_competencia(mes)}", _reais(valor("carteira")),
+         delta("carteira", lambda a, b: _pct((a / b - 1) * 100, 1, sinal=True) if b else "—"), "off", "carteira"),
+        ("Inadimplência", _pct(valor("inadimplencia")),
+         delta("inadimplencia", lambda a, b: _pp(a - b)), "inverse", "inadimplencia"),
+        ("Ativo problemático", _pct(valor("ativo_problematico")),
+         delta("ativo_problematico", lambda a, b: _pp(a - b)), "inverse", "ativo_problematico"),
+        ("Adição no mês", _reais(valor("adicao_mes"), sinal=True),
+         delta("adicao_mes", lambda a, b: _reais(a - b, sinal=True)), "off", "adicao_mes"),
+        ("Crescimento a/a", _pct(valor("crescimento_aa"), 1, sinal=True),
+         delta("crescimento_aa", lambda a, b: _pp(a - b)), "off", "crescimento_aa"),
+    )
+    for coluna, (rotulo, numero, variacao, cor, chave) in zip(st.columns(5), cartoes):
+        coluna.metric(rotulo, numero, variacao, delta_color=cor,
+                      delta_arrow="off" if variacao == "sem o mês anterior" else "auto",
+                      chart_data=faisca(chave), border=True)
+
+
+DESTAQUES_CSS = """
+<style>
+.tc-dest-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
+.tc-dest-tit { font-weight: 600; font-size: .9rem; margin-bottom: .25rem; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.tc-dest table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .88rem;
+  font-variant-numeric: tabular-nums; }
+.tc-dest td { height: 30px; border-bottom: 1px solid #E6E6E6; padding: 0 .35rem; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.tc-dest td.pos { width: 1.6rem; color: #6F6F6F; padding-left: 0; }
+.tc-dest td.val { width: 7.5rem; text-align: right; font-weight: 600; padding-right: 0; }
+@media (max-width: 760px) { .tc-dest-grade { grid-template-columns: 1fr; } }
+</style>
+"""
+
+
+def _html_destaques(blocos, linhas: int = 4) -> str:
+    """Três tabelas de mesma altura: posição, produto e valor alinhado à direita."""
+    partes = []
+    for titulo, valores, formato in blocos:
+        itens = list(valores.items())[:linhas]
+        corpo = "".join(
+            f'<tr><td class="pos">{i}</td><td>{escape(str(nome))}</td><td class="val">{escape(formato(v))}</td></tr>'
+            for i, (nome, v) in enumerate(itens, start=1)
+        )
+        corpo += '<tr><td class="pos"></td><td>—</td><td class="val"></td></tr>' * (linhas - len(itens))
+        partes.append(f'<div class="tc-dest"><div class="tc-dest-tit">{escape(titulo)}</div>'
+                      f"<table>{corpo}</table></div>")
+    return DESTAQUES_CSS + f'<div class="tc-dest-grade">{"".join(partes)}</div>'
 
 
 def _visao_geral(escopo: pd.DataFrame, filtros: Dict) -> Dict[str, pd.DataFrame]:
+    st.markdown("##### Panorama")
+    _resumo_filtros(filtros)
     grupos = filtros["grupos"]
     total = A.series_total(escopo)
     _painel(total, filtros)
 
-    st.markdown("##### Os segmentos em perspectiva")
-    st.caption("As séries seguem os grupos prudenciais definidos nos filtros.")
     series = A.recortar_periodo(A.series_por_grupo(escopo, grupos), filtros["inicio"], filtros["fim"])
-    escopo_txt = _rotulo_escopo(filtros)
+    excluidos = filtros["excluidos"]
     col1, col2 = st.columns(2)
     with col1:
-        _mostrar(_figura_area(series["carteira"], titulo=f"Carteira — área empilhada<br><sup>{escopo_txt}</sup>",
-                              eixo="R$ bi", escala=1e-9), "porte_vg_area")
+        _mostrar(_figura_area(series["carteira"], titulo="Carteira por grupo prudencial (R$ bi)"
+                              "<br><sup>área empilhada</sup>",
+                              eixo="R$ bi", escala=1e-9, prefixo="R$ ", sufixo=" bi", excluidos=excluidos),
+                 "porte_vg_area")
     with col2:
-        _mostrar(_figura_linhas(series["participacao"],
-                                titulo="Participação na carteira (%)<br><sup>peso de cada grupo no total dos grupos</sup>",
-                                eixo="%", sufixo="%"), "porte_vg_part")
+        _mostrar(_figura_area(series["participacao"], titulo="Peso de cada grupo na carteira (%)"
+                              "<br><sup>área 100% · participação no total dos grupos</sup>",
+                              eixo="%", sufixo="%", excluidos=excluidos), "porte_vg_part")
     col3, col4 = st.columns(2)
     with col3:
-        _mostrar(_figura_linhas(series["inadimplencia"],
-                                titulo="Inadimplência (%)<br><sup>carteira inadimplida ÷ carteira do grupo</sup>",
-                                eixo="%", sufixo="%", casas=2), "porte_vg_inad")
+        _mostrar(_figura_linhas(series["inadimplencia"], titulo="Inadimplência por grupo prudencial (%)"
+                                "<br><sup>linhas · carteira inadimplida ÷ carteira do grupo</sup>",
+                                eixo="%", sufixo="%", casas=2, excluidos=excluidos), "porte_vg_inad")
     with col4:
-        _mostrar(_figura_barras(series["adicao_12m"],
-                                titulo="Adição de carteira — janela de 12 meses<br><sup>Δ carteira contra o mesmo mês do ano anterior</sup>",
-                                eixo="R$ bi", escala=1e-9), "porte_vg_adicao")
+        # Linhas e não barras: S4 fica negativo em parte do período e S1 é 5 a 20 vezes os demais;
+        # 5 séries × 36 meses de barras agrupadas não se leem.
+        _mostrar(_figura_linhas(series["adicao_12m"], titulo="Adição de carteira em 12 meses (R$ bi)"
+                                "<br><sup>linhas · carteira menos a do mesmo mês do ano anterior; "
+                                "sem dado também 12 meses depois de um mês excluído</sup>",
+                                eixo="R$ bi", escala=1e-9, prefixo="R$ ", sufixo=" bi", excluidos=excluidos),
+                 "porte_vg_adicao")
 
     mes = A.ultimo_mes_valido(series["carteira"])
     if mes is not None:
-        st.markdown(f"##### Destaques do mês — {formatar_competencia(mes)}, por produto, escopo filtrado (12 meses)")
+        st.markdown(f"##### Destaques por produto · {formatar_competencia(mes)}")
         destaques = A.destaques_por_produto(escopo, mes)
-        colunas = st.columns(3)
-        blocos = (
+        st.html(_html_destaques((
             ("Maior crescimento a/a", destaques["crescimento_aa"], lambda v: _pct(v, 1, sinal=True)),
             ("Maior piora da inadimplência em 12 meses", destaques["piora_inadimplencia"], _pp),
             ("Maior adição de carteira em 12 meses", destaques["adicao_12m"], lambda v: _reais(v, sinal=True)),
-        )
-        for coluna, (titulo, valores, formato) in zip(colunas, blocos):
-            with coluna.container(border=True):
-                st.markdown(f"**{titulo}**")
-                if valores.empty:
-                    st.caption("Sem dados.")
-                for posicao, (nome, valor) in enumerate(valores.items(), start=1):
-                    st.markdown(f"{posicao}. {nome} — **{formato(valor)}**")
+        )))
     return series
+
+
+def _formato_br(casas: int, sufixo: str = ""):
+    return lambda v: "—" if v is None or pd.isna(v) else formatar_numero(v, casas, sufixo)
 
 
 def _explorar(escopo: pd.DataFrame, filtros: Dict) -> Dict[str, pd.DataFrame]:
     st.markdown("##### Monte sua análise")
-    col_dim, col_met, col_emp = st.columns([1.2, 2.2, 0.6], vertical_alignment="bottom")
+    _resumo_filtros(filtros)
+    col_dim, col_met, col_emp = st.columns([1.25, 2.25, 0.5], vertical_alignment="bottom")
+    rotulos_dimensao = {"Grupos prudenciais": "Segmento", "Faixa de renda ou porte": "Renda ou porte"}
     dimensao = col_dim.segmented_control(
         "Dimensão", tuple(A.DIMENSOES), default="Grupos prudenciais", key="porte_dimensao",
+        format_func=lambda d: rotulos_dimensao.get(d, d),
     ) or "Grupos prudenciais"
+    # Rótulos curtos para os cinco caberem numa linha; a unidade vai no título e no eixo.
     metricas = {
-        "Carteira": "carteira", "Inadimplência %": "inadimplencia",
-        "Ativo problemático %": "ativo_problematico", "Adição R$": "adicao_mes", "Crescimento %": "crescimento_aa",
+        "Carteira": "carteira", "Inadimplência": "inadimplencia",
+        "Ativo probl.": "ativo_problematico", "Adição": "adicao_mes", "Crescimento": "crescimento_aa",
     }
     escolha = col_met.segmented_control("Métrica", tuple(metricas), default="Carteira", key="porte_metrica") or "Carteira"
     chave = metricas[escolha]
-    pode_empilhar = chave in {"carteira", "adicao_mes"}
-    empilhar = col_emp.toggle("Empilhar", key="porte_empilhar", disabled=not pode_empilhar) and pode_empilhar
+    # Só a carteira empilha: percentuais não se somam e a adição muda de sinal.
+    pode_empilhar = chave == "carteira"
+    empilhar = col_emp.toggle("Empilhar", key="porte_empilhar", disabled=not pode_empilhar,
+                              help="Só para a carteira: percentuais não se somam e a adição "
+                                   "fica negativa em alguns meses.") and pode_empilhar
 
     series = A.recortar_periodo(
         A.series_por_dimensao(escopo, dimensao, filtros["grupos"]), filtros["inicio"], filtros["fim"],
     )
     quadro = series[chave].dropna(axis=1, how="all")
-    titulo = f"{escolha} por {dimensao.lower()}<br><sup>{_rotulo_escopo(filtros)} · métricas recalculadas sobre o agrupamento</sup>"
+    nome = A.METRICAS[chave].replace(" (R$)", " (R$ bi)") if chave != "carteira" else "Carteira (R$ bi)"
+    titulo = f"{nome} por {dimensao.lower()}<br><sup>métricas recalculadas sobre o agrupamento</sup>"
+    comum = {"titulo": titulo, "excluidos": filtros["excluidos"], "compacto": False}
     if chave == "carteira":
-        fig = (_figura_area(quadro, titulo=titulo, eixo="R$ bi", escala=1e-9) if empilhar
-               else _figura_linhas(quadro, titulo=titulo, eixo="R$ bi", escala=1e-9))
+        fig = (_figura_area(quadro, eixo="R$ bi", escala=1e-9, prefixo="R$ ", sufixo=" bi", **comum) if empilhar
+               else _figura_linhas(quadro, eixo="R$ bi", escala=1e-9, prefixo="R$ ", sufixo=" bi", **comum))
     elif chave == "adicao_mes":
-        fig = _figura_barras(quadro, titulo=titulo, eixo="R$ bi", escala=1e-9, empilhar=empilhar)
+        fig = _figura_linhas(quadro, eixo="R$ bi", escala=1e-9, prefixo="R$ ", sufixo=" bi", **comum)
     else:
-        fig = _figura_linhas(quadro, titulo=titulo, eixo="%", sufixo="%", casas=2)
+        fig = _figura_linhas(quadro, eixo="%", sufixo="%", casas=1 if chave == "crescimento_aa" else 2, **comum)
     _mostrar(fig, "porte_explorar_principal")
 
     mes = A.ultimo_mes_valido(series["carteira"])
     if mes is None:
         return series
-    st.markdown(f"##### Risco × crescimento — onde cada série está em {formatar_competencia(mes)}")
+    st.markdown(f"##### Risco × crescimento em {formatar_competencia(mes)}")
     leitura = A.leitura_por_serie(series, mes).dropna(subset=[A.METRICAS["carteira"]])
     bolhas = go.Figure()
     maior = leitura[A.METRICAS["carteira"]].max() or 1
-    for posicao, (nome, linha) in enumerate(leitura.iterrows()):
+    for posicao, (nome_serie, linha) in enumerate(leitura.iterrows()):
         bolhas.add_trace(go.Scatter(
             x=[linha[A.METRICAS["crescimento_aa"]]], y=[linha[A.METRICAS["inadimplencia"]]],
-            mode="markers+text", name=str(nome), text=[str(nome)], textposition="top center",
+            mode="markers+text", name=str(nome_serie), text=[str(nome_serie)], textposition="top center",
             marker={"size": 14 + 46 * (linha[A.METRICAS["carteira"]] / maior) ** 0.5,
-                    "color": cor_de_linha(posicao), "opacity": 0.75, "line": {"width": 1, "color": "#FFFFFF"}},
-            hovertemplate=(f"<b>{nome}</b><br>Crescimento a/a: %{{x:,.1f}}%<br>Inadimplência: %{{y:,.2f}}%"
-                           f"<br>Carteira: {_reais(linha[A.METRICAS['carteira']])}<extra></extra>"),
+                    "color": _cor(nome_serie, posicao), "opacity": 0.8, "line": {"width": 1, "color": "#FFFFFF"}},
+            hovertemplate=(f"<b>{escape(str(nome_serie))}</b><br>Crescimento a/a: %{{x:,.1f}}%"
+                           f"<br>Inadimplência: %{{y:,.2f}}%<br>Carteira: {_reais(linha[A.METRICAS['carteira']])}"
+                           "<extra></extra>"),
         ))
-    aplicar_estilo(bolhas, title="Inadimplência × crescimento a/a<br><sup>bolha = carteira</sup>",
-                   y_title="Inadimplência (%)", height=420, legenda=False)
-    bolhas.update_xaxes(title_text="Crescimento a/a da carteira (%)", tickformat=",.0f", zeroline=True)
-    bolhas.update_layout(hovermode="closest")
+    aplicar_estilo(bolhas, title="Inadimplência × crescimento a/a<br><sup>bolha = carteira · linhas tracejadas = "
+                   "total do escopo filtrado</sup>", y_title="Inadimplência (%)", height=420, legenda=False)
+    # O estilo comum monta régua de datas; aqui o eixo X é numérico e volta ao automático.
+    bolhas.update_xaxes(title_text="Crescimento a/a da carteira (%)", tickmode="auto", tickvals=None,
+                        ticktext=None, tickformat=",.0f", ticksuffix="%", zeroline=True)
+    bolhas.update_yaxes(ticksuffix="%")
+    bolhas.update_layout(hovermode="closest", font={"family": FONTE_GRAFICO},
+                         hoverlabel={"font": {"family": FONTE_GRAFICO}})
+    total = A.series_total(escopo)
+    referencia = {chave_total: total[chave_total]["Total"].get(mes) for chave_total in ("inadimplencia", "crescimento_aa")}
+    linha_ref = {"dash": "dot", "color": "#9A9A9A", "width": 1.2}
+    if pd.notna(referencia["crescimento_aa"]):
+        bolhas.add_vline(x=referencia["crescimento_aa"], line=linha_ref, annotation_text=(
+            f"total: {_pct(referencia['crescimento_aa'], 1, sinal=True)} a/a"), annotation_position="top",
+            annotation_font={"size": 11, "color": "#6F6F6F"})
+    if pd.notna(referencia["inadimplencia"]):
+        bolhas.add_hline(y=referencia["inadimplencia"], line=linha_ref, annotation_text=(
+            f"total: {_pct(referencia['inadimplencia'])} de inadimplência"), annotation_position="top left",
+            annotation_font={"size": 11, "color": "#6F6F6F"})
     _mostrar(bolhas, "porte_explorar_bolhas")
 
     st.markdown("##### Última leitura por série · clique no cabeçalho para ordenar")
     tabela = leitura.copy()
     for coluna in (A.METRICAS["carteira"], A.METRICAS["adicao_mes"], A.METRICAS["adicao_12m"]):
         tabela[coluna] = tabela[coluna] / 1e9
+    # Styler formata no padrão brasileiro e mantém os números por baixo, para a ordenação.
+    formatos = {
+        A.METRICAS["carteira"]: _formato_br(1), A.METRICAS["participacao"]: _formato_br(1, "%"),
+        A.METRICAS["inadimplencia"]: _formato_br(2, "%"), A.METRICAS["ativo_problematico"]: _formato_br(2, "%"),
+        A.METRICAS["adicao_mes"]: _formato_br(1), A.METRICAS["adicao_12m"]: _formato_br(1),
+        A.METRICAS["crescimento_aa"]: _formato_br(1, "%"),
+    }
     st.dataframe(
-        tabela,
+        tabela.style.format({c: f for c, f in formatos.items() if c in tabela.columns}),
         width="stretch",
         column_config={
-            A.METRICAS["carteira"]: st.column_config.NumberColumn("Carteira (R$ bi)", format="%.1f"),
-            A.METRICAS["participacao"]: st.column_config.NumberColumn(format="%.1f%%"),
-            A.METRICAS["inadimplencia"]: st.column_config.NumberColumn(format="%.2f%%"),
-            A.METRICAS["ativo_problematico"]: st.column_config.NumberColumn(format="%.2f%%"),
-            A.METRICAS["adicao_mes"]: st.column_config.NumberColumn("Adição no mês (R$ bi)", format="%.1f"),
-            A.METRICAS["adicao_12m"]: st.column_config.NumberColumn("Adição em 12 meses (R$ bi)", format="%.1f"),
-            A.METRICAS["crescimento_aa"]: st.column_config.NumberColumn(format="%.1f%%"),
+            A.METRICAS["carteira"]: st.column_config.Column("Carteira (R$ bi)"),
+            A.METRICAS["adicao_mes"]: st.column_config.Column("Adição no mês (R$ bi)"),
+            A.METRICAS["adicao_12m"]: st.column_config.Column("Adição em 12 meses (R$ bi)"),
         },
     )
     return series
 
 
 def _matriz(dados_tomador: pd.DataFrame, filtros: Dict) -> Dict[str, pd.DataFrame]:
-    st.markdown("##### Produto × faixa de renda ou porte · selecione uma célula para abrir o histórico")
+    st.markdown("##### Produto × faixa de renda ou porte")
+    _resumo_filtros(filtros)
     col_met, col_seg = st.columns([1.4, 1])
     metricas = {"Inadimplência %": "inadimplencia", "Ativo problemático %": "ativo_problematico",
                 "Carteira": "carteira", "Crescimento a/a %": "crescimento_aa"}
@@ -417,7 +579,8 @@ def _matriz(dados_tomador: pd.DataFrame, filtros: Dict) -> Dict[str, pd.DataFram
     tabelas = {}
     for cliente in clientes:
         rotulo = "Pessoa física (PF)" if cliente == "PF" else "Pessoa jurídica (PJ)"
-        st.markdown(f"**{rotulo} — {escolha}** · {formatar_competencia(mes)}, segmentos: {'+'.join(segmentos)}")
+        st.markdown(f"**{rotulo} — {escolha}** · {formatar_competencia(mes)}, segmentos: {'+'.join(segmentos)} · "
+                    "clique numa célula para ver o histórico")
         tabela = A.matriz(recorte, cliente=cliente, metrica=chave, mes=mes)
         if chave == "carteira":
             tabela = tabela / 1e9
@@ -431,22 +594,28 @@ def _matriz(dados_tomador: pd.DataFrame, filtros: Dict) -> Dict[str, pd.DataFram
             .set_properties(subset=pd.IndexSlice[["Total"], :], **{"font-weight": "600"})
             .set_properties(subset=pd.IndexSlice[:, ["Total"]], **{"font-weight": "600"})
         )
+        # Colunas de faixa ou porte com a mesma largura; a do produto, mais larga. O rótulo
+        # mais longo encurta para caber nos 104 px.
+        larguras = {"_index": st.column_config.Column(width=210)}
+        curtos = {"Sem rendimento": "Sem renda"}
+        larguras.update({str(c): st.column_config.Column(curtos.get(str(c)), width=104) for c in tabela.columns})
         evento = st.dataframe(
-            estilo, width="stretch", on_select="rerun", selection_mode="single-cell",
-            key=f"porte_matriz_{cliente}_{chave}",
+            estilo, width="content", on_select="rerun", selection_mode="single-cell",
+            column_config=larguras, key=f"porte_matriz_{cliente}_{chave}",
         )
         celulas = getattr(getattr(evento, "selection", None), "cells", None) or []
         if celulas:
             linha, coluna = celulas[0]
             linha = tabela.index[linha] if isinstance(linha, int) else linha
-            _historico_celula(recorte, cliente, str(linha), str(coluna), escolha, chave)
+            _historico_celula(recorte, cliente, str(linha), str(coluna), escolha, chave, filtros["excluidos"])
     st.caption("“·” = sem dados no escopo. “Indisponível” = sem marcação de renda ou porte na fonte do BCB. "
-               "A escala de cor exclui a linha e a coluna Total.")
+               "A escala de cor é independente em cada tabela (PF e PJ): vai do menor ao maior valor da própria "
+               "tabela, sem a linha e a coluna Total.")
     return tabelas
 
 
 def _historico_celula(dados: pd.DataFrame, cliente: str, linha: str, coluna: str,
-                      rotulo_metrica: str, chave: str) -> None:
+                      rotulo_metrica: str, chave: str, excluidos: Sequence[pd.Timestamp] = ()) -> None:
     produtos = A.PRODUTOS_PF if cliente == "PF" else A.PRODUTOS_PJ
     faixas = A.FAIXAS_PF if cliente == "PF" else A.PORTES_PJ
     produto = next((p for p in produtos if A.rotulo_produto(p) == linha), None)
@@ -454,10 +623,12 @@ def _historico_celula(dados: pd.DataFrame, cliente: str, linha: str, coluna: str
     series = A.historico_celula(dados, cliente=cliente, produto=produto, faixa=faixa)
     quadro = series[chave].rename(columns={"Total": f"{linha} · {coluna}"})
     if chave == "carteira":
-        fig = _figura_linhas(quadro, titulo=f"Histórico — {linha} · {coluna}", eixo="R$ bi", escala=1e-9)
+        fig = _figura_linhas(quadro, titulo=f"Histórico — {linha} · {coluna}", eixo="R$ bi", escala=1e-9,
+                             prefixo="R$ ", sufixo=" bi", compacto=False, excluidos=excluidos)
     else:
         fig = _figura_linhas(quadro, titulo=f"Histórico — {linha} · {coluna} ({rotulo_metrica})",
-                             eixo="%", sufixo="%", casas=2)
+                             eixo="%", sufixo="%", casas=2, compacto=False, excluidos=excluidos)
+    st.markdown(f"**Histórico da célula selecionada:** {linha} · {coluna}")
     _mostrar(fig, f"porte_hist_{cliente}")
 
 
@@ -492,30 +663,35 @@ def render_credito_porte(get_cache_manager=None) -> None:
         return
 
     ultimo = dados["mes"].max()
-    st.caption(
+    incompletos = metadata.get("meses_incompletos") or {}
+    excluidos = sorted(pd.Timestamp(mes + "-01") for mes in incompletos)
+    resumo = (
         f"Carteira de crédito do SFN por segmento prudencial (S1–S5), produto e faixa de renda ou porte · "
         f"dados até **{formatar_competencia(ultimo)}** · {dados['mes'].nunique()} meses"
     )
-    incompletos = metadata.get("meses_incompletos") or {}
+    detalhe = None
     if incompletos:
+        rotulo = "1 mês excluído" if len(incompletos) == 1 else f"{len(incompletos)} meses excluídos"
+        resumo += f" · {rotulo}"
         lista = ", ".join(
             f"{formatar_competencia(pd.Timestamp(mes + '-01'))} (sem {', '.join(segs)})"
             for mes, segs in sorted(incompletos.items())
         )
-        st.info(
-            f"O BCB publicou meses incompletos no SCR.data: {lista}. Eles ficam fora da base até a "
-            "republicação, para não aparecerem como queda da carteira.",
-            icon=":material/info:",
-        )
+        detalhe = (f"O BCB publicou meses incompletos no SCR.data: {lista}. Eles ficam fora da base até a "
+                   "republicação, para não aparecerem como queda da carteira. Nos gráficos, aparecem como "
+                   "lacuna com faixa cinza.")
+    st.caption(resumo, help=detalhe)
 
+    # As visões ficam acima dos filtros, como subabas: a escolha não depende deles.
+    aba = st.segmented_control("Aba", ABAS, default=ABAS[0], key="porte_aba",
+                               label_visibility="collapsed") or ABAS[0]
     filtros = _filtros(dados)
+    filtros["excluidos"] = excluidos
     segmentos = A.segmentos_dos_grupos(filtros["grupos"])
     dados_tomador = A.filtrar_escopo(dados, tomador=filtros["tomador"], produtos=filtros["produtos"],
                                      portes=filtros["portes"])
     escopo = dados_tomador[dados_tomador["sr"].isin(segmentos)]
 
-    aba = st.segmented_control("Aba", ABAS, default=ABAS[0], key="porte_aba",
-                               label_visibility="collapsed") or ABAS[0]
     if aba == "Visão geral":
         series = _visao_geral(escopo, filtros)
         abas = A.para_planilha(series, ("carteira", "participacao", "inadimplencia", "ativo_problematico", "adicao_12m"))

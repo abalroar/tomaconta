@@ -158,7 +158,9 @@ def test_tela_renderiza_as_abas_e_avisa_meses_incompletos(aba, agrupamento):
     app.session_state["porte_agrupamento"] = agrupamento
     app.run()
     assert not app.exception
-    assert any("Dez/25" in item.value for item in app.info)
+    # O aviso dos meses excluídos fica na linha de resumo, com o detalhe no tooltip.
+    resumo = next(item for item in app.caption if "excluído" in item.value)
+    assert "1 mês excluído" in resumo.value and "Dez/25" in resumo.proto.help
 
 
 def test_base_publicada_e_lida_direto_e_atualizacao_parcial_preserva_os_meses_antigos(tmp_path):
@@ -196,3 +198,35 @@ def test_base_publicada_e_lida_direto_e_atualizacao_parcial_preserva_os_meses_an
     metadata = json.loads(cache.arquivo_metadata_runtime.read_text())
     assert metadata["meses_incompletos"] == {"2024-10": ["S1", "S3"]}
     assert metadata["baseline_publication_id"] == "teste-v1"
+
+
+def test_area_quebra_nos_meses_sem_dado_e_cores_fixas_por_segmento():
+    from tabs import credito_porte as T
+    meses = pd.date_range("2024-01-01", "2024-06-01", freq="MS")
+    quadro = pd.DataFrame({"S1": [1, 2, None, 4, 5, 6], "S3": [1, 1, None, 1, 1, 1]}, index=meses, dtype=float)
+    fig = T._figura_area(quadro, titulo="t", eixo="R$", excluidos=[pd.Timestamp("2024-03-01")])
+    pilhas = {trace.stackgroup for trace in fig.data if trace.stackgroup}
+    assert pilhas == {"trecho0", "trecho1"}            # dois trechos, sem ligar fev a abr
+    assert [t.name for t in fig.data if t.showlegend is not False] == ["S1", "S3"]
+    assert {t.fillcolor for t in fig.data if t.name == "S3"} == {T.CORES_SEGMENTO["S3"]}
+    assert len(fig.layout.shapes) == 1                 # faixa cinza do mês excluído
+    aviso = next(t for t in fig.data if t.name == "Mês excluído")
+    assert "publicação incompleta" in aviso.hovertemplate
+    assert fig.layout.legend.traceorder == "normal" and "IBM Plex Sans" in fig.layout.font.family
+
+
+def test_eixo_de_meia_largura_vai_de_seis_em_seis_meses_a_partir_do_ultimo():
+    from tabs import credito_porte as T
+    meses = pd.date_range("2023-08-01", "2026-07-01", freq="MS")
+    valores, rotulos = T._ticks(meses, compacto=True)
+    assert rotulos[-1] == "Jul/26" and rotulos[-2] == "Jan/26" and len(rotulos) == 6
+    assert len(T._ticks(meses, compacto=False)[1]) == 12
+
+
+def test_destaques_tem_sempre_o_mesmo_numero_de_linhas():
+    from tabs import credito_porte as T
+    html = T._html_destaques((
+        ("A", pd.Series({"Cartão": 12.3}), lambda v: f"{v}"),
+        ("B", pd.Series(dtype=float), lambda v: f"{v}"),
+    ))
+    assert html.count("<tr>") == 8 and "Cartão" in html
