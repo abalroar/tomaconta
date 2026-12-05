@@ -67,8 +67,6 @@ def _timer_reset_if_selection_changed(timer_key: str, selection_signature) -> No
         st.session_state[timer_key] = {"signature": selection_signature, "elapsed": None}
 
 
-
-
 def _timer_store_elapsed(timer_key: str, selection_signature, elapsed_seconds: float) -> None:
     """Armazena tempo medido para a seleção corrente."""
     st.session_state[timer_key] = {
@@ -124,7 +122,7 @@ from utils.analytical_status_excel import (
 )
 from utils.snapshot_delta import compute_delta
 from utils.ui_help import (
-    COMPARISON_HELP, COSIF_BASE_HELP, COSIF_CALCULATION_HELP, PAYMENT_FREQUENCY_HELP,
+    COSIF_BASE_HELP, COSIF_CALCULATION_HELP, PAYMENT_FREQUENCY_HELP,
     PERIOD_HELP, RATE_HELP, get_help_text, render_module_help,
 )
 from utils.evolucao_visual import METRIC_LABELS, axis_scale, build_evolucao_chart, period_label, render_evolucao_table
@@ -257,7 +255,6 @@ from utils.ifdata_cache.release_ops import (
     materialize_for_publication,
     prepare_release_publication,
     upload_release_assets,
-    write_release_manifest,
 )
 from utils.ifdata_cache.update_state import (
     UpdateRunStore, mutation_lock, is_update_running, get_update_lock_info, _write_json_atomic,
@@ -611,7 +608,6 @@ from utils.spb_meios_pagamento_viz import (
     build_spb_native_pptx,
     default_start_index as spb_default_start_index,
     filter_period_range as spb_filter_period_range,
-    format_ano_mes_label as spb_format_ano_mes_label,
     format_trimestre_label as spb_format_trimestre_label,
     latest_summary as spb_latest_summary,
     melt_nucleo_spb,
@@ -1448,8 +1444,6 @@ VARS_MOEDAS = [
 VARS_CONTAGEM = ['Número de Agências', 'Número de Postos de Atendimento']
 
 
-
-
 # Variáveis disponíveis para ponderação (variáveis de tamanho/volume em valores absolutos)
 # Mapeamento: label exibido -> nome da coluna no DataFrame
 VARIAVEIS_PONDERACAO = {
@@ -1744,7 +1738,6 @@ def recalcular_metricas_derivadas(dados_periodos):
         dados_atualizados[periodo] = df_atualizado
 
     return dados_atualizados
-
 
 
 def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
@@ -2175,12 +2168,6 @@ def upload_cache_github(cache_manager: CacheManager, tipo_cache: str, gh_token: 
     return sucesso, mensagem
 
 
-
-def _aliases_file_token() -> str:
-    """Token estável mantido apenas para compatibilidade de cache."""
-    return "instituicoes-canonicas:v1"
-
-
 @revision_cache_data(ttl=3600, show_spinner=False)
 def carregar_aliases(alias_file_token: str):
     """Compatibilidade: Alias institucional foi removido do pipeline."""
@@ -2193,11 +2180,6 @@ def carregar_aliases(alias_file_token: str):
 ALIAS_OVERRIDES = {}
 
 
-def aplicar_alias_overrides(df_aliases: Optional[pd.DataFrame]) -> pd.DataFrame:
-    """Compatibilidade: retorna estrutura vazia padronizada."""
-    _ = df_aliases
-    return pd.DataFrame(columns=["Instituição", "Alias Banco", "Cor", "Código Cor"])
-
 # FIX PROBLEMA 3: Normalização de nomes de instituições
 def normalizar_nome_instituicao(nome):
     """Normaliza nome removendo espaços extras e convertendo para uppercase."""
@@ -2206,30 +2188,12 @@ def normalizar_nome_instituicao(nome):
     return " ".join(str(nome).split()).upper()
 
 
-
 @revision_cache_data(ttl=3600, show_spinner=False)
 def construir_dict_aliases_normalizado(_df_aliases_hash: str, df_aliases_data: tuple):
     """Compatibilidade: Alias institucional foi removido do pipeline."""
     _perf_start("construir_dict_aliases")
     _ = (_df_aliases_hash, df_aliases_data)
     print(_perf_log("construir_dict_aliases"))
-    return {}
-
-
-def _preparar_aliases_para_cache(df_aliases):
-    """Compatibilidade: Alias institucional foi removido do pipeline."""
-    _ = df_aliases
-    return "", ()
-
-def _detectar_coluna_codigo_aliases(df_aliases: Optional[pd.DataFrame]) -> Optional[str]:
-    """Compatibilidade: arquivo de Alias deixou de participar do matching."""
-    _ = df_aliases
-    return None
-
-
-def construir_dict_aliases_por_codigo(df_aliases: Optional[pd.DataFrame]) -> dict[int, str]:
-    """Compatibilidade: Alias institucional foi removido do app."""
-    _ = df_aliases
     return {}
 
 
@@ -2379,7 +2343,6 @@ def resolver_nomes_instituicoes_capital(df_capital, dict_aliases, df_aliases=Non
     )
 
 
-
 def normalizar_codigo_cor(cor_valor):
     if pd.isna(cor_valor):
         return None
@@ -2410,12 +2373,6 @@ def carregar_cores_aliases_local(_df_hash: str, cores_data: tuple):
     _ = (_df_hash, cores_data)
     print(_perf_log("carregar_cores_aliases"))
     return {}
-
-
-def _preparar_cores_para_cache(df_aliases):
-    """Compatibilidade: cores por Alias institucional foram removidas."""
-    _ = df_aliases
-    return "", ()
 
 
 def _normalizar_texto_sem_acento(valor: str) -> str:
@@ -2732,13 +2689,6 @@ def consultar_orgaos_estatutarios_result(cnpj: str, id_bacen: str = "") -> dict:
         "payload": payload,
         "df_orgaos": df_orgaos,
     }
-
-
-def consultar_orgaos_estatutarios(cnpj: str, id_bacen: str = "") -> pd.DataFrame:
-    resultado = consultar_orgaos_estatutarios_result(cnpj, id_bacen=id_bacen)
-    if not resultado.get("sucesso"):
-        raise RuntimeError(str(resultado.get("mensagem") or "API de pessoas jurídicas indisponível"))
-    return resultado.get("df_orgaos", pd.DataFrame())
 
 
 def gerar_excel_orgaos_estatutarios(
@@ -3629,8 +3579,6 @@ def periodo_para_exibicao(periodo_trimestre: str) -> str:
         return f"{mes}/{ano_curto}"
     except Exception:
         return str(periodo_trimestre)
-
-
 
 
 def formatar_periodo_mm_yyyy(periodo_val: object, trimestral_para_mes_final: bool = True) -> str:
@@ -4822,16 +4770,6 @@ def _encontrar_bancos_default(bancos_disponiveis: list, slugs=None) -> list:
     return resultado
 
 
-
-
-
-
-
-
-
-
-
-
 def _obter_top_instituicoes_por_ativo(df_periodo: pd.DataFrame, top_n: int) -> list[str]:
     """Retorna instituições Top N por Ativo Total para o período de referência."""
     if df_periodo is None or df_periodo.empty or top_n <= 0:
@@ -5079,8 +5017,6 @@ def _selecionar_valor_delta(df_periodo: pd.DataFrame, instituicao: str, coluna_v
     return _normalizar_valor_indicador(serie.loc[idx], coluna_variavel)
 
 
-
-
 def _classificar_par_periodos(p1: str, p2: str) -> str:
     """Classifica par de períodos para lógica de comparação delta.
 
@@ -5163,8 +5099,6 @@ def _normalizar_indice_para_decimal(serie: pd.Series) -> pd.Series:
         serie_num = serie_num.copy()
         serie_num.loc[mask_percentual] = serie_num.loc[mask_percentual] / 100
     return serie_num
-
-
 
 
 def _ajustar_basileia_para_scatter(df: pd.DataFrame) -> pd.DataFrame:
@@ -5517,13 +5451,6 @@ def _normalizar_documento_bloprudencial(valor: Optional[str]) -> Optional[str]:
     if not txt:
         return None
     return txt
-
-
-def _label_documento_bloprudencial(valor: Optional[str]) -> str:
-    doc = _normalizar_documento_bloprudencial(valor)
-    if not doc:
-        return "Caderno não informado"
-    return f"Caderno {doc}"
 
 
 def _somar_meses_yyyymm(yyyymm: str, meses: int) -> Optional[str]:
@@ -7442,16 +7369,12 @@ def _somar_valores(valores: list) -> Optional[float]:
     return float(sum(numeros))
 
 
-
-
 def _periodo_ano_int(periodo_txt: str) -> Optional[int]:
     parsed = _parse_periodo(periodo_txt)
     if not parsed:
         return None
     _, ano, _ = parsed
     return int(ano)
-
-
 
 
 def _prefer_carteira_bruta(colunas: list) -> str:
@@ -7656,10 +7579,6 @@ def _scatter_metric_criteria(label_exibicao: str) -> str:
         "Lucro Líquido Trimestral": "Lucro líquido do trimestre de referência (não acumulado YTD).",
     }
     return criterios.get(label_exibicao, "Definição específica não cadastrada; usa série da base principal conforme nome da variável.")
-
-
-
-
 
 
 def _scatter_variable_health(df_periodo: pd.DataFrame, opcoes_ui: list, display_to_internal: Dict[str, str]) -> pd.DataFrame:
@@ -7878,7 +7797,6 @@ def _normalizar_nomes_carteira(df: Optional[pd.DataFrame]) -> Optional[pd.DataFr
     return df.rename(columns=rename_cols)
 
 
-
 def _aplicar_aliases_df(df: Optional[pd.DataFrame], dict_aliases: dict) -> Optional[pd.DataFrame]:
     if df is None or df.empty:
         return df
@@ -7892,12 +7810,6 @@ def _aplicar_aliases_df(df: Optional[pd.DataFrame], dict_aliases: dict) -> Optio
         for nome in df_out["Instituição"].tolist()
     ]
     return df_out
-
-
-
-
-
-
 
 
 def _slice_cache_for_peers(
@@ -8206,8 +8118,6 @@ def _expandir_instituicoes_canonicas(instituicoes: tuple[str, ...]) -> tuple[str
             vistos.add(candidato_txt)
             expandidas.append(candidato_txt)
     return tuple(expandidas)
-
-
 
 
 def _get_slice_cache_for_peers_fn():
@@ -9226,8 +9136,6 @@ def _somar_estagios_2_3_peers(estagio2, estagio3) -> Optional[float]:
     return float(valor_est2) + float(valor_est3)
 
 
-
-
 def _compute_ytd_irregular_ifdata_frame(df: pd.DataFrame) -> pd.DataFrame:
     """Reconstrói YTD semestral do Rel. 4 sem imputar junho ausente como zero."""
     if df.empty:
@@ -9568,8 +9476,6 @@ def _ajustar_lucro_acumulado_peers(
     return _obter_valor_peers(df, banco, periodo, coluna)
 
 
-
-
 def _calcular_metrica_extra_curada_peers(metric: str, row: Mapping[str, Any]) -> Optional[float]:
     """Normaliza métricas curadas e recompõe ratios quando houver componentes."""
     row = row or {}
@@ -9905,10 +9811,6 @@ def _montar_tabela_peers(
 
     _perf_peers_stage(perf, "d_calculo_metricas_colunas_derivadas", t_calc)
     return valores, colunas_usadas, faltas, delta_flags, delta_context, tooltips
-
-
-
-
 
 
 def _memoria_fmt_monetario(valor) -> str:
@@ -10294,8 +10196,6 @@ def _build_memoria_calculo_curado_metrica(
     return pd.DataFrame(rows).drop(columns=["Ordem"])
 
 
-
-
 def _build_peers_export_status_rows(
     *,
     df_base: pd.DataFrame,
@@ -10451,12 +10351,6 @@ def _build_peers_status_lookup(
     }
 
 
-
-
-
-
-
-
 def _write_analytical_status_sheet(
     workbook: xlsxwriter.Workbook,
     *,
@@ -10503,8 +10397,6 @@ def _periodo_trimestre_anterior(periodo: Optional[str], periodos_disponiveis: li
         if encontrado:
             return encontrado
     return None
-
-
 
 
 def _formatar_valor_snapshot(metrica_cfg: dict, valor) -> str:
@@ -10610,20 +10502,12 @@ def _snapshot_pick_col(df: Optional[pd.DataFrame], candidatos: list[str]) -> Opt
     return _resolver_coluna_peers(df, candidatos)
 
 
-
-
-
-
-
-
 def _snapshot_normalize_cmp_values(valor_atual, valor_base, higher_is_better: bool):
     """Normaliza comparação para indicadores de risco negativos (mais negativo = pior)."""
     a, b = float(valor_atual), float(valor_base)
     if not higher_is_better and a < 0 and b < 0:
         return -a, -b
     return a, b
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -10996,23 +10880,6 @@ def _snapshot_card_delta(
             reason="Acumulados no ano têm janelas de duração diferente. Compare o mesmo trimestre do ano anterior.",
         )
     return payload
-
-
-def _snap_card_status(valor_atual, valor_base, higher_is_better: bool) -> str:
-    """Mantém metadado legado de direção para consumidores do Snapshot."""
-    if valor_atual is None or valor_base is None:
-        return ""
-    try:
-        a, b = float(valor_atual), float(valor_base)
-        if pd.isna(a) or pd.isna(b):
-            return ""
-        a, b = _snapshot_normalize_cmp_values(a, b, higher_is_better)
-    except (TypeError, ValueError):
-        return ""
-    if a == b:
-        return ""
-    melhorou = (a > b and higher_is_better) or (a < b and not higher_is_better)
-    return "snap-card--improved" if melhorou else "snap-card--worsened"
 
 
 def _render_snap_card(
@@ -12172,12 +12039,6 @@ def pagina_snapshot():
         _timer_render_caption("snapshot_timer_state", timer_box, "Tempo de carregamento da aba Snapshot")
 
 
-
-
-
-
-
-
 def _build_evolucao_export_status_rows(
     *,
     instituicao: str,
@@ -12847,8 +12708,6 @@ def _gerar_png_tabela_evolucao(
     return buf.getvalue()
 
 
-
-
 def _mapear_colunas_capital(df_capital: pd.DataFrame):
     mapa_colunas_capital = {
         'Capital Principal': ['Capital Principal', 'Capital Principal para Comparação com RWA (a)'],
@@ -12918,9 +12777,6 @@ def _preparar_df_capital_base(periodos_filter: Optional[tuple] = None) -> pd.Dat
     df_aliases = st.session_state.get('df_aliases', None)
     df_capital = resolver_nomes_instituicoes_capital(df_capital, dict_aliases, df_aliases, dados_periodos)
     return df_capital
-
-
-
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)
@@ -13235,10 +13091,6 @@ def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
     return normalizar_periodo_chave(periodo_a) == normalizar_periodo_chave(periodo_b)
 
 
-
-
-
-
 @st.cache_resource(show_spinner=False)
 def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
     """Carrega e processa o logo uma única vez, retornando base64.
@@ -13272,12 +13124,6 @@ def _plotly_fig_to_png_bytes(fig, width: int = 1600, height: int = 900, scale: i
         return pio.to_image(fig, format="png", width=width, height=height, scale=scale)
     except Exception:
         return None
-
-
-
-
-
-
 
 
 @revision_cache_data(ttl=900, show_spinner=False)
@@ -13898,10 +13744,6 @@ def _resolve_rankings_source_request(
     }
 
 
-
-
-
-
 @revision_cache_data(ttl=900, show_spinner=False)
 def _get_analise_base_df(
     principal_token: str,
@@ -14106,30 +13948,6 @@ def carregar_metricas_derivadas_slice(periodos=None, instituicoes=None, metricas
         st.session_state["derived_metrics_last_error"] = erro or "cache derivado indisponível"
         return pd.DataFrame()
     st.session_state.pop("derived_metrics_last_error", None)
-    return load_derived_metrics_slice(
-        cache_derivado,
-        periodos=periodos,
-        instituicoes=instituicoes,
-        metricas=metricas,
-    )
-
-
-def carregar_metricas_derivadas_individual_slice(periodos=None, instituicoes=None, metricas=None) -> pd.DataFrame:
-    cache_derivado, erro, _ = ensure_derived_metrics_cache(
-        derived_cache_name="derived_metrics_individual",
-        dre_cache_name="dre_individual",
-        principal_cache_name="principal_individual",
-        # Não existe Relatório 2 individual: o denominador de Custo de Crédito (%)
-        # cai para a carteira do cache principal individual.
-        ativo_cache_name=None,
-        # Nem Relatório 16 individual: Ativos Problemáticos / Carteira Total fica N/D
-        # na base individual em vez de herdar o consolidado.
-        carteira_instrumentos_cache_name=None,
-    )
-    if cache_derivado is None or erro:
-        st.session_state["derived_metrics_individual_last_error"] = erro or "cache derivado individual indisponível"
-        return pd.DataFrame()
-    st.session_state.pop("derived_metrics_individual_last_error", None)
     return load_derived_metrics_slice(
         cache_derivado,
         periodos=periodos,
@@ -14413,8 +14231,6 @@ ITAU_BBA_COLOR_SEQUENCE = [
 ]
 
 
-
-
 # === INICIALIZAÇÃO COM CACHE E PERFORMANCE LOGS ===
 _perf_start("init_total")
 
@@ -14618,8 +14434,6 @@ def carregar_dados_periodos():
         st.session_state['dados_periodos_erro'] = "cache principal não disponível ou vazio"
         st.session_state['dados_periodos_fonte'] = 'desconhecida'
     print(_perf_log("init_dados_periodos"))
-
-
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)
@@ -22369,7 +22183,6 @@ elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolid
     )
 
 
-
 elif menu == "Carteira 4.966":
     # =========================================================================
     # ABA CARTEIRA 4.966 - Classificação da Carteira de Crédito Modelo 4966
@@ -22873,27 +22686,6 @@ elif menu == "Taxas de Juros por Produto":
         data = pd.to_datetime(valor, errors="coerce")
         return data.strftime("%d/%m/%Y") if pd.notna(data) else "-"
 
-    def _reduzir_taxas_beta_semanal(df: pd.DataFrame) -> pd.DataFrame:
-        if df.empty or 'Fim Período' not in df.columns:
-            return df.copy()
-        weekly = df.copy()
-        weekly['AnoSemana'] = weekly['Fim Período'].dt.to_period('W')
-        idx = weekly.groupby(
-            ['Instituição Financeira', 'AnoSemana'],
-            observed=False,
-        )['Fim Período'].idxmax()
-        return (
-            weekly.loc[idx]
-            .sort_values(['Fim Período', 'Instituição Financeira'])
-            .reset_index(drop=True)
-        )
-
-    def _selecionar_janela_mensal_beta(df: pd.DataFrame, meses: int) -> pd.DataFrame:
-        if df.empty or 'AnoMes' not in df.columns:
-            return df.copy()
-        periodos = sorted(df['AnoMes'].dropna().unique().tolist())
-        keep = set(periodos[-int(meses):])
-        return df[df['AnoMes'].isin(keep)].copy()
 
     def _color_map_taxas_beta(
         bancos: List[str],
@@ -24556,8 +24348,6 @@ elif menu == "Meios de Pagamento (SPB)":
 
     _SPB_MESES_ABBR = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
-    def _spb_ano_mes_label(value) -> str:
-        return spb_format_ano_mes_label(value)
 
     @revision_cache_data(ttl=1800, show_spinner="Carregando dados de Meios de Pagamento (Olinda/BCB)...")
     def _spb_carregar_dataset_cache(key: str, cache_token: str) -> pd.DataFrame:

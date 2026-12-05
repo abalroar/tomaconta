@@ -279,14 +279,6 @@ def coverage_ratio(provision_pct: pd.Series, delinquency_pct: pd.Series) -> pd.S
     return pd.to_numeric(provision_pct, errors="coerce") / delinquency * 100.0
 
 
-def ultima_competencia(values: pd.Series) -> pd.Timestamp | None:
-    """Última data com valor efetivo — a competência real daquela série."""
-    valid = pd.to_numeric(values, errors="coerce").dropna()
-    if valid.empty:
-        return None
-    return pd.Timestamp(valid.index[-1])
-
-
 def formatar_numero(valor: float, casas: int = 1, sufixo: str = "") -> str:
     """Número no padrão brasileiro: ponto separa milhar, vírgula separa decimal."""
     texto = f"{float(valor):,.{casas}f}"
