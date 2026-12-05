@@ -15268,7 +15268,10 @@ MENU_PRINCIPAL = [
 ]
 
 # Lista de opções de dados e estatísticas do Banco Central
-MENU_BCB = ["Estatísticas Crédito BC", "Taxas de Juros por Produto", "Meios de Pagamento (SPB)"]
+MENU_BCB = [
+    "Estatísticas Crédito BC", "Crédito por Porte (S1–S5)", "Taxas de Juros por Produto",
+    "Meios de Pagamento (SPB)",
+]
 
 # Lista de opções do menu secundário (utilitários)
 MENU_SECUNDARIO = ["Sobre", "Atualizar Base", "Glossário"]
@@ -15528,6 +15531,7 @@ CACHE_DEPENDENCIAS_POR_ABA = {
     "DRE (Ind. e Congl.)": ["dre", "principal", "dre_individual", "principal_individual"],
     "Carteira 4.966": ["carteira_instrumentos", "ativo"],
     "Estatísticas Crédito BC": ["mercado_credito_sgs", "scr_data", "mercado_imobiliario"],
+    "Crédito por Porte (S1–S5)": ["scr_segmento"],
     "Taxas de Juros por Produto": ["taxas_juros_historico"],
     "Meios de Pagamento (SPB)": ["spb_meios_pagamento"],
     "Contas COSIF": ["bloprudencial", "cosif_4010"],
@@ -15551,6 +15555,8 @@ def _nota_cache_dependencia(cache_nome: str) -> str:
         return "histórico batch consolidado de taxas de juros (BCB)"
     if cache_nome == "scr_data":
         return "SCR.data — ZIPs anuais do PDA/BCB agregados por UF, segmento, porte e produto"
+    if cache_nome == "scr_segmento":
+        return "SCR.data no leiaute planilha (coluna sr) — PDA/BCB, agregado por segmento, produto e porte"
     if cache_nome == "mercado_credito_sgs":
         return "séries mensais agregadas do Sistema Gerenciador de Séries Temporais do BCB"
     if cache_nome == "mercado_imobiliario":
@@ -25125,6 +25131,11 @@ elif menu == "Estatísticas Crédito BC":
     from tabs.mercado_credito import render_mercado_credito
 
     render_mercado_credito(_get_sgs_credit_cache(), get_cache_manager=get_cache_manager)
+
+elif menu == "Crédito por Porte (S1–S5)":
+    from tabs.credito_porte import render_credito_porte
+
+    render_credito_porte(get_cache_manager=get_cache_manager)
 
 elif menu == "Atualizar Base":
     st.markdown("## Atualização Base")

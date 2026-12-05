@@ -33,6 +33,7 @@ def build_plan(*, publish=False, today=None) -> list[dict]:
         {"name": "Mercado Imobiliário (Olinda)", "command": cli + ["--tipo", "mercado_imobiliario"]},
         {"name": "Meios de pagamento (SPB)", "command": cli + ["--tipo", "spb_meios_pagamento"]},
         {"name": "SCR.data", "command": cli + ["--tipo", "scr_data", "--scr-ano-inicial", str(today.year - 1)]},
+        {"name": "Crédito por porte (S1–S5)", "command": cli + ["--tipo", "scr_segmento", "--scr-ano-inicial", str(today.year - 1)]},
         {"name": "Taxas de juros", "command": cli + ["--tipo", "taxas_juros_historico", "--taxas-inicio", start, "--taxas-fim", today.isoformat()]},
     ]
 

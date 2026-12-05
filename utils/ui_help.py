@@ -50,6 +50,7 @@ MODULE_CAPTIONS = {
     "Garantias de Arranjo": "Garantia / Obrigações em arranjos de pagamento, uma linha por conglomerado · COSIF 4060 prudencial mensal · Desde jan/2025.",
     "Carteira 4.966": "Carteiras de instrumentos e qualidade do crédito · IFData trimestral, Relatório 16 · Visão prudencial desde mar/2025.",
     "Estatísticas Crédito BC": "Mercado de crédito, Mercado Imobiliário e recortes por região e perfil · SGS, SCR.data e Olinda, com conceitos e calendários próprios.",
+    "Crédito por Porte (S1–S5)": "Carteira e inadimplência por segmento prudencial, produto e faixa de renda ou porte · SCR.data (leiaute planilha) · Mensal desde jan/2020.",
     "Taxas de Juros por Produto": "Taxas médias por instituição, produto e janela de contratação · BCB · A visão mensal usa a última observação do mês.",
     "Meios de Pagamento (SPB)": "Transações, cartões, canais e tarifas · BCB · Dados mensais ou trimestrais conforme o instrumento.",
     "Atualizar Base": "Competências disponíveis, extração e publicação das bases · Cada fonte tem calendário e escopo próprios.",

@@ -13,7 +13,7 @@ def test_plan_covers_every_domain_in_order_and_publishes_only_on_request():
     plan = build_plan(today=date(2026, 10, 31))
     assert [step["name"] for step in plan][0] == "Análise financeira"
     joined = " ".join(item for step in plan for item in step["command"])
-    for kind in ("passivo", "dre_individual", "mercado_credito_sgs", "spb_meios_pagamento", "scr_data", "taxas_juros_historico"):
+    for kind in ("passivo", "dre_individual", "mercado_credito_sgs", "spb_meios_pagamento", "scr_data", "scr_segmento", "taxas_juros_historico"):
         assert kind in joined
     assert "--publish" not in joined and "--publish" in build_plan(publish=True)[0]["command"]
     assert "2026-08-02" in joined

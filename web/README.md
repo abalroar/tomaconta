@@ -1,6 +1,6 @@
 # Toma Conta — piloto web independente
 
-O Toma Conta público, com os menus Instituições e Contábil e crédito, está hospedado no Streamlit. Este diretório contém o piloto React e seus dados versionados. O endereço histórico `matheusprat.es/tomaconta/` passou a ser atendido pelo Atlas SFN, que mantém repositório e publicação próprios. [Toma Conta público](https://tomaconta.streamlit.app/) · [Hospedagem do Atlas SFN](https://github.com/abalroar/atlas-sfn#readme)
+O Toma Conta público, com os blocos Sistema Financeiro, Instituições e Meios de Pagamento, está hospedado no Streamlit. Este diretório contém o piloto React e seus dados versionados. O endereço histórico `matheusprat.es/tomaconta/` passou a ser atendido pelo Atlas SFN, que mantém repositório e publicação próprios. [Toma Conta público](https://tomaconta.streamlit.app/) · [Hospedagem do Atlas SFN](https://github.com/abalroar/atlas-sfn#readme)
 
 ## Funcionalidade
 

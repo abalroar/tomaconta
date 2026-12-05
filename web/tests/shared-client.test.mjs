@@ -10,8 +10,8 @@ const revision='a'.repeat(32),next='b'.repeat(32),key='c'.repeat(32);
 const publication={revision,publishedAt:'2026-11-07T04:00:00Z',configured:true,builtIn:false};
 const job={id:'d'.repeat(32),kind:'mercado_imobiliario',params:{kind:'mercado_imobiliario',mode:'incremental'},status:'queued',progress:0,createdAt:'2026-11-07T04:01:00Z',updatedAt:'2026-11-07T04:01:00Z',message:'Aguardando executor',result:null};
 
-test('the real catalog supplies its published financial reference and all eight public sources retain their own date contracts',()=>{
-  assert.equal(SHARED_BASES.length,8);
+test('the real catalog supplies its published financial reference and all nine public sources retain their own date contracts',()=>{
+  assert.equal(SHARED_BASES.length,9);
   assert.equal(publishedMonth(catalog),'2026-06');
   assert.deepEqual(buildSharedPlan({kind:'financeiro',period:publishedMonth(catalog)}),{kind:'financeiro',mode:'incremental',period:'2026-06'});
   assert.deepEqual(buildSharedPlan({kind:'individual',period:'2026-09'}),{kind:'individual',mode:'incremental',period:'2026-09'});
@@ -21,6 +21,7 @@ test('the real catalog supplies its published financial reference and all eight 
   assert.deepEqual(buildSharedPlan({kind:'mercado_imobiliario',interval:true,start:'2025-09',end:'2026-08'}),{kind:'mercado_imobiliario',mode:'incremental',start:'2025-09',end:'2026-08'});
   assert.throws(()=>buildSharedPlan({kind:'scr_data',interval:true,start:'2024-01',end:'2026-06'}),/24 meses/);
   assert.deepEqual(buildSharedPlan({kind:'rede_agencias',period:'2026-06',interval:true,start:'2026-01',end:'2026-06'}),{kind:'rede_agencias',mode:'incremental'});
+  assert.deepEqual(buildSharedPlan({kind:'scr_segmento',mode:'overwrite',interval:true,start:'2026-01',end:'2026-06'}),{kind:'scr_segmento',mode:'overwrite'});
   assert.match(newRequestKey(),/^[a-f0-9]{32}$/);
 });
 
