@@ -26,6 +26,9 @@ SERIES = (
 )
 
 
+HALO_ROTULO = ("0 0 2px white, 0 0 3px white, 0 0 4px white, "
+               "1px 0 0 white, -1px 0 0 white, 0 1px 0 white, 0 -1px 0 white")
+
 # Abaixo disso a escala em bilhões apaga a informação (prejuízo de R$ 93 mm vira "-0,1").
 BILLIONS_FROM = 10e9
 PROFIT_COLOR, LOSS_COLOR = VARIATION_COLORS["favorable"], VARIATION_COLORS["attention"]
@@ -99,6 +102,15 @@ def build_evolucao_chart(df_graph: pd.DataFrame, labels: list[str], *, revision:
     label_traces = {column: {"x": [], "y": [], "text": [], "size": []} for column, *_ in SERIES}
     dense = len(labels) > 8
     for index in range(len(labels)):
+        # Topo das barras deste período, em pixels: o rótulo de uma linha que cairia dentro
+        # de uma barra sobe para cima dela, onde o espaçamento abaixo o separa do rótulo da barra.
+        topos_barras = []
+        for column, _, _, axis, _ in SERIES:
+            value = values[column][index]
+            if axis == "y" and math.isfinite(value):
+                low, high = ranges[axis]
+                topos_barras.append(plot_height * (1 - (max(value, 0) - low) / (high - low)))
+        topo_barras = min(topos_barras) if topos_barras else None
         points = []
         for column, _, color, axis, xoffset in SERIES:
             value = values[column][index]
@@ -107,6 +119,8 @@ def build_evolucao_chart(df_graph: pd.DataFrame, labels: list[str], *, revision:
                 continue
             low, high = ranges[axis]
             target = plot_height * (1 - (value - low) / (high - low)) - 12
+            if axis == "y2" and topo_barras is not None and target > topo_barras - 12:
+                target = topo_barras - 13
             points.append(dict(column=column, value=value, color=color, axis=axis, xoffset=xoffset, target=target, last=is_last))
         points.sort(key=lambda point: point["target"])
         if points:
@@ -139,7 +153,8 @@ def build_evolucao_chart(df_graph: pd.DataFrame, labels: list[str], *, revision:
             name=f"Rótulos · {column}", hoverinfo="skip", connectgaps=False,
             line=dict(color=color, width=.7), textposition="middle center",
             textfont=dict(family="Calibri, Arial, sans-serif", color=color, size=trace["size"],
-                          shadow="1px 0 0 white, -1px 0 0 white, 0 1px 0 white, 0 -1px 0 white"),
+                          # Halo branco largo: o rótulo da linha cai sobre a barra cinza do PL.
+                          shadow=HALO_ROTULO),
         ))
 
     axis_common = dict(

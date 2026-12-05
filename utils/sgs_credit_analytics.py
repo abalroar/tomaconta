@@ -678,8 +678,12 @@ def passo_eixo_mensal(total_meses: int) -> int:
     return 12
 
 
-def eixo_datas_adaptativo(index: Sequence[object]) -> tuple[list[pd.Timestamp], list[str]]:
-    """Marca meses em passo adaptativo e sempre inclui a última observação."""
+def eixo_datas_adaptativo(index: Sequence[object], compacto: bool = False) -> tuple[list[pd.Timestamp], list[str]]:
+    """Marca meses em passo adaptativo, contado a partir da última observação.
+
+    Contar de trás para frente garante o último mês sem colar o rótulo dele no
+    penúltimo. No gráfico de meia largura cabe metade dos rótulos.
+    """
     datas = pd.DatetimeIndex(pd.to_datetime(list(index), errors="coerce")).dropna()
     if datas.empty:
         return [], []
@@ -689,11 +693,8 @@ def eixo_datas_adaptativo(index: Sequence[object]) -> tuple[list[pd.Timestamp], 
     # Uma única marca por competência evita repetir, por exemplo, ``dez.25``.
     por_mes = tabela.groupby("mes", observed=True)["data"].max().sort_index()
     meses = list(por_mes.index)
-    passo = passo_eixo_mensal(len(meses))
-    meses_selecionados = meses[::passo]
-    ultimo_mes = meses[-1]
-    if meses_selecionados[-1] != ultimo_mes:
-        meses_selecionados.append(ultimo_mes)
+    passo = passo_eixo_mensal(len(meses) * (2 if compacto else 1))
+    meses_selecionados = meses[::-1][::passo][::-1]
     selecionadas = [pd.Timestamp(por_mes.loc[mes]) for mes in meses_selecionados]
     rotulos = [formatar_competencia(data) for data in selecionadas]
     return selecionadas, rotulos
@@ -800,10 +801,12 @@ def aplicar_estilo(
     )
 
     datas = _valid_trace_dates(fig)
-    tickvals, ticktext = eixo_datas_adaptativo(datas)
+    tickvals, ticktext = eixo_datas_adaptativo(datas, compacto=compacto)
+    # Até 16 rótulos cabem deitados na largura cheia e 8 na meia; só acima disso inclina.
     tickangle = (
         -35
-        if any(
+        if len(tickvals) > (8 if compacto else 16)
+        and any(
             (right - left).days <= 45
             for left, right in zip(tickvals, tickvals[1:])
         )

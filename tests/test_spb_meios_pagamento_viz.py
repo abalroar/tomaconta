@@ -28,9 +28,9 @@ from utils.spb_meios_pagamento_viz import (
 
 
 def test_period_labels_match_dashboard_spec():
-    assert format_ano_mes_label("202605") == "05-2026"
-    assert format_trimestre_label("20251") == "mar-25"
-    assert format_trimestre_label("20254") == "dez-25"
+    assert format_ano_mes_label("202605") == "Mai/26"
+    assert format_trimestre_label("20251") == "1T25"
+    assert format_trimestre_label("20254") == "4T25"
 
 
 def test_melt_nucleo_monthly_adds_sortable_period_and_labels():
@@ -54,7 +54,7 @@ def test_melt_nucleo_monthly_adds_sortable_period_and_labels():
     long_df = melt_nucleo_spb(raw, "ano_mes", "mensal")
 
     assert set(long_df["instrumento"]) == {"Pix", "TED"}
-    assert set(long_df["periodo_label"]) == {"01-2025", "02-2025"}
+    assert set(long_df["periodo_label"]) == {"Jan/25", "Fev/25"}
     assert long_df["periodo_ordem"].min() == pd.Timestamp("2025-01-01")
 
 
@@ -272,3 +272,23 @@ def test_mdr_pondera_cada_combinacao_pelo_valor_das_transacoes():
     assert out.loc["Crédito", "tx_media_desconto"] == pytest.approx(2.1)
     assert out.loc["Débito", "tx_media_desconto"] == pytest.approx(1.0)
     assert media_ponderada_por_valor(df.iloc[:0], "tx_media_desconto", "valor_desconto").empty
+
+
+def test_linhas_com_muitas_series_rotulam_so_as_maiores_e_a_regua_termina_no_ultimo():
+    periodos = [f"{ano}{tri}" for ano in range(2021, 2027) for tri in range(1, 5)][:23]
+    linhas = []
+    for posicao, instrumento in enumerate(["Pix", "TED", "Boleto", "Cheque", "DOC", "TEC", "Cartão de Débito"]):
+        for ordem, periodo in enumerate(periodos):
+            linhas.append({"instrumento": instrumento, "tipo": "Quantidade (mil)", "valor": (7 - posicao) * 100 + ordem,
+                           "periodo_ordem": pd.Timestamp(f"{periodo[:4]}-{int(periodo[4]) * 3:02d}-01"),
+                           "periodo_label": format_trimestre_label(periodo)})
+    frame = pd.DataFrame(linhas)
+    instrumentos = list(frame["instrumento"].unique())
+    fig = build_line_figure(frame, tipo="Quantidade (mil)", instruments=instrumentos,
+                            title="Quantidade (mil)", yaxis_title="mil transações")
+
+    rotulos = [trace for trace in fig.data if (trace.meta or {}).get("spb_label_only")]
+    assert len(rotulos) == 3
+    assert {trace.legendgroup for trace in rotulos} == {"Pix", "TED", "Boleto"}
+    assert fig.layout.xaxis.tickvals[-1] == format_trimestre_label(periodos[-1])
+    assert len(set(fig.layout.xaxis.tickvals)) == len(fig.layout.xaxis.tickvals)

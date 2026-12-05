@@ -240,9 +240,12 @@ def render_peer_adquirentes() -> None:
     if not C.BASE_CSV.exists():
         st.error("Base do peer ainda não gerada: rode `python -m utils.peer_adquirentes atualizar`.")
         return
-    c1, c2 = st.columns([4, 1])
+    c1, c2 = st.columns([3, 1.4], vertical_alignment="bottom")
     secao = c1.segmented_control("Seção", SECOES, default=SECOES[0], key="peer_secao", label_visibility="collapsed") or SECOES[0]
-    modo = c2.segmented_control("Visão", ["revisada", "original"], default="revisada", key="peer_visao",
-                                label_visibility="collapsed", help="revisada: último valor publicado; original: como saiu na primeira vez") or "revisada"
+    versoes = {"revisada": "Última revisão", "original": "Primeira publicação"}
+    modo = c2.segmented_control("Versão dos dados", tuple(versoes), default="revisada", key="peer_visao",
+                                format_func=versoes.get,
+                                help="Última revisão: o valor mais recente que o BCB publicou para cada data-base. "
+                                     "Primeira publicação: o valor como saiu da primeira vez.") or "revisada"
     d = _dados(modo)
     {"Comparativo": _comparativo, "Por instituição": _por_instituicao, "Evolução": _evolucao, "Fontes": _fontes}[secao](d)

@@ -86,7 +86,7 @@ def test_rows_compare_with_previous_month_and_twelve_months_and_sort_keeps_missi
 def test_table_escapes_names_marks_older_dates_and_formats_in_portuguese():
     rows = build_rows(_series(), ["C1", "C2"])
     html = render_table(rows, "202606", lambda values, **_: "<svg/>", "razao")
-    assert "BANCO &lt;B&gt;" in html and "<B>" not in html
+    assert "Banco &lt;b&gt;" in html and "Banco <b>" not in html
     assert '<span class="date">Mai/26</span>' in html and html.count('class="date"') == 1
     assert 'class="sorted"' in html and "R$ 500,0 mi" in html and "20,0%" in html
     assert money(1_234_500_000) == "R$ 1,2 bi" and money(None) == "N/D" and percent(float("nan")) == "N/D"
@@ -98,3 +98,13 @@ def test_detail_shows_latest_month_first_in_millions():
     view = detail_view(model.detail_table(accounts, series, "C1"))
     assert list(view.columns)[:2] == ["Jun/26", "Mai/26"]
     assert view.loc["Obrigações do arranjo", "Jun/26"] == "500,0" and view.loc["Garantia / Obrigações", "Jun/26"] == "20,0%"
+
+
+def test_nomes_em_caixa_alta_ficam_legiveis_e_siglas_se_mantem():
+    from utils.peers_table_model import nome_legivel
+
+    assert nome_legivel("MERCADO PAGO IP") == "Mercado Pago IP"
+    assert nome_legivel("BCO COOPERATIVO SICREDI") == "Banco Cooperativo Sicredi"
+    assert nome_legivel("NEON PAGAMENTOS S.A. IP") == "Neon Pagamentos S.A. IP"
+    assert nome_legivel("ITAU - PRUDENCIAL") == "Itaú"
+    assert nome_legivel("Itaú") == "Itaú"
