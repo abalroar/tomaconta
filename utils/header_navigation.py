@@ -9,7 +9,7 @@ import streamlit as st
 # separado das análises por instituição, e o que é de meios de pagamento fica
 # num único bloco.
 NAVIGATION_GROUPS = (
-    ("Sistema Financeiro", ("Estatísticas Crédito BC",)),
+    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",

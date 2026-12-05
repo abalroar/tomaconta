@@ -449,6 +449,33 @@ def test_spb_refresh_forces_official_download_and_uses_candidate_root(tmp_path, 
     assert calls[-1] == ("spb_meios_pagamento",)
 
 
+@pytest.mark.parametrize("mode, ano_inicial", [("incremental", 2025), ("overwrite", None)])
+def test_scr_segmento_refresh_reextracts_recent_years_or_everything(tmp_path, monkeypatch, mode, ano_inicial):
+    import utils.ifdata_cache
+    calls = []
+    class Result:
+        sucesso = True; metadata = {"total_periodos": 77}; mensagem = "OK"
+    class Cache:
+        def materialize_history(self, **kwargs):
+            calls.append(kwargs); return Result()
+    class Manager:
+        def __init__(self, root): assert root == tmp_path
+        def get_cache(self, name): assert name == "scr_segmento"; return Cache()
+    class Progress:
+        def update(self, *args): pass
+    class Today(r.date):
+        @classmethod
+        def today(cls): return cls(2026, 12, 4)
+    monkeypatch.setattr(utils.ifdata_cache, "CacheManager", Manager)
+    monkeypatch.setattr(r, "date", Today)
+    monkeypatch.setattr(r, "promote_bundles", lambda manager, names: calls.append(tuple(names)))
+    changed, _ = r.refresh_sources(tmp_path, {"kind": "scr_segmento", "mode": mode}, Progress())
+    assert changed == ["scr_segmento"]
+    assert calls[0]["ano_inicial"] == ano_inicial
+    assert calls[0]["overwrite"] is (mode == "overwrite")
+    assert calls[-1] == ("scr_segmento",)
+
+
 def test_publish_can_retry_lost_response_but_claim_is_not_retried():
     from urllib.error import URLError
     class Identity:

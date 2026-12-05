@@ -32,7 +32,7 @@ API_ROOT = "https://matheusprat.es/tomaconta/api/shared"
 AUDIENCE = API_ROOT + "/runner"
 RUNNER_USER_AGENT = "TomaContaSharedRunner/1.0 (+https://github.com/abalroar/tomaconta)"
 WORKFLOW = "abalroar/tomaconta/.github/workflows/tomaconta-shared.yml@refs/heads/main"
-KINDS = {"bootstrap", "financeiro", "individual", "mercado_credito_sgs", "mercado_imobiliario", "scr_data", "spb_meios_pagamento", "rede_agencias", "tudo"}
+KINDS = {"bootstrap", "financeiro", "individual", "mercado_credito_sgs", "mercado_imobiliario", "scr_data", "scr_segmento", "spb_meios_pagamento", "rede_agencias", "tudo"}
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 MAX_FILE = 64_000_000
 ATLAS_FILES = ("atlas-pf.json", "atlas-pj.json", "atlas-validation.json")
@@ -500,7 +500,7 @@ def refresh_sources(root, plan, progress):
             quarter = min(period, last_ifdata)
             changed.extend(update_individual(root, manager, period, progress, ifdata_period=quarter))
             reports["individual"] = {"period": period, "ifdata_period": quarter, "status": "updated"}
-        for name in ("mercado_credito_sgs", "mercado_imobiliario", "spb_meios_pagamento", "scr_data"):
+        for name in ("mercado_credito_sgs", "mercado_imobiliario", "spb_meios_pagamento", "scr_data", "scr_segmento"):
             if kind not in {name, "tudo"}:
                 continue
             progress.update(.3, "Coletando " + name)
@@ -511,6 +511,11 @@ def refresh_sources(root, plan, progress):
                 result = cache.materialize_history(start=start, end=end, overwrite=True, progress_callback=callback)
             elif name == "spb_meios_pagamento":
                 result = cache.materialize_history(overwrite=True, progress_callback=callback)
+            elif name == "scr_segmento":
+                # Incremental reextracts the last two annual files and keeps older months.
+                overwrite = plan.get("mode") == "overwrite"
+                result = cache.materialize_history(ano_inicial=None if overwrite else date.today().year - 1,
+                                                   overwrite=overwrite, progress_callback=callback)
             else:
                 start, end = monthly_window(plan, cache, months=24)
                 # Preserve annual slices already installed by the active version.
@@ -740,7 +745,7 @@ def materialize_generation(root, plan, progress):
     # updates. The resulting deck is later built from these very JSON datasets.
     progress.update(.58, "Gerando os gráficos a partir das fontes desta execução")
     run_generator("export_charts.py", root, output)
-    financial = set(changed) - {"scr_data", "spb_meios_pagamento", "mercado_credito_sgs", "mercado_imobiliario", "rede_agencias"}
+    financial = set(changed) - {"scr_data", "scr_segmento", "spb_meios_pagamento", "mercado_credito_sgs", "mercado_imobiliario", "rede_agencias"}
     if financial or plan["kind"] == "bootstrap":
         progress.update(.62, "Gerando o catálogo e as demonstrações com o modelo original")
         run_generator("export_institutions.py", root, output)

@@ -6,6 +6,7 @@ export const SHARED_BASES=[
   {kind:'mercado_credito_sgs',label:'Crédito do SFN',source:'BCB · SGS',sourceId:'sfn'},
   {kind:'mercado_imobiliario',label:'Mercado imobiliário',source:'BCB · Olinda',sourceId:'imob'},
   {kind:'scr_data',label:'Crédito PF/PJ · Atlas e séries',source:'BCB · SCR.data',sourceId:'scr'},
+  {kind:'scr_segmento',label:'Crédito por porte · S1–S5',source:'BCB · SCR.data (planilha)'},
   {kind:'spb_meios_pagamento',label:'Meios de pagamento',source:'BCB · Olinda / MPV',sourceId:'spb'},
   {kind:'rede_agencias',label:'Rede de agências',source:'BCB / IBGE'},
   {kind:'tudo',label:'Todas as bases',source:'BCB / IBGE'},
@@ -35,7 +36,8 @@ export function suggestedSharedWindow(kind,manifest){
 export function buildSharedPlan({kind,mode='incremental',period='',interval=false,start='',end=''}){
   if(!SHARED_BASES.some(base=>base.kind===kind)||!['incremental','overwrite'].includes(mode))throw Error('Escolha uma base e um modo de atualização.');
   const plan={kind,mode};
-  if(kind==='rede_agencias')return plan;
+  // Sem janela mensal: o cadastro é a posição atual e o S1–S5 reextrai os arquivos anuais.
+  if(['rede_agencias','scr_segmento'].includes(kind))return plan;
   if(financialPlan(kind)){
     if(period){
       if(!MONTH.test(period)||kind==='individual'&&!['03','06','09','12'].includes(period.slice(5)))throw Error('Escolha uma competência válida; a visão individual usa fim de trimestre.');
