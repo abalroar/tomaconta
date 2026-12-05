@@ -1,1 +1,1 @@
-"""Peer de Adquirentes: Stone, PagBank, Mercado Pago, CloudWalk e SumUp pelo IF.data (perímetro prudencial)."""
+"""Peer de Adquirentes: Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv pelo IF.data (perímetro prudencial)."""

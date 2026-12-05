@@ -15,18 +15,6 @@ def formatar_percentual_br(valor: float, casas: int = 1) -> str:
     return _ptbr(f"{float(valor):,.{casas}f}%")
 
 
-def formatar_pp_br(valor: float, casas: int = 1) -> str:
-    if valor is None or pd.isna(valor):
-        return "N/D"
-    return _ptbr(f"{float(valor):+,.{casas}f} p.p.")
-
-
-def formatar_razao_br(valor: float, casas: int = 2) -> str:
-    if valor is None or pd.isna(valor):
-        return "N/D"
-    return _ptbr(f"{float(valor):,.{casas}f}x")
-
-
 def formatar_numero_br(valor: float, casas: int = 2, sufixo: str = "", com_sinal: bool = False) -> str:
     if valor is None or pd.isna(valor):
         return "N/D"

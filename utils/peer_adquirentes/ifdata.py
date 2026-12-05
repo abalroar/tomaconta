@@ -55,7 +55,10 @@ def _url(periodo: str, relatorio: str, cods: list[str]) -> str:
 
 
 def baixar(periodo: str, relatorio: str, cods: list[str] | None = None, tentativas: int = 4) -> list[dict] | None:
-    """Linhas do relatório no período para os conglomerados pedidos. [] = ainda não publicado; None = falha de rede."""
+    """Linhas do relatório no período para os conglomerados pedidos. [] = ainda não publicado; None = falha de rede.
+
+    Se a API Olinda não responder, de 2025 em diante lê os arquivos do site IF.data: mesmas contas e mesmos valores
+    (conferido conta a conta contra a base em jun/26). Antes de 2025 não há alternativa, e o período fica como falha."""
     import requests
 
     cods = cods or [v["cod"] for v in C.INSTITUICOES.values()]
@@ -66,7 +69,31 @@ def baixar(periodo: str, relatorio: str, cods: list[str] | None = None, tentativ
             return r.json().get("value", [])
         except Exception:  # noqa: BLE001 - qualquer falha de rede vira nova tentativa
             continue
-    return None
+    return baixar_site(periodo, relatorio, cods)
+
+
+def baixar_site(periodo: str, relatorio: str, cods: list[str]) -> list[dict] | None:
+    """Mesmo formato da Olinda, lido dos arquivos públicos do site IF.data (só 2025 em diante)."""
+    if periodo < "202503":
+        return None
+    try:
+        from utils.ifdata_cache.ifdata_web import get_web_source
+
+        fonte = get_web_source(periodo)
+    except ValueError:
+        return []                      # competência ainda não publicada no catálogo do site
+    except Exception:  # noqa: BLE001 - site fora do ar: o período fica como falha
+        return None
+    try:
+        quadro = fonte.valores(int(relatorio), 1)
+    except Exception:  # noqa: BLE001
+        return None
+    quadro = quadro[quadro["CodInst"].isin(cods)]
+    return [
+        {"CodInst": x.CodInst, "AnoMes": str(x.AnoMes), "NumeroRelatorio": str(x.NumeroRelatorio),
+         "Conta": str(x.Conta), "NomeColuna": x.NomeColuna, "Saldo": x.Saldo}
+        for x in quadro.itertuples(index=False)
+    ]
 
 
 def publicado(periodo: str) -> bool | None:

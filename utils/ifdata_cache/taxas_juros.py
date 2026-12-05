@@ -189,53 +189,6 @@ class TaxasJurosCache(BaseCache):
 
         return True, "OK"
 
-    def extrair_com_filtros(
-        self,
-        data_inicio: str,
-        data_fim: Optional[str] = None,
-        modalidades: Optional[List[str]] = None,
-        instituicoes: Optional[List[str]] = None,
-        progress_callback=None
-    ) -> CacheResult:
-        """Extrai dados com filtros opcionais.
-
-        Args:
-            data_inicio: Data de início no formato 'YYYY-MM-DD'
-            data_fim: Data de fim no formato 'YYYY-MM-DD'
-            modalidades: Lista de modalidades para filtrar
-            instituicoes: Lista de instituições para filtrar
-            progress_callback: Função de callback para progresso
-        """
-        if progress_callback:
-            progress_callback(0.1, "Conectando à API do BCB...")
-
-        resultado = self._extrair_periodo_api(data_inicio, data_fim)
-
-        if not resultado.sucesso:
-            return resultado
-
-        df = resultado.dados
-
-        if progress_callback:
-            progress_callback(0.7, "Aplicando filtros...")
-
-        # Filtrar por modalidades se especificado
-        if modalidades and len(modalidades) > 0:
-            df = df[df['Produto'].isin(modalidades)]
-
-        # Filtrar por instituições se especificado
-        if instituicoes and len(instituicoes) > 0:
-            df = df[df['Instituição Financeira'].isin(instituicoes)]
-
-        if progress_callback:
-            progress_callback(1.0, "Extração concluída!")
-
-        return CacheResult(
-            sucesso=True,
-            mensagem=f"Extraídos {len(df)} registros",
-            dados=df,
-            fonte="api"
-        )
 
     def extrair_completo(
         self,
