@@ -374,6 +374,33 @@ def methodology_rows(query):
     return [{"Indicador": m.label, "Unidade": query["scale"] if m.unit == "R$" else m.unit, "Variação": variation_definition(m), "Unidade da variação": m.delta_unit, "Fórmula": m.formula, "Fonte": m.source, "Nota": m.note} for m in (get_metric(key, query["base"]) for key in query["metrics"])]
 
 
+_SIGLAS_NOME = {"IP", "SCD", "CFI", "SCFI", "BM", "S.A.", "SA", "S/A", "DTVM", "CTVM", "SCM", "BS2", "C6", "BTG", "XP",
+                "BV", "BRB", "BMG", "ABC", "PAN", "BNP", "CCB", "ICBC", "JP", "UBS", "EFI", "CEF", "BNB", "BANESE"}
+_MINUSCULAS_NOME = {"DE", "DA", "DO", "DAS", "DOS", "E"}
+
+
+def nome_legivel(bank) -> str:
+    """Nome curto com só a inicial maiúscula quando a fonte manda tudo em caixa alta.
+
+    Siglas (IP, SCD, S.A., C6...) ficam como estão e "BCO" vira "Banco". Nome que já vem
+    com minúsculas não muda.
+    """
+    curto = short_bank(bank)
+    if curto != curto.upper():
+        return curto
+    palavras = []
+    for posicao, palavra in enumerate(curto.split()):
+        if palavra in _SIGLAS_NOME:
+            palavras.append(palavra)
+        elif palavra == "BCO":
+            palavras.append("Banco")
+        elif palavra in _MINUSCULAS_NOME and posicao:
+            palavras.append(palavra.lower())
+        else:
+            palavras.append(palavra[:1] + palavra[1:].lower())
+    return " ".join(palavras)
+
+
 def short_bank(bank):
     individual_names = {"ITAÚ UNIBANCO S.A.": "Itaú Unibanco", "BANCO BRADESCO S.A.": "Bradesco", "BANCO SANTANDER (BRASIL) S.A.": "Santander"}
     if bank in individual_names:
