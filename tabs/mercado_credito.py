@@ -61,6 +61,7 @@ CREDIT_SUBSECTIONS = (
     "Estoque de Crédito Total",
     "Por Tomador",
     "Por Produto",
+    "Consignado",
     "Por Tipo de Empresa",
     "Por Controle",
 )
@@ -86,6 +87,7 @@ SECOES_DECK = (
     ("Crédito SFN · Estoque de Crédito Total", "credito_estoque", "_render_credit_stock"),
     ("Crédito SFN · Por Tomador", "credito_tomador", "_render_credit_borrower"),
     ("Crédito SFN · Por Produto", "credito_produto", "_render_credit_product"),
+    ("Crédito SFN · Consignado", "credito_consignado", "_render_credit_consignado"),
     ("Crédito SFN · Por Tipo de Empresa", "credito_empresa", "_render_credit_company"),
     ("Crédito SFN · Por Controle", "credito_controle", "_render_credit_control"),
     ("Situação dos Agentes", "situacao", "_render_situation"),
@@ -692,6 +694,85 @@ def _render_credit_product(wide: pd.DataFrame) -> None:
     )
 
 
+# Privado, público e INSS lado a lado em cada métrica, com o total como
+# referência tracejada: o mesmo quinteto que o IBBA acompanha no flash mensal.
+CONSIGNADO_TIPOS = ("privado", "publico", "inss")
+
+
+def _aliases_consignado(prefixo: str, com_total: bool = True) -> list[str]:
+    aliases = [f"{prefixo}_{tipo}" for tipo in CONSIGNADO_TIPOS]
+    return [*aliases, prefixo] if com_total else aliases
+
+
+def _render_credit_consignado(wide: pd.DataFrame) -> None:
+    saldo = _aliases_consignado("saldo_livre_pf_consignado")
+    _leitura("credito_consignado", wide, saldo)
+    total = "saldo_livre_pf_consignado"
+    rotulo_total = {total: "Total"}
+    _chart(
+        stacked_figure(
+            wide,
+            _aliases_consignado(total, com_total=False),
+            title="Saldo do consignado por convênio",
+            y_title="R$ bi",
+            scale=0.001,
+            total=wide.get(total),
+        ),
+        "sgs_consignado_saldo",
+    )
+
+    crescimento = _real_growth_frame(wide, saldo)
+    concessoes = _aliases_consignado("concessoes_livre_pf_consignado")
+    concessoes_bi = wide.reindex(columns=concessoes).div(1000)
+    concessoes_bi.attrs["source_aliases"] = concessoes
+    _cards_em_grade([
+        (
+            line_figure(
+                crescimento, saldo,
+                title="Crescimento do saldo",
+                y_title="Δ YoY real (%)",
+                labels=rotulo_total,
+                suffix="%",
+                destaques=_aliases_consignado(total, com_total=False),
+                compacto=True,
+            ),
+            "sgs_consignado_crescimento",
+        ),
+        (
+            line_figure(
+                concessoes_bi, concessoes,
+                title="Concessões mensais",
+                y_title="R$ bi",
+                labels={"concessoes_livre_pf_consignado": "Total"},
+                destaques=_aliases_consignado("concessoes_livre_pf_consignado", com_total=False),
+                compacto=True,
+            ),
+            "sgs_consignado_concessoes",
+        ),
+    ])
+
+    cards = [
+        ("Inadimplência (>90 dias)", "inad_livre_pf_consignado", "% da carteira", "sgs_consignado_inad"),
+        ("Atraso de 15 a 90 dias", "pre_inad_livre_pf_consignado", "% da carteira", "sgs_consignado_pre_inad"),
+        ("Taxa média de juros", "taxa_pf_consignado", "% a.a.", "sgs_consignado_taxa"),
+    ]
+    _cards_em_grade([
+        (
+            line_figure(
+                wide, _aliases_consignado(prefixo),
+                title=titulo,
+                y_title=eixo,
+                labels={prefixo: "Total"},
+                suffix="%",
+                destaques=_aliases_consignado(prefixo, com_total=False),
+                compacto=True,
+            ),
+            chave,
+        )
+        for titulo, prefixo, eixo, chave in cards
+    ])
+
+
 def _render_credit_company(wide: pd.DataFrame) -> None:
     _leitura("credito_empresa", wide)
     aliases = ["saldo_pj_mpme", "saldo_pj_grande"]
@@ -1107,6 +1188,8 @@ def _render_credit(wide: pd.DataFrame) -> None:
         _render_credit_borrower(wide)
     elif selected == "Por Produto":
         _render_credit_product(wide)
+    elif selected == "Consignado":
+        _render_credit_consignado(wide)
     elif selected == "Por Tipo de Empresa":
         _render_credit_company(wide)
     elif selected == "Por Controle":
