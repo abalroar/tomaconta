@@ -19,7 +19,7 @@ A DRE individual usa o 4010 da pessoa jurídica e a prudencial usa o 4060 do con
 
 - No Toma Conta público, abra **Contábil e crédito → DRE (Ind. e Congl.)**, escolha **Análise · Prudencial** ou **Análise · Individual** e selecione a instituição e **set/26**. Consulte as abas **Balanço** e **DRE** ou abra **Exportar → Excel** ou **PowerPoint**. [Abrir a análise contábil](https://tomaconta.streamlit.app/?menu=DRE%20%28Ind.%20e%20Congl.%29)
 - Em **Instituições → Snapshot → Exportar**, **Excel** entrega as demonstrações com fórmulas e **Exportar material de comitê** inclui os slides de Balanço e DRE. As demonstrações usam os trimestres COSIF mais recentes disponíveis para a instituição. Os cartões e o arquivo **Exportar Snapshot** usam a competência do IF.data. O menu identifica as duas referências. [Abrir o Snapshot](https://tomaconta.streamlit.app/?menu=Snapshot)
-- Para consultar o saldo de uma conta no balancete original, abra **Contábil e crédito → Contas COSIF**, escolha **Instituição individual · 4010** ou **Conglomerado prudencial · 4060** em **Base** e marque **set/26** em **Períodos**. [Abrir as contas COSIF](https://tomaconta.streamlit.app/?menu=Contas%20COSIF)
+- Para consultar o saldo de uma conta no balancete original, abra **Contábil e crédito → Explorador COSIF**, escolha **Instituição individual · 4010** ou **Conglomerado prudencial · 4060** em **Base** e marque **set/26** em **Períodos**. [Abrir o Explorador COSIF](https://tomaconta.streamlit.app/?menu=Explorador%20COSIF)
 
 ## Conciliação com os arquivos originais
 

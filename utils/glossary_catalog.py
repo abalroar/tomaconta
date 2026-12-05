@@ -65,7 +65,7 @@ CREDIT_RULES_URL = "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo
 REPORTS = ("Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot")
 DRE = "DRE (Ind. e Congl.)"
 STATISTICS = "Estatísticas Crédito BC"
-COSIF = "Contas COSIF"
+COSIF = "Explorador COSIF"
 PAYMENTS = "Meios de Pagamento (SPB)"
 RATES = "Taxas de Juros por Produto"
 PORTFOLIO = "Carteira 4.966"
@@ -101,7 +101,7 @@ SOURCES = (
     ),
     SourceGuide(
         "cosif_4010", "COSIF 4010: balancete individual",
-        "Mostra saldos por conta contábil e instituição. É a base individual consultada na aba Contas COSIF.",
+        "Mostra saldos por conta contábil e instituição. É a base individual consultada na aba Explorador COSIF.",
         "Mensal", "Instituição individual identificada pelo CNPJ-base.",
         "O documento 4010 é mensal. A cobertura efetiva no app depende dos arquivos públicos ingeridos.",
         "Permite consultar contas, comparar instituições e acompanhar valores individuais, incluindo AR e VR do FGC quando publicados.",
@@ -115,10 +115,10 @@ SOURCES = (
         "São os documentos contábeis do conglomerado prudencial: balancete analítico (4060) e balanço analítico (4066).",
         "4060 mensal; 4066 semestral", "Conglomerado prudencial, com eliminações das operações internas ao grupo.",
         "4060 refere-se aos meses; 4066, a junho e dezembro. Remessa ao regulador e divulgação pública têm calendários próprios.",
-        "A aba Contas COSIF oferece a visão prudencial do BLOPRUDENCIAL. "
+        "A aba Explorador COSIF oferece a visão prudencial do BLOPRUDENCIAL. "
         "Os indicadores de estágios usam o 4060 quando há conta publicada e vínculo confiável com a instituição.",
         "4060 e 4066 representam documentos diferentes na mesma data-base. Somá-los duplica a exposição. "
-        "Uma conta mensal disponível em Contas COSIF pode estar ausente na competência usada por um indicador trimestral.",
+        "Uma conta mensal disponível em Explorador COSIF pode estar ausente na competência usada por um indicador trimestral.",
         (("Balancetes e balanços publicados", COSIF_URL),
          ("Periodicidade dos documentos prudenciais", "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=210&tipo=Instru%C3%A7%C3%A3o+Normativa+BCB")),
     ),
@@ -599,7 +599,7 @@ TERMS = (
     GlossaryTerm("ranking", "Ranking e participação no recorte", "Comparações e leitura",
         "Ranking ordena as instituições com dados disponíveis para o indicador. "
         "Participação compara um valor ao total da seleção exibida.",
-        "Filtros e lacunas alteram quem entra na comparação. Em Contas COSIF, "
+        "Filtros e lacunas alteram quem entra na comparação. Em Explorador COSIF, "
         "a ordenação e a participação usam o valor absoluto calculado; preserve o sinal para interpretar o resultado.",
         modules=("Rankings", COSIF, STATISTICS, PAYMENTS), aliases=("market share", "share", "top", "valor calculado abs")),
     GlossaryTerm("scatter", "Gráfico de dispersão", "Comparações e leitura",
@@ -608,7 +608,7 @@ TERMS = (
         "Uma relação visual não estabelece causa. "
         "Amostra, porte e modelo de negócio podem explicar a posição dos pontos.",
         modules=("Scatter Plot",), aliases=("scatter", "correlação", "quadrante")),
-    GlossaryTerm("cosif_value", "Valor calculado em Contas COSIF", "Perímetros e contabilidade",
+    GlossaryTerm("cosif_value", "Valor calculado em Explorador COSIF", "Perímetros e contabilidade",
         "É o valor usado na comparação da conta escolhida: saldo da data-base ou fluxo reconstruído para o trimestre ou acumulado.",
         "Contas de resultado acumulam por semestre. As contas de saldo mantêm a posição da data-base. "
         "O app verifica a natureza da conta e os meses necessários para calcular a janela escolhida.",
@@ -616,7 +616,7 @@ TERMS = (
     GlossaryTerm("fgc", "FGC: AR, VR e CR", "Balanço e captação",
         "AR significa Ativos de Referência, VR significa Valor de Referência e CR significa Captação de Referência. "
         "São conceitos da base de contribuições ao FGC.",
-        "Em Contas COSIF, AR e VR vêm do balancete individual quando publicados. "
+        "Em Explorador COSIF, AR e VR vêm do balancete individual quando publicados. "
         "CR permanece N/D quando a subconta necessária não aparece no arquivo público. "
         "Esses valores precisam da regra do FGC para interpretar contribuição e elegibilidade.",
         ("cosif_4010",), (COSIF,), aliases=("FGC", "AR", "VR", "CR", "Fundo Garantidor de Créditos", "contribuição")),

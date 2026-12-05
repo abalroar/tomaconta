@@ -143,7 +143,7 @@ def test_module_consultation_exposes_the_current_dre_and_cosif_sources():
     app = _app()
     app.selectbox(key="glossary_module").set_value("DRE (Ind. e Congl.)").run()
     assert "A tela consulta o BCB" in " ".join(element.value for element in app.markdown)
-    app.selectbox(key="glossary_module").set_value("Contas COSIF").run()
+    app.selectbox(key="glossary_module").set_value("Explorador COSIF").run()
     text = " ".join(element.value for element in app.markdown)
     assert "COSIF 4010" in text and "COSIF 4060 e 4066" in text
     assert not app.exception

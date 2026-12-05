@@ -58,7 +58,7 @@ def test_unknown_field_has_no_inferred_definition_or_source():
     assert get_help_text("campo não cadastrado 123xyz") == ""
 
 
-@pytest.mark.parametrize("module", ["Contas COSIF", "Carteira 4.966", "Taxas de Juros por Produto", "Estatísticas Crédito BC"])
+@pytest.mark.parametrize("module", ["Explorador COSIF", "Carteira 4.966", "Taxas de Juros por Produto", "Estatísticas Crédito BC"])
 def test_source_disclosure_renders_from_shared_catalog(module):
     app = AppTest.from_string(f"from utils.ui_help import render_module_help\nrender_module_help({module!r})").run()
     assert not app.exception
