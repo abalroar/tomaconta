@@ -34,8 +34,4 @@ O acumulado ficou disponível para 1.732 instituições individuais e 161 conglo
 
 A comparação do junho reemitido com o junho usado anteriormente nas demonstrações identificou revisões do resultado superiores a R$ 1 em 16 instituições individuais e dois conglomerados presentes em setembro. As demonstrações usam a versão reemitida. Na classificação da DRE, 7.9.7 e 8.9.7 integram Participações nos Lucros com seus sinais contábeis. A conta 8.1.7.62 integra Despesas Administrativas. O mapa usa o totalizador ou suas filhas disponíveis e evita dupla contagem.
 
-Para reproduzir o confronto, baixe os ZIPs indicados em `sources` no recibo e execute na raiz do projeto:
-
-```sh
-python scripts/validate_cosif_quarter.py data/publicacoes/cosif/202609.json /caminho/dos/zips
-```
+O confronto foi feito com `scripts/validate_cosif_quarter.py`, que conferia o índice de demonstrações do site antigo (`web/`). O site passou para o repositório `abalroar/atlas-sfn` e o script saiu do TomaConta em 05/12/2026; a versão usada está no commit `baa20ad1`.
