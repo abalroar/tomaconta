@@ -1,0 +1,119 @@
+/* A página usa as fontes, a cor de seleção e o foco do Toma Conta. */
+.st-key-porte_pagina {
+    container-type: inline-size;
+    container-name: porte;
+    gap: .75rem;
+}
+.stMain [data-testid="stMainBlockContainer"]:has(.st-key-porte_pagina) { padding-top: 2.5rem !important; }
+.st-key-porte_pagina h3 { margin: 0; }
+.st-key-porte_navegar {
+    border-bottom: 1px solid #dbe2e8; justify-content: space-between; gap: .25rem; flex-wrap: nowrap;
+}
+.st-key-porte_aba [role="radiogroup"] { gap: .25rem; }
+.stMain .st-key-porte_aba [role="radiogroup"] label {
+    min-height: 40px;
+    margin: 0;
+    border-bottom: 2px solid transparent;
+    padding: .35rem .8rem;
+    background: transparent;
+    color: #485763;
+}
+.st-key-porte_pagina [role="radiogroup"] label > div:first-of-type {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.st-key-porte_pagina [role="radiogroup"] label > div:last-of-type { padding: 0; }
+.st-key-porte_pagina [role="radiogroup"] label { cursor: pointer; }
+.st-key-porte_pagina :is(.st-key-porte_tomador, .st-key-porte_periodo, .st-key-porte_dimensao) [role="radiogroup"] {
+    gap: 0; border: 1px solid #c8d3db; border-radius: 6px;
+}
+.st-key-porte_pagina :is(.st-key-porte_tomador, .st-key-porte_periodo, .st-key-porte_dimensao) label[data-baseweb="radio"] {
+    min-height: 32px; padding: .25rem .8rem; margin: 0;
+}
+.st-key-porte_pagina label[data-baseweb="radio"] p { font-size: .88rem; }
+.st-key-porte_pagina :is(.st-key-porte_tomador, .st-key-porte_periodo, .st-key-porte_dimensao) label + label {
+    border-left: 1px solid #c8d3db;
+}
+.st-key-porte_pagina :is(.st-key-porte_tomador, .st-key-porte_periodo, .st-key-porte_dimensao) label:has(input:checked) {
+    color: #175d8a; background: #e9f3fb; box-shadow: inset 0 -2px #1f77b4;
+}
+.stMain .st-key-porte_aba label:has(input:checked) {
+    border-bottom-color: #1f77b4;
+    color: #175d8a;
+}
+.st-key-porte_pagina label:has(input:focus-visible) { outline: 2px solid #1f77b4; outline-offset: -2px; }
+.st-key-porte_filtros { column-gap: clamp(1rem, 3vw, 2.5rem); row-gap: .45rem; }
+.st-key-porte_filtros [data-testid="stPopoverButton"] { white-space: nowrap; }
+[data-testid="stPopoverBody"]:has(.st-key-porte_agrupamento) {
+    width: min(25rem, calc(100vw - 2rem)); max-height: 72dvh; overflow-y: auto;
+}
+.st-key-porte_filtros [data-testid="stWidgetLabel"] { min-height: 0; }
+.stMain .porte-posicao h4, .stMain h4.porte-grafico-titulo {
+    font-size: 1rem;
+    font-weight: 550;
+    line-height: 1.35;
+    margin: 0;
+    padding: 0;
+    color: #293b49;
+}
+.porte-regua {
+    display: grid;
+    grid-template-columns: 1.2fr repeat(4,minmax(0,1fr));
+    gap: .75rem;
+    border-block: 1px solid #d8e0e6;
+    margin: .65rem 0 .45rem;
+    padding: .75rem 0 .85rem;
+    font-variant-numeric: tabular-nums;
+}
+.porte-regua dt, .porte-regua dd { margin: 0; padding: 0; }
+.st-key-porte_pagina dl.porte-regua { padding-inline: 0; }
+.porte-regua dt { font-size: .85rem; line-height: 1.4; color: #475866; font-weight: 500; }
+.porte-regua .porte-valor {
+    font-size: clamp(1.3rem, 2.25cqi, 1.9rem);
+    font-weight: 550;
+    line-height: 1.4;
+    letter-spacing: -.025em;
+    white-space: nowrap;
+    color: #263946;
+    margin: .08rem 0 .18rem;
+}
+.porte-var { font-size: .81rem; line-height: 1.45; color: #475866; }
+.porte-var span { display: inline-block; min-width: 3.2em; color: #586875; }
+.porte-var.sobe { color: #90382b; }
+.porte-var.cai { color: #21634e; }
+.porte-rankings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.35rem; }
+.porte-rankings table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.porte-rankings caption, .porte-rankings h5 {
+    caption-side: top; text-align: left; font-size: .9rem; font-weight: 550;
+    padding: 0 0 .5rem; color: #354957;
+}
+.porte-rankings th, .porte-rankings td {
+    border: 0; border-top: 1px solid #e3e8ec; padding: .4rem 0;
+    vertical-align: baseline; line-height: 1.35;
+}
+.porte-rankings th { text-align: left; font-weight: 400; }
+.porte-rankings td { text-align: right; white-space: nowrap; padding-left: .7rem; font-variant-numeric: tabular-nums; }
+.porte-rankings p { font-size: .85rem; color: #596775; }
+@container porte (max-width: 780px) {
+    .porte-regua { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: .75rem; }
+    .porte-rankings { grid-template-columns: 1fr; }
+}
+@container porte (max-width: 560px) {
+    .stMain .st-key-porte_pagina h3 { font-size: clamp(1.18rem, 6cqi, 1.45rem); }
+    .porte-regua { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .porte-regua .porte-valor { font-size: 1.45rem; }
+    .st-key-porte_filtros button, .stMain .st-key-porte_pagina [role="radiogroup"] label[data-baseweb="radio"] { min-height: 44px; }
+    .stMain .st-key-porte_aba [role="radiogroup"] label { padding-inline: .36rem; }
+    .st-key-porte_aba [role="radiogroup"] { flex-wrap: nowrap; gap: 0; }
+    .st-key-porte_filtros {
+        display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .3rem .4rem;
+        align-items: end;
+    }
+    .st-key-porte_periodo { grid-column: 1 / -1; grid-row: 2; }
+    .stMain .st-key-porte_tomador [role="radiogroup"] label[data-baseweb="radio"] { padding-inline: .45rem; }
+    .stMain .st-key-porte_periodo [role="radiogroup"] label[data-baseweb="radio"] { padding-inline: .23rem; }
+    .st-key-porte_filtros > :has([data-testid="stPopoverButton"]) { grid-column: 2; grid-row: 1; }
+    .st-key-porte_datas { column-gap: .5rem; }
+}
+@media (max-width: 640px) {
+    .stMain [data-testid="stMainBlockContainer"]:has(.st-key-porte_pagina) { padding-top: 3.5rem !important; }
+}
