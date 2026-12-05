@@ -64,6 +64,7 @@ CREDIT_SUBSECTIONS = (
     "Consignado",
     "Por Tipo de Empresa",
     "Por Controle",
+    "Selic e desemprego",
 )
 NPL_SUBSECTIONS = (
     "Pré Inad e Inad",
@@ -90,6 +91,7 @@ SECOES_DECK = (
     ("Crédito SFN · Consignado", "credito_consignado", "_render_credit_consignado"),
     ("Crédito SFN · Por Tipo de Empresa", "credito_empresa", "_render_credit_company"),
     ("Crédito SFN · Por Controle", "credito_controle", "_render_credit_control"),
+    ("Crédito SFN · Selic e desemprego", "credito_ciclo", "_render_credit_ciclo"),
     ("Situação dos Agentes", "situacao", "_render_situation"),
     ("Inadimplência · Pré-inadimplência e inadimplência", "npl_pre_inad", "_render_npl_pre"),
     ("Inadimplência · Cobertura e provisionamento", "npl_cobertura", "_render_npl_cobertura"),
@@ -773,6 +775,151 @@ def _render_credit_consignado(wide: pd.DataFrame) -> None:
     ])
 
 
+# Desde 2011, a inadimplência PF acompanha melhor a Selic de 9 meses antes
+# (correlação 0,62) e a PJ a de 12 a 15 meses (0,85). O padrão da tela é 9.
+CICLO_DEFASAGENS = (0, 6, 9, 12)
+CICLO_DEFASAGEM_PADRAO = 9
+CICLO_HORIZONTES = {"5 anos": 60, "10 anos": 120, "Desde 2011": None, "Período selecionado": 0}
+CICLO_HORIZONTE_PADRAO = "5 anos"
+
+
+def _rotulo_defasado(nome: str, meses: int) -> str:
+    return nome if meses == 0 else f"{nome} de {meses} meses antes"
+
+
+def _defasada(historia: pd.DataFrame, alias: str, meses: int, indice: pd.Index) -> pd.Series:
+    """Série deslocada no calendário: o valor de t-``meses`` aparece em t."""
+    if alias not in historia.columns:
+        return pd.Series(index=indice, dtype=float)
+    serie = pd.to_numeric(historia[alias], errors="coerce").dropna()
+    serie.index = pd.DatetimeIndex(serie.index) + pd.DateOffset(months=meses)
+    return serie.reindex(indice)
+
+
+def _janela_ciclo(wide: pd.DataFrame, horizonte: str) -> pd.DataFrame:
+    """Ciclos de juros pedem anos de história; a janela da área fica como opção."""
+    historia = wide.attrs.get("full_history", wide)
+    meses = CICLO_HORIZONTES.get(horizonte, 0)
+    if meses == 0 or wide.empty:
+        quadro = wide.copy()
+    else:
+        fim = pd.Timestamp(wide.index.max())
+        quadro = historia.loc[:fim] if meses is None else historia.loc[fim - pd.DateOffset(months=meses - 1):fim]
+        quadro = quadro.copy()
+    quadro.attrs["full_history"] = historia
+    return quadro
+
+
+def _eixo_anual(fig: go.Figure, indice: pd.Index) -> go.Figure:
+    """Anos inteiros no eixo: em card de meia largura, a régua mensal encavala."""
+    datas = pd.DatetimeIndex(indice).dropna()
+    if len(datas) <= 24:
+        return fig
+    anos = sorted({data.year for data in datas if data.month == 1})
+    passo = 1 if len(anos) <= 6 else 2
+    marcas = [pd.Timestamp(year=ano, month=1, day=1) for ano in anos[::passo]]
+    fig.update_xaxes(tickmode="array", tickvals=marcas, ticktext=[str(m.year) for m in marcas], tickangle=0)
+    return fig
+
+
+def _render_credit_ciclo(wide: pd.DataFrame) -> None:
+    _leitura("credito_ciclo", wide, ["inad_pf", "inad_pj", "saldo_pf_total", "saldo_pj_total"])
+    if _SILENCIOSO.get():
+        meses, horizonte = CICLO_DEFASAGEM_PADRAO, CICLO_HORIZONTE_PADRAO
+    else:
+        coluna_defasagem, coluna_horizonte = st.columns(2)
+        with coluna_defasagem:
+            meses = st.segmented_control(
+                "Defasagem da Selic e da desocupação",
+                CICLO_DEFASAGENS,
+                default=CICLO_DEFASAGEM_PADRAO,
+                format_func=lambda valor: "Sem defasagem" if valor == 0 else f"{valor} meses",
+                key="sgs_ciclo_defasagem",
+                help=(
+                    "Desloca a Selic e a desocupação para a frente no tempo: com 9 meses, "
+                    "o ponto de out/26 mostra a Selic de jan/26. Desde 2011, a inadimplência "
+                    "PF acompanha melhor a Selic de 9 meses antes e a PJ a de 12 a 15 meses."
+                ),
+            )
+        with coluna_horizonte:
+            horizonte = st.segmented_control(
+                "Horizonte",
+                tuple(CICLO_HORIZONTES),
+                default=CICLO_HORIZONTE_PADRAO,
+                key="sgs_ciclo_horizonte",
+            )
+        meses = CICLO_DEFASAGEM_PADRAO if meses is None else int(meses)
+        horizonte = horizonte or CICLO_HORIZONTE_PADRAO
+
+    quadro = _janela_ciclo(wide, horizonte)
+    historia = quadro.attrs["full_history"]
+    selic = _defasada(historia, "selic_aa", meses, quadro.index)
+    desocupacao = _defasada(historia, "desocupacao", meses, quadro.index)
+    rotulo_selic = _rotulo_defasado("Selic", meses)
+    rotulo_desocupacao = _rotulo_defasado("Desocupação", meses)
+    crescimento = _real_growth_frame(quadro, ["saldo_pf_total", "saldo_pj_total"])
+
+    def montar(colunas: Mapping[str, pd.Series], fontes: Sequence[str]) -> pd.DataFrame:
+        frame = pd.DataFrame(dict(colunas), index=quadro.index)
+        frame.attrs["source_aliases"] = list(fontes)
+        return frame
+
+    cards = [
+        (
+            "Inadimplência PF × Selic",
+            montar({"inad_pf": quadro.get("inad_pf"), "selic_defasada": selic}, ["inad_pf", "selic_aa"]),
+            ["inad_pf"], ["selic_defasada"], "% da carteira", "% a.a.",
+            {"inad_pf": "Inadimplência PF", "selic_defasada": rotulo_selic},
+            "sgs_ciclo_inad_pf_selic",
+        ),
+        (
+            "Inadimplência PJ × Selic",
+            montar({"inad_pj": quadro.get("inad_pj"), "selic_defasada": selic}, ["inad_pj", "selic_aa"]),
+            ["inad_pj"], ["selic_defasada"], "% da carteira", "% a.a.",
+            {"inad_pj": "Inadimplência PJ", "selic_defasada": rotulo_selic},
+            "sgs_ciclo_inad_pj_selic",
+        ),
+        (
+            "Crédito real × Selic",
+            montar(
+                {"saldo_pf_total": crescimento.get("saldo_pf_total"),
+                 "saldo_pj_total": crescimento.get("saldo_pj_total"),
+                 "selic_defasada": selic},
+                ["saldo_pf_total", "saldo_pj_total", "ipca_mensal", "selic_aa"],
+            ),
+            ["saldo_pf_total", "saldo_pj_total"], ["selic_defasada"], "Δ YoY real (%)", "% a.a.",
+            {"saldo_pf_total": "Crédito PF", "saldo_pj_total": "Crédito PJ", "selic_defasada": rotulo_selic},
+            "sgs_ciclo_credito_selic",
+        ),
+        (
+            "Inadimplência PF × desocupação",
+            montar({"inad_pf": quadro.get("inad_pf"), "desocupacao_defasada": desocupacao},
+                   ["inad_pf", "desocupacao"]),
+            ["inad_pf"], ["desocupacao_defasada"], "% da carteira", "% da força de trabalho",
+            {"inad_pf": "Inadimplência PF", "desocupacao_defasada": rotulo_desocupacao},
+            "sgs_ciclo_inad_pf_desocupacao",
+        ),
+    ]
+    _cards_em_grade([
+        (
+            _eixo_anual(line_figure(
+                frame,
+                [*principais, *secundarias],
+                title=titulo,
+                y_title=eixo,
+                labels=rotulos,
+                destaques=principais,
+                suffix="%",
+                compacto=True,
+                secundarios=secundarias,
+                y_title_secundario=eixo_secundario,
+            ), quadro.index),
+            chave,
+        )
+        for titulo, frame, principais, secundarias, eixo, eixo_secundario, rotulos, chave in cards
+    ])
+
+
 def _render_credit_company(wide: pd.DataFrame) -> None:
     _leitura("credito_empresa", wide)
     aliases = ["saldo_pj_mpme", "saldo_pj_grande"]
@@ -1194,6 +1341,8 @@ def _render_credit(wide: pd.DataFrame) -> None:
         _render_credit_company(wide)
     elif selected == "Por Controle":
         _render_credit_control(wide)
+    elif selected == "Selic e desemprego":
+        _render_credit_ciclo(wide)
     else:
         _render_credit_stock(wide)
 

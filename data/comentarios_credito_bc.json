@@ -28,7 +28,7 @@
         "BC, séries SGS",
         "Estadão Conteúdo (27/11)"
       ],
-      "texto": "Em outubro, as concessões ajustadas subiram 0,9%, de R$ 721,1 bi para R$ 727,5 bi. PF avançou 1,3% e PJ, 0,1%. O direcionado às famílias passou de R$ 38,0 bi para R$ 43,9 bi.\n\nAs tabelas 2 a 5 trazem nove aberturas com ajuste próprio. Giro PJ, veículos PF e cartão à vista PF ajustados chegam a setembro no SGS. A queda de 5,1% no livre citada pelo Estadão refere-se ao fluxo sem ajuste."
+      "texto": "Em outubro, as concessões ajustadas subiram 0,9%, de R$ 721,1 bi para R$ 727,5 bi. PF avançou 1,3% e PJ, 0,1%. O direcionado às famílias passou de R$ 38,0 bi para R$ 43,9 bi.\n\nAs tabelas 2 a 5 trazem nove aberturas com ajuste próprio. Giro PJ, veículos PF e cartão à vista PF ajustados vêm do SGS: em outubro, recuaram 6,3%, 1,8% e 0,9%. A queda de 5,1% no livre citada pelo Estadão refere-se ao fluxo sem ajuste."
     },
     "credito_estoque": {
       "titulo": "Estoque de crédito total",
@@ -85,6 +85,14 @@
         "BC, tabelas de 27/11"
       ],
       "texto": "Dos R$ 28,5 bi de alta da carteira em outubro, R$ 16,3 bi vieram dos bancos públicos, R$ 6,7 bi dos estrangeiros e R$ 5,5 bi dos privados nacionais.\n\nEm 12 meses, os privados nacionais lideraram o crescimento real, com 3,5%, ante 2,9% nos estrangeiros e 2,6% nos públicos. Nos públicos, a inadimplência subiu de 4,53% para 4,64% no mês."
+    },
+    "credito_ciclo": {
+      "titulo": "Selic e desemprego",
+      "data_base": "2026-10",
+      "fontes": [
+        "BC, séries SGS"
+      ],
+      "texto": "Em outubro, a inadimplência PF chegou a 6,13%, a maior desde o início da série, em 2011 (4,99% um ano antes); a PJ foi a 3,32% (2,82%). O crédito real perdeu fôlego: PF de 6,6% para 4,2% a/a e PJ de 3,5% para 1,1%. A Selic de nove meses antes, a de jan/26, estava em 14,90%; em outubro, 13,65%.\n\nDesde 2011, a inadimplência PF acompanha melhor a Selic de nove meses antes (correlação de 0,62) e a PJ a de 12 a 15 meses (0,84 a 0,85). O desemprego não explica a alta recente: a desocupação caiu para 5,1% em outubro (5,4% um ano antes), empatada com dez/25 como a menor da série, iniciada em 2012."
     },
     "situacao": {
       "titulo": "Situação dos agentes",
