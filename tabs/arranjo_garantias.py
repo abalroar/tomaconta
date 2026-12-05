@@ -11,7 +11,7 @@ import streamlit as st
 from tabs.cockpit import CSS
 from utils import arranjo_garantias as model
 from utils.cosif_view import period_label
-from utils.peers_table_model import short_bank
+from utils.peers_table_model import nome_legivel
 
 MENU = "Garantias de Arranjo"
 ALL_WITH_COLLATERAL = "Todas com garantia registrada"
@@ -100,7 +100,7 @@ def render_table(rows, latest, sparkline, highlight=None) -> str:
             f'<td{mark(column)}><span class="val">{escape(row["cells"][column]["value"])}</span>'
             f'<span class="chg {row["cells"][column]["tone"]}" title="No mês; 12 meses: {escape(row["cells"][column]["annual"])}">{escape(row["cells"][column]["delta"])}</span></td>'
             for column, _ in COLUMNS)
-        html.append(f'<tr><td>{escape(short_bank(row["name"]))}{stale}</td><td>{spark}</td>{cells}</tr>')
+        html.append(f'<tr><td>{escape(nome_legivel(row["name"]))}{stale}</td><td>{spark}</td>{cells}</tr>')
     html.append("</tbody></table></div>")
     return "".join(html)
 
@@ -122,7 +122,7 @@ def ratio_figure(series: pd.DataFrame, codes, names):
     for code in codes:
         own = series[series.COD_CONGL.eq(code) & series[model.RATIO].notna()]
         fig.add_trace(go.Scatter(x=pd.to_datetime(own.DATA_BASE, format="%Y%m"), y=own[model.RATIO], mode="lines+markers",
-                                 name=short_bank(names[code]), hovertemplate="%{x|%b/%y}: %{y:.1%}<extra>" + escape(short_bank(names[code])) + "</extra>"))
+                                 name=nome_legivel(names[code]), hovertemplate="%{x|%b/%y}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
     fig.update_layout(height=340, margin=dict(l=8, r=8, t=8, b=8), yaxis=dict(tickformat=".0%", rangemode="tozero", title=None),
                       xaxis=dict(tickformat="%b/%y", title=None), legend=dict(orientation="h", y=-.18), hovermode="x unified",
                       font=dict(family="IBM Plex Sans, sans-serif", size=12), plot_bgcolor="#fff")
@@ -176,7 +176,7 @@ def render(api):
     default = [code for code in wanted if code in options]
     with top[1]:
         codes = st.multiselect("Instituições", options, default=default, key=f"arranjo_codes_{choice}_{clearing}",
-                               format_func=lambda code: short_bank(names[code]), placeholder="Busque e marque as instituições")
+                               format_func=lambda code: nome_legivel(names[code]), placeholder="Busque e marque as instituições")
     if choice != ALL_WITH_COLLATERAL and len(default) < len(wanted):
         st.caption(f"{len(wanted) - len(default)} instituição(ões) da carteira sem contas de arranjo no balancete prudencial.")
     if not codes:
@@ -200,12 +200,12 @@ def render(api):
     st.markdown("#### Ao longo do tempo")
     with_ratio = [row["code"] for row in sort_rows(rows, model.OBLIGATIONS) if any(v is not None for v in row["spark"])]
     charted = st.multiselect("Instituições no gráfico", with_ratio, default=with_ratio[:CHART_DEFAULT], key=f"arranjo_grafico_{choice}_{clearing}",
-                             format_func=lambda code: short_bank(names[code]))
+                             format_func=lambda code: nome_legivel(names[code]))
     if charted:
         st.plotly_chart(ratio_figure(series, charted, names), width="stretch", config={"displayModeBar": False})
 
     st.markdown("#### Memória de cálculo")
-    code = st.selectbox("Instituição", [row["code"] for row in rows], key="arranjo_detalhe", format_func=lambda item: short_bank(names[item]))
+    code = st.selectbox("Instituição", [row["code"] for row in rows], key="arranjo_detalhe", format_func=lambda item: nome_legivel(names[item]))
     table = model.detail_table(accounts, series, code)
     st.dataframe(detail_view(table), width="stretch")
     export = (table / 1.0).rename(columns=period_label)
