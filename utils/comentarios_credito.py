@@ -37,6 +37,7 @@ CHAVES = (
     "npl_cobertura",
     "npl_faixa_renda",
     "taxas",
+    "liquidez_solvencia",
 )
 
 
