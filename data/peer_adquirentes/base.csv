@@ -6484,6 +6484,434 @@ sumup,C0085238,202606,5,134460,RWAcva (g5),0.0,2026-11-15
 sumup,C0085238,202606,5,134461,RWAsp (i),569596211.21,2026-11-15
 sumup,C0085238,202606,5,138232,RWA para Risco de Crédito (f),232371436.25,2026-11-15
 sumup,C0085238,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+cielo,C0084710,202312,1,78182,Ativo Total,108284002109.29,2026-12-05
+cielo,C0084710,202312,1,78183,Carteira de Crédito Classificada,2449597770.89,2026-12-05
+cielo,C0084710,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,85881044994.02,2026-12-05
+cielo,C0084710,202312,1,78185,Captações,7767556820.45,2026-12-05
+cielo,C0084710,202312,1,78186,Patrimônio Líquido,22402957115.27,2026-12-05
+cielo,C0084710,202312,1,78187,Lucro Líquido,1117747843.12,2026-12-05
+cielo,C0084710,202312,1,79649,Patrimônio de Referência para Comparação com o RWA,11982572842.66,2026-12-05
+cielo,C0084710,202312,1,79664,Índice de Basileia,0.392954659246215,2026-12-05
+cielo,C0084710,202312,2,78182,Ativo Total (k) = (i) - (j),108284002109.29,2026-12-05
+cielo,C0084710,202312,2,78188,Disponibilidades (a),37121097.89,2026-12-05
+cielo,C0084710,202312,2,78189,Aplicações Interfinanceiras de Liquidez (b),28559083.28,2026-12-05
+cielo,C0084710,202312,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1335677011.69,2026-12-05
+cielo,C0084710,202312,2,78191,Operações de Crédito (d1),2441827873.75,2026-12-05
+cielo,C0084710,202312,2,78192,Provisão sobre Operações de Crédito (d2),-35250029.59,2026-12-05
+cielo,C0084710,202312,2,78193,Operações de Crédito Líquidas de Provisão (d),2406577844.16,2026-12-05
+cielo,C0084710,202312,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+cielo,C0084710,202312,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+cielo,C0084710,202312,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+cielo,C0084710,202312,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+cielo,C0084710,202312,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+cielo,C0084710,202312,2,78199,Outros Créditos - Líquido de Provisão (f),3565822318.39,2026-12-05
+cielo,C0084710,202312,2,78200,Outros Ativos Realizáveis (g),91233104591.53,2026-12-05
+cielo,C0084710,202312,2,78201,Permanente Ajustado (h),9677140162.35,2026-12-05
+cielo,C0084710,202312,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),108284002109.29,2026-12-05
+cielo,C0084710,202312,3,78185,Captações (e) = (a) + (b) + (c) + (d),7767556820.45,2026-12-05
+cielo,C0084710,202312,3,78186,Patrimônio Líquido (i),22402957115.27,2026-12-05
+cielo,C0084710,202312,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+cielo,C0084710,202312,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+cielo,C0084710,202312,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+cielo,C0084710,202312,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+cielo,C0084710,202312,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+cielo,C0084710,202312,3,78287,Depósito Total (a),36626102.02,2026-12-05
+cielo,C0084710,202312,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+cielo,C0084710,202312,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+cielo,C0084710,202312,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+cielo,C0084710,202312,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+cielo,C0084710,202312,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+cielo,C0084710,202312,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+cielo,C0084710,202312,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+cielo,C0084710,202312,3,78295,Obrigações por Empréstimos e Repasses (d),7730930718.43,2026-12-05
+cielo,C0084710,202312,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+cielo,C0084710,202312,3,78297,Outras Obrigações (g),78113488173.57,2026-12-05
+cielo,C0084710,202312,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),85881044994.02,2026-12-05
+cielo,C0084710,202312,3,78300,Passivo Total (j) = (h) + (i),108284002109.29,2026-12-05
+cielo,C0084710,202312,3,110560,Conta de Pagamento Pré-Paga (a5),36626102.02,2026-12-05
+cielo,C0084710,202312,4,78187,Lucro Líquido (j) = (g) + (h) + (i),1117747843.12,2026-12-05
+cielo,C0084710,202312,4,78203,Rendas de Operações de Crédito (a1),459241660.05,2026-12-05
+cielo,C0084710,202312,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+cielo,C0084710,202312,4,78205,Rendas de Operações com TVM (a3),70991482.37,2026-12-05
+cielo,C0084710,202312,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+cielo,C0084710,202312,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+cielo,C0084710,202312,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),530233142.42,2026-12-05
+cielo,C0084710,202312,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+cielo,C0084710,202312,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-466081868.12,2026-12-05
+cielo,C0084710,202312,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+cielo,C0084710,202312,4,78212,Resultado de Operações de Câmbio (b4),0.0,2026-12-05
+cielo,C0084710,202312,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),0.0,2026-12-05
+cielo,C0084710,202312,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-466081868.12,2026-12-05
+cielo,C0084710,202312,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),64151274.3,2026-12-05
+cielo,C0084710,202312,4,78216,Rendas de Prestação de Serviços (d1),6062694453.8,2026-12-05
+cielo,C0084710,202312,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+cielo,C0084710,202312,4,78218,Despesas de Pessoal (d3),-427282141.07,2026-12-05
+cielo,C0084710,202312,4,78219,Despesas Administrativas (d4),-1938531055.1,2026-12-05
+cielo,C0084710,202312,4,78220,Despesas Tributárias (d5),-393221477.99,2026-12-05
+cielo,C0084710,202312,4,78221,Resultado de Participações (d6),17544465.96,2026-12-05
+cielo,C0084710,202312,4,78222,Outras Receitas Operacionais (d7),41748464.74,2026-12-05
+cielo,C0084710,202312,4,78223,Outras Despesas Operacionais (d8),-1828982308.27,2026-12-05
+cielo,C0084710,202312,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),1533970402.07,2026-12-05
+cielo,C0084710,202312,4,78225,Resultado Operacional (e) = (c) + (d),1598121676.37,2026-12-05
+cielo,C0084710,202312,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",1570695000.24,2026-12-05
+cielo,C0084710,202312,4,78227,Resultado Não Operacional (f),-27426676.13,2026-12-05
+cielo,C0084710,202312,4,78228,Imposto de Renda e Contribuição Social (h),-369687419.46,2026-12-05
+cielo,C0084710,202312,4,78229,Participação nos Lucros (i),-83259737.66,2026-12-05
+cielo,C0084710,202312,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+cielo,C0084710,202312,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+cielo,C0084710,202312,5,79649,Patrimônio de Referência para Comparação com o RWA,11982572842.66,2026-12-05
+cielo,C0084710,202312,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),38636203.14,2026-12-05
+cielo,C0084710,202312,5,79652,RWAcam (g1),38636203.14,2026-12-05
+cielo,C0084710,202312,5,79656,RWA para Risco Operacional (h),0.0,2026-12-05
+cielo,C0084710,202312,5,79664,Índice de Basileia (n) = (e) / (j),0.392954659246215,2026-12-05
+cielo,C0084710,202312,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),30493525297.92,2026-12-05
+cielo,C0084710,202312,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+cielo,C0084710,202312,5,134460,RWAcva (g5),0.0,2026-12-05
+cielo,C0084710,202312,5,134461,RWAsp (i),17110522079.13,2026-12-05
+cielo,C0084710,202312,5,138232,RWA para Risco de Crédito (f),13344367015.65,2026-12-05
+cielo,C0084710,202403,1,78182,Ativo Total,103038765995.55,2026-12-05
+cielo,C0084710,202403,1,78183,Carteira de Crédito Classificada,1174606867.84,2026-12-05
+cielo,C0084710,202403,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,82731033918.05,2026-12-05
+cielo,C0084710,202403,1,78185,Captações,4132933347.73,2026-12-05
+cielo,C0084710,202403,1,78186,Patrimônio Líquido,20307732077.5,2026-12-05
+cielo,C0084710,202403,1,78187,Lucro Líquido,578574337.48,2026-12-05
+cielo,C0084710,202403,1,79649,Patrimônio de Referência para Comparação com o RWA,8867649956.5,2026-12-05
+cielo,C0084710,202403,1,79664,Índice de Basileia,0.336334448380117,2026-12-05
+cielo,C0084710,202403,2,78182,Ativo Total (k) = (i) - (j),103038765995.55,2026-12-05
+cielo,C0084710,202403,2,78188,Disponibilidades (a),33740828.1,2026-12-05
+cielo,C0084710,202403,2,78189,Aplicações Interfinanceiras de Liquidez (b),38931721.02,2026-12-05
+cielo,C0084710,202403,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1144561355.57,2026-12-05
+cielo,C0084710,202403,2,78191,Operações de Crédito (d1),1174606867.84,2026-12-05
+cielo,C0084710,202403,2,78192,Provisão sobre Operações de Crédito (d2),-33955516.65,2026-12-05
+cielo,C0084710,202403,2,78193,Operações de Crédito Líquidas de Provisão (d),1140651351.19,2026-12-05
+cielo,C0084710,202403,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+cielo,C0084710,202403,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+cielo,C0084710,202403,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+cielo,C0084710,202403,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+cielo,C0084710,202403,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+cielo,C0084710,202403,2,78199,Outros Créditos - Líquido de Provisão (f),3496884128.09,2026-12-05
+cielo,C0084710,202403,2,78200,Outros Ativos Realizáveis (g),87580052281.91,2026-12-05
+cielo,C0084710,202403,2,78201,Permanente Ajustado (h),9603944329.67,2026-12-05
+cielo,C0084710,202403,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),103038765995.55,2026-12-05
+cielo,C0084710,202403,3,78185,Captações (e) = (a) + (b) + (c) + (d),4132933347.73,2026-12-05
+cielo,C0084710,202403,3,78186,Patrimônio Líquido (i),20307732077.5,2026-12-05
+cielo,C0084710,202403,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+cielo,C0084710,202403,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+cielo,C0084710,202403,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+cielo,C0084710,202403,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+cielo,C0084710,202403,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+cielo,C0084710,202403,3,78287,Depósito Total (a),46970893.47,2026-12-05
+cielo,C0084710,202403,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+cielo,C0084710,202403,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+cielo,C0084710,202403,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+cielo,C0084710,202403,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+cielo,C0084710,202403,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+cielo,C0084710,202403,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+cielo,C0084710,202403,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+cielo,C0084710,202403,3,78295,Obrigações por Empréstimos e Repasses (d),4085962454.26,2026-12-05
+cielo,C0084710,202403,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+cielo,C0084710,202403,3,78297,Outras Obrigações (g),78598100570.32,2026-12-05
+cielo,C0084710,202403,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),82731033918.05,2026-12-05
+cielo,C0084710,202403,3,78300,Passivo Total (j) = (h) + (i),103038765995.55,2026-12-05
+cielo,C0084710,202403,3,110560,Conta de Pagamento Pré-Paga (a5),46970893.47,2026-12-05
+cielo,C0084710,202403,4,78187,Lucro Líquido (j) = (g) + (h) + (i),578574337.48,2026-12-05
+cielo,C0084710,202403,4,78203,Rendas de Operações de Crédito (a1),217821713.19,2026-12-05
+cielo,C0084710,202403,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+cielo,C0084710,202403,4,78205,Rendas de Operações com TVM (a3),24750407.83,2026-12-05
+cielo,C0084710,202403,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+cielo,C0084710,202403,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+cielo,C0084710,202403,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),242572121.02,2026-12-05
+cielo,C0084710,202403,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+cielo,C0084710,202403,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-158233825.92,2026-12-05
+cielo,C0084710,202403,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+cielo,C0084710,202403,4,78212,Resultado de Operações de Câmbio (b4),0.0,2026-12-05
+cielo,C0084710,202403,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),0.0,2026-12-05
+cielo,C0084710,202403,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-158233825.92,2026-12-05
+cielo,C0084710,202403,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),84338295.1000001,2026-12-05
+cielo,C0084710,202403,4,78216,Rendas de Prestação de Serviços (d1),2882661286.43,2026-12-05
+cielo,C0084710,202403,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+cielo,C0084710,202403,4,78218,Despesas de Pessoal (d3),-251857250.47,2026-12-05
+cielo,C0084710,202403,4,78219,Despesas Administrativas (d4),-1030966572.04,2026-12-05
+cielo,C0084710,202403,4,78220,Despesas Tributárias (d5),-179613572.75,2026-12-05
+cielo,C0084710,202403,4,78221,Resultado de Participações (d6),7121313.24,2026-12-05
+cielo,C0084710,202403,4,78222,Outras Receitas Operacionais (d7),68512186.0,2026-12-05
+cielo,C0084710,202403,4,78223,Outras Despesas Operacionais (d8),-954072417.56,2026-12-05
+cielo,C0084710,202403,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),541784972.85,2026-12-05
+cielo,C0084710,202403,4,78225,Resultado Operacional (e) = (c) + (d),626123267.95,2026-12-05
+cielo,C0084710,202403,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",604573955.54,2026-12-05
+cielo,C0084710,202403,4,78227,Resultado Não Operacional (f),-21549312.41,2026-12-05
+cielo,C0084710,202403,4,78228,Imposto de Renda e Contribuição Social (h),15921933.5,2026-12-05
+cielo,C0084710,202403,4,78229,Participação nos Lucros (i),-41921551.56,2026-12-05
+cielo,C0084710,202403,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+cielo,C0084710,202403,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+cielo,C0084710,202403,5,79649,Patrimônio de Referência para Comparação com o RWA,8867649956.5,2026-12-05
+cielo,C0084710,202403,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),44431344.91,2026-12-05
+cielo,C0084710,202403,5,79652,RWAcam (g1),44431344.91,2026-12-05
+cielo,C0084710,202403,5,79656,RWA para Risco Operacional (h),0.0,2026-12-05
+cielo,C0084710,202403,5,79664,Índice de Basileia (n) = (e) / (j),0.336334448380117,2026-12-05
+cielo,C0084710,202403,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),26365571529.2,2026-12-05
+cielo,C0084710,202403,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+cielo,C0084710,202403,5,134460,RWAcva (g5),0.0,2026-12-05
+cielo,C0084710,202403,5,134461,RWAsp (i),17150412497.75,2026-12-05
+cielo,C0084710,202403,5,138232,RWA para Risco de Crédito (f),9170727686.54,2026-12-05
+cielo,C0084710,202406,1,78182,Ativo Total,100538994907.15,2026-12-05
+cielo,C0084710,202406,1,78183,Carteira de Crédito Classificada,888418367.9,2026-12-05
+cielo,C0084710,202406,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,80147538668.42,2026-12-05
+cielo,C0084710,202406,1,78185,Captações,3667690305.89,2026-12-05
+cielo,C0084710,202406,1,78186,Patrimônio Líquido,20391456238.73,2026-12-05
+cielo,C0084710,202406,1,78187,Lucro Líquido,1038619865.32,2026-12-05
+cielo,C0084710,202406,1,79649,Patrimônio de Referência para Comparação com o RWA,9116259177.9,2026-12-05
+cielo,C0084710,202406,1,79664,Índice de Basileia,0.345366466662157,2026-12-05
+cielo,C0084710,202406,2,78182,Ativo Total (k) = (i) - (j),100538994907.15,2026-12-05
+cielo,C0084710,202406,2,78188,Disponibilidades (a),10981495.64,2026-12-05
+cielo,C0084710,202406,2,78189,Aplicações Interfinanceiras de Liquidez (b),47473197.8,2026-12-05
+cielo,C0084710,202406,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1103422965.74,2026-12-05
+cielo,C0084710,202406,2,78191,Operações de Crédito (d1),888418367.9,2026-12-05
+cielo,C0084710,202406,2,78192,Provisão sobre Operações de Crédito (d2),-35525830.4,2026-12-05
+cielo,C0084710,202406,2,78193,Operações de Crédito Líquidas de Provisão (d),852892537.5,2026-12-05
+cielo,C0084710,202406,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+cielo,C0084710,202406,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+cielo,C0084710,202406,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+cielo,C0084710,202406,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+cielo,C0084710,202406,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+cielo,C0084710,202406,2,78199,Outros Créditos - Líquido de Provisão (f),3694407778.48,2026-12-05
+cielo,C0084710,202406,2,78200,Outros Ativos Realizáveis (g),85296427051.42,2026-12-05
+cielo,C0084710,202406,2,78201,Permanente Ajustado (h),9533389880.57,2026-12-05
+cielo,C0084710,202406,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),100538994907.15,2026-12-05
+cielo,C0084710,202406,3,78185,Captações (e) = (a) + (b) + (c) + (d),3667690305.89,2026-12-05
+cielo,C0084710,202406,3,78186,Patrimônio Líquido (i),20391456238.73,2026-12-05
+cielo,C0084710,202406,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+cielo,C0084710,202406,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+cielo,C0084710,202406,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+cielo,C0084710,202406,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+cielo,C0084710,202406,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+cielo,C0084710,202406,3,78287,Depósito Total (a),55094955.75,2026-12-05
+cielo,C0084710,202406,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+cielo,C0084710,202406,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+cielo,C0084710,202406,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+cielo,C0084710,202406,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+cielo,C0084710,202406,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+cielo,C0084710,202406,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+cielo,C0084710,202406,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+cielo,C0084710,202406,3,78295,Obrigações por Empréstimos e Repasses (d),3612595350.14,2026-12-05
+cielo,C0084710,202406,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+cielo,C0084710,202406,3,78297,Outras Obrigações (g),76479848362.53,2026-12-05
+cielo,C0084710,202406,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),80147538668.42,2026-12-05
+cielo,C0084710,202406,3,78300,Passivo Total (j) = (h) + (i),100538994907.15,2026-12-05
+cielo,C0084710,202406,3,110560,Conta de Pagamento Pré-Paga (a5),55094955.75,2026-12-05
+cielo,C0084710,202406,4,78187,Lucro Líquido (j) = (g) + (h) + (i),1038619865.32,2026-12-05
+cielo,C0084710,202406,4,78203,Rendas de Operações de Crédito (a1),404974628.07,2026-12-05
+cielo,C0084710,202406,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+cielo,C0084710,202406,4,78205,Rendas de Operações com TVM (a3),48926626.4,2026-12-05
+cielo,C0084710,202406,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+cielo,C0084710,202406,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+cielo,C0084710,202406,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),453901254.47,2026-12-05
+cielo,C0084710,202406,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+cielo,C0084710,202406,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-261928127.23,2026-12-05
+cielo,C0084710,202406,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+cielo,C0084710,202406,4,78212,Resultado de Operações de Câmbio (b4),0.0,2026-12-05
+cielo,C0084710,202406,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),0.0,2026-12-05
+cielo,C0084710,202406,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-261928127.23,2026-12-05
+cielo,C0084710,202406,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),191973127.24,2026-12-05
+cielo,C0084710,202406,4,78216,Rendas de Prestação de Serviços (d1),5668343760.93,2026-12-05
+cielo,C0084710,202406,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+cielo,C0084710,202406,4,78218,Despesas de Pessoal (d3),-497653478.86,2026-12-05
+cielo,C0084710,202406,4,78219,Despesas Administrativas (d4),-2023021450.3,2026-12-05
+cielo,C0084710,202406,4,78220,Despesas Tributárias (d5),-329245054.79,2026-12-05
+cielo,C0084710,202406,4,78221,Resultado de Participações (d6),16068496.33,2026-12-05
+cielo,C0084710,202406,4,78222,Outras Receitas Operacionais (d7),135978125.6,2026-12-05
+cielo,C0084710,202406,4,78223,Outras Despesas Operacionais (d8),-1890886968.26,2026-12-05
+cielo,C0084710,202406,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),1079583430.65,2026-12-05
+cielo,C0084710,202406,4,78225,Resultado Operacional (e) = (c) + (d),1271556557.89,2026-12-05
+cielo,C0084710,202406,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",1229336044.18,2026-12-05
+cielo,C0084710,202406,4,78227,Resultado Não Operacional (f),-42220513.71,2026-12-05
+cielo,C0084710,202406,4,78228,Imposto de Renda e Contribuição Social (h),-113236376.48,2026-12-05
+cielo,C0084710,202406,4,78229,Participação nos Lucros (i),-77479802.38,2026-12-05
+cielo,C0084710,202406,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+cielo,C0084710,202406,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+cielo,C0084710,202406,5,79649,Patrimônio de Referência para Comparação com o RWA,9116259177.9,2026-12-05
+cielo,C0084710,202406,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),1029132.74,2026-12-05
+cielo,C0084710,202406,5,79652,RWAcam (g1),1029132.74,2026-12-05
+cielo,C0084710,202406,5,79656,RWA para Risco Operacional (h),0.0,2026-12-05
+cielo,C0084710,202406,5,79664,Índice de Basileia (n) = (e) / (j),0.345366466662157,2026-12-05
+cielo,C0084710,202406,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),26395901333.46,2026-12-05
+cielo,C0084710,202406,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+cielo,C0084710,202406,5,134460,RWAcva (g5),0.0,2026-12-05
+cielo,C0084710,202406,5,134461,RWAsp (i),17274872941.75,2026-12-05
+cielo,C0084710,202406,5,138232,RWA para Risco de Crédito (f),9119999258.97,2026-12-05
+cielo,C0084710,202409,1,78182,Ativo Total,99700893768.36,2026-12-05
+cielo,C0084710,202409,1,78183,Carteira de Crédito Classificada,1052938058.86,2026-12-05
+cielo,C0084710,202409,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,82702153519.7,2026-12-05
+cielo,C0084710,202409,1,78185,Captações,3403217213.32,2026-12-05
+cielo,C0084710,202409,1,78186,Patrimônio Líquido,16998740248.66,2026-12-05
+cielo,C0084710,202409,1,78187,Lucro Líquido,244330607.81,2026-12-05
+cielo,C0084710,202409,1,79649,Patrimônio de Referência para Comparação com o RWA,5676639154.49,2026-12-05
+cielo,C0084710,202409,1,79664,Índice de Basileia,0.208447195665416,2026-12-05
+cielo,C0084710,202409,2,78182,Ativo Total (k) = (i) - (j),99700893768.36,2026-12-05
+cielo,C0084710,202409,2,78188,Disponibilidades (a),18262917.82,2026-12-05
+cielo,C0084710,202409,2,78189,Aplicações Interfinanceiras de Liquidez (b),70557112.12,2026-12-05
+cielo,C0084710,202409,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1216648363.24,2026-12-05
+cielo,C0084710,202409,2,78191,Operações de Crédito (d1),1052938058.86,2026-12-05
+cielo,C0084710,202409,2,78192,Provisão sobre Operações de Crédito (d2),-38071228.76,2026-12-05
+cielo,C0084710,202409,2,78193,Operações de Crédito Líquidas de Provisão (d),1014866830.1,2026-12-05
+cielo,C0084710,202409,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+cielo,C0084710,202409,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+cielo,C0084710,202409,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+cielo,C0084710,202409,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+cielo,C0084710,202409,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+cielo,C0084710,202409,2,78199,Outros Créditos - Líquido de Provisão (f),3925540551.55,2026-12-05
+cielo,C0084710,202409,2,78200,Outros Ativos Realizáveis (g),83997351792.98,2026-12-05
+cielo,C0084710,202409,2,78201,Permanente Ajustado (h),9457666200.55,2026-12-05
+cielo,C0084710,202409,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),99700893768.36,2026-12-05
+cielo,C0084710,202409,3,78185,Captações (e) = (a) + (b) + (c) + (d),3403217213.32,2026-12-05
+cielo,C0084710,202409,3,78186,Patrimônio Líquido (i),16998740248.66,2026-12-05
+cielo,C0084710,202409,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+cielo,C0084710,202409,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+cielo,C0084710,202409,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+cielo,C0084710,202409,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+cielo,C0084710,202409,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+cielo,C0084710,202409,3,78287,Depósito Total (a),70619350.52,2026-12-05
+cielo,C0084710,202409,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+cielo,C0084710,202409,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+cielo,C0084710,202409,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+cielo,C0084710,202409,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+cielo,C0084710,202409,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+cielo,C0084710,202409,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+cielo,C0084710,202409,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+cielo,C0084710,202409,3,78295,Obrigações por Empréstimos e Repasses (d),3332597862.8,2026-12-05
+cielo,C0084710,202409,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+cielo,C0084710,202409,3,78297,Outras Obrigações (g),79298936306.38,2026-12-05
+cielo,C0084710,202409,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),82702153519.7,2026-12-05
+cielo,C0084710,202409,3,78300,Passivo Total (j) = (h) + (i),99700893768.36,2026-12-05
+cielo,C0084710,202409,3,110560,Conta de Pagamento Pré-Paga (a5),70619350.52,2026-12-05
+cielo,C0084710,202409,4,78187,Lucro Líquido (j) = (g) + (h) + (i),244330607.81,2026-12-05
+cielo,C0084710,202409,4,78203,Rendas de Operações de Crédito (a1),202459704.94,2026-12-05
+cielo,C0084710,202409,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+cielo,C0084710,202409,4,78205,Rendas de Operações com TVM (a3),27673049.97,2026-12-05
+cielo,C0084710,202409,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+cielo,C0084710,202409,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+cielo,C0084710,202409,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),230132754.91,2026-12-05
+cielo,C0084710,202409,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+cielo,C0084710,202409,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-103572600.3,2026-12-05
+cielo,C0084710,202409,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+cielo,C0084710,202409,4,78212,Resultado de Operações de Câmbio (b4),0.0,2026-12-05
+cielo,C0084710,202409,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),0.0,2026-12-05
+cielo,C0084710,202409,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-103572600.3,2026-12-05
+cielo,C0084710,202409,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),126560154.61,2026-12-05
+cielo,C0084710,202409,4,78216,Rendas de Prestação de Serviços (d1),2863682061.76,2026-12-05
+cielo,C0084710,202409,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+cielo,C0084710,202409,4,78218,Despesas de Pessoal (d3),-433860989.55,2026-12-05
+cielo,C0084710,202409,4,78219,Despesas Administrativas (d4),-922348109.38,2026-12-05
+cielo,C0084710,202409,4,78220,Despesas Tributárias (d5),-174339686.45,2026-12-05
+cielo,C0084710,202409,4,78221,Resultado de Participações (d6),7333564.7,2026-12-05
+cielo,C0084710,202409,4,78222,Outras Receitas Operacionais (d7),66552539.11,2026-12-05
+cielo,C0084710,202409,4,78223,Outras Despesas Operacionais (d8),-1030653850.56,2026-12-05
+cielo,C0084710,202409,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),376365529.63,2026-12-05
+cielo,C0084710,202409,4,78225,Resultado Operacional (e) = (c) + (d),502925684.24,2026-12-05
+cielo,C0084710,202409,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",490270060.28,2026-12-05
+cielo,C0084710,202409,4,78227,Resultado Não Operacional (f),-12655623.96,2026-12-05
+cielo,C0084710,202409,4,78228,Imposto de Renda e Contribuição Social (h),-199194056.2,2026-12-05
+cielo,C0084710,202409,4,78229,Participação nos Lucros (i),-46745396.27,2026-12-05
+cielo,C0084710,202409,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+cielo,C0084710,202409,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+cielo,C0084710,202409,5,79649,Patrimônio de Referência para Comparação com o RWA,5676639154.49,2026-12-05
+cielo,C0084710,202409,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),967792.27,2026-12-05
+cielo,C0084710,202409,5,79652,RWAcam (g1),967792.27,2026-12-05
+cielo,C0084710,202409,5,79656,RWA para Risco Operacional (h),0.0,2026-12-05
+cielo,C0084710,202409,5,79664,Índice de Basileia (n) = (e) / (j),0.208447195665416,2026-12-05
+cielo,C0084710,202409,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),27232984048.4,2026-12-05
+cielo,C0084710,202409,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+cielo,C0084710,202409,5,134460,RWAcva (g5),0.0,2026-12-05
+cielo,C0084710,202409,5,134461,RWAsp (i),17462366338.38,2026-12-05
+cielo,C0084710,202409,5,138232,RWA para Risco de Crédito (f),9769649917.75,2026-12-05
+cielo,C0084710,202409,5,142840,RWAdrc (g6),0.0,2026-12-05
+cielo,C0084710,202412,1,78182,Ativo Total,113157484427.78,2026-12-05
+cielo,C0084710,202412,1,78183,Carteira de Crédito Classificada,1566254652.88,2026-12-05
+cielo,C0084710,202412,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,95862404993.94,2026-12-05
+cielo,C0084710,202412,1,78185,Captações,7702265475.36,2026-12-05
+cielo,C0084710,202412,1,78186,Patrimônio Líquido,17295079433.84,2026-12-05
+cielo,C0084710,202412,1,78187,Lucro Líquido,730923001.87,2026-12-05
+cielo,C0084710,202412,1,79649,Patrimônio de Referência para Comparação com o RWA (e),6121673107.45,2026-12-05
+cielo,C0084710,202412,1,79664,Índice de Basileia,0.215700242441822,2026-12-05
+cielo,C0084710,202412,2,78182,Ativo Total (k) = (i) - (j),113157484427.78,2026-12-05
+cielo,C0084710,202412,2,78188,Disponibilidades (a),23452516.25,2026-12-05
+cielo,C0084710,202412,2,78189,Aplicações Interfinanceiras de Liquidez (b),102251090.83,2026-12-05
+cielo,C0084710,202412,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1311377819.45,2026-12-05
+cielo,C0084710,202412,2,78191,Operações de Crédito (d1),1566254652.88,2026-12-05
+cielo,C0084710,202412,2,78192,Provisão sobre Operações de Crédito (d2),-7870154.37,2026-12-05
+cielo,C0084710,202412,2,78193,Operações de Crédito Líquidas de Provisão (d),1558384498.51,2026-12-05
+cielo,C0084710,202412,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+cielo,C0084710,202412,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+cielo,C0084710,202412,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+cielo,C0084710,202412,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+cielo,C0084710,202412,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+cielo,C0084710,202412,2,78199,Outros Créditos - Líquido de Provisão (f),4236373205.07,2026-12-05
+cielo,C0084710,202412,2,78200,Outros Ativos Realizáveis (g),96528851336.67,2026-12-05
+cielo,C0084710,202412,2,78201,Permanente Ajustado (h),9396793961.0,2026-12-05
+cielo,C0084710,202412,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),113157484427.78,2026-12-05
+cielo,C0084710,202412,3,78185,Captações (e) = (a) + (b) + (c) + (d),7702265475.36,2026-12-05
+cielo,C0084710,202412,3,78186,Patrimônio Líquido (i),17295079433.84,2026-12-05
+cielo,C0084710,202412,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+cielo,C0084710,202412,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+cielo,C0084710,202412,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+cielo,C0084710,202412,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+cielo,C0084710,202412,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+cielo,C0084710,202412,3,78287,Depósito Total (a),98098837.91,2026-12-05
+cielo,C0084710,202412,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+cielo,C0084710,202412,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+cielo,C0084710,202412,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+cielo,C0084710,202412,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+cielo,C0084710,202412,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+cielo,C0084710,202412,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+cielo,C0084710,202412,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+cielo,C0084710,202412,3,78295,Obrigações por Empréstimos e Repasses (d),7604166637.45,2026-12-05
+cielo,C0084710,202412,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+cielo,C0084710,202412,3,78297,Outras Obrigações (g),88160139518.58,2026-12-05
+cielo,C0084710,202412,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),95862404993.94,2026-12-05
+cielo,C0084710,202412,3,78300,Passivo Total (j) = (h) + (i),113157484427.78,2026-12-05
+cielo,C0084710,202412,3,110560,Conta de Pagamento Pré-Paga (a5),98098837.91,2026-12-05
+cielo,C0084710,202412,4,78187,Lucro Líquido (j) = (g) + (h) + (i),730923001.87,2026-12-05
+cielo,C0084710,202412,4,78203,Rendas de Operações de Crédito (a1),439940378.61,2026-12-05
+cielo,C0084710,202412,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+cielo,C0084710,202412,4,78205,Rendas de Operações com TVM (a3),59720275.86,2026-12-05
+cielo,C0084710,202412,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+cielo,C0084710,202412,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+cielo,C0084710,202412,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),499660654.47,2026-12-05
+cielo,C0084710,202412,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+cielo,C0084710,202412,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-228353429.31,2026-12-05
+cielo,C0084710,202412,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+cielo,C0084710,202412,4,78212,Resultado de Operações de Câmbio (b4),0.0,2026-12-05
+cielo,C0084710,202412,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),0.0,2026-12-05
+cielo,C0084710,202412,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-228353429.31,2026-12-05
+cielo,C0084710,202412,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),271307225.16,2026-12-05
+cielo,C0084710,202412,4,78216,Rendas de Prestação de Serviços (d1),5865743787.2,2026-12-05
+cielo,C0084710,202412,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+cielo,C0084710,202412,4,78218,Despesas de Pessoal (d3),-820545113.71,2026-12-05
+cielo,C0084710,202412,4,78219,Despesas Administrativas (d4),-1709803245.36,2026-12-05
+cielo,C0084710,202412,4,78220,Despesas Tributárias (d5),-378760096.63,2026-12-05
+cielo,C0084710,202412,4,78221,Resultado de Participações (d6),9733742.82,2026-12-05
+cielo,C0084710,202412,4,78222,Outras Receitas Operacionais (d7),175496879.68,2026-12-05
+cielo,C0084710,202412,4,78223,Outras Despesas Operacionais (d8),-2144030483.11,2026-12-05
+cielo,C0084710,202412,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),997835470.89,2026-12-05
+cielo,C0084710,202412,4,78225,Resultado Operacional (e) = (c) + (d),1269142696.05,2026-12-05
+cielo,C0084710,202412,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",1243441535.51,2026-12-05
+cielo,C0084710,202412,4,78227,Resultado Não Operacional (f),-25701160.54,2026-12-05
+cielo,C0084710,202412,4,78228,Imposto de Renda e Contribuição Social (h),-415605430.11,2026-12-05
+cielo,C0084710,202412,4,78229,Participação nos Lucros (i),-96913103.53,2026-12-05
+cielo,C0084710,202412,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+cielo,C0084710,202412,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+cielo,C0084710,202412,5,79649,Patrimônio de Referência para Comparação com o RWA (e),6121673107.45,2026-12-05
+cielo,C0084710,202412,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),1025163.96,2026-12-05
+cielo,C0084710,202412,5,79652,RWAcam (g1),1025163.96,2026-12-05
+cielo,C0084710,202412,5,79656,RWA para Risco Operacional (h),0.0,2026-12-05
+cielo,C0084710,202412,5,79664,Índice de Basileia (n) = (e) / (j),0.215700242441822,2026-12-05
+cielo,C0084710,202412,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),28380464658.5,2026-12-05
+cielo,C0084710,202412,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+cielo,C0084710,202412,5,98576,IRRBB,0.0,2026-12-05
+cielo,C0084710,202412,5,134460,RWAcva (g5),0.0,2026-12-05
+cielo,C0084710,202412,5,134461,RWAsp (i),17806301286.0,2026-12-05
+cielo,C0084710,202412,5,138232,RWA para Risco de Crédito (f),10573138208.54,2026-12-05
+cielo,C0084710,202412,5,142840,RWAdrc (g6),0.0,2026-12-05
 cielo,C0084710,202503,1,16,Número de Agências,1.0,2026-12-05
 cielo,C0084710,202503,1,17,Número de Postos de Atendimento,0.0,2026-12-05
 cielo,C0084710,202503,1,79649,Patrimônio de Referência para Comparação com o RWA (e),2842690295.96,2026-12-05
@@ -7211,6 +7639,494 @@ cielo,C0084710,202606,5,134460,RWAcva (g5),0.0,2026-12-05
 cielo,C0084710,202606,5,134461,RWAsp (i),18708295003.13,2026-12-05
 cielo,C0084710,202606,5,138232,RWA para Risco de Crédito (f),5334246630.5,2026-12-05
 cielo,C0084710,202606,5,142840,RWAdrc (g6),0.0,2026-12-05
+fiserv,C0086457,202312,1,78182,Ativo Total,4910440769.45,2026-12-05
+fiserv,C0086457,202312,1,78183,Carteira de Crédito Classificada,12162.64,2026-12-05
+fiserv,C0086457,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,3720833289.36,2026-12-05
+fiserv,C0086457,202312,1,78185,Captações,1033487128.43,2026-12-05
+fiserv,C0086457,202312,1,78186,Patrimônio Líquido,1189607480.09,2026-12-05
+fiserv,C0086457,202312,1,78187,Lucro Líquido,15527134.5699999,2026-12-05
+fiserv,C0086457,202312,1,79649,Patrimônio de Referência para Comparação com o RWA,504607005.72,2026-12-05
+fiserv,C0086457,202312,1,79662,Índice de Imobilização,-0.242061981552784,2026-12-05
+fiserv,C0086457,202312,1,79664,Índice de Basileia,0.265858022617539,2026-12-05
+fiserv,C0086457,202312,2,78182,Ativo Total (k) = (i) - (j),4910440769.45,2026-12-05
+fiserv,C0086457,202312,2,78188,Disponibilidades (a),24605733.07,2026-12-05
+fiserv,C0086457,202312,2,78189,Aplicações Interfinanceiras de Liquidez (b),0.0,2026-12-05
+fiserv,C0086457,202312,2,78190,TVM e Instrumentos Financeiros Derivativos (c),1995665.66,2026-12-05
+fiserv,C0086457,202312,2,78191,Operações de Crédito (d1),12162.64,2026-12-05
+fiserv,C0086457,202312,2,78192,Provisão sobre Operações de Crédito (d2),-66.13,2026-12-05
+fiserv,C0086457,202312,2,78193,Operações de Crédito Líquidas de Provisão (d),12096.51,2026-12-05
+fiserv,C0086457,202312,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+fiserv,C0086457,202312,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+fiserv,C0086457,202312,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+fiserv,C0086457,202312,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+fiserv,C0086457,202312,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+fiserv,C0086457,202312,2,78199,Outros Créditos - Líquido de Provisão (f),639419720.93,2026-12-05
+fiserv,C0086457,202312,2,78200,Outros Ativos Realizáveis (g),3123991983.81,2026-12-05
+fiserv,C0086457,202312,2,78201,Permanente Ajustado (h),1120415569.47,2026-12-05
+fiserv,C0086457,202312,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),4910440769.45,2026-12-05
+fiserv,C0086457,202312,3,78185,Captações (e) = (a) + (b) + (c) + (d),1033487128.43,2026-12-05
+fiserv,C0086457,202312,3,78186,Patrimônio Líquido (i),1189607480.09,2026-12-05
+fiserv,C0086457,202312,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+fiserv,C0086457,202312,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+fiserv,C0086457,202312,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+fiserv,C0086457,202312,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+fiserv,C0086457,202312,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+fiserv,C0086457,202312,3,78287,Depósito Total (a),0.0,2026-12-05
+fiserv,C0086457,202312,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+fiserv,C0086457,202312,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+fiserv,C0086457,202312,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+fiserv,C0086457,202312,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+fiserv,C0086457,202312,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+fiserv,C0086457,202312,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+fiserv,C0086457,202312,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+fiserv,C0086457,202312,3,78295,Obrigações por Empréstimos e Repasses (d),1033487128.43,2026-12-05
+fiserv,C0086457,202312,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+fiserv,C0086457,202312,3,78297,Outras Obrigações (g),2687346160.93,2026-12-05
+fiserv,C0086457,202312,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),3720833289.36,2026-12-05
+fiserv,C0086457,202312,3,78300,Passivo Total (j) = (h) + (i),4910440769.45,2026-12-05
+fiserv,C0086457,202312,3,110560,Conta de Pagamento Pré-Paga (a5),0.0,2026-12-05
+fiserv,C0086457,202312,4,78187,Lucro Líquido (j) = (g) + (h) + (i),15527134.5699999,2026-12-05
+fiserv,C0086457,202312,4,78203,Rendas de Operações de Crédito (a1),62438019.74,2026-12-05
+fiserv,C0086457,202312,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+fiserv,C0086457,202312,4,78205,Rendas de Operações com TVM (a3),5054335.67,2026-12-05
+fiserv,C0086457,202312,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+fiserv,C0086457,202312,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+fiserv,C0086457,202312,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),67492355.41,2026-12-05
+fiserv,C0086457,202312,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+fiserv,C0086457,202312,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-61870942.52,2026-12-05
+fiserv,C0086457,202312,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+fiserv,C0086457,202312,4,78212,Resultado de Operações de Câmbio (b4),-1959928.04,2026-12-05
+fiserv,C0086457,202312,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),-1359699.15,2026-12-05
+fiserv,C0086457,202312,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-65190569.71,2026-12-05
+fiserv,C0086457,202312,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),2301785.7,2026-12-05
+fiserv,C0086457,202312,4,78216,Rendas de Prestação de Serviços (d1),707360610.52,2026-12-05
+fiserv,C0086457,202312,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+fiserv,C0086457,202312,4,78218,Despesas de Pessoal (d3),-188381238.83,2026-12-05
+fiserv,C0086457,202312,4,78219,Despesas Administrativas (d4),-357906054.66,2026-12-05
+fiserv,C0086457,202312,4,78220,Despesas Tributárias (d5),-52316111.6,2026-12-05
+fiserv,C0086457,202312,4,78221,Resultado de Participações (d6),1601304.5,2026-12-05
+fiserv,C0086457,202312,4,78222,Outras Receitas Operacionais (d7),75457308.91,2026-12-05
+fiserv,C0086457,202312,4,78223,Outras Despesas Operacionais (d8),-161680122.96,2026-12-05
+fiserv,C0086457,202312,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),24135695.8799999,2026-12-05
+fiserv,C0086457,202312,4,78225,Resultado Operacional (e) = (c) + (d),26437481.5799999,2026-12-05
+fiserv,C0086457,202312,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",31236174.6799999,2026-12-05
+fiserv,C0086457,202312,4,78227,Resultado Não Operacional (f),4798693.1,2026-12-05
+fiserv,C0086457,202312,4,78228,Imposto de Renda e Contribuição Social (h),-15709040.11,2026-12-05
+fiserv,C0086457,202312,4,78229,Participação nos Lucros (i),0.0,2026-12-05
+fiserv,C0086457,202312,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+fiserv,C0086457,202312,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+fiserv,C0086457,202312,5,79645,Capital Principal para Comparação com RWA (a),504607005.72,2026-12-05
+fiserv,C0086457,202312,5,79646,Capital Complementar (b),0.0,2026-12-05
+fiserv,C0086457,202312,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),504607005.72,2026-12-05
+fiserv,C0086457,202312,5,79648,Capital Nível II (d),0.0,2026-12-05
+fiserv,C0086457,202312,5,79649,Patrimônio de Referência para Comparação com o RWA,504607005.72,2026-12-05
+fiserv,C0086457,202312,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),0.0,2026-12-05
+fiserv,C0086457,202312,5,79652,RWAcam (g1),0.0,2026-12-05
+fiserv,C0086457,202312,5,79653,RWAcom (g2),0.0,2026-12-05
+fiserv,C0086457,202312,5,79654,RWAjur (g3),0.0,2026-12-05
+fiserv,C0086457,202312,5,79655,RWAacs (g4),0.0,2026-12-05
+fiserv,C0086457,202312,5,79656,RWA para Risco Operacional (h),53573883.02,2026-12-05
+fiserv,C0086457,202312,5,79658,Exposição Total (k),0.0,2026-12-05
+fiserv,C0086457,202312,5,79659,Índice de Capital Principal (l) = (a) / (j),0.265858022617539,2026-12-05
+fiserv,C0086457,202312,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.265858022617539,2026-12-05
+fiserv,C0086457,202312,5,79662,Índice de Imobilização (p),-0.242061981552784,2026-12-05
+fiserv,C0086457,202312,5,79664,Índice de Basileia (n) = (e) / (j),0.265858022617539,2026-12-05
+fiserv,C0086457,202312,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),1898031892.18,2026-12-05
+fiserv,C0086457,202312,5,92999,Adicional de Capital Principal,0.0,2026-12-05
+fiserv,C0086457,202312,5,134460,RWAcva (g5),0.0,2026-12-05
+fiserv,C0086457,202312,5,134461,RWAsp (i),703846768.3,2026-12-05
+fiserv,C0086457,202312,5,138232,RWA para Risco de Crédito (f),1140611240.86,2026-12-05
+fiserv,C0086457,202403,1,78182,Ativo Total,5222638558.29,2026-12-05
+fiserv,C0086457,202403,1,78183,Carteira de Crédito Classificada,15393.98,2026-12-05
+fiserv,C0086457,202403,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,4042675572.14,2026-12-05
+fiserv,C0086457,202403,1,78185,Captações,970498633.88,2026-12-05
+fiserv,C0086457,202403,1,78186,Patrimônio Líquido,1179962986.15,2026-12-05
+fiserv,C0086457,202403,1,78187,Lucro Líquido,-9644493.92000003,2026-12-05
+fiserv,C0086457,202403,1,79649,Patrimônio de Referência para Comparação com o RWA,465682753.35,2026-12-05
+fiserv,C0086457,202403,1,79662,Índice de Imobilização,-0.31019288721958,2026-12-05
+fiserv,C0086457,202403,1,79664,Índice de Basileia,0.255243679622778,2026-12-05
+fiserv,C0086457,202403,2,78182,Ativo Total (k) = (i) - (j),5222638558.29,2026-12-05
+fiserv,C0086457,202403,2,78188,Disponibilidades (a),54748925.58,2026-12-05
+fiserv,C0086457,202403,2,78189,Aplicações Interfinanceiras de Liquidez (b),0.0,2026-12-05
+fiserv,C0086457,202403,2,78190,TVM e Instrumentos Financeiros Derivativos (c),2650718.62,2026-12-05
+fiserv,C0086457,202403,2,78191,Operações de Crédito (d1),15393.98,2026-12-05
+fiserv,C0086457,202403,2,78192,Provisão sobre Operações de Crédito (d2),-83.18,2026-12-05
+fiserv,C0086457,202403,2,78193,Operações de Crédito Líquidas de Provisão (d),15310.8,2026-12-05
+fiserv,C0086457,202403,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+fiserv,C0086457,202403,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+fiserv,C0086457,202403,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+fiserv,C0086457,202403,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+fiserv,C0086457,202403,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+fiserv,C0086457,202403,2,78199,Outros Créditos - Líquido de Provisão (f),602886182.15,2026-12-05
+fiserv,C0086457,202403,2,78200,Outros Ativos Realizáveis (g),3454635465.32,2026-12-05
+fiserv,C0086457,202403,2,78201,Permanente Ajustado (h),1107701955.82,2026-12-05
+fiserv,C0086457,202403,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),5222638558.29,2026-12-05
+fiserv,C0086457,202403,3,78185,Captações (e) = (a) + (b) + (c) + (d),970498633.88,2026-12-05
+fiserv,C0086457,202403,3,78186,Patrimônio Líquido (i),1179962986.15,2026-12-05
+fiserv,C0086457,202403,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+fiserv,C0086457,202403,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+fiserv,C0086457,202403,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+fiserv,C0086457,202403,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+fiserv,C0086457,202403,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+fiserv,C0086457,202403,3,78287,Depósito Total (a),0.0,2026-12-05
+fiserv,C0086457,202403,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+fiserv,C0086457,202403,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+fiserv,C0086457,202403,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+fiserv,C0086457,202403,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+fiserv,C0086457,202403,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+fiserv,C0086457,202403,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+fiserv,C0086457,202403,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+fiserv,C0086457,202403,3,78295,Obrigações por Empréstimos e Repasses (d),970498633.88,2026-12-05
+fiserv,C0086457,202403,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+fiserv,C0086457,202403,3,78297,Outras Obrigações (g),3072176938.26,2026-12-05
+fiserv,C0086457,202403,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),4042675572.14,2026-12-05
+fiserv,C0086457,202403,3,78300,Passivo Total (j) = (h) + (i),5222638558.29,2026-12-05
+fiserv,C0086457,202403,3,110560,Conta de Pagamento Pré-Paga (a5),0.0,2026-12-05
+fiserv,C0086457,202403,4,78187,Lucro Líquido (j) = (g) + (h) + (i),-9644493.92000003,2026-12-05
+fiserv,C0086457,202403,4,78203,Rendas de Operações de Crédito (a1),32017423.95,2026-12-05
+fiserv,C0086457,202403,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+fiserv,C0086457,202403,4,78205,Rendas de Operações com TVM (a3),2702856.86,2026-12-05
+fiserv,C0086457,202403,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+fiserv,C0086457,202403,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+fiserv,C0086457,202403,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),34720280.81,2026-12-05
+fiserv,C0086457,202403,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+fiserv,C0086457,202403,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-31003147.12,2026-12-05
+fiserv,C0086457,202403,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+fiserv,C0086457,202403,4,78212,Resultado de Operações de Câmbio (b4),-987045.16,2026-12-05
+fiserv,C0086457,202403,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),-1228577.96,2026-12-05
+fiserv,C0086457,202403,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-33218770.24,2026-12-05
+fiserv,C0086457,202403,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),1501510.57,2026-12-05
+fiserv,C0086457,202403,4,78216,Rendas de Prestação de Serviços (d1),312931423.21,2026-12-05
+fiserv,C0086457,202403,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+fiserv,C0086457,202403,4,78218,Despesas de Pessoal (d3),-114779034.49,2026-12-05
+fiserv,C0086457,202403,4,78219,Despesas Administrativas (d4),-165490178.85,2026-12-05
+fiserv,C0086457,202403,4,78220,Despesas Tributárias (d5),-29148756.54,2026-12-05
+fiserv,C0086457,202403,4,78221,Resultado de Participações (d6),1724100.4,2026-12-05
+fiserv,C0086457,202403,4,78222,Outras Receitas Operacionais (d7),13038924.69,2026-12-05
+fiserv,C0086457,202403,4,78223,Outras Despesas Operacionais (d8),-59847141.26,2026-12-05
+fiserv,C0086457,202403,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),-41570662.84,2026-12-05
+fiserv,C0086457,202403,4,78225,Resultado Operacional (e) = (c) + (d),-40069152.27,2026-12-05
+fiserv,C0086457,202403,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",-32914076.85,2026-12-05
+fiserv,C0086457,202403,4,78227,Resultado Não Operacional (f),7155075.42,2026-12-05
+fiserv,C0086457,202403,4,78228,Imposto de Renda e Contribuição Social (h),23269582.93,2026-12-05
+fiserv,C0086457,202403,4,78229,Participação nos Lucros (i),0.0,2026-12-05
+fiserv,C0086457,202403,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+fiserv,C0086457,202403,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+fiserv,C0086457,202403,5,79645,Capital Principal para Comparação com RWA (a),465682753.35,2026-12-05
+fiserv,C0086457,202403,5,79646,Capital Complementar (b),0.0,2026-12-05
+fiserv,C0086457,202403,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),465682753.35,2026-12-05
+fiserv,C0086457,202403,5,79648,Capital Nível II (d),0.0,2026-12-05
+fiserv,C0086457,202403,5,79649,Patrimônio de Referência para Comparação com o RWA,465682753.35,2026-12-05
+fiserv,C0086457,202403,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),0.0,2026-12-05
+fiserv,C0086457,202403,5,79652,RWAcam (g1),0.0,2026-12-05
+fiserv,C0086457,202403,5,79653,RWAcom (g2),0.0,2026-12-05
+fiserv,C0086457,202403,5,79654,RWAjur (g3),0.0,2026-12-05
+fiserv,C0086457,202403,5,79655,RWAacs (g4),0.0,2026-12-05
+fiserv,C0086457,202403,5,79656,RWA para Risco Operacional (h),110973951.71,2026-12-05
+fiserv,C0086457,202403,5,79658,Exposição Total (k),0.0,2026-12-05
+fiserv,C0086457,202403,5,79659,Índice de Capital Principal (l) = (a) / (j),0.255243679622778,2026-12-05
+fiserv,C0086457,202403,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.255243679622778,2026-12-05
+fiserv,C0086457,202403,5,79662,Índice de Imobilização (p),-0.31019288721958,2026-12-05
+fiserv,C0086457,202403,5,79664,Índice de Basileia (n) = (e) / (j),0.255243679622778,2026-12-05
+fiserv,C0086457,202403,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),1824463407.04,2026-12-05
+fiserv,C0086457,202403,5,92999,Adicional de Capital Principal,48348280.29,2026-12-05
+fiserv,C0086457,202403,5,134460,RWAcva (g5),0.0,2026-12-05
+fiserv,C0086457,202403,5,134461,RWAsp (i),666097677.44,2026-12-05
+fiserv,C0086457,202403,5,138232,RWA para Risco de Crédito (f),1047391777.89,2026-12-05
+fiserv,C0086457,202406,1,78182,Ativo Total,5453723139.37,2026-12-05
+fiserv,C0086457,202406,1,78183,Carteira de Crédito Classificada,841286.71,2026-12-05
+fiserv,C0086457,202406,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,4282387781.57,2026-12-05
+fiserv,C0086457,202406,1,78185,Captações,1053728241.47,2026-12-05
+fiserv,C0086457,202406,1,78186,Patrimônio Líquido,1171335357.8,2026-12-05
+fiserv,C0086457,202406,1,78187,Lucro Líquido,-18272122.56,2026-12-05
+fiserv,C0086457,202406,1,79649,Patrimônio de Referência para Comparação com o RWA,327227019.77,2026-12-05
+fiserv,C0086457,202406,1,79662,Índice de Imobilização,-0.506726400486571,2026-12-05
+fiserv,C0086457,202406,1,79664,Índice de Basileia,0.18341176287684,2026-12-05
+fiserv,C0086457,202406,2,78182,Ativo Total (k) = (i) - (j),5453723139.37,2026-12-05
+fiserv,C0086457,202406,2,78188,Disponibilidades (a),5337777.51,2026-12-05
+fiserv,C0086457,202406,2,78189,Aplicações Interfinanceiras de Liquidez (b),0.0,2026-12-05
+fiserv,C0086457,202406,2,78190,TVM e Instrumentos Financeiros Derivativos (c),8581366.75,2026-12-05
+fiserv,C0086457,202406,2,78191,Operações de Crédito (d1),841286.71,2026-12-05
+fiserv,C0086457,202406,2,78192,Provisão sobre Operações de Crédito (d2),-12424.48,2026-12-05
+fiserv,C0086457,202406,2,78193,Operações de Crédito Líquidas de Provisão (d),828862.23,2026-12-05
+fiserv,C0086457,202406,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+fiserv,C0086457,202406,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+fiserv,C0086457,202406,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+fiserv,C0086457,202406,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+fiserv,C0086457,202406,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+fiserv,C0086457,202406,2,78199,Outros Créditos - Líquido de Provisão (f),506937515.01,2026-12-05
+fiserv,C0086457,202406,2,78200,Outros Ativos Realizáveis (g),3814726577.55,2026-12-05
+fiserv,C0086457,202406,2,78201,Permanente Ajustado (h),1117311040.32,2026-12-05
+fiserv,C0086457,202406,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),5453723139.37,2026-12-05
+fiserv,C0086457,202406,3,78185,Captações (e) = (a) + (b) + (c) + (d),1053728241.47,2026-12-05
+fiserv,C0086457,202406,3,78186,Patrimônio Líquido (i),1171335357.8,2026-12-05
+fiserv,C0086457,202406,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+fiserv,C0086457,202406,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+fiserv,C0086457,202406,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+fiserv,C0086457,202406,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+fiserv,C0086457,202406,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+fiserv,C0086457,202406,3,78287,Depósito Total (a),0.0,2026-12-05
+fiserv,C0086457,202406,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+fiserv,C0086457,202406,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+fiserv,C0086457,202406,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+fiserv,C0086457,202406,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+fiserv,C0086457,202406,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+fiserv,C0086457,202406,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+fiserv,C0086457,202406,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+fiserv,C0086457,202406,3,78295,Obrigações por Empréstimos e Repasses (d),1053728241.47,2026-12-05
+fiserv,C0086457,202406,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+fiserv,C0086457,202406,3,78297,Outras Obrigações (g),3228659540.1,2026-12-05
+fiserv,C0086457,202406,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),4282387781.57,2026-12-05
+fiserv,C0086457,202406,3,78300,Passivo Total (j) = (h) + (i),5453723139.37,2026-12-05
+fiserv,C0086457,202406,3,110560,Conta de Pagamento Pré-Paga (a5),0.0,2026-12-05
+fiserv,C0086457,202406,4,78187,Lucro Líquido (j) = (g) + (h) + (i),-18272122.56,2026-12-05
+fiserv,C0086457,202406,4,78203,Rendas de Operações de Crédito (a1),67115861.83,2026-12-05
+fiserv,C0086457,202406,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+fiserv,C0086457,202406,4,78205,Rendas de Operações com TVM (a3),688743.14,2026-12-05
+fiserv,C0086457,202406,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+fiserv,C0086457,202406,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+fiserv,C0086457,202406,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),67804604.97,2026-12-05
+fiserv,C0086457,202406,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+fiserv,C0086457,202406,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-33796459.0,2026-12-05
+fiserv,C0086457,202406,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+fiserv,C0086457,202406,4,78212,Resultado de Operações de Câmbio (b4),-4025515.56,2026-12-05
+fiserv,C0086457,202406,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),-3426488.52,2026-12-05
+fiserv,C0086457,202406,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-41248463.08,2026-12-05
+fiserv,C0086457,202406,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),26556141.89,2026-12-05
+fiserv,C0086457,202406,4,78216,Rendas de Prestação de Serviços (d1),681797282.08,2026-12-05
+fiserv,C0086457,202406,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+fiserv,C0086457,202406,4,78218,Despesas de Pessoal (d3),-216255082.96,2026-12-05
+fiserv,C0086457,202406,4,78219,Despesas Administrativas (d4),-346910973.56,2026-12-05
+fiserv,C0086457,202406,4,78220,Despesas Tributárias (d5),-60776603.3,2026-12-05
+fiserv,C0086457,202406,4,78221,Resultado de Participações (d6),3318608.94,2026-12-05
+fiserv,C0086457,202406,4,78222,Outras Receitas Operacionais (d7),20187993.19,2026-12-05
+fiserv,C0086457,202406,4,78223,Outras Despesas Operacionais (d8),-147964154.59,2026-12-05
+fiserv,C0086457,202406,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),-66602930.2,2026-12-05
+fiserv,C0086457,202406,4,78225,Resultado Operacional (e) = (c) + (d),-40046788.31,2026-12-05
+fiserv,C0086457,202406,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",-24431943.92,2026-12-05
+fiserv,C0086457,202406,4,78227,Resultado Não Operacional (f),15614844.39,2026-12-05
+fiserv,C0086457,202406,4,78228,Imposto de Renda e Contribuição Social (h),6159821.36,2026-12-05
+fiserv,C0086457,202406,4,78229,Participação nos Lucros (i),0.0,2026-12-05
+fiserv,C0086457,202406,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+fiserv,C0086457,202406,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+fiserv,C0086457,202406,5,79645,Capital Principal para Comparação com RWA (a),327227019.77,2026-12-05
+fiserv,C0086457,202406,5,79646,Capital Complementar (b),0.0,2026-12-05
+fiserv,C0086457,202406,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),327227019.77,2026-12-05
+fiserv,C0086457,202406,5,79648,Capital Nível II (d),0.0,2026-12-05
+fiserv,C0086457,202406,5,79649,Patrimônio de Referência para Comparação com o RWA,327227019.77,2026-12-05
+fiserv,C0086457,202406,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5),0.0,2026-12-05
+fiserv,C0086457,202406,5,79652,RWAcam (g1),0.0,2026-12-05
+fiserv,C0086457,202406,5,79653,RWAcom (g2),0.0,2026-12-05
+fiserv,C0086457,202406,5,79654,RWAjur (g3),0.0,2026-12-05
+fiserv,C0086457,202406,5,79655,RWAacs (g4),0.0,2026-12-05
+fiserv,C0086457,202406,5,79656,RWA para Risco Operacional (h),110973951.71,2026-12-05
+fiserv,C0086457,202406,5,79658,Exposição Total (k),0.0,2026-12-05
+fiserv,C0086457,202406,5,79659,Índice de Capital Principal (l) = (a) / (j),0.18341176287684,2026-12-05
+fiserv,C0086457,202406,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.18341176287684,2026-12-05
+fiserv,C0086457,202406,5,79662,Índice de Imobilização (p),-0.506726400486571,2026-12-05
+fiserv,C0086457,202406,5,79664,Índice de Basileia (n) = (e) / (j),0.18341176287684,2026-12-05
+fiserv,C0086457,202406,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),1784111414.87,2026-12-05
+fiserv,C0086457,202406,5,92999,Adicional de Capital Principal,47278952.49,2026-12-05
+fiserv,C0086457,202406,5,134460,RWAcva (g5),0.0,2026-12-05
+fiserv,C0086457,202406,5,134461,RWAsp (i),720902039.06,2026-12-05
+fiserv,C0086457,202406,5,138232,RWA para Risco de Crédito (f),952235424.1,2026-12-05
+fiserv,C0086457,202409,1,78182,Ativo Total,5059309912.82,2026-12-05
+fiserv,C0086457,202409,1,78183,Carteira de Crédito Classificada,796766.73,2026-12-05
+fiserv,C0086457,202409,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,3887894336.76,2026-12-05
+fiserv,C0086457,202409,1,78185,Captações,594429237.38,2026-12-05
+fiserv,C0086457,202409,1,78186,Patrimônio Líquido,1171415576.06,2026-12-05
+fiserv,C0086457,202409,1,78187,Lucro Líquido,80218.2600000389,2026-12-05
+fiserv,C0086457,202409,1,79649,Patrimônio de Referência para Comparação com o RWA,289071444.69,2026-12-05
+fiserv,C0086457,202409,1,79662,Índice de Imobilização,-0.419154715506189,2026-12-05
+fiserv,C0086457,202409,1,79664,Índice de Basileia,0.149986602559991,2026-12-05
+fiserv,C0086457,202409,2,78182,Ativo Total (k) = (i) - (j),5059309912.82,2026-12-05
+fiserv,C0086457,202409,2,78188,Disponibilidades (a),6832650.99,2026-12-05
+fiserv,C0086457,202409,2,78189,Aplicações Interfinanceiras de Liquidez (b),0.0,2026-12-05
+fiserv,C0086457,202409,2,78190,TVM e Instrumentos Financeiros Derivativos (c),40561399.15,2026-12-05
+fiserv,C0086457,202409,2,78191,Operações de Crédito (d1),796766.73,2026-12-05
+fiserv,C0086457,202409,2,78192,Provisão sobre Operações de Crédito (d2),-11393.61,2026-12-05
+fiserv,C0086457,202409,2,78193,Operações de Crédito Líquidas de Provisão (d),785373.12,2026-12-05
+fiserv,C0086457,202409,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+fiserv,C0086457,202409,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+fiserv,C0086457,202409,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+fiserv,C0086457,202409,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+fiserv,C0086457,202409,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+fiserv,C0086457,202409,2,78199,Outros Créditos - Líquido de Provisão (f),537937200.39,2026-12-05
+fiserv,C0086457,202409,2,78200,Outros Ativos Realizáveis (g),3249265340.52,2026-12-05
+fiserv,C0086457,202409,2,78201,Permanente Ajustado (h),1223927948.65,2026-12-05
+fiserv,C0086457,202409,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),5059309912.82,2026-12-05
+fiserv,C0086457,202409,3,78185,Captações (e) = (a) + (b) + (c) + (d),594429237.38,2026-12-05
+fiserv,C0086457,202409,3,78186,Patrimônio Líquido (i),1171415576.06,2026-12-05
+fiserv,C0086457,202409,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+fiserv,C0086457,202409,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+fiserv,C0086457,202409,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+fiserv,C0086457,202409,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+fiserv,C0086457,202409,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+fiserv,C0086457,202409,3,78287,Depósito Total (a),0.0,2026-12-05
+fiserv,C0086457,202409,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+fiserv,C0086457,202409,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+fiserv,C0086457,202409,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+fiserv,C0086457,202409,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+fiserv,C0086457,202409,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+fiserv,C0086457,202409,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+fiserv,C0086457,202409,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+fiserv,C0086457,202409,3,78295,Obrigações por Empréstimos e Repasses (d),594429237.38,2026-12-05
+fiserv,C0086457,202409,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+fiserv,C0086457,202409,3,78297,Outras Obrigações (g),3293465099.38,2026-12-05
+fiserv,C0086457,202409,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),3887894336.76,2026-12-05
+fiserv,C0086457,202409,3,78300,Passivo Total (j) = (h) + (i),5059309912.82,2026-12-05
+fiserv,C0086457,202409,3,110560,Conta de Pagamento Pré-Paga (a5),0.0,2026-12-05
+fiserv,C0086457,202409,4,78187,Lucro Líquido (j) = (g) + (h) + (i),80218.2600000389,2026-12-05
+fiserv,C0086457,202409,4,78203,Rendas de Operações de Crédito (a1),37218190.75,2026-12-05
+fiserv,C0086457,202409,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+fiserv,C0086457,202409,4,78205,Rendas de Operações com TVM (a3),937809.21,2026-12-05
+fiserv,C0086457,202409,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+fiserv,C0086457,202409,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+fiserv,C0086457,202409,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),38155999.96,2026-12-05
+fiserv,C0086457,202409,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+fiserv,C0086457,202409,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-17060714.5,2026-12-05
+fiserv,C0086457,202409,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+fiserv,C0086457,202409,4,78212,Resultado de Operações de Câmbio (b4),-9215915.38,2026-12-05
+fiserv,C0086457,202409,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),-1949663.12,2026-12-05
+fiserv,C0086457,202409,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-28226293.0,2026-12-05
+fiserv,C0086457,202409,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),9929706.96,2026-12-05
+fiserv,C0086457,202409,4,78216,Rendas de Prestação de Serviços (d1),362252077.99,2026-12-05
+fiserv,C0086457,202409,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+fiserv,C0086457,202409,4,78218,Despesas de Pessoal (d3),-107305672.7,2026-12-05
+fiserv,C0086457,202409,4,78219,Despesas Administrativas (d4),-184400578.09,2026-12-05
+fiserv,C0086457,202409,4,78220,Despesas Tributárias (d5),-33135308.65,2026-12-05
+fiserv,C0086457,202409,4,78221,Resultado de Participações (d6),1181334.48,2026-12-05
+fiserv,C0086457,202409,4,78222,Outras Receitas Operacionais (d7),30568719.07,2026-12-05
+fiserv,C0086457,202409,4,78223,Outras Despesas Operacionais (d8),-86127105.55,2026-12-05
+fiserv,C0086457,202409,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),-16966533.45,2026-12-05
+fiserv,C0086457,202409,4,78225,Resultado Operacional (e) = (c) + (d),-7036826.48999996,2026-12-05
+fiserv,C0086457,202409,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",-7743482.83999996,2026-12-05
+fiserv,C0086457,202409,4,78227,Resultado Não Operacional (f),-706656.35,2026-12-05
+fiserv,C0086457,202409,4,78228,Imposto de Renda e Contribuição Social (h),7823701.1,2026-12-05
+fiserv,C0086457,202409,4,78229,Participação nos Lucros (i),0.0,2026-12-05
+fiserv,C0086457,202409,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+fiserv,C0086457,202409,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+fiserv,C0086457,202409,5,79645,Capital Principal para Comparação com RWA (a),289071444.69,2026-12-05
+fiserv,C0086457,202409,5,79646,Capital Complementar (b),0.0,2026-12-05
+fiserv,C0086457,202409,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),289071444.69,2026-12-05
+fiserv,C0086457,202409,5,79648,Capital Nível II (d),0.0,2026-12-05
+fiserv,C0086457,202409,5,79649,Patrimônio de Referência para Comparação com o RWA,289071444.69,2026-12-05
+fiserv,C0086457,202409,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),0.0,2026-12-05
+fiserv,C0086457,202409,5,79652,RWAcam (g1),0.0,2026-12-05
+fiserv,C0086457,202409,5,79653,RWAcom (g2),0.0,2026-12-05
+fiserv,C0086457,202409,5,79654,RWAjur (g3),0.0,2026-12-05
+fiserv,C0086457,202409,5,79655,RWAacs (g4),0.0,2026-12-05
+fiserv,C0086457,202409,5,79656,RWA para Risco Operacional (h),95246349.25,2026-12-05
+fiserv,C0086457,202409,5,79658,Exposição Total (k),0.0,2026-12-05
+fiserv,C0086457,202409,5,79659,Índice de Capital Principal (l) = (a) / (j),0.149986602559991,2026-12-05
+fiserv,C0086457,202409,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.149986602559991,2026-12-05
+fiserv,C0086457,202409,5,79662,Índice de Imobilização (p),-0.419154715506189,2026-12-05
+fiserv,C0086457,202409,5,79664,Índice de Basileia (n) = (e) / (j),0.149986602559991,2026-12-05
+fiserv,C0086457,202409,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),1927315105.19,2026-12-05
+fiserv,C0086457,202409,5,92999,Adicional de Capital Principal,51073850.29,2026-12-05
+fiserv,C0086457,202409,5,134460,RWAcva (g5),0.0,2026-12-05
+fiserv,C0086457,202409,5,134461,RWAsp (i),777065228.78,2026-12-05
+fiserv,C0086457,202409,5,138232,RWA para Risco de Crédito (f),1055003527.16,2026-12-05
+fiserv,C0086457,202409,5,142840,RWAdrc (g6),0.0,2026-12-05
+fiserv,C0086457,202412,1,78182,Ativo Total,5133468915.6,2026-12-05
+fiserv,C0086457,202412,1,78183,Carteira de Crédito Classificada,751133.45,2026-12-05
+fiserv,C0086457,202412,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,3960350754.38,2026-12-05
+fiserv,C0086457,202412,1,78185,Captações,579456493.13,2026-12-05
+fiserv,C0086457,202412,1,78186,Patrimônio Líquido,1173118161.22,2026-12-05
+fiserv,C0086457,202412,1,78187,Lucro Líquido,1782803.4199999,2026-12-05
+fiserv,C0086457,202412,1,79649,Patrimônio de Referência para Comparação com o RWA (e),246542435.36,2026-12-05
+fiserv,C0086457,202412,1,79662,Índice de Imobilização,-0.111733018373799,2026-12-05
+fiserv,C0086457,202412,1,79664,Índice de Basileia,0.115727085673402,2026-12-05
+fiserv,C0086457,202412,2,78182,Ativo Total (k) = (i) - (j),5133468915.6,2026-12-05
+fiserv,C0086457,202412,2,78188,Disponibilidades (a),55764864.94,2026-12-05
+fiserv,C0086457,202412,2,78189,Aplicações Interfinanceiras de Liquidez (b),0.0,2026-12-05
+fiserv,C0086457,202412,2,78190,TVM e Instrumentos Financeiros Derivativos (c),5164069.19,2026-12-05
+fiserv,C0086457,202412,2,78191,Operações de Crédito (d1),751133.45,2026-12-05
+fiserv,C0086457,202412,2,78192,Provisão sobre Operações de Crédito (d2),-10407.82,2026-12-05
+fiserv,C0086457,202412,2,78193,Operações de Crédito Líquidas de Provisão (d),740725.63,2026-12-05
+fiserv,C0086457,202412,2,78194,Arrendamento Mercantil a Receber (e1),0.0,2026-12-05
+fiserv,C0086457,202412,2,78195,Imobilizado de Arrendamento (e2),0.0,2026-12-05
+fiserv,C0086457,202412,2,78196,Credores por Antecipação de Valor Residual (e3),0.0,2026-12-05
+fiserv,C0086457,202412,2,78197,Provisão sobre Arrendamento Mercantil (e4),0.0,2026-12-05
+fiserv,C0086457,202412,2,78198,Arrendamento Mercantil Líquido de Provisão (e),0.0,2026-12-05
+fiserv,C0086457,202412,2,78199,Outros Créditos - Líquido de Provisão (f),550886801.93,2026-12-05
+fiserv,C0086457,202412,2,78200,Outros Ativos Realizáveis (g),3149165539.93,2026-12-05
+fiserv,C0086457,202412,2,78201,Permanente Ajustado (h),1371746913.98,2026-12-05
+fiserv,C0086457,202412,2,78202,Ativo Total Ajustado (i) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h),5133468915.6,2026-12-05
+fiserv,C0086457,202412,3,78185,Captações (e) = (a) + (b) + (c) + (d),579456493.13,2026-12-05
+fiserv,C0086457,202412,3,78186,Patrimônio Líquido (i),1173118161.22,2026-12-05
+fiserv,C0086457,202412,3,78282,Depósitos à Vista (a1),0.0,2026-12-05
+fiserv,C0086457,202412,3,78283,Depósitos de Poupança (a2),0.0,2026-12-05
+fiserv,C0086457,202412,3,78284,Depósitos Interfinanceiros (a3),0.0,2026-12-05
+fiserv,C0086457,202412,3,78285,Depósitos Outros (a6),0.0,2026-12-05
+fiserv,C0086457,202412,3,78286,Depósitos a Prazo (a4),0.0,2026-12-05
+fiserv,C0086457,202412,3,78287,Depósito Total (a),0.0,2026-12-05
+fiserv,C0086457,202412,3,78288,Obrigações por Operações Compromissadas (b),0.0,2026-12-05
+fiserv,C0086457,202412,3,78289,Letras de Crédito Imobiliário (c1),0.0,2026-12-05
+fiserv,C0086457,202412,3,78290,Letras de Crédito do Agronegócio (c2),0.0,2026-12-05
+fiserv,C0086457,202412,3,78291,Letras Financeiras (c3),0.0,2026-12-05
+fiserv,C0086457,202412,3,78292,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-05
+fiserv,C0086457,202412,3,78293,Outros Recursos de Aceites e Emissão de Títulos (c5),0.0,2026-12-05
+fiserv,C0086457,202412,3,78294,Recursos de Aceites e Emissão de Títulos (c),0.0,2026-12-05
+fiserv,C0086457,202412,3,78295,Obrigações por Empréstimos e Repasses (d),579456493.13,2026-12-05
+fiserv,C0086457,202412,3,78296,Instrumentos Derivativos (f),0.0,2026-12-05
+fiserv,C0086457,202412,3,78297,Outras Obrigações (g),3380894261.25,2026-12-05
+fiserv,C0086457,202412,3,78298,Passivo Circulante e Exigível a Longo Prazo (h) = (e) + (f) + (g),3960350754.38,2026-12-05
+fiserv,C0086457,202412,3,78300,Passivo Total (j) = (h) + (i),5133468915.6,2026-12-05
+fiserv,C0086457,202412,3,110560,Conta de Pagamento Pré-Paga (a5),0.0,2026-12-05
+fiserv,C0086457,202412,4,78187,Lucro Líquido (j) = (g) + (h) + (i),1782803.4199999,2026-12-05
+fiserv,C0086457,202412,4,78203,Rendas de Operações de Crédito (a1),46114431.6,2026-12-05
+fiserv,C0086457,202412,4,78204,Rendas de Operações de Arrendamento Mercantil (a2),0.0,2026-12-05
+fiserv,C0086457,202412,4,78205,Rendas de Operações com TVM (a3),1661984.56,2026-12-05
+fiserv,C0086457,202412,4,78206,Rendas de Operações com Instrumentos Financeiros Derivativos (a4),0.0,2026-12-05
+fiserv,C0086457,202412,4,78207,Resultado de Operações de Câmbio (a5),0.0,2026-12-05
+fiserv,C0086457,202412,4,78208,Receitas de Intermediação Financeira (a) = (a1) + (a2) + (a3) + (a4) + (a5) + (a6),47776416.16,2026-12-05
+fiserv,C0086457,202412,4,78209,Despesas de Captação (b1),0.0,2026-12-05
+fiserv,C0086457,202412,4,78210,Despesas de Obrigações por Empréstimos e Repasses (b2),-33811378.73,2026-12-05
+fiserv,C0086457,202412,4,78211,Despesas de Operações de Arrendamento Mercantil (b3),0.0,2026-12-05
+fiserv,C0086457,202412,4,78212,Resultado de Operações de Câmbio (b4),-21198850.12,2026-12-05
+fiserv,C0086457,202412,4,78213,Resultado de Provisão para Créditos de Difícil Liquidação (b5),-4359409.27,2026-12-05
+fiserv,C0086457,202412,4,78214,Despesas de Intermediação Financeira (b) = (b1) + (b2) + (b3) + (b4) + (b5),-59369638.12,2026-12-05
+fiserv,C0086457,202412,4,78215,Resultado de Intermediação Financeira (c) = (a) + (b),-11593221.96,2026-12-05
+fiserv,C0086457,202412,4,78216,Rendas de Prestação de Serviços (d1),745529987.8,2026-12-05
+fiserv,C0086457,202412,4,78217,Rendas de Tarifas Bancárias (d2),0.0,2026-12-05
+fiserv,C0086457,202412,4,78218,Despesas de Pessoal (d3),-231913434.48,2026-12-05
+fiserv,C0086457,202412,4,78219,Despesas Administrativas (d4),-382501243.08,2026-12-05
+fiserv,C0086457,202412,4,78220,Despesas Tributárias (d5),-69020771.78,2026-12-05
+fiserv,C0086457,202412,4,78221,Resultado de Participações (d6),4969106.25,2026-12-05
+fiserv,C0086457,202412,4,78222,Outras Receitas Operacionais (d7),122115664.78,2026-12-05
+fiserv,C0086457,202412,4,78223,Outras Despesas Operacionais (d8),-185288602.53,2026-12-05
+fiserv,C0086457,202412,4,78224,Outras Receitas/Despesas Operacionais (d) = (d1) + (d2) + (d3) + (d4) + (d5) + (d6) + (d7) + (d8),3890706.95999989,2026-12-05
+fiserv,C0086457,202412,4,78225,Resultado Operacional (e) = (c) + (d),-7702515.0000001,2026-12-05
+fiserv,C0086457,202412,4,78226,"Resultado antes da Tributação, Lucro e Participação (g) = (e) + (f)",-31943261.7300001,2026-12-05
+fiserv,C0086457,202412,4,78227,Resultado Não Operacional (f),-24240746.73,2026-12-05
+fiserv,C0086457,202412,4,78228,Imposto de Renda e Contribuição Social (h),33726065.15,2026-12-05
+fiserv,C0086457,202412,4,78229,Participação nos Lucros (i),0.0,2026-12-05
+fiserv,C0086457,202412,4,78230,Juros Sobre Capital Social de Cooperativas (k),0.0,2026-12-05
+fiserv,C0086457,202412,4,78231,Rendas de Aplicações Compulsórias (a6),0.0,2026-12-05
+fiserv,C0086457,202412,5,79645,Capital Principal para Comparação com RWA (a),246542435.36,2026-12-05
+fiserv,C0086457,202412,5,79646,Capital Complementar (b),0.0,2026-12-05
+fiserv,C0086457,202412,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),246542435.36,2026-12-05
+fiserv,C0086457,202412,5,79648,Capital Nível II (d),0.0,2026-12-05
+fiserv,C0086457,202412,5,79649,Patrimônio de Referência para Comparação com o RWA (e),246542435.36,2026-12-05
+fiserv,C0086457,202412,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),0.0,2026-12-05
+fiserv,C0086457,202412,5,79652,RWAcam (g1),0.0,2026-12-05
+fiserv,C0086457,202412,5,79653,RWAcom (g2),0.0,2026-12-05
+fiserv,C0086457,202412,5,79654,RWAjur (g3),0.0,2026-12-05
+fiserv,C0086457,202412,5,79655,RWAacs (g4),0.0,2026-12-05
+fiserv,C0086457,202412,5,79656,RWA para Risco Operacional (h),95246349.25,2026-12-05
+fiserv,C0086457,202412,5,79658,Exposição Total (k),0.0,2026-12-05
+fiserv,C0086457,202412,5,79659,Índice de Capital Principal (l) = (a) / (j),0.115727085673402,2026-12-05
+fiserv,C0086457,202412,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.115727085673402,2026-12-05
+fiserv,C0086457,202412,5,79662,Índice de Imobilização (p),-0.111733018373799,2026-12-05
+fiserv,C0086457,202412,5,79664,Índice de Basileia (n) = (e) / (j),0.115727085673402,2026-12-05
+fiserv,C0086457,202412,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),2130377983.04,2026-12-05
+fiserv,C0086457,202412,5,92999,Adicional de Capital Principal,56455016.55,2026-12-05
+fiserv,C0086457,202412,5,98576,IRRBB,8123.25,2026-12-05
+fiserv,C0086457,202412,5,134460,RWAcva (g5),0.0,2026-12-05
+fiserv,C0086457,202412,5,134461,RWAsp (i),853004623.58,2026-12-05
+fiserv,C0086457,202412,5,138232,RWA para Risco de Crédito (f),1182127010.21,2026-12-05
+fiserv,C0086457,202412,5,142840,RWAdrc (g6),0.0,2026-12-05
 fiserv,C0086457,202503,1,16,Número de Agências,3.0,2026-12-05
 fiserv,C0086457,202503,1,17,Número de Postos de Atendimento,0.0,2026-12-05
 fiserv,C0086457,202503,1,79649,Patrimônio de Referência para Comparação com o RWA (e),170693192.36,2026-12-05
