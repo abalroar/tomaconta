@@ -97,6 +97,8 @@ def media_ponderada_por_valor(
 _MESES_ROTULO = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 # Quantos rótulos de fim de linha cabem sem encavalar num gráfico de meia largura.
 MAXIMO_ROTULOS_FINAIS = 3
+# Distância mínima, em pixels estimados, entre dois rótulos de fim de linha.
+ESPACO_ROTULO_FINAL = 20
 
 
 def format_ano_mes_label(value) -> str:
@@ -657,7 +659,7 @@ def _apply_base_layout(fig: go.Figure, title: str, yaxis_title: str, x_order: Se
         hoverlabel=dict(bgcolor="white", font_size=12),
         legend=dict(
             orientation="h", yanchor="top", y=-0.19, xanchor="left", x=0,
-            title_text="", font=dict(size=11), entrywidth=175, entrywidthmode="pixels",
+            title_text="", font=dict(size=11),
             groupclick="togglegroup",
         ),
         margin=dict(l=54, r=90, t=58, b=68 + 22 * legend_rows),
@@ -706,14 +708,14 @@ def _add_latest_labels(fig: go.Figure, value_range: tuple[float, float] | None =
     positioned = []
     for trace, last_index, value in sorted(items, key=lambda item: item[2]):
         desired = (value - lower) / span * plot_height
-        position = max(desired, positioned[-1][3] + 16) if positioned else desired
+        position = max(desired, positioned[-1][3] + ESPACO_ROTULO_FINAL) if positioned else desired
         positioned.append((trace, last_index, desired, position))
     ceiling = plot_height
     for index in range(len(positioned) - 1, -1, -1):
         trace, last_index, desired, position = positioned[index]
         position = min(position, ceiling)
         positioned[index] = (trace, last_index, desired, position)
-        ceiling = position - 16
+        ceiling = position - ESPACO_ROTULO_FINAL
     for trace, last_index, desired, position in positioned:
         trace.legendgroup = trace.name
         # A text-only trace follows its series when the legend hides a group.
