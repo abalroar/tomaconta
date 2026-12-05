@@ -1406,24 +1406,46 @@ def _render_tabela_mensal(wide: pd.DataFrame) -> None:
     if not meses:
         st.info("O período selecionado não tem mês com saldo de crédito publicado.")
         return
-    chave = st.segmented_control(
-        "Métrica", [m.chave for m in T.METRICAS], default="saldo",
-        format_func=lambda c: T.POR_CHAVE[c].rotulo, key="sgs_tabela_mensal_metrica",
-    ) or "saldo"
-    tabela = T.montar(historia, chave, meses)
-    st.markdown(T.html(tabela), unsafe_allow_html=True)
-    janela = "" if len(meses) == len([m for m in wide.index if m <= ultimo]) else (
-        " Janela longa: dezembros anteriores mais os últimos 13 meses."
-    )
-    st.caption(f"{tabela.metrica.nota}{janela} Fonte: {T.FONTE}. Séries não dessazonalizadas.")
-    st.download_button(
-        "Baixar as seis tabelas em Excel",
-        data=T.excel(historia, meses),
-        file_name=f"tabela_mensal_credito_{ultimo:%Y%m}.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        key="sgs_tabela_mensal_excel",
-        help="Uma aba por métrica, com os meses nas colunas e a variação em 12 meses no fim.",
-    )
+    visao = st.segmented_control(
+        "Visão", ["Foto do mês", "Série mensal"], default="Foto do mês", key="sgs_tabela_mensal_visao",
+        help="Foto do mês: um mês, com todas as métricas nas colunas. Série mensal: uma métrica, com os meses nas colunas.",
+    ) or "Foto do mês"
+    foto = T.montar_foto(historia, meses[-1])
+    if visao == "Foto do mês":
+        st.markdown(T.html_foto(foto), unsafe_allow_html=True)
+        st.caption(f"{T.NOTA_FOTO} Fonte: {T.FONTE}.")
+    else:
+        chave = st.segmented_control(
+            "Métrica", [m.chave for m in T.METRICAS], default="saldo",
+            format_func=lambda c: T.POR_CHAVE[c].rotulo, key="sgs_tabela_mensal_metrica",
+        ) or "saldo"
+        tabela = T.montar(historia, chave, meses)
+        st.markdown(T.html(tabela), unsafe_allow_html=True)
+        janela = "" if len(meses) == len([m for m in wide.index if m <= ultimo]) else (
+            " Janela longa: dezembros anteriores mais os últimos 13 meses."
+        )
+        st.caption(f"{tabela.metrica.nota}{janela} Fonte: {T.FONTE}. Séries não dessazonalizadas.")
+    coluna_excel, coluna_ppt, _ = st.columns([0.3, 0.3, 0.4])
+    with coluna_excel:
+        st.download_button(
+            "Baixar em Excel",
+            data=T.excel(historia, meses),
+            file_name=f"tabela_mensal_credito_{meses[-1]:%Y%m}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="sgs_tabela_mensal_excel",
+            help="A foto do mês e uma aba por métrica, com os meses nas colunas e a variação em 12 meses no fim.",
+            width="stretch",
+        )
+    with coluna_ppt:
+        st.download_button(
+            "Baixar a foto em PowerPoint",
+            data=T.pptx_foto(foto),
+            file_name=f"foto_credito_{meses[-1]:%Y%m}.pptx",
+            mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            key="sgs_tabela_mensal_pptx",
+            help="Tabela editável, com PF e PJ quebrados em páginas.",
+            width="stretch",
+        )
 
 
 def _render_situation(wide: pd.DataFrame) -> None:
