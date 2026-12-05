@@ -194,10 +194,10 @@
     "202612"
   ],
   "total_periodos": 192,
-  "series": 150,
-  "timestamp_salvamento": "2026-12-05T01:28:40.483909",
+  "series": 161,
+  "timestamp_salvamento": "2026-12-05T02:03:18.120013",
   "fonte": "BCData/SGS",
-  "total_registros": 28192,
+  "total_registros": 30018,
   "colunas": [
     "data",
     "codigo",
@@ -212,12 +212,12 @@
   "extra": {
     "inicio_solicitado": "2011-01-01",
     "fim_solicitado": "2026-12-05",
-    "series_no_arquivo": 150,
-    "series_da_rodada": 150,
-    "series_solicitadas": 150,
-    "series_com_dados": 150,
+    "series_no_arquivo": 161,
+    "series_da_rodada": 161,
+    "series_solicitadas": 161,
+    "series_com_dados": 161,
     "falhas": [],
-    "registry_size": 150,
+    "registry_size": 161,
     "latest_period_by_series": {
       "cdi_aa": "2026-12",
       "comprometimento_amortizacao": "2026-09",
@@ -250,7 +250,18 @@
       "concessoes_sa_total": "2026-10",
       "concessoes_total": "2026-10",
       "credito_ampliado_divida_externa": "2026-10",
+      "credito_ampliado_empresas": "2026-10",
+      "credito_ampliado_empresas_divida_externa": "2026-10",
+      "credito_ampliado_empresas_emprestimos": "2026-10",
+      "credito_ampliado_empresas_titulos": "2026-10",
       "credito_ampliado_emprestimos": "2026-10",
+      "credito_ampliado_familias": "2026-10",
+      "credito_ampliado_governo": "2026-10",
+      "credito_ampliado_privado": "2026-10",
+      "credito_ampliado_privado_divida_externa": "2026-10",
+      "credito_ampliado_privado_emprestimos": "2026-10",
+      "credito_ampliado_privado_securitizados": "2026-10",
+      "credito_ampliado_privado_titulos_privados": "2026-10",
       "credito_ampliado_titulos": "2026-10",
       "credito_ampliado_total": "2026-10",
       "desocupacao": "2026-10",
@@ -374,15 +385,15 @@
     "household_latest_period": "2026-09",
     "publication_date": "2026-12-05"
   },
-  "baseline_publication_id": "tomaconta-credito-202610-scr-202609-20261205-v3",
+  "baseline_publication_id": "tomaconta-credito-202610-scr-202609-20261205-v4",
   "integridade": {
     "versao": 1,
-    "geracao": "3e7016e2de174dffa0abe146e35bf1b3",
+    "geracao": "05d783fb984449439760168918d845ee",
     "arquivo_dados": "dados.parquet",
-    "sha256": "e546e2d441688367f1cb02b6a8ff26dfddf71b6442fa7ca5a1b8ba2d3a3dc9c6",
-    "tamanho_bytes": 151798
+    "sha256": "e5d4771f7873316a3f7b1046be4d4453714d4dbc002cbc945ea47817790bc01f",
+    "tamanho_bytes": 165690
   },
-  "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v4",
+  "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v5",
   "release_tag": "v1.1-cache",
-  "sha256": "e546e2d441688367f1cb02b6a8ff26dfddf71b6442fa7ca5a1b8ba2d3a3dc9c6"
+  "sha256": "e5d4771f7873316a3f7b1046be4d4453714d4dbc002cbc945ea47817790bc01f"
 }

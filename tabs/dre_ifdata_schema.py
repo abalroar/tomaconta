@@ -190,61 +190,6 @@ def build_mapping_candidates(df: pd.DataFrame, config: Mapping[str, Any]) -> dic
     }
 
 
-def validate_mapping(
-    df: pd.DataFrame,
-    mapping_result: Mapping[str, Any],
-    config: Mapping[str, Any],
-    *,
-    sample_size: int = 2000,
-) -> pd.DataFrame:
-    if df.empty:
-        return pd.DataFrame()
-    identities = list(config.get("identities", []))
-    if not identities:
-        return pd.DataFrame()
-    needed = _identity_canonical_names(identities)
-    sample = df.head(sample_size).copy()
-    canonical = canonicalize_dataframe(sample, mapping_result, config, canonical_names=needed)
-    rows: list[dict[str, Any]] = []
-    for identity in identities:
-        target = str(identity.get("target") or "")
-        components = [str(c) for c in identity.get("components", [])]
-        optional = set(str(c) for c in identity.get("optional_components", []))
-        if target not in canonical.columns:
-            rows.append(_identity_summary_row(identity, STATUS_NOT_TESTABLE, None, None, None, "alvo ausente na amostra"))
-            continue
-        component_cols = [c for c in components if c in canonical.columns]
-        required_missing_cols = [c for c in components if c not in canonical.columns and c not in optional]
-        if not component_cols:
-            rows.append(_identity_summary_row(identity, STATUS_NOT_TESTABLE, None, None, None, "componentes ausentes na amostra"))
-            continue
-        target_series = pd.to_numeric(canonical[target], errors="coerce")
-        comp_sum = canonical[component_cols].apply(pd.to_numeric, errors="coerce").sum(axis=1, min_count=1)
-        valid_mask = target_series.notna() & comp_sum.notna()
-        if not valid_mask.any():
-            rows.append(_identity_summary_row(identity, STATUS_NOT_TESTABLE, None, None, None, "sem linhas com alvo e componentes"))
-            continue
-        diff = target_series[valid_mask] - comp_sum[valid_mask]
-        scale = pd.concat([target_series[valid_mask].abs(), comp_sum[valid_mask].abs()], axis=1).max(axis=1)
-        tolerance = np.maximum(ABS_TOLERANCE, scale * REL_TOLERANCE)
-        ok_mask = diff.abs() <= tolerance
-        ok_rate = float(ok_mask.mean())
-        max_abs_diff = float(diff.abs().max())
-        median_abs_diff = float(diff.abs().median())
-        if ok_rate >= 0.98 and not required_missing_cols:
-            status = STATUS_OK
-        elif ok_rate >= 0.90:
-            status = STATUS_ATTENTION
-        else:
-            status = STATUS_ERROR
-        note = ""
-        if required_missing_cols:
-            status = STATUS_ATTENTION if status == STATUS_OK else status
-            note = "componentes obrigatórios sem coluna: " + ", ".join(required_missing_cols)
-        rows.append(_identity_summary_row(identity, status, ok_rate, max_abs_diff, median_abs_diff, note))
-    return pd.DataFrame(rows)
-
-
 def canonicalize_dataframe(
     df: pd.DataFrame,
     mapping_result: Mapping[str, Any],
@@ -614,16 +559,6 @@ def export_to_excel(
     return output.getvalue()
 
 
-def execution_plan_markdown() -> str:
-    return """
-1. Consulta automática ao IFData do Banco Central por competência e perímetro.
-2. Identidade resolvida pelo cadastro oficial e CodInst; ausências permanecem N/D.
-3. Conversão explícita de reais da fonte para R$ mil no motor e R$ milhões na exibição.
-4. Mapeamento e conciliação dos subtotais disponíveis em Fonte e metodologia e Validações.
-5. Nova consulta pelo botão Atualizar do BC; recuperação validada da mesma competência e perímetro se o BC estiver indisponível.
-"""
-
-
 def _dre_bcb_periods(kind: int, root: str) -> list[str]:
     from utils.dre_bcb_source import available_periods
     return available_periods(kind, Path(root))
@@ -783,13 +718,6 @@ def render_streamlit_app() -> None:
             st.dataframe(schema_df, hide_index=True, use_container_width=True)
 
 
-def _load_parquets_for_ui(files_or_paths: Sequence[Any]) -> pd.DataFrame:
-    local_paths = [Path(p) for p in files_or_paths if isinstance(p, (str, Path))]
-    if len(local_paths) == len(files_or_paths):
-        return _load_local_parquet_paths_cached(_local_cache_signature(local_paths))
-    return load_parquet_files(files_or_paths)
-
-
 def _local_cache_signature(paths: Sequence[Path]) -> tuple[tuple[str, float, int], ...]:
     signature = []
     for path in paths:
@@ -828,63 +756,6 @@ def _discover_local_parquet_options() -> list[Path]:
             if path.resolve() not in {option.resolve() for option in options}:
                 options.append(path)
     return options
-
-
-def _render_selection_controls(st, df: pd.DataFrame, inst_col: str, period_col: str) -> Optional[pd.Series]:
-    st.markdown("#### Seleção da DRE")
-    institutions = sorted(df[inst_col].dropna().astype(str).unique().tolist())
-    if not institutions:
-        st.error("A coluna inferida como instituição não possui valores.")
-        return None
-    default_idx = _default_institution_index(institutions)
-    col_inst, col_period = st.columns([2, 1])
-    with col_inst:
-        institution = st.selectbox(
-            "Instituição",
-            institutions,
-            index=default_idx,
-            key="dre_schema_institution",
-        )
-    filtered_inst = df[df[inst_col].astype(str) == str(institution)].copy()
-    periods = _sort_period_values(filtered_inst[period_col].dropna().unique().tolist())
-    if not periods:
-        st.error("Não há período para a instituição selecionada.")
-        return None
-    with col_period:
-        period = st.selectbox(
-            "Data / período",
-            periods,
-            index=len(periods) - 1,
-            format_func=lambda value: str(value),
-            key="dre_schema_period",
-        )
-    selected = filtered_inst[filtered_inst[period_col].astype(str) == str(period)].copy()
-    if selected.empty:
-        st.warning("Não há registro para a combinação selecionada.")
-        return None
-    if len(selected) > 1:
-        st.warning("Há múltiplas linhas para a mesma instituição e período. Nenhuma agregação automática será feita.")
-        selected = selected.copy()
-        selected["_registro_ui"] = selected.apply(
-            lambda r: f"{r.get('__arquivo_origem', 'arquivo')} | linha {r.get('__linha_origem', r.name)}",
-            axis=1,
-        )
-        row_label = st.selectbox(
-            "Registro específico",
-            selected["_registro_ui"].tolist(),
-            key="dre_schema_duplicate_row",
-        )
-        return selected[selected["_registro_ui"] == row_label].iloc[0]
-    return selected.iloc[0]
-
-
-def _render_context_caption(st, row: pd.Series, inst_col: str, period_col: str) -> None:
-    source = row.get("__arquivo_origem", "")
-    source_line = row.get("__linha_origem", "")
-    st.caption(
-        f"Instituição: {row.get(inst_col)} | Período: {row.get(period_col)} | "
-        f"Origem: {source} linha {source_line}"
-    )
 
 
 def _render_key_metrics(st, dre_df: pd.DataFrame) -> None:
@@ -1458,21 +1329,6 @@ def _identifier_score(series: pd.Series, canonical_name: str) -> float:
     if canonical_name == "institution":
         return float(non_null.astype(str).str.len().median()) / 100.0 + float(non_null.nunique() > 1)
     return float(non_null.nunique() > 1)
-
-
-def _identifier_rows(id_matches: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
-    rows = []
-    for key, value in id_matches.items():
-        rows.append(
-            {
-                "identificador": key,
-                "coluna_origem": value.get("column"),
-                "método": value.get("method"),
-                "confiança": value.get("confidence"),
-                "motivo": value.get("reason"),
-            }
-        )
-    return rows
 
 
 def _default_institution_index(institutions: Sequence[str]) -> int:

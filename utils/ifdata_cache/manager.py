@@ -477,16 +477,6 @@ class CacheManager:
         """Retorna informações sobre todos os caches disponíveis para UI."""
         return CACHES_INFO.copy()
 
-    def get_cache_info_completa(self, tipo: str) -> Dict[str, Any]:
-        """Retorna informações completas sobre um cache específico."""
-        info_base = CACHES_INFO.get(tipo, {})
-        info_cache = self.info(tipo)
-
-        return {
-            **info_base,
-            **info_cache,
-            "tipo": tipo,
-        }
 
     def extrair_periodos_com_salvamento(
         self,

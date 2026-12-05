@@ -91,17 +91,6 @@ def resolve_release_tag(
     return default if value in DEPRECATED_RELEASE_TAGS else value
 
 
-def resolve_raw_repo(
-    secrets_provider: Mapping[str, Any] | Any | None = None,
-    default: str = DEFAULT_RAW_REPO,
-) -> str:
-    return _resolve_value(
-        env_key="TOMACONTA_RAW_REPO",
-        default=default,
-        secrets_provider=secrets_provider,
-    )[0]
-
-
 def build_release_base_url(
     repo: str | None = None,
     tag: str | None = None,

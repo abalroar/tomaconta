@@ -109,3 +109,35 @@ def test_normalizar_remove_duplicata_identica():
              "NomeColuna": "Ativo Total", "Saldo": 1.0}
     df, alertas = ifdata._normalizar([linha, dict(linha), dict(linha, Saldo=2.0)])
     assert len(df) == 1 and len(alertas) == 1
+
+
+def test_baixar_cai_para_o_site_do_ifdata_quando_a_olinda_falha(monkeypatch):
+    import pandas as pd
+    import requests
+    import utils.ifdata_cache.ifdata_web as web
+
+    def falha(*a, **k):
+        raise requests.ConnectionError("fora do ar")
+
+    class Site:
+        def valores(self, relatorio, tipo):
+            assert (relatorio, tipo) == (1, 1)
+            return pd.DataFrame([
+                {"CodInst": "C0084710", "AnoMes": "202606", "NumeroRelatorio": "1", "Conta": "140220",
+                 "NomeColuna": "Ativo Total", "Saldo": 10.0},
+                {"CodInst": "C9999999", "AnoMes": "202606", "NumeroRelatorio": "1", "Conta": "140220",
+                 "NomeColuna": "Ativo Total", "Saldo": 99.0},
+            ])
+
+    monkeypatch.setattr(requests, "get", falha)
+    monkeypatch.setattr(web, "get_web_source", lambda periodo: Site())
+    linhas = ifdata.baixar("202606", "1", ["C0084710"], tentativas=1)
+    assert linhas == [{"CodInst": "C0084710", "AnoMes": "202606", "NumeroRelatorio": "1", "Conta": "140220",
+                       "NomeColuna": "Ativo Total", "Saldo": 10.0}]
+    # Antes de 2025 o site não tem o leiaute: o período fica como falha.
+    assert ifdata.baixar("202412", "1", ["C0084710"], tentativas=1) is None
+
+
+def test_criterio_do_peer_inclui_cielo_e_fiserv():
+    assert {"cielo", "fiserv"} <= set(C.ORDEM)
+    assert "conglomerado prudencial próprio" in C.CRITERIO
