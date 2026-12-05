@@ -169,6 +169,13 @@ CACHES_INFO = {
         "todas_variaveis": True,
         "periodicidade": "mensal",
     },
+    "scr_segmento": {
+        "nome_exibicao": "SCR.data por segmento S1–S5 (BCB)",
+        "descricao": "Carteira, inadimplência e ativo problemático por segmento prudencial, produto e porte",
+        "relatorio": None,  # ZIPs anuais do PDA no leiaute planilha, sem API
+        "todas_variaveis": True,
+        "periodicidade": "mensal",
+    },
     "mercado_credito_sgs": {
         "nome_exibicao": "Estatísticas Crédito BC (SGS/BCB)",
         "descricao": "Séries agregadas de concessões, estoques, inadimplência, taxas e famílias",
@@ -228,6 +235,7 @@ class CacheManager:
         from .cosif_4010 import Cosif4010Cache
         from .spb_meios_pagamento import SPBMeiosPagamentoCache
         from .scr_data import SCRDataCache
+        from .scr_segmento import SCRSegmentoCache
         from .sgs_credit import SGSCreditCache
         from .mercado_imobiliario import MercadoImobiliarioCache
 
@@ -263,6 +271,8 @@ class CacheManager:
         self.registrar(SPBMeiosPagamentoCache(self.base_dir))
         # Cache do SCR.data (ZIPs anuais do PDA/BCB, sem API)
         self.registrar(SCRDataCache(self.base_dir))
+        # SCR.data por segmento prudencial S1–S5 (leiaute planilha do PDA/BCB)
+        self.registrar(SCRSegmentoCache(self.base_dir))
         # Cache de estatísticas agregadas de crédito (API BCData/SGS)
         self.registrar(SGSCreditCache(self.base_dir))
         self.registrar(MercadoImobiliarioCache(self.base_dir))

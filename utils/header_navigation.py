@@ -5,21 +5,27 @@ from html import escape
 import streamlit as st
 
 
+# Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
+# separado das análises por instituição, e o que é de meios de pagamento fica
+# num único bloco.
 NAVIGATION_GROUPS = (
+    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)")),
     ("Instituições", (
-        "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Peer Adquirentes", "Evolução", "Scatter Plot",
-        "Conselho e Diretoria",
+        "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
+        "Conselho e Diretoria", "Taxas de Juros por Produto",
+        "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Contas COSIF",
     )),
-    ("Contábil e crédito", (
-        "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Contas COSIF",
-        "Carteira 4.966", "Garantias de Arranjo",
-    )),
-    ("Mercado", (
-        "Estatísticas Crédito BC", "Taxas de Juros por Produto",
-        "Meios de Pagamento (SPB)",
+    ("Meios de Pagamento", (
+        "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
     )),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
 )
+
+# Subtítulo exibido antes da tela indicada, dentro do próprio bloco.
+NAVIGATION_SUBSECTIONS = {
+    "Cockpit": "Visão geral",
+    "DRE (Ind. e Congl.)": "Demonstrações e contas",
+}
 
 
 HEADER_NAVIGATION_CSS = """
@@ -107,6 +113,14 @@ HEADER_NAVIGATION_CSS = """
     color: #1f77b4;
     background: #edf4f9;
 }
+.tc-nav-subsection-label {
+    margin: 10px 12px 2px;
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #8a97a3;
+}
 .tc-nav-section-label {
     margin: 8px 12px 3px;
     font-size: .75rem;
@@ -141,6 +155,9 @@ HEADER_NAVIGATION_CSS = """
 def _render_destinations(prefix: str, labels: tuple[str, ...], current: str,
                          on_navigate: Callable[[str], None]) -> None:
     for index, label in enumerate(labels):
+        subsection = NAVIGATION_SUBSECTIONS.get(label)
+        if subsection:
+            st.html(f'<p class="tc-nav-subsection-label">{escape(subsection)}</p>')
         st.button(
             label,
             key=f"header_nav_{prefix}_{index}",
