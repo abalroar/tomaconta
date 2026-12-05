@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from utils.header_navigation import NAVIGATION_GROUPS
+from utils.header_navigation import EXTERNAL_DESTINATIONS, NAVIGATION_GROUPS
 
 
 def _app_assignments():
@@ -23,13 +23,14 @@ def _app_assignments():
 
 def test_header_groups_keep_every_existing_route_and_name_exactly_once():
     _, menus = _app_assignments()
-    destinations = [label for _, labels in NAVIGATION_GROUPS for label in labels]
+    destinations = [label for _, labels in NAVIGATION_GROUPS for label in labels if label not in EXTERNAL_DESTINATIONS]
     existing = [label for group in menus.values() for label in group]
     assert len(destinations) == len(set(destinations)) == 20
     assert set(destinations) == set(existing)
 
 
-@pytest.mark.parametrize("destination", [label for _, labels in NAVIGATION_GROUPS for label in labels])
+@pytest.mark.parametrize("destination", [label for _, labels in NAVIGATION_GROUPS for label in labels
+                                         if label not in EXTERNAL_DESTINATIONS])
 def test_header_selection_preserves_data_state_and_closes_previous_panel(destination):
     tree, menus = _app_assignments()
     callback = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
@@ -62,6 +63,8 @@ render_header_navigation(st.session_state.menu_atual, "", navigate,
 st.write("Página: " + st.session_state.menu_atual)
 ''').run()
     assert not app.exception
+    links = [link.proto.url for link in app.get("link_button")]
+    assert sorted(links) == sorted(list(EXTERNAL_DESTINATIONS.values()) * 2)
     app.button(key="header_nav_desktop_1_10").click().run()
     assert not app.exception
     assert app.session_state["menu_atual"] == "Carteira 4.966"
@@ -73,16 +76,17 @@ st.write("Página: " + st.session_state.menu_atual)
 
 def test_blocos_separam_sistema_instituicoes_e_meios_de_pagamento():
     grupos = dict(NAVIGATION_GROUPS)
-    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Meios de Pagamento", "Ajuda e dados"]
-    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)")
+    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Meios de Pagamento", "Mercado de Capitais", "Ajuda e dados"]
+    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)",
+                                           "Crédito por porte no IBBA Financials Hub")
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
     assert set(grupos["Meios de Pagamento"]) == {
         "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
     }
 
 
-def test_subtitulos_apontam_para_telas_do_mesmo_bloco():
+def test_subtitulos_apontam_para_os_destinos_de_cada_bloco():
     from utils.header_navigation import NAVIGATION_SUBSECTIONS
     instituicoes = dict(NAVIGATION_GROUPS)["Instituições"]
-    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes)
+    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes) | set(dict(NAVIGATION_GROUPS)["Mercado de Capitais"])
     assert instituicoes[0] in NAVIGATION_SUBSECTIONS

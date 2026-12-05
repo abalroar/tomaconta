@@ -139,23 +139,24 @@ def segmentos_dos_grupos(grupos: Grupos) -> List[str]:
 def _somas(dados: pd.DataFrame, chave: Optional[str], calendario: pd.DatetimeIndex) -> Dict[str, pd.DataFrame]:
     colunas = ["carteira_ativa", "carteira_inadimplida_arrastada", "ativo_problematico"]
     if chave is None:
-        base = dados.groupby("mes")[colunas].sum()
+        base = dados.groupby("mes")[colunas].sum(min_count=1)
         return {coluna: base[[coluna]].rename(columns={coluna: "Total"}).reindex(calendario) for coluna in colunas}
-    base = dados.groupby(["mes", chave])[colunas].sum()
+    base = dados.groupby(["mes", chave])[colunas].sum(min_count=1)
     return {coluna: base[coluna].unstack(chave).reindex(calendario) for coluna in colunas}
 
 
 def metricas_de_somas(carteira: pd.DataFrame, inad: pd.DataFrame, ativo: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """Todas as métricas a partir das três somas, no calendário contínuo."""
     total = carteira.sum(axis=1, min_count=1)
+    denominador = carteira.where(carteira > 0)
     return {
         "carteira": carteira,
-        "inadimplencia": inad.div(carteira) * 100,
-        "ativo_problematico": ativo.div(carteira) * 100,
+        "inadimplencia": inad.div(denominador) * 100,
+        "ativo_problematico": ativo.div(denominador) * 100,
         "adicao_mes": carteira.diff(1),
         "adicao_12m": carteira.diff(12),
-        "crescimento_aa": (carteira.div(carteira.shift(12)) - 1) * 100,
-        "participacao": carteira.div(total, axis=0) * 100,
+        "crescimento_aa": (carteira.div(denominador.shift(12)) - 1) * 100,
+        "participacao": carteira.div(total.where(total > 0), axis=0) * 100,
     }
 
 
@@ -235,6 +236,27 @@ def leitura_por_serie(series: Mapping[str, pd.DataFrame], mes: pd.Timestamp) -> 
     return tabela
 
 
+def posicao_mensal(series: Mapping[str, pd.DataFrame], mes: pd.Timestamp) -> pd.DataFrame:
+    """Foto em R$ bi, % e p.p. As referências são meses de calendário, inclusive fora da janela exibida."""
+    leitura = leitura_por_serie(series, mes)
+    carteira = leitura[METRICAS["carteira"]]
+    mes_anterior = mes - pd.DateOffset(months=1)
+    base = series["carteira"].reindex([mes_anterior]).iloc[0]
+    npl = series["inadimplencia"]
+    return pd.DataFrame({
+        "Carteira (R$ bi)": carteira / 1e9,
+        "Carteira mês (%)": (carteira.div(base.where(base > 0)) - 1) * 100,
+        "Carteira 12m (%)": leitura[METRICAS["crescimento_aa"]],
+        "Inadimplência (%)": leitura[METRICAS["inadimplencia"]],
+        "Inad. mês (p.p.)": npl.reindex([mes]).iloc[0] - npl.reindex([mes_anterior]).iloc[0],
+        "Inad. 12m (p.p.)": npl.reindex([mes]).iloc[0] - npl.reindex([mes - pd.DateOffset(months=12)]).iloc[0],
+        "Participação (%)": leitura[METRICAS["participacao"]],
+        "Ativo problemático (%)": leitura[METRICAS["ativo_problematico"]],
+        "Adição no mês (R$ bi)": leitura[METRICAS["adicao_mes"]] / 1e9,
+        "Adição em 12 meses (R$ bi)": leitura[METRICAS["adicao_12m"]] / 1e9,
+    }).rename_axis("Série")
+
+
 def matriz(
     dados: pd.DataFrame,
     *,
@@ -271,15 +293,15 @@ def matriz(
 
 
 def _valor_celula(atual: pd.DataFrame, anterior: pd.DataFrame, metrica: str) -> float:
-    carteira = atual["carteira_ativa"].sum()
-    if atual.empty or carteira <= 0:
-        return float("nan")
-    if metrica == "inadimplencia":
-        return atual["carteira_inadimplida_arrastada"].sum() / carteira * 100
-    if metrica == "ativo_problematico":
-        return atual["ativo_problematico"].sum() / carteira * 100
+    carteira = atual["carteira_ativa"].sum(min_count=1)
     if metrica == "carteira":
         return carteira
+    if pd.isna(carteira) or carteira < 0:
+        return float("nan")
+    if metrica == "inadimplencia":
+        return atual["carteira_inadimplida_arrastada"].sum(min_count=1) / carteira * 100 if carteira else float("nan")
+    if metrica == "ativo_problematico":
+        return atual["ativo_problematico"].sum(min_count=1) / carteira * 100 if carteira else float("nan")
     if metrica == "crescimento_aa":
         base = anterior["carteira_ativa"].sum()
         return (carteira / base - 1) * 100 if base > 0 else float("nan")
