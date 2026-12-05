@@ -1479,6 +1479,14 @@ def _render_situation(wide: pd.DataFrame) -> None:
     ])
 
 
+AVISO_QUEBRA_4966 = (
+    "**Quebra em jan/25.** Até 2024, a Res. 2.682 levava à baixa a prejuízo por volta de 360 dias de atraso. "
+    "Com a Res. 4.966, cada banco define quando baixa, e alguns passaram a manter a operação por até cerca de "
+    "540 dias. A dívida vencida fica mais tempo na carteira: a inadimplência acima de 90 dias e a provisão sobem "
+    "sem piora equivalente do crédito. Compare 2025 em diante com cautela contra 2024."
+)
+
+
 def _render_npl(wide: pd.DataFrame, get_cache_manager=None) -> None:
     selected = st.segmented_control(
         "Visão de inadimplência",
@@ -1486,6 +1494,7 @@ def _render_npl(wide: pd.DataFrame, get_cache_manager=None) -> None:
         default=NPL_SUBSECTIONS[0],
         key="sgs_npl_subsection",
     )
+    st.info(AVISO_QUEBRA_4966, icon=":material/timeline:")
     if selected == "Inad por Faixa de Renda":
         if get_cache_manager is None:
             st.error("Gerenciador do cache SCR.data indisponível.")

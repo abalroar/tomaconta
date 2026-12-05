@@ -26535,3 +26535,9 @@ if timer_box_menu is not None and menu_timer_state_key and menu_timer_signature 
     tempo_total_menu = time.perf_counter() - t0_menu_timer
     _timer_store_elapsed(menu_timer_state_key, menu_timer_signature, tempo_total_menu)
     _timer_render_caption(menu_timer_state_key, timer_box_menu, f"Tempo de carregamento da aba {menu}")
+
+st.divider()
+st.caption(
+    "Uso interno, não oficial e sujeito a revisão. Os números vêm de dados públicos do Banco Central e das "
+    "fontes indicadas em cada tela; confira a fonte antes de citar."
+)
