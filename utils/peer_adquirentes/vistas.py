@@ -134,7 +134,8 @@ def _linhas(d: Dados, chaves: list[str], colunas: list[Coluna], blocos: list[str
 
 
 def _fonte(d: Dados) -> str:
-    return ("Fonte: IF.data/BCB (API Olinda), conglomerado prudencial, visão " + d.modo + ". Leiaute COSIF antigo até dez/24 e "
+    return ("Fonte: IF.data/BCB (API Olinda ou, quando ela cai, os arquivos do site, com os mesmos valores), "
+            "conglomerado prudencial, visão " + d.modo + ". Leiaute COSIF antigo até dez/24 e "
             "da Res. 4.966 a partir de mar/25; \"–\" quando a linha não existe no leiaute ou não foi publicada.")
 
 

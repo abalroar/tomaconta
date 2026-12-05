@@ -81,6 +81,47 @@ def test_web_rejects_missing_area_and_unknown_report_filters(tmp_path):
 def test_web_backend_requires_supported_period():
     with pytest.raises(ValueError, match="trimestres"):
         IFDataWeb("202607", None)
+    with pytest.raises(ValueError, match="trimestres"):
+        IFDataWeb("199912", None)
+
+
+def old_layout_files(tmp_path):
+    """Leiaute até set/24: catálogo 2000–2024, cadastro sem c33/c34, nome com espaço no fim e filtro de cadastro."""
+    root = tmp_path / "202409"
+    root.mkdir()
+    info = [{"id": 1, "n": "Ativo Total", "d": "", "td": 3, "ty": 1, "a": 1, "lid": 78182}]
+    cadastro = [
+        {"c0": "1000084710", "c1": "202409", "c2": "CIELO IP - PRUDENCIAL", "c15": "84710", "c30": "0"},
+        {"c0": "1000080075", "c1": "202409", "c2": "OCULTO NO SITE", "c15": "80075", "c30": "1"},
+        {"c0": "68987", "c1": "202409", "c2": "COOPERATIVA", "c15": "", "c30": "0"},
+    ]
+    payloads = {
+        "info202409.json": info,
+        "cadastro202409_1009.json": cadastro,
+        "dados202409_1.json": {"id": 1, "values": [
+            {"e": 1000084710, "v": [{"i": 78182, "v": 10.0}]},
+            {"e": 1000080075, "v": [{"i": 78182, "v": 20.0}]},
+            {"e": 68987, "v": [{"i": 78182, "v": 30.0}]},
+        ]},
+    }
+    catalog = {"dt": 202409, "files": [{"f": f"202409/{name}"} for name in payloads]}
+    catalog["files"].append({"f": "202409/trel.json", "trel": {
+        "id": 104, "n": "Resumo ", "s": [{"id": 1009}],
+        "fx": "if (cad.c30 == 1)  { return 0; } else { return 1; }", "c": [{"ifd": 1, "sc": []}],
+    }})
+    payloads["relatorios2000a2024.json"] = [catalog]
+    for name, payload in payloads.items():
+        (root / name).write_text(json.dumps(payload))
+    return root
+
+
+def test_web_reads_old_layout_with_registry_filter(tmp_path, monkeypatch):
+    old_layout_files(tmp_path)
+    monkeypatch.setattr("utils.ifdata_cache.ifdata_web.requests.get",
+                        lambda *a, **k: pytest.fail("Fonte local auditada não deve baixar novamente"))
+    data = IFDataWeb("202409", tmp_path).valores(1, 1)
+    # c0 com 10 dígitos é conglomerado prudencial (C + código); o filtro do relatório esconde c30 == 1.
+    assert dict(zip(data.CodInst, data.Saldo)) == {"C0084710": 10.0, "00068987": 30.0}
 
 
 def test_web_registry_includes_financial_groups_without_merging_perimeters(tmp_path):

@@ -71,7 +71,4 @@ LACUNAS = {
                          "Ficam \"–\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
     ("fiserv", "202512"): "Fiserv: o IF.data publica o conglomerado prudencial de dez/25 só com capital (balanço e DRE nulos). "
                           "Ficam \"–\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
-    ("cielo", "202312"): "Cielo e Fiserv entraram no peer em 05/12/2026 com os trimestres de 2025 em diante. Dez/23 a dez/24 "
-                         "dependem da API Olinda do BC, fora do ar nesse dia, e entram na próxima atualização; até lá ficam "
-                         "\"–\" a coluna dez/24 e as razões que usam médias de 2024.",
 }
