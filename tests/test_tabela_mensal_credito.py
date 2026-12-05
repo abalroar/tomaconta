@@ -68,7 +68,7 @@ def test_linha_sem_serie_some_e_secao_vazia_tambem(historia):
 def test_excel_tem_uma_aba_por_metrica_com_meses_nas_colunas(historia):
     meses = [pd.Timestamp("2026-09-01"), pd.Timestamp("2026-10-01")]
     livro = load_workbook(BytesIO(T.excel(historia, meses)))
-    assert livro.sheetnames == [m.rotulo[:31] for m in T.METRICAS]
+    assert livro.sheetnames == ["Foto do mês", *[m.rotulo[:31] for m in T.METRICAS]]
     aba = livro["Saldo"]
     assert [aba.cell(4, c).value for c in range(1, 5)] == ["Produto", "Set/26", "Out/26", "Var. 12 meses (%)"]
 
@@ -77,3 +77,77 @@ def test_html_marca_negativos_e_usa_virgula_decimal(historia):
     t = T.montar(historia, "crescimento", [pd.Timestamp("2026-10-01")])
     texto = T.html(t)
     assert "Crescimento em 12 meses" in texto and "," in texto
+
+
+def test_metricas_do_produto_saem_do_registro_pelo_titulo_oficial():
+    from utils.sgs_credit_registry import SGS_SERIES
+    linha = next(l for l in T.LINHAS if l.series.get("saldo") == "saldo_livre_pf_composicao_dividas")
+    assert linha.series["taxa"] == "taxa_livre_pf_composicao_dividas"
+    assert linha.series["inad"] == "inad_livre_pf_composicao_dividas"
+    # Concessões ficam 92 códigos depois do saldo em todo o bloco SGS.
+    saldo, concessoes = (SGS_SERIES[linha.series[c]].code for c in ("saldo", "concessoes"))
+    assert concessoes == saldo + 92
+    # Séries antigas, com outro padrão de apelido, também são achadas pelo título.
+    livre_pf = next(l for l in T.LINHAS if l.series.get("saldo") == "saldo_livre_pf")
+    assert livre_pf.series["taxa"] == "taxa_pf_livre"
+
+
+def test_toda_serie_das_linhas_esta_registrada_e_concessoes_seguem_o_saldo():
+    from utils.sgs_credit_registry import SGS_SERIES
+    for linha in T.LINHAS:
+        for chave, alias in linha.series.items():
+            for nome in (alias,) if isinstance(alias, str) else alias:
+                assert nome in SGS_SERIES or nome.endswith("_derivado"), (linha.rotulo, chave, nome)
+        saldo, conc = linha.series.get("saldo"), linha.series.get("concessoes")
+        if isinstance(conc, str) and saldo in SGS_SERIES and conc.startswith("concessoes_livre") is saldo.startswith("saldo_livre"):
+            if 20540 <= SGS_SERIES[saldo].code <= 20621 and 20632 <= SGS_SERIES[conc].code <= 20713:
+                assert SGS_SERIES[conc].code == SGS_SERIES[saldo].code + 92, linha.rotulo
+
+
+def test_foto_do_mes_traz_nivel_e_variacoes_por_metrica(historia):
+    foto = T.montar_foto(historia, pd.Timestamp("2026-10-01"))
+    linha, valores = next(item for item in foto.linhas if item[0].rotulo == "Total PF")
+    por_coluna = {(c.grupo, c.rotulo, c.calculo): v for c, v in zip(T.COLUNAS_FOTO, valores)}
+    saldo = {c.calculo: v for c, v in zip(T.COLUNAS_FOTO, valores) if c.metrica == "saldo"}
+    assert saldo["nivel"] == pytest.approx(1.330)
+    assert saldo["mes"] == pytest.approx((1330 / 1320 - 1) * 100)
+    assert saldo["ano"] == pytest.approx((1330 / 1210 - 1) * 100)
+    inad = {c.calculo: v for c, v in zip(T.COLUNAS_FOTO, valores) if c.metrica == "inad"}
+    assert inad == {"nivel": pytest.approx(5.33), "mes": pytest.approx(0.01), "ano": pytest.approx(0.12)}
+    conc = {c.calculo: v for c, v in zip(T.COLUNAS_FOTO, valores) if c.metrica == "concessoes"}
+    fluxo = lambda k: (50 + k) + (20 + k)  # noqa: E731
+    assert conc["acum"] == pytest.approx(sum(fluxo(k) for k in range(22, 34)) / 1000)
+    assert conc["acum_ano"] == pytest.approx(
+        (sum(fluxo(k) for k in range(22, 34)) / sum(fluxo(k) for k in range(10, 22)) - 1) * 100)
+    assert por_coluna  # todas as colunas montadas
+
+
+def test_acumulado_em_12_meses_exige_os_12_meses(historia):
+    historia.loc[pd.Timestamp("2026-03-01"), "concessoes_livre_pf"] = None
+    foto = T.montar_foto(historia, pd.Timestamp("2026-10-01"))
+    _, valores = next(item for item in foto.linhas if item[0].rotulo == "Total PF")
+    conc = {c.calculo: v for c, v in zip(T.COLUNAS_FOTO, valores) if c.metrica == "concessoes"}
+    assert conc["acum"] is None and conc["nivel"] is not None
+
+
+def test_crescimento_de_produto_que_partiu_de_zero_fica_sem_dado(historia):
+    historia["saldo_livre_pf"] = 0.0
+    historia.loc[pd.Timestamp("2026-10-01"), "saldo_livre_pf"] = 5.0
+    t = T.montar(historia, "crescimento", [pd.Timestamp("2026-10-01")])
+    _, valores, _ = next(item for item in t.linhas if item[0].rotulo == "Recursos livres")
+    assert valores == [None]
+
+
+def test_foto_vira_slides_editaveis_com_continuacao_da_secao(historia):
+    from pptx import Presentation
+    foto = T.montar_foto(historia, pd.Timestamp("2026-10-01"))
+    prs = Presentation(BytesIO(T.pptx_foto(foto, linhas_por_slide=2)))
+    tabelas = [next(s.table for s in slide.shapes if s.has_table) for slide in prs.slides]
+    assert len(tabelas) >= 2
+    assert tabelas[0].cell(1, 1).text == "Mês" and tabelas[0].cell(0, 1).text == "Saldo (R$ bi)"
+    assert any("(continuação)" in t.cell(2, 0).text for t in tabelas[1:])
+
+
+def test_html_da_foto_agrupa_as_colunas_por_metrica(historia):
+    texto = T.html_foto(T.montar_foto(historia, pd.Timestamp("2026-10-01")))
+    assert 'colspan="3" style="text-align:center">Saldo (R$ bi)' in texto and "Δ 12m p.p." in texto and "Out/26" in texto

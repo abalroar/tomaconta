@@ -22,6 +22,7 @@ from utils.spb_meios_pagamento_viz import (
     format_trimestre_label,
     melt_nucleo_spb,
     latest_summary,
+    media_ponderada_por_valor,
     style_spb_figure,
 )
 
@@ -257,3 +258,17 @@ def test_trailing_and_total_missing_values_preserve_gaps_and_zero():
     assert [series.name for series in chart.series] == ["Pix"]
     assert tuple(chart.series[0].values) == (10.0, 0.0, None)
     pd.testing.assert_frame_equal(long_df, original)
+
+
+def test_mdr_pondera_cada_combinacao_pelo_valor_das_transacoes():
+    df = pd.DataFrame({
+        "trimestre": ["20261"] * 4,
+        "funcao_cartao": ["Crédito", "Crédito", "Crédito", "Débito"],
+        "tx_media_desconto": [2.0, 3.0, 9.9, 1.0],
+        "valor_desconto": [900.0, 100.0, None, 50.0],
+    })
+    out = media_ponderada_por_valor(df, "tx_media_desconto", "valor_desconto").set_index("funcao_cartao")
+    # (2,0 × 900 + 3,0 × 100) ÷ 1.000 = 2,1; a linha sem valor não entra (na média simples daria 4,97).
+    assert out.loc["Crédito", "tx_media_desconto"] == pytest.approx(2.1)
+    assert out.loc["Débito", "tx_media_desconto"] == pytest.approx(1.0)
+    assert media_ponderada_por_valor(df.iloc[:0], "tx_media_desconto", "valor_desconto").empty

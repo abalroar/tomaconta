@@ -1,7 +1,7 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:20:27.240150",
+  "timestamp_salvamento": "2026-12-05T08:02:41.248067",
   "fonte": "api",
-  "total_registros": 46,
+  "total_registros": 47,
   "colunas": [
     "trimestre",
     "valor_pix",
@@ -37,81 +37,82 @@
     "function_name": "MeiosdePagamentosTrimestralDA",
     "datasets": {
       "nucleo_trimestral": {
-        "rows": 46,
-        "latest_source_period": "2026-06-30",
-        "sha256": "3e20aaf3c768af51d13b20ed535ac8b1fff417826930771976b45e47cdc49265",
+        "rows": 47,
+        "latest_source_period": "2026-09-30",
+        "sha256": "c95333be4dc7a3d5d9eb3f0c380ee9786d244c012ead0941b6d1d1d30d87a6e1",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/MeiosdePagamentosTrimestralDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "nucleo_mensal": {
-        "rows": 292,
-        "latest_source_period": "202607",
-        "sha256": "b667635b0567aa4e8d3d1a935ad69fc4e80fa8241d04b4c32c5a0dc2a6b0f90d",
+        "rows": 295,
+        "latest_source_period": "202610",
+        "sha256": "3c02eae62f0218ee945a5c510797fad416c4e09ef2d3fde99b23674c9d3f5ab2",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/MeiosdePagamentosMensalDA(AnoMes=@AnoMes)?@AnoMes='190001'&$format=json"
       },
       "cartoes": {
-        "rows": 6131,
-        "latest_source_period": "20262",
-        "sha256": "a4423d1aa54834c0e47575de24d0b1a014e4d6defa938695d21a4ecbe052b134",
+        "rows": 6255,
+        "latest_source_period": "20263",
+        "sha256": "02a325f35ab595a5d3bda8de23e109f2ea6d56010d2e4bcc78ee9325a29cf5f6",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/Quantidadeetransacoesdecartoes(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "intercambio": {
-        "rows": 662556,
-        "latest_source_period": "20261",
-        "sha256": "ec2b29542c2b3eca5dec006e695c34031623eac97cc1cd7892ea321caa4d3fec",
+        "rows": 678739,
+        "latest_source_period": "20262",
+        "sha256": "656c1678feb26ac5df72783816b2b4a7e4266459d25c7f32feb88ef903bf1a03",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INTERCAMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "desconto": {
-        "rows": 13158,
-        "latest_source_period": "20261",
-        "sha256": "b9064e12c3d5cafeda0494a738887a5a9930d00f0f3f5b65e5bd95119357cb19",
+        "rows": 13346,
+        "latest_source_period": "20262",
+        "sha256": "d73e7d65dd797393f425168b8f7b9171eba2347a18a817c20e3979477beee216",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/DESCONTODA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "portador": {
-        "rows": 6857,
-        "latest_source_period": "20261",
-        "sha256": "c394d6ce3684dc469ace86f2bd93774aef5280d5a30b3e355c63343395f5996f",
+        "rows": 6965,
+        "latest_source_period": "20262",
+        "sha256": "7f7a0e066e47b61b40c36dcc3338730f8b9b79293d105b71a7de80859cb925a4",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/PORTADORDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "atm": {
-        "rows": 51114,
-        "latest_source_period": "20261",
-        "sha256": "735c5530a25a370204d81d8fdd0df4bddca214590baf7b7acffae914db8b80a3",
+        "rows": 51700,
+        "latest_source_period": "20262",
+        "sha256": "7cdaf8285c3accbe036e72be6bf635455ba466028c9e0da24789bec9f917c166",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/ESTATATMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "terminais": {
-        "rows": 2028,
-        "latest_source_period": "20261",
-        "sha256": "ebec5e9bf3437bdcff2940c5b4e9e38bfee9c5b60844326d640f475f74b3261d",
+        "rows": 2055,
+        "latest_source_period": "20262",
+        "sha256": "5890075ea0ec178aa42882a4737c0d203cb2e156c9fe9ac5a424aafcad28e385",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INFRTERMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "estabelecimentos_credenciados": {
-        "rows": 1452,
-        "latest_source_period": "20261",
-        "sha256": "a6607bc533fa7bbf4e59028a4d1441e2bda9978557f8946ff1bf2706fa30bd16",
+        "rows": 1466,
+        "latest_source_period": "20262",
+        "sha256": "82bbc34c88f549c1baef9a3332f50568932afd24d3d85e23d99466bbebde20ce",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/EstabCredTransDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "infra_estabelecimentos": {
-        "rows": 2030,
-        "latest_source_period": "20261",
-        "sha256": "0ece1ed10a203f39ac323aa3afab2eca63e7a99bcec8ecd0e9d636966c634e2b",
+        "rows": 2057,
+        "latest_source_period": "20262",
+        "sha256": "68fad75f225adaf0bb647f79ee1962b2b4c1a2883f113a01f01b2c1cee8151dc",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INFRESTADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "canais_servicos": {
-        "rows": 830,
-        "latest_source_period": "20261",
-        "sha256": "c1092e4d51e7e5cbf534e7bc2b9147a999baed2a95d9107622ae20e873ca170e",
+        "rows": 840,
+        "latest_source_period": "20262",
+        "sha256": "808ade357d97a13dc9413a151f6659f071a4cb570ed94c526a31906167c96fba",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/OPEINTRADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "canais_transacoes": {
-        "rows": 6575,
-        "latest_source_period": "20261",
-        "sha256": "4df11ee711d34d7a58844d86952ef83171df5c1b6dbc3c02021cfad14fd10fd1",
+        "rows": 6647,
+        "latest_source_period": "20262",
+        "sha256": "52dda7b258ff786a3b8ae56cb6362a8d9ec69776ea53350343519750f50f849f",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/TRANSOPADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       }
     }
   },
-  "publication_id": "tomaconta-jun26-20260911-v1",
-  "sha256": "3e20aaf3c768af51d13b20ed535ac8b1fff417826930771976b45e47cdc49265",
+  "publication_id": "tomaconta-spb-3t26-20261205-v1",
+  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "sha256": "c95333be4dc7a3d5d9eb3f0c380ee9786d244c012ead0941b6d1d1d30d87a6e1",
   "release_tag": "v1.1-cache",
   "periodos": [
     "201503",
@@ -159,7 +160,8 @@
     "202509",
     "202512",
     "202603",
-    "202606"
+    "202606",
+    "202609"
   ],
-  "total_periodos": 46
+  "total_periodos": 47
 }
