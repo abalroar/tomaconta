@@ -211,6 +211,14 @@ def to_wide(frame: pd.DataFrame, aliases: Sequence[str] | None = None) -> pd.Dat
         long = long[long["serie"].isin(aliases)]
     if long.empty:
         return pd.DataFrame()
+    # O SGS data os trimestres no primeiro dia. O eixo mensal identifica
+    # a competência de encerramento, permitindo recortar jun/26 como 2T26.
+    trimestrais = long["serie"].isin(
+        alias for alias, spec in SGS_SERIES.items() if spec.frequency == "quarterly"
+    )
+    long.loc[trimestrais, "data"] = (
+        long.loc[trimestrais, "data"].dt.to_period("Q").dt.asfreq("M", how="end").dt.to_timestamp()
+    )
     return long.pivot(index="data", columns="serie", values="valor").sort_index()
 
 
