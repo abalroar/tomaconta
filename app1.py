@@ -147,6 +147,7 @@ from tabs.carteira_4966 import (
     build_carteira_4966_model,
     build_carteira_4966_raw_excel,
     comparison_source_periods as carteira_4966_source_periods,
+    format_period_label as _carteira_4966_rotulo_periodo,
     variation_dataframe as carteira_4966_variation_dataframe,
     VARIATION_NOTE as CARTEIRA_4966_VARIATION_NOTE,
     COLOR_NOTE as CARTEIRA_4966_COLOR_NOTE,
@@ -22302,6 +22303,8 @@ elif menu == "Carteira 4.966":
                     "Períodos",
                     periodos_inst,
                     key="carteira_4966_periodos_v3",
+                    # Mesmo rótulo do cabeçalho da tabela: Jun/26, não 2/2026.
+                    format_func=_carteira_4966_rotulo_periodo,
                     help=(
                         "Os cinco períodos mais recentes são selecionados inicialmente. "
                         "A tabela ordena a leitura do período mais antigo para o mais recente."
