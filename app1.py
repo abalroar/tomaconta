@@ -83,12 +83,9 @@ def _modo_diagnostico() -> bool:
         return False
 
 
-# Menus em que caches e cronômetro só aparecem com ?debug=1 na URL (ou com o modo diagnóstico).
-MENUS_DEBUG_SO_NA_URL = {"Crédito por Porte (S1–S5)"}
-
-
-def _debug_liberado(menu_atual: str) -> bool:
-    if menu_atual not in MENUS_DEBUG_SO_NA_URL or _modo_diagnostico():
+def _debug_liberado() -> bool:
+    """Caches e cronômetro das telas só aparecem com ?debug=1 na URL ou com o modo diagnóstico."""
+    if _modo_diagnostico():
         return True
     try:
         return str(st.query_params.get("debug", "")).strip().lower() in {"1", "true", "sim"}
@@ -15455,7 +15452,7 @@ def _render_cache_status_por_aba(menu_nome: str) -> None:
             st.caption("Métricas derivadas não possuem extração direta no BCB.")
 
 
-if menu not in {"Explorador COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)"} and (menu not in {"Snapshot", "Cockpit"} or _modo_diagnostico()) and _debug_liberado(menu):
+if menu not in {"Explorador COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)"} and (menu not in {"Snapshot", "Cockpit"} or _modo_diagnostico()) and _debug_liberado():
     _render_cache_status_por_aba(menu)
 
 # Sidebar apenas para informações básicas
@@ -16247,7 +16244,7 @@ if (
         menu not in {"Taxas de Juros por Produto", "Explorador COSIF"}
         or st.session_state.get("modo_diagnostico")
     )
-    and _debug_liberado(menu)
+    and _debug_liberado()
 ):
     timer_box_menu = st.empty()
     menu_timer_state_key = f"timer_state_{menu}"
