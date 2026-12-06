@@ -27,7 +27,8 @@ from grandes_bancos.gdes import saida_html as H
 from grandes_bancos.gdes import vistas as V
 from grandes_bancos.gdes.periodo import deslocar, ordem
 
-TITULO = "Grandes Bancos"
+CHAVE = "Grandes Bancos"                  # chave do menu, dos links ?menu= e da ajuda
+TITULO = "Comparativo Trimestral Grandes Bancos"
 LEDE = ("Os números trimestrais dos maiores bancos, lidos dos próprios sites de relações com investidores "
         "e conferidos antes de entrar na base.")
 REPO = os.environ.get("TOMACONTA_GDES_REPO", "abalroar/tomaconta")
@@ -57,11 +58,15 @@ CSS = """
 .gdes p.gt{font-size:13px;font-weight:600;margin:0 0 2px}
 .gdes p.sec{font-size:14px;font-weight:600;margin:28px 0 6px !important}
 .gdes p.txt{color:var(--fg2);font-size:13px;max-width:78ch;margin:0 0 6px !important}
-.gdes p.txt a{color:inherit}
+.gdes p.txt a,.gdes.cab a{color:inherit}
+.gdes ul.txt{color:var(--fg2);font-size:13px;max-width:78ch;margin:0 0 6px;padding-left:18px}
+.gdes ul.txt li{margin:2px 0}
 .st-key-gb_grade [data-testid="stHorizontalBlock"]{flex-wrap:wrap;row-gap:28px}
 .st-key-gb_grade [data-testid="stColumn"]{min-width:min(100%,520px)}
 .st-key-gb_exportar button{padding:2px 6px !important;min-height:0 !important}
 .st-key-gb_exportar button p{font-size:13px !important}
+.st-key-gb_robo button,.st-key-gb_robo a{padding:2px 6px !important;min-height:0 !important}
+.st-key-gb_robo p{font-size:13px !important}
 """
 
 
@@ -475,13 +480,13 @@ def _situacao_bancos(D: V.Dados, mtime: float) -> None:
         if s.get("falha"):
             detalhes.append(f"{quadros.NOMES[b]}: {s['falha']}")
     html('<p class="sec">Situação por banco</p>')
-    html(H.tabela_html(V.Tab("", ["Último trimestre", "Arquivo de", "Números lidos", "Conferências", "A conferir"], linhas),
-                       "Situação por banco", "centro"))
+    html(H.tabela_html(V.Tab("Banco", ["Último trimestre", "Arquivo de", "Números lidos", "Conferências", "A conferir"], linhas),
+                       "Situação por banco"))
     html(H.nota("Conferências: contas que precisam fechar com números independentes (resultado antes de IR calculado × divulgado, "
                 "ROE calculado × divulgado, soma dos segmentos × carteira total e as próprias de cada banco). A conferir: número achado "
                 "pela âncora do histórico (a regra precisa de ajuste), conta que não fecha ou provável erro de escala."))
-    for d in detalhes:
-        html(f'<p class="txt">{H.e(d)}</p>')
+    if detalhes:
+        html('<p class="sec">Pontos para olhar</p><ul class="txt">' + "".join(f"<li>{H.e(d)}</li>" for d in detalhes) + "</ul>")
 
 
 def _atualizar_agora() -> None:
@@ -491,30 +496,34 @@ def _atualizar_agora() -> None:
 
 
 def fontes(D: V.Dados, mtime: float) -> None:
-    html('<div class="gdes cab"><h4>Fontes e atualização</h4></div>')
-    html('<p class="sec">Atualização</p><p class="txt">Um robô consulta a listagem de arquivos dos sites de RI. Na temporada de resultados '
-         '(de 20 dias depois do fim do trimestre até o banco divulgar), em dia útil às 8h e às 20h30; no resto do ano, toda '
-         'segunda-feira, para pegar arquivo republicado. Baixa o que for novo, lê, confere e publica a base. Além disso, esta tela '
-         'olha os sites a cada hora: se um banco publicou trimestre que a base ainda não tem, dispara o robô na hora.</p>')
     rodada = ultima_rodada()
-    with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
-        if rodada:
-            quando = pd.Timestamp(rodada["inicio"]).tz_convert("America/Sao_Paulo") if rodada.get("inicio") else None
-            estado = {"queued": "na fila", "in_progress": "rodando"}.get(rodada["status"]) or \
-                {"success": "concluída", "failure": "com falha", "cancelled": "cancelada"}.get(rodada["conclusao"], rodada["conclusao"] or "")
-            html(f'<p class="txt">Última rodada do robô: {estado}'
-                 + (f", iniciada em {quando:%d/%m/%Y às %H:%M}" if quando is not None else "")
-                 + (f' (<a href="{H.e(rodada["url"])}" target="_blank">detalhes</a>)' if rodada.get("url") else "") + ".</p>")
-        if _token():
-            st.button("Atualizar agora", icon=":material/refresh:", type="tertiary", on_click=_atualizar_agora, key="gb_atualizar")
-        else:
-            html(f'<p class="txt"><a href="https://github.com/{H.e(REPO)}/actions/workflows/{WORKFLOW}" target="_blank">'
-                 'Rodar o robô pelo GitHub Actions</a></p>')
+    meta = f"Dados até {D.ult}"
+    if rodada:
+        quando = pd.Timestamp(rodada["inicio"]).tz_convert("America/Sao_Paulo") if rodada.get("inicio") else None
+        estado = {"queued": "na fila", "in_progress": "rodando"}.get(rodada["status"]) or \
+            {"success": "concluída", "failure": "com falha", "cancelled": "cancelada"}.get(rodada["conclusao"], rodada["conclusao"] or "")
+        meta = (f"{H.e(meta)}; última rodada do robô: {estado}"
+                + (f", iniciada em {quando:%d/%m/%Y às %H:%M}" if quando is not None else "")
+                + (f' (<a href="{H.e(rodada["url"])}" target="_blank">detalhes</a>)' if rodada.get("url") else ""))
+    else:
+        meta = H.e(meta)
+    with st.container(horizontal=True, vertical_alignment="bottom", gap="medium", key="gb_cab"):
+        st.markdown(f'<div class="gdes cab"><h4>Fontes e atualização</h4><p>{meta}</p></div>', unsafe_allow_html=True, width="stretch")
+        with st.container(horizontal=True, horizontal_alignment="right", width="content", key="gb_robo"):
+            if _token():
+                st.button("Atualizar agora", icon=":material/refresh:", type="tertiary", on_click=_atualizar_agora, key="gb_atualizar")
+            else:
+                st.link_button("Rodar o robô no GitHub", f"https://github.com/{REPO}/actions/workflows/{WORKFLOW}",
+                               icon=":material/open_in_new:", type="tertiary")
     manual = st.session_state.get("_gb_disparo_manual")
     if manual and time.time() - manual[2] < 900:
         (st.success if manual[0] else st.warning)(
             "Robô disparado. A base nova entra sozinha em cerca de 15 minutos." if manual[0] else f"Não deu para disparar: {manual[1]}.")
     _situacao_bancos(D, mtime)
+    html('<p class="sec">Como a base é atualizada</p><p class="txt">Um robô consulta a listagem de arquivos dos sites de RI. Na '
+         'temporada de resultados (de 20 dias depois do fim do trimestre até o banco divulgar), roda em dia útil às 8h e às 20h30; '
+         'no resto do ano, às segundas-feiras, para pegar arquivo republicado. Baixa o que for novo, lê, confere e publica a base. '
+         'Esta tela também consulta os sites a cada hora e, se um banco publicou trimestre que a base ainda não tem, dispara o robô.</p>')
     html('<p class="sec">Base completa</p><p class="txt">Máscara, qualidade de crédito, carteira, guidance e a origem de cada número, '
          'numa planilha.</p>')
     with st.container(key="gb_exportar"):
@@ -584,7 +593,7 @@ def _navegar() -> str:
 def _ajuda() -> None:
     try:
         from utils.ui_help import render_module_help
-        render_module_help(TITULO, lede=LEDE)
+        render_module_help(CHAVE, lede=LEDE)
     except (ImportError, KeyError, StopIteration):  # cópia antiga do catálogo em memória (deploy sem reboot)
         st.caption(LEDE)
 

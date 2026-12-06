@@ -77,7 +77,8 @@ st.write("Página: " + st.session_state.menu_atual)
 def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
     assert list(grupos) == ["Sist. Financeiro Nacional", "Instituições", "Setor de Pagamentos", "Ajuda e dados"]
-    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros", "FGC · Res. 5.114")
+    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros", "Grandes Bancos", "FGC · Res. 5.114")
+    assert "Grandes Bancos" not in grupos["Instituições"]
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
     assert "FGC · Res. 5.114" not in grupos["Instituições"]
     assert set(grupos["Setor de Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}

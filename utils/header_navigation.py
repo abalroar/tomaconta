@@ -11,14 +11,13 @@ EXTERNAL_DESTINATIONS: dict[str, str] = {}
 
 # Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
 # separado das análises por instituição, e o que é de pagamentos fica
-# num único bloco. Em 06/12/2026 a Regulação (FGC) passou para o bloco do sistema.
+# num único bloco. Em 06/12/2026 a Regulação (FGC) e o comparativo dos grandes bancos passaram para o bloco do sistema.
 NAVIGATION_GROUPS = (
-    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros", "FGC · Res. 5.114")),
+    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros", "Grandes Bancos", "FGC · Res. 5.114")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
-        "Grandes Bancos",
     )),
     ("Setor de Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
@@ -33,6 +32,7 @@ ROTULOS_MENU = {
     "Peer Adquirentes": "Comparativo de Adquirentes",
     "Garantias de Arranjo": "Garantias do Arranjo",
     "Cockpit": "Cockpit (Monitor de Carteira)",
+    "Grandes Bancos": "Comparativo Trimestral Grandes Bancos",
 }
 
 
@@ -46,7 +46,7 @@ NAVIGATION_SUBSECTIONS = {
     "FGC · Res. 5.114": "Regulação",
     "Cockpit": "Visão geral",
     "DRE (Ind. e Congl.)": "Demonstrações e contas",
-    "Grandes Bancos": "Divulgação dos bancos (RI)",
+    "Grandes Bancos": "Comparativos",
 }
 
 # Telas que podem sair do menu por variável de ambiente, sem mexer no código: o tombamento pode levar
@@ -86,13 +86,13 @@ HEADER_NAVIGATION_CSS = """
 /* O logo é o botão de volta à home. */
 .st-key-header_nav_home button {
     min-height: 44px;
-    padding: 0 6px 0 47px;
+    padding: 0 6px 0 54px;
     border: 0;
     border-radius: 6px;
     background-color: transparent;
     background-repeat: no-repeat;
     background-position: 2px center;
-    background-size: 38px 38px;
+    background-size: contain;
     white-space: nowrap;
 }
 .st-key-header_nav_home button p {
