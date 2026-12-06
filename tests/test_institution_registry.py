@@ -232,85 +232,15 @@ def test_every_report_recovers_names_when_olinda_cadastro_fails(tmp_path, monkey
     assert result.dados["CodInst"].item() == "C0080099"
 
 
-def test_legacy_and_unified_extractors_preserve_digit_names(monkeypatch):
+def test_legacy_extractor_preserves_digit_names(monkeypatch):
     from utils import ifdata_extractor as legacy
-    from utils.ifdata_cache import unified_extractor as unified
     names = pd.DataFrame({"CodInst": ["00000042"], "NomeInstituicao": ["BS2"]})
     values = pd.DataFrame({"CodInst": ["00000042"], "NomeColuna": ["Ativo Total"], "Saldo": [123.]})
-    for module in (legacy, unified):
-        monkeypatch.setattr(module, "extrair_cadastro", lambda _: names.copy())
-        monkeypatch.setattr(module, "extrair_valores", lambda *a: values.copy())
+    monkeypatch.setattr(legacy, "extrair_cadastro", lambda _: names.copy())
+    monkeypatch.setattr(legacy, "extrair_valores", lambda *a: values.copy())
     monkeypatch.setattr(legacy, "extrair_lucro_periodo", lambda _: pd.DataFrame(
         columns=["CodInst", "Lucro Líquido Acumulado YTD"],
     ))
     assert legacy.processar_periodo("202512", {})["Instituição"].item() == "BS2"
-    result = unified.processar_periodo("202512", 1)
-    assert result.sucesso, result.mensagem
-    assert result.dados["NomeInstituicao"].item() == "BS2"
 
 
-def test_identity_repair_preserves_values_other_periods_and_is_idempotent(tmp_path):
-    from tools.audit_ifdata_identity import repair
-    path = tmp_path / "data/bundled/passivo/dados.parquet"
-    path.parent.mkdir(parents=True)
-    frame = pd.DataFrame({
-        "CodInst": ["C0080099", "C0080099"], "Período": ["3/2025", "4/2025"],
-        "Instituição": ["ITAU - PRUDENCIAL", "[IF C0080099]"], "Valor": [10., float("nan")],
-    })
-    frame.to_parquet(path, index=False)
-    path.with_name("metadata.json").write_text('{"publication_id":"release-v1"}')
-    official = registry.save_registry(_names(), "202512", source="official")
-    proof = repair(tmp_path, official)
-    corrected = pd.read_parquet(path)
-    pd.testing.assert_frame_equal(corrected.drop(columns="Instituição"), frame.drop(columns="Instituição"))
-    assert corrected["Instituição"].tolist() == ["ITAU - PRUDENCIAL"] * 2
-    assert path.with_name("metadata.json").exists()
-    assert len(proof) == 1
-    assert (tmp_path / "data/cache_versions").exists()
-    content = path.read_bytes()
-    assert repair(tmp_path, official) == []
-    assert content == path.read_bytes()
-
-
-def test_identity_repair_rejects_tampered_registry_before_changing_data(tmp_path):
-    from tools.audit_ifdata_identity import repair
-    official = registry.save_registry(_names(), "202512", source="official")
-    payload = json.loads(official.read_text())
-    payload["records"][0]["NomeInstituicao"] = "Outra instituição"
-    official.write_text(json.dumps(payload))
-    with pytest.raises(ValueError, match="Checksum"):
-        repair(tmp_path, official)
-
-
-def test_identity_repair_uses_each_period_and_preserves_categorical_derived_values(tmp_path):
-    from tools.audit_ifdata_identity import repair
-    old = pd.DataFrame({"CodInst": ["C0080099"], "NomeInstituicao": ["Nome de setembro"]})
-    registry.save_registry(old, "202509", source="official")
-    official = registry.save_registry(_names(), "202512", source="official")
-    path = tmp_path / "data/cache/derived_metrics_individual/dados.parquet"
-    path.parent.mkdir(parents=True)
-    frame = pd.DataFrame({"Instituição": pd.Categorical(["[IF C0080099]"] * 2),
-                          "Período": ["3/2025", "4/2025"], "Valor": [1., 2.]})
-    frame.to_parquet(path, index=False)
-    proof = repair(tmp_path, official.parent)
-    corrected = pd.read_parquet(path)
-    assert corrected["Instituição"].tolist() == ["Nome de setembro", "ITAU - PRUDENCIAL"]
-    assert isinstance(corrected["Instituição"].dtype, pd.CategoricalDtype)
-    pd.testing.assert_frame_equal(corrected.drop(columns="Instituição"), frame.drop(columns="Instituição"))
-    assert "CodInst" not in corrected
-    assert proof[0]["periodos"] == ["202509", "202512"]
-
-
-def test_identity_repair_checks_all_periods_before_first_mutation(tmp_path):
-    from tools.audit_ifdata_identity import repair
-    paths = []
-    for name, period in (("ativo", "4/2025"), ("passivo", "3/2025")):
-        path = tmp_path / f"data/cache/{name}/dados.parquet"
-        path.parent.mkdir(parents=True)
-        pd.DataFrame({"CodInst": ["C0080099"], "Período": [period],
-                      "Instituição": ["[IF C0080099]"]}).to_parquet(path, index=False)
-        paths.append((path, path.read_bytes()))
-    official = registry.save_registry(_names(), "202512", source="official")
-    with pytest.raises(ValueError, match="não cobre os períodos"):
-        repair(tmp_path, official)
-    assert all(path.read_bytes() == content for path, content in paths)

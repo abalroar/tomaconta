@@ -139,7 +139,7 @@ from utils.ui_help import (
 )
 from utils.evolucao_visual import METRIC_LABELS, axis_scale, build_evolucao_chart, period_label, render_evolucao_table
 from utils.device_detection import detect_device_from_headers
-from utils.header_navigation import PAINEL_RES_5114_URL, render_header_navigation
+from utils.header_navigation import render_header_navigation
 from utils.institution_search import search_institutions
 from tabs.carteira_4966 import (
     TITLE as CARTEIRA_4966_TITLE,
@@ -921,12 +921,6 @@ st.markdown("""
         margin: 0 0 1rem 0;
     }
 
-    .feature-card {
-        background-color: #f8f9fa; padding: 1.5rem; border-radius: 8px;
-        margin-bottom: 1rem; border-left: 4px solid #1f77b4;
-    }
-    .feature-card h4 { color: #1f77b4; margin-bottom: 0.5rem; }
-
     .stMetric {
         background-color: #f8f9fa; padding: 15px;
         border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
@@ -975,314 +969,6 @@ st.markdown("""
         font-size: 2rem;
         font-weight: 400 !important;
         font-family: 'IBM Plex Sans', sans-serif !important;
-    }
-
-    /* ============================================================
-       CARDS E ELEMENTOS CUSTOMIZADOS
-       ============================================================ */
-    .feature-card {
-        background-color: #f8f9fa;
-        padding: 1.5rem;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-        border-left: 4px solid #1f77b4;
-    }
-
-    .feature-card h4 {
-        color: #1f77b4;
-        margin-bottom: 0.5rem;
-        font-family: 'IBM Plex Sans', sans-serif !important;
-    }
-
-    .feature-card p {
-        font-family: 'IBM Plex Sans', sans-serif !important;
-    }
-
-    /* ============================================================
-       MÓDULOS - BOTÕES COMPACTOS (HOMEPAGE)
-       ============================================================ */
-    .modules-panel {
-        background: linear-gradient(180deg, rgba(31,119,180,0.08), rgba(31,119,180,0.02));
-        border: 1px solid rgba(31,119,180,0.15);
-        border-radius: 16px;
-        padding: 1.25rem 1.25rem 1rem 1.25rem;
-        margin: 0.5rem 0 1.25rem 0;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.04);
-        position: relative;
-        overflow: hidden;
-    }
-
-    .modules-panel::after {
-        content: "";
-        position: absolute;
-        right: -120px;
-        top: -120px;
-        width: 240px;
-        height: 240px;
-        background: radial-gradient(circle, rgba(31,119,180,0.15), rgba(31,119,180,0));
-        pointer-events: none;
-    }
-
-    .modules-header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .modules-kicker {
-        font-size: 1.1rem;
-        font-weight: 500;
-        color: #1f77b4;
-        letter-spacing: 0.2px;
-    }
-
-    .modules-sub {
-        font-size: 0.85rem;
-        color: #5f6b7a;
-        font-weight: 300;
-    }
-
-    .module-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(220px, 1fr));
-        gap: 0.75rem;
-    }
-
-    .module-chip {
-        background: #ffffff;
-        border: 1px solid rgba(31,119,180,0.2);
-        border-radius: 12px;
-        padding: 0.75rem 0.9rem;
-        display: grid;
-        gap: 0.35rem;
-        min-height: 78px;
-        transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.05);
-        cursor: default;
-    }
-
-    .module-chip:hover {
-        transform: translateY(-2px);
-        border-color: rgba(31,119,180,0.35);
-        box-shadow: 0 10px 26px rgba(0,0,0,0.08);
-    }
-
-    .module-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-    }
-
-    .module-title {
-        color: #1f77b4;
-        font-size: 1rem;
-        font-weight: 500;
-    }
-
-    .module-pill {
-        font-size: 0.7rem;
-        font-weight: 500;
-        color: #1f77b4;
-        border: 1px solid rgba(31,119,180,0.3);
-        border-radius: 999px;
-        padding: 0.1rem 0.5rem;
-        background: rgba(31,119,180,0.08);
-        white-space: nowrap;
-    }
-
-    .module-desc {
-        font-size: 0.85rem;
-        color: #3b4654;
-        font-weight: 300;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-
-    @media (max-width: 900px) {
-        .modules-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-        .module-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    /* ============================================================
-       INDICADORES - GRID DE CHIPS
-       ============================================================ */
-    .metrics-panel {
-        border-radius: 16px;
-        padding: 1.25rem;
-        background: linear-gradient(180deg, rgba(31,119,180,0.06), rgba(255,255,255,0.95));
-        border: 1px solid rgba(31,119,180,0.12);
-        box-shadow: 0 10px 26px rgba(0,0,0,0.04);
-        margin-bottom: 1.25rem;
-    }
-
-    .metrics-title {
-        font-size: 1.05rem;
-        font-weight: 500;
-        color: #1f77b4;
-        margin-bottom: 0.5rem;
-    }
-
-    .metrics-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(220px, 1fr));
-        gap: 0.9rem;
-    }
-
-    .metrics-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 0.95rem 1rem;
-        border: 1px solid rgba(31,119,180,0.18);
-        box-shadow: 0 8px 18px rgba(0,0,0,0.05);
-    }
-
-    .metrics-kicker {
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: #223247;
-        margin-bottom: 0.45rem;
-    }
-
-    .metrics-list {
-        margin: 0.25rem 0 0 0;
-        padding-left: 1.05rem;
-        color: #2f3a48;
-        font-size: 0.86rem;
-        line-height: 1.55;
-        font-weight: 300;
-    }
-
-    .metrics-list li {
-        margin: 0.1rem 0;
-    }
-
-    .metrics-divider {
-        height: 1px;
-        background: rgba(31,119,180,0.12);
-        margin: 0.75rem 0 0.6rem 0;
-    }
-
-    /* ============================================================
-       RECURSOS OPERACIONAIS - CARTÕES COMPACTOS
-       ============================================================ */
-    .ops-panel {
-        border-radius: 16px;
-        padding: 1.1rem 1.25rem;
-        background: #f8fafc;
-        border: 1px solid rgba(31,119,180,0.12);
-        margin-bottom: 1.25rem;
-    }
-
-    .ops-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(240px, 1fr));
-        gap: 0.9rem;
-    }
-
-    .ops-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 0.9rem 1rem;
-        border: 1px solid rgba(31,119,180,0.16);
-        box-shadow: 0 8px 18px rgba(0,0,0,0.05);
-        display: grid;
-        gap: 0.35rem;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .ops-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 4px;
-        background: linear-gradient(90deg, rgba(31,119,180,0.6), rgba(31,119,180,0.15));
-    }
-
-    .ops-title {
-        font-size: 0.98rem;
-        font-weight: 500;
-        color: #1f77b4;
-    }
-
-    .ops-desc {
-        font-size: 0.85rem;
-        color: #3b4654;
-        font-weight: 300;
-    }
-
-    /* ============================================================
-       COMO UTILIZAR - PASSOS
-       ============================================================ */
-    .steps-panel {
-        border-radius: 16px;
-        padding: 1.1rem 1.25rem;
-        background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(31,119,180,0.03));
-        border: 1px solid rgba(31,119,180,0.12);
-        box-shadow: 0 10px 26px rgba(0,0,0,0.04);
-        margin-bottom: 1.25rem;
-    }
-
-    .steps-list {
-        list-style: none;
-        padding: 0;
-        margin: 0.25rem 0 0 0;
-        display: grid;
-        gap: 0.65rem;
-    }
-
-    .steps-item {
-        display: grid;
-        grid-template-columns: 28px 1fr;
-        gap: 0.6rem;
-        align-items: start;
-    }
-
-    .steps-num {
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        background: rgba(31,119,180,0.12);
-        border: 1px solid rgba(31,119,180,0.25);
-        color: #1f77b4;
-        font-size: 0.8rem;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-top: 0.1rem;
-    }
-
-    .steps-text {
-        font-size: 0.9rem;
-        color: #2f3a48;
-        font-weight: 300;
-    }
-
-    .steps-text strong {
-        font-weight: 500;
-        color: #1f77b4;
-    }
-
-    @media (max-width: 900px) {
-        .metrics-grid {
-            grid-template-columns: 1fr;
-        }
-        .ops-grid {
-            grid-template-columns: 1fr;
-        }
     }
 
     /* ============================================================
@@ -2467,51 +2153,30 @@ def _parsear_conglomerados_csv(texto: str) -> list[dict]:
 
 
 def _carregar_conglomerados_bloprudencial_fallback() -> list[dict]:
-    """Monta lista de conglomerados a partir dos CSVs BLOPRUDENCIAL locais."""
-    candidatos = sorted(APP_DIR.glob("*BLOPRUDENCIAL*.CSV"), reverse=True)
-    if not candidatos:
+    """Monta a lista de conglomerados a partir da base BLOPRUDENCIAL publicada (última competência)."""
+    caminho = APP_DIR / "data" / "bundled" / "bloprudencial" / "dados.parquet"
+    try:
+        import pyarrow.parquet as pq
+
+        colunas = ["DATA_BASE", "CNPJ", "NOME_INSTITUICAO", "COD_CONGL", "NOME_CONGL"]
+        datas = pq.read_table(caminho, columns=["DATA_BASE"]).column("DATA_BASE").to_pandas()
+        ultima = datas.max()
+        quadro = pq.read_table(caminho, columns=colunas, filters=[("DATA_BASE", "=", ultima)]).to_pandas()
+    except Exception:
         return []
-
+    quadro = quadro.drop(columns="DATA_BASE").drop_duplicates()
     conglomerados = {}
-    for caminho in candidatos:
-        try:
-            with caminho.open("r", encoding="latin1", errors="ignore") as fp:
-                for linha in fp:
-                    if not linha or linha.startswith("Balancete") or linha.startswith("Data de geracao") or linha.startswith("Fonte:"):
-                        continue
-                    if linha.startswith("#"):
-                        continue
-
-                    partes = [p.strip() for p in linha.split(";")]
-                    if len(partes) < 7:
-                        continue
-
-                    cnpj = re.sub(r"\D", "", partes[2]).zfill(14)
-                    nome_inst = partes[4].strip()
-                    cod_congl = partes[5].strip()
-                    nome_congl = partes[6].strip()
-                    if not cod_congl or not nome_congl:
-                        continue
-
-                    codigo = re.sub(r"\D", "", cod_congl)
-                    if not codigo:
-                        continue
-
-                    chave = codigo
-                    if chave not in conglomerados:
-                        conglomerados[chave] = {
-                            "codigo": int(codigo),
-                            "nome": nome_congl,
-                            "participacoes": [],
-                        }
-
-                    if cnpj and nome_inst:
-                        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
-                        if reg not in conglomerados[chave]["participacoes"]:
-                            conglomerados[chave]["participacoes"].append(reg)
-        except Exception:
+    for linha in quadro.itertuples(index=False):
+        codigo = re.sub(r"\D", "", str(linha.COD_CONGL or ""))
+        nome_congl = str(linha.NOME_CONGL or "").strip()
+        if not codigo or not nome_congl:
             continue
-
+        item = conglomerados.setdefault(codigo, {"codigo": int(codigo), "nome": nome_congl, "participacoes": []})
+        cnpj = re.sub(r"\D", "", str(linha.CNPJ or "")).zfill(14)
+        nome_inst = str(linha.NOME_INSTITUICAO or "").strip()
+        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
+        if cnpj.strip("0") and nome_inst and reg not in item["participacoes"]:
+            item["participacoes"].append(reg)
     resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
     for item in resultado:
         if item.get("participacoes"):
@@ -5680,7 +5345,6 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
         cache_dirs = [
             APP_DIR / "data" / "cache" / "bcb_bloprudencial" / "csv",
             APP_DIR / "data" / "cache" / "bcb_bloprudencial" / "zips",
-            APP_DIR,
         ]
         for cache_dir in cache_dirs:
             if not cache_dir.exists():
@@ -6484,9 +6148,8 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
             )
             st.caption(f"[Fonte BCB]({SOURCE_PAGE}) • Caderno 4010 • R$ • perímetro individual.")
             st.caption(
-                "Enquadramento das instituições nos limites da Res. CMN 5.114 (FGC): "
-                f"[painel externo com ranking, metodologia e comparador]({PAINEL_RES_5114_URL}). "
-                "É outro app, com fonte e critérios próprios."
+                "O enquadramento nos limites das Res. CMN 5.114 e 5.295 fica na tela "
+                "[FGC · Res. 5.114](?menu=FGC%20%C2%B7%20Res.%205.114), com o ranking e a memória de cálculo."
             )
 
     with export_slot:
@@ -15078,11 +14741,18 @@ def _normalizar_rotulo_menu(valor):
         "Painel": "Rankings",
         "Contas COSIF": "Explorador COSIF",
         "Contribuições FGC": "Explorador COSIF",
+        "FGC · Aderência às Resoluções 5.114 e 5.295": "FGC · Res. 5.114",
+        "FGC": "FGC · Res. 5.114",
         "Contribuições FGC/FGCoop": "Explorador COSIF",
         "DRE": "DRE (Ind. e Congl.)",
         "DRE Individual": "DRE (Ind. e Congl.)",
         "Balanco, DRE e DMPL Ind.": "Balanço, DRE e DMPL (Ind.)",
         "Crie sua métrica!": "Sobre",
+        "Meios de Pagamento (SPB)": "Pagamentos",
+        "Meios de Pagamento": "Pagamentos",
+        # Crédito por porte virou subaba de Crédito SFN em 05/12/2026.
+        "Crédito por Porte (S1–S5)": "Estatísticas Crédito BC",
+        "Crédito por Porte": "Estatísticas Crédito BC",
     }
     return aliases.get(menu_norm, menu_norm)
 
@@ -15102,12 +14772,12 @@ MENU_PRINCIPAL = [
     "Explorador COSIF",
     "Carteira 4.966",
     "Garantias de Arranjo",
+    "FGC · Res. 5.114",
 ]
 
 # Lista de opções de dados e estatísticas do Banco Central
 MENU_BCB = [
-    "Estatísticas Crédito BC", "Crédito por Porte (S1–S5)", "Taxas de Juros por Produto",
-    "Meios de Pagamento (SPB)",
+    "Estatísticas Crédito BC", "Taxas de Juros por Produto", "Pagamentos",
 ]
 
 # Lista de opções do menu secundário (utilitários)
@@ -15216,6 +14886,11 @@ def _menu_query_param_inicial() -> Optional[str]:
             valor = query_params.get(key)
         except Exception:
             valor = None
+        if (str(valor).strip() in ("Crédito por Porte (S1–S5)", "Crédito por Porte")
+                and not st.session_state.get("_porte_query_aplicada")):
+            st.session_state["_porte_query_aplicada"] = True
+            st.session_state["sgs_credit_main_section"] = "Crédito SFN"
+            st.session_state["sgs_credit_subsection"] = "Por Porte (S1–S5)"
         if str(valor).strip() == "Inadimplência (SCR)":
             st.session_state["sgs_credit_main_section"] = "Inadimplência e Provisionamento"
             st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"
@@ -15265,6 +14940,9 @@ def _aplicar_navegacao_inicial_mobile() -> None:
         st.session_state["menu_atual"] = "Snapshot"
 
 
+if str(st.session_state.get('menu_atual')).strip() == "Crédito por Porte (S1–S5)":
+    st.session_state["sgs_credit_main_section"] = "Crédito SFN"
+    st.session_state["sgs_credit_subsection"] = "Por Porte (S1–S5)"
 _legacy_scr_menu = str(st.session_state.get('menu_atual')).strip() == "Inadimplência (SCR)"
 st.session_state['menu_atual'] = _normalizar_rotulo_menu(st.session_state.get('menu_atual')) or "Sobre"
 if _legacy_scr_menu:
@@ -15365,10 +15043,9 @@ CACHE_DEPENDENCIAS_POR_ABA = {
     "Scatter Plot": ["principal", "capital", "derived_metrics"],
     "DRE (Ind. e Congl.)": ["dre", "principal", "dre_individual", "principal_individual"],
     "Carteira 4.966": ["carteira_instrumentos", "ativo"],
-    "Estatísticas Crédito BC": ["mercado_credito_sgs", "scr_data", "mercado_imobiliario"],
-    "Crédito por Porte (S1–S5)": ["scr_segmento"],
+    "Estatísticas Crédito BC": ["mercado_credito_sgs", "scr_data", "scr_segmento", "mercado_imobiliario"],
     "Taxas de Juros por Produto": ["taxas_juros_historico"],
-    "Meios de Pagamento (SPB)": ["spb_meios_pagamento"],
+    "Pagamentos": ["spb_meios_pagamento"],
     "Explorador COSIF": ["bloprudencial", "cosif_4010"],
     "Atualizar Base": [
         "principal", "capital", "ativo", "passivo", "dre", "carteira_pf",
@@ -15397,7 +15074,7 @@ def _nota_cache_dependencia(cache_nome: str) -> str:
     if cache_nome == "mercado_imobiliario":
         return "Mercado Imobiliário — Olinda/BCB; contratação, estoque e imóveis; BNDU excluído"
     if cache_nome == "spb_meios_pagamento":
-        return "Meios de Pagamento (SPB) - 12 datasets Olinda (MPV_DadosAbertos, BCB)"
+        return "Pagamentos - 12 datasets Olinda (MPV_DadosAbertos, BCB)"
     if cache_nome == "critical_screens":
         return "parquet curado materializado a partir de principal/capital/ativo/passivo/carteiras/BLOPRUDENCIAL"
     return "extração/cache padrão"
@@ -16272,6 +15949,10 @@ elif menu == "Cockpit":
 elif menu == "Garantias de Arranjo":
     from tabs.arranjo_garantias import render as render_arranjo_garantias
     render_arranjo_garantias(globals())
+
+elif menu == "FGC · Res. 5.114":
+    from tabs.fgc_5114 import render as render_fgc_5114
+    render_fgc_5114(get_cache_manager=get_cache_manager)
 
 elif menu == "Tabela de Peers":
     from tabs.peers_table import render as render_peers_table_new
@@ -24333,7 +24014,7 @@ elif menu == "Taxas de Juros por Produto":
                                 column_config=ranking_column_config_beta,
                             )
 
-elif menu == "Meios de Pagamento (SPB)":
+elif menu == "Pagamentos":
     from utils.spb_meios_pagamento_viz import style_spb_figure
 
     spb_plot_config = {
@@ -24347,8 +24028,8 @@ elif menu == "Meios de Pagamento (SPB)":
     # baixado em uma única chamada (filtro de período cumulativo) pelo cache
     # `spb_meios_pagamento`. Esta aba apenas lê os parquets já materializados.
     # =========================================================================
-    st.markdown("### Meios de Pagamento (SPB)")
-    render_module_help("Meios de Pagamento (SPB)")
+    st.markdown("### Pagamentos")
+    render_module_help("Pagamentos")
 
     SPB_INSTRUMENTOS_LABEL = {
         "pix": "Pix",
@@ -24955,11 +24636,6 @@ elif menu == "Estatísticas Crédito BC":
 
     render_mercado_credito(_get_sgs_credit_cache(), get_cache_manager=get_cache_manager)
 
-elif menu == "Crédito por Porte (S1–S5)":
-    from tabs.credito_porte import render_credito_porte
-
-    render_credito_porte(get_cache_manager=get_cache_manager)
-
 elif menu == "Atualizar Base":
     st.markdown("## Atualização Base")
     render_module_help("Atualizar Base")
@@ -25287,7 +24963,7 @@ elif menu == "Atualizar Base":
         # Taxas de Juros usa seleção de data (diário), demais usam trimestral
         if is_spb_meios_pagamento:
             st.caption(
-                "Meios de Pagamento (SPB): cada um dos 12 datasets exige apenas UMA chamada à API Olinda "
+                "Pagamentos: cada um dos 12 datasets exige apenas UMA chamada à API Olinda "
                 "(filtro de período é cumulativo) — a materialização busca o histórico completo por dataset."
             )
             cache_spb_sel = cache_manager.get_cache("spb_meios_pagamento")

@@ -66,7 +66,7 @@ REPORTS = ("Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plo
 DRE = "DRE (Ind. e Congl.)"
 STATISTICS = "Estatísticas Crédito BC"
 COSIF = "Explorador COSIF"
-PAYMENTS = "Meios de Pagamento (SPB)"
+PAYMENTS = "Pagamentos"
 RATES = "Taxas de Juros por Produto"
 PORTFOLIO = "Carteira 4.966"
 STATEMENTS = "Balanço, DRE e DMPL (Ind.)"
@@ -152,7 +152,7 @@ SOURCES = (
         "de segmento prudencial (S1 a S5), a carteira inadimplida arrastada e o ativo problemático.",
         "Mensal, em arquivos anuais", "Sistema financeiro, por segmento prudencial, tomador, produto e faixa de renda ou porte.",
         "O BCB publica alguns meses incompletos e os corrige depois. O app deixa esses meses fora da base e os lista no topo da tela.",
-        "Alimenta a tela Crédito por Porte (S1–S5), no desenho do painel Credit by Bank Size do IBBA Financials Hub.",
+        "Alimenta a subaba Crédito SFN → Por Porte (S1–S5), em Estatísticas Crédito BC.",
         "Não identifica a carteira de um banco. As taxas são recalculadas pela soma dos saldos de cada agrupamento, nunca pela média dos percentuais.",
         (("Dados abertos SCR.data", "https://dadosabertos.bcb.gov.br/dataset/scr_data"),
          ("Página do SCR.data", "https://www.bcb.gov.br/estabilidadefinanceira/scrdata")),
@@ -754,10 +754,10 @@ MODULE_GUIDES = (
         "A visão prudencial elimina saldos entre empresas do grupo; a obrigação de uma instituição isolada pode ser bem maior."),
     ModuleGuide(PORTFOLIO, "Examinar carteiras de instrumentos, inadimplência, ativos problemáticos e provisões a partir de 2025.",
         ("ifdata_credit", "ifdata"), "Carteiras C1 a C5 e estágios contábeis são classificações distintas. As células marcadas têm diagnóstico de validação."),
-    ModuleGuide(STATISTICS, "Acompanhar o mercado de crédito por séries SGS e detalhar inadimplência por região e perfil no SCR.data.",
-        ("sgs", "scr"), "SGS e SCR.data têm conceitos próprios. A visão regional de série completa oferece menos aberturas que a base detalhada."),
-    ModuleGuide("Crédito por Porte (S1–S5)", "Comparar crescimento, participação e inadimplência do crédito entre os segmentos prudenciais S1 a S5.",
-        ("scr_segmento",), "Os segmentos são os da regulação prudencial (Res. CMN 4.553). Meses publicados incompletos pelo BCB ficam fora da base."),
+    ModuleGuide(STATISTICS, "Acompanhar o mercado de crédito por séries SGS, detalhar inadimplência por região e perfil no SCR.data e comparar os segmentos prudenciais S1 a S5.",
+        ("sgs", "scr", "scr_segmento"), "SGS e SCR.data têm conceitos próprios. Em Por Porte (S1–S5), os segmentos são os da Res. CMN 4.553, e os meses publicados incompletos pelo BCB ficam fora da base."),
+    ModuleGuide("FGC · Res. 5.114", "Verificar o enquadramento das instituições nos limites de valor referenciado das Resoluções CMN 5.114 e 5.295.",
+        ("cosif_4010", "ifdata"), "AR e VR vêm do balancete 4010 individual; captação e patrimônio de referência vêm do Passivo individual do IF.data. Cronogramas e gatilhos seguem o texto das resoluções."),
     ModuleGuide(RATES, "Comparar taxas médias observadas por instituição, produto e janela de contratação.",
         ("rates",), "A visão mensal usa a última observação de cada mês. Verifique a unidade da taxa e as janelas de cada instituição."),
     ModuleGuide(PAYMENTS, "Acompanhar transações, valores, canais, cartões, tarifas e infraestrutura de pagamentos.",

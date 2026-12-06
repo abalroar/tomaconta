@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app1.py"
 TAXAS_ROUTE_MARKER = 'elif menu == "Taxas de Juros por Produto":'
-NEXT_ROUTE_MARKER = 'elif menu == "Meios de Pagamento (SPB)":'
+NEXT_ROUTE_MARKER = 'elif menu == "Pagamentos":'
 
 
 @lru_cache(maxsize=1)

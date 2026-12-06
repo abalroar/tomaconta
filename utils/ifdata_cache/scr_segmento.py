@@ -3,10 +3,10 @@
 O SCR.data v2 (``scrdata_{ano}.zip``), usado pelo cache ``scr_data``, troca o
 segmento prudencial pelo tipo de instituição. O BCB continua publicando o
 leiaute anterior em ``planilha_{ano}.zip``, com a coluna ``sr`` (S1 a S5), a
-carteira inadimplida arrastada e o ativo problemático. É a mesma fonte do
-painel "Credit by Bank Size" do IBBA Financials Hub.
+carteira inadimplida arrastada e o ativo problemático. Alimenta a subaba
+Crédito SFN → Por Porte (S1–S5).
 
-Grão materializado, igual ao do Hub::
+Grão materializado::
 
     data_base x sr x cliente x modalidade x porte
 
@@ -46,7 +46,7 @@ REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; TomaConta/1.0)"}
 REQUEST_TIMEOUT = 300
 DOWNLOAD_CHUNK = 1 << 20
 
-# O Hub começa em jan/2020; é também o início da janela que usamos.
+# A série começa em jan/2020.
 PRIMEIRO_ANO = 2020
 
 SEGMENTOS = ("S1", "S2", "S3", "S4", "S5")

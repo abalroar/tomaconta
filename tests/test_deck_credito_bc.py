@@ -112,7 +112,8 @@ def test_deck_segue_a_ordem_das_abas_da_tela(deck):
     assert posicoes == sorted(posicoes), "as abas saíram fora da ordem da tela"
     # A ordem do deck é a ordem do menu da seção.
     assert [t for t, _, _ in MC.SECOES_DECK][0] == MC.MAIN_SECTIONS[0]
-    assert MC.CREDIT_SUBSECTIONS == tuple(
+    # Por Porte (S1–S5) vem do SCR.data, com Excel e PPTX próprios na subaba: fica fora do deck SGS.
+    assert tuple(s for s in MC.CREDIT_SUBSECTIONS if s != MC.SUBSECAO_PORTE) == tuple(
         t.split(" · ")[-1] for t, _, _ in MC.SECOES_DECK if t.startswith("Crédito SFN")
     )
 
