@@ -465,7 +465,9 @@ def gerar_apresentacao(quadro: pd.DataFrame, cenario: str, data_base: str) -> by
     kicker = f"FGC · Res. CMN 5.114{' e 5.295' if cenario == '5295' else ''} | {F.rotulo(data_base)}"
     _slide_conclusao(prs, posicao, cenario, data_base, kicker)
     _slide_dispersao(prs, posicao, cenario, data_base, kicker)
-    _slide_evolucao(prs, quadro, cenario, data_base, kicker)
+    # O montante a alocar só existe a partir de jun/24; antes disso, o slide 1 já mostra quem aciona o gatilho I.
+    if data_base >= F.INICIO_MA:
+        _slide_evolucao(prs, quadro, cenario, data_base, kicker)
     buffer = BytesIO()
     prs.save(buffer)
     return buffer.getvalue()

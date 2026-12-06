@@ -354,6 +354,14 @@ def _grafico_limites(serie: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def _inicio_sequencia(marcas: list[bool]) -> int:
+    """Índice onde começa a sequência final de valores verdadeiros."""
+    inicio = len(marcas) - 1
+    while inicio > 0 and marcas[inicio - 1]:
+        inicio -= 1
+    return inicio
+
+
 def _resumo_instituicao(serie: pd.DataFrame, cenario: str) -> str:
     ultimo = serie.iloc[-1]
     grupo = _grupo(ultimo[f"status_{cenario}"])
@@ -362,14 +370,13 @@ def _resumo_instituicao(serie: pd.DataFrame, cenario: str) -> str:
         folga = limite - ultimo.vr
         return (f"Enquadrada. O VR de R$ {_bi(ultimo.vr)} bi{_marca(ultimo)} teria de passar de "
                 f"R$ {_bi(limite)} bi para acionar o gatilho I, uma folga de <b>R$ {_bi(folga)} bi</b>.")
-    grupos = serie[f"status_{cenario}"].map(_grupo).tolist()
-    inicio = len(grupos) - 1
-    while inicio > 0 and grupos[inicio - 1] == grupo:
-        inicio -= 1
-    desde = F.rotulo(serie.data_base.iloc[inicio])
     if grupo == "Monitorar":
+        # "Desde" conta a sequência contínua do gatilho I, que pode ter começado como desenquadramento.
+        desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia(serie.gatilho_i.astype(bool).tolist())])
         return (f"Aciona o gatilho I desde {desde}, mas o excedente ainda cabe na parte dispensada da "
                 "base de dez/23: nada a alocar.")
+    grupos = serie[f"status_{cenario}"].map(_grupo).tolist()
+    desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia([g == grupo for g in grupos])])
     return (f"Desenquadrada desde {desde}. MA TPF de <b>R$ {_bi(ultimo[f'ma_{cenario}'])} bi</b> "
             f"em {F.rotulo(ultimo.data_base)}.")
 
@@ -439,7 +446,7 @@ def _exportar(quadro: pd.DataFrame, cenario: str, data_base: str) -> None:
             file_name=f"fgc_res5114_{F.anomes(data_base)}.pptx",
             mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
             icon=":material/slideshow:", on_click="ignore", key="fgc_pptx", width="stretch")
-        st.caption("Três slides para executivos, com tabelas e gráficos editáveis.")
+        st.caption("Slides para executivos, com tabelas e gráficos editáveis.")
 
 
 # =============================================================================

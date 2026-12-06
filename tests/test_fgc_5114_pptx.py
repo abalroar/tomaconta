@@ -34,3 +34,20 @@ def test_titulo_do_primeiro_slide_nomeia_as_desenquadradas(quadro):
     posicao = quadro[quadro.data_base == "2026-06-30"]
     for nome in posicao[posicao.status_5295.str.startswith("Desenquadrado")].nome:
         assert nome in textos
+
+
+@pytest.mark.parametrize("data_base", ["2023-12-31", "2024-03-31"])
+def test_data_anterior_ao_ma_gera_dois_slides(quadro, data_base):
+    """Antes de jun/24 não há MA a apurar: sai o slide de evolução, sem quebrar a exportação."""
+    prs = Presentation(BytesIO(gerar_apresentacao(quadro, "5114", data_base)))
+    assert len(prs.slides) == 2
+    textos = " ".join(f.text_frame.text for f in prs.slides[0].shapes if f.has_text_frame)
+    assert "gatilho I" in textos
+
+
+def test_monitorar_conta_desde_o_inicio_do_gatilho(quadro):
+    """Quem passa de Desenquadrado para Monitorar segue no gatilho I desde o início da sequência."""
+    from tabs.fgc_5114 import _resumo_instituicao
+    serie = quadro[quadro.nome.str.contains("BMG") & (quadro.data_base <= "2024-09-30")].sort_values("data_base")
+    assert serie.status_5114.iloc[-1].startswith("Monitorar")
+    assert "desde dez/23" in _resumo_instituicao(serie, "5114")
