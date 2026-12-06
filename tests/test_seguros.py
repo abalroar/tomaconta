@@ -1,0 +1,47 @@
+"""Seguros (SES/Susep): recortes do mercado e nomes exibidos."""
+import pytest
+
+from tabs.seguros import nome_companhia, nome_grupo_economico
+from utils import susep_seguros as S
+
+
+@pytest.fixture(scope="module")
+def dados():
+    return S.carregar()
+
+
+def test_janela_de_12_meses_atravessa_o_ano():
+    assert S.janela_12m(202609) == (202510, 202609)
+    assert S.janela_12m(202512) == (202501, 202512)
+
+
+def test_totais_batem_com_a_soma_dos_grupos(dados):
+    fim = dados["meta"]["competencia_final"]
+    totais = S.totais_12m(dados["seg_mercado_ramo_mensal"], fim)
+    grupos = S.mercado_por_grupo(dados["seg_mercado_ramo_mensal"], dados["dim_ramos"], fim)
+    assert grupos["premio"].sum() == pytest.approx(totais["premio"], rel=1e-6)
+    assert grupos["participacao"].sum() == pytest.approx(1.0)
+    assert 0.2 < totais["sinistralidade"] < 0.8
+
+
+def test_anual_tem_anos_nas_colunas_e_total(dados):
+    fim = dados["meta"]["competencia_final"]
+    anual = S.anual_por_grupo(dados["seg_mercado_ramo_mensal"], dados["dim_ramos"], fim)
+    assert anual.index[-1] == "Total"
+    assert list(anual.columns[:-1]) == sorted(anual.columns[:-1])
+    assert anual.loc["Total"].iloc[:-1].min() > 100e9
+
+
+def test_lucro_12m_desacumula_a_dre():
+    import pandas as pd
+
+    balanco = pd.DataFrame({"coenti": ["1"] * 3, "damesano": [202509, 202512, 202609],
+                            "lucro_liquido": [90.0, 120.0, 100.0]})
+    assert S.lucro_12m(balanco, 202609).loc["1"] == pytest.approx(100 + 120 - 90)
+
+
+def test_nomes_legiveis():
+    assert nome_companhia("BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)") == \
+        "Brasilprev Seguros e Previdência"
+    assert nome_companhia("BTG PACTUAL VIDA E PREVIDÊNCIA S.A.") == "BTG Pactual Vida e Previdência"
+    assert nome_grupo_economico("BBMAPFRE") == "BB Mapfre"
