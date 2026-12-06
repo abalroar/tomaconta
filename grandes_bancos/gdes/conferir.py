@@ -173,7 +173,19 @@ def avisos(sit: dict) -> list[dict]:
     return out
 
 
+def _sem_horario(sit: dict) -> dict:
+    return {k: v for k, v in json.loads(json.dumps(sit, ensure_ascii=False)).items() if k != "gerado_em"}
+
+
 def gravar(sit: dict) -> None:
+    # Rodada que não muda nada além do horário mantém o horário anterior: assim os arquivos não mudam e o
+    # workflow não abre pull request vazio (só a data da consulta mudaria).
+    try:
+        antes = json.loads((extrair.OUT / "situacao.json").read_text())
+    except (OSError, ValueError):
+        antes = None
+    if isinstance(antes, dict) and antes.get("gerado_em") and _sem_horario(antes) == _sem_horario(sit):
+        sit = {**sit, "gerado_em": antes["gerado_em"]}
     (extrair.OUT / "situacao.json").write_text(json.dumps(sit, ensure_ascii=False, indent=1))
     av = avisos(sit)
     (extrair.OUT / "avisos.json").write_text(json.dumps(av, ensure_ascii=False, indent=1))
