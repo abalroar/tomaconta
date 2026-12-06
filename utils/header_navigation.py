@@ -4,30 +4,22 @@ from html import escape
 
 import streamlit as st
 
-PAINEL_RES_5114_URL = "https://dashboard-resolucao-5114.vercel.app/ranking"
-EXTERNAL_DESTINATIONS = {
-    "Crédito por porte no IBBA Financials Hub": "https://financials-data-hub.vercel.app/bcb-scr",
-    "Fundos de investimento": "https://financials-data-hub.vercel.app/capital-markets/funds",
-    "Emissões primárias": "https://financials-data-hub.vercel.app/capital-markets/issuance",
-    "FGC · Aderência às Resoluções 5.114 e 5.295": PAINEL_RES_5114_URL,
-}
+# Destinos fora do app. Ficou vazio em 05/12/2026: o painel externo da Res. 5.114
+# virou tela própria e os atalhos para sites de terceiros saíram do menu.
+EXTERNAL_DESTINATIONS: dict[str, str] = {}
 
 # Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
-# separado das análises por instituição, e o que é de meios de pagamento fica
+# separado das análises por instituição, e o que é de pagamentos fica
 # num único bloco.
 NAVIGATION_GROUPS = (
-    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)",
-                            "Crédito por porte no IBBA Financials Hub")),
+    ("Sistema Financeiro", ("Estatísticas Crédito BC",)),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
-        "FGC · Aderência às Resoluções 5.114 e 5.295",
+        "FGC · Res. 5.114",
     )),
-    ("Meios de Pagamento", (
-        "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
-    )),
-    ("Mercado de Capitais", ("Fundos de investimento", "Emissões primárias")),
+    ("Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
 )
 
@@ -35,7 +27,7 @@ NAVIGATION_GROUPS = (
 NAVIGATION_SUBSECTIONS = {
     "Cockpit": "Visão geral",
     "DRE (Ind. e Congl.)": "Demonstrações e contas",
-    "Fundos de investimento": "IBBA Financials Hub",
+    "FGC · Res. 5.114": "Regulação",
 }
 
 

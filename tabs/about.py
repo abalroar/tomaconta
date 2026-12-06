@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.about_catalog import MODULES, METRIC_GROUPS, OPERATIONS, STEPS, STACK
+from utils.about_catalog import MODULES, STACK
 from utils.development_hours import EstimateCache, TZ_BR, load_config, parse_datetime
 from utils.sgs_credit_analytics import ITAU_ORANGE
 
@@ -16,21 +16,39 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ABOUT_CSS = """
 <style>
-.st-key-about_content .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));}
-.st-key-about_content a.module-chip {text-decoration:none; color:inherit; transition:none; box-shadow:none; min-height:88px;}
-.st-key-about_content a.module-chip:hover {transform:none; border-color:#1f77b4; box-shadow:none;}
-.st-key-about_content a.module-chip:focus-visible {outline:2px solid #1f77b4; outline-offset:3px;}
-.st-key-about_content .module-desc {-webkit-line-clamp:unset; display:block;}
-.st-key-about_content .module-top {align-items:flex-start;}
-.st-key-about_content .module-title {font-size:.95rem;}
-.st-key-about_content .metrics-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
-.dev-hours-summary {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border:1px solid #dedede; border-radius:8px; background:white; overflow:hidden;}
-.dev-hours-item {padding:14px 16px; border-right:1px solid #e8e8e8;}
-.dev-hours-item:last-child {border-right:0;}
-.dev-hours-label {font-size:.82rem; color:#555; line-height:1.35; margin-bottom:6px;}
-.dev-hours-value {font-size:1.5rem; font-weight:600; color:#222; white-space:nowrap; font-variant-numeric:tabular-nums;}
-.dev-hours-total {background:#f6f7f8;}
-@media(max-width:700px) {.dev-hours-summary {grid-template-columns:repeat(2,minmax(0,1fr));} .dev-hours-item{border-bottom:1px solid #e8e8e8;} .dev-hours-total {grid-column:1/-1;} .dev-hours-value{font-size:1.3rem;}}
+.st-key-about_content {gap: 0; --tinta:#1F2A33; --suave:#5C6873; --regua:#E3E8EC;}
+.home-sobrelinha {margin:2.2rem 0 .9rem; font-size:.78rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--suave);}
+.home-titulo {margin:0; max-width:21ch; font-size:clamp(1.9rem,4.2vw,2.7rem); line-height:1.12; font-weight:600; letter-spacing:-.025em; color:var(--tinta); text-wrap:balance;}
+.home-lede {margin:1rem 0 0; max-width:60ch; font-size:1.05rem; line-height:1.6; color:#3A4651; text-wrap:pretty;}
+.home-bases {display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; margin:1.4rem 0 2.4rem; padding:0; font-size:.84rem; color:var(--suave); font-variant-numeric:tabular-nums; list-style:none;}
+.home-bases li {margin:0; padding:0;}
+.home-bases li:first-child {color:#8A96A1;}
+.home-bases b {font-weight:600; color:var(--tinta);}
+.home-bloco {display:grid; grid-template-columns:minmax(9rem,13rem) 1fr; gap:1.5rem; padding:1.4rem 0 1.5rem; border-top:1px solid var(--regua);}
+.home-bloco h2 {margin:.15rem 0 0; padding:0; font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--suave); line-height:1.4;}
+.home-lista {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem 2.5rem; list-style:none; margin:0; padding:0;}
+.home-lista li {margin:0; padding:0;}
+.home-lista a {display:block; padding:.55rem 0 .6rem; text-decoration:none; color:inherit; border-radius:4px;}
+.home-nome {display:inline-flex; align-items:center; gap:.4rem; font-size:.98rem; font-weight:500; color:var(--tinta); transition:color .16s ease;}
+.home-nome::after {content:"→"; font-size:.9em; opacity:0; transform:translateX(-4px); transition:opacity .16s ease, transform .2s cubic-bezier(.2,.7,.2,1);}
+.home-desc {display:block; margin-top:.15rem; font-size:.86rem; line-height:1.45; color:var(--suave);}
+.home-lista a:focus-visible {outline:2px solid #1f77b4; outline-offset:4px;}
+@media (hover:hover) and (pointer:fine) {
+  .home-lista a:hover .home-nome {color:#1f6fc5;}
+  .home-lista a:hover .home-nome::after {opacity:1; transform:none;}
+}
+@media (prefers-reduced-motion:reduce) {.home-nome, .home-nome::after {transition:none;}}
+.home-rodape {margin:1.2rem 0 0; padding-top:1.1rem; border-top:1px solid var(--regua); font-size:.8rem; color:var(--suave);}
+@media (max-width:760px) {
+  .home-bloco {grid-template-columns:1fr; gap:.4rem;}
+  .home-lista {grid-template-columns:1fr;}
+  .home-bases {margin-bottom:1.6rem;}
+}
+.dev-hours-summary {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-block:1px solid #E3E8EC;}
+.dev-hours-item {padding:12px 14px 12px 0;}
+.dev-hours-label {font-size:.8rem; color:#5C6873; line-height:1.35; margin-bottom:4px;}
+.dev-hours-value {font-size:1.25rem; font-weight:600; color:#1F2A33; white-space:nowrap; font-variant-numeric:tabular-nums;}
+@media(max-width:700px) {.dev-hours-summary {grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 """
 
@@ -103,7 +121,7 @@ def render_investment(*, cache=None, token=None, config=None):
         if initial.refreshing != status.refreshing:
             st.rerun()
         snapshot = status.snapshot or {}
-        st.markdown("### Investimento de Desenvolvimento")
+        st.markdown("#### Horas de desenvolvimento")
         view = st.segmented_control("Visualização da estimativa", ("Resumo", "Por semana"), default="Resumo", key="about_hours_view", selection_mode="single", label_visibility="collapsed") or "Resumo"
         if view == "Resumo":
             st.markdown(summary_html(snapshot), unsafe_allow_html=True)
@@ -155,29 +173,95 @@ def render_investment(*, cache=None, token=None, config=None):
     investment()
 
 
+BASES = (
+    ("IF.data", "principal", "trimestre"),
+    ("COSIF 4060", "bloprudencial", "mes"),
+    ("COSIF 4010", "cosif_4010", "mes"),
+    ("SCR por porte", "scr_segmento", "mes"),
+    ("Pagamentos", "spb_meios_pagamento", "trimestre_aaaamm"),
+)
+_MESES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+
+
+def _competencia(periodo: str, formato: str) -> tuple[int, int] | None:
+    texto = str(periodo).replace("-", "")
+    try:
+        if formato == "trimestre":
+            trimestre, ano = texto.split("/")
+            return int(ano), int(trimestre) * 3
+        return int(texto[:4]), int(texto[4:6])
+    except (ValueError, IndexError):
+        return None
+
+
+def ultimas_bases(raiz: Path = ROOT) -> list[tuple[str, str]]:
+    """Última competência de cada base publicada, lida dos manifestos (sem abrir os dados)."""
+    import json
+
+    linhas = []
+    for rotulo, pasta, formato in BASES:
+        try:
+            periodos = json.loads((raiz / "data/bundled" / pasta / "metadata.json").read_text())["periodos"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        datas = [d for d in (_competencia(p, formato) for p in periodos) if d]
+        if not datas:
+            continue
+        ano, mes = max(datas)
+        texto = (f"{mes // 3}T{str(ano)[-2:]}" if formato.startswith("trimestre")
+                 else f"{_MESES[mes - 1]}/{str(ano)[-2:]}")
+        linhas.append((rotulo, texto))
+    return linhas
+
+
+# Atalhos para áreas dentro de uma tela, exibidos logo depois dela.
+ATALHOS = {
+    "Estatísticas Crédito BC": (
+        ("Crédito por porte (S1–S5)", {"menu": "Crédito por Porte (S1–S5)"},
+         "Carteira, participação, crescimento e inadimplência dos segmentos prudenciais."),
+        ("Liquidez e solvência", {"menu": "Estatísticas Crédito BC", "area": "liquidez"},
+         "Liquidez do sistema bancário, LCR e NSFR do S1 e Basileia do SFN."),
+    ),
+}
+
+
+def _item(rotulo: str, parametros: dict, descricao: str) -> str:
+    return (f'<li><a href="?{urlencode(parametros)}" target="_self">'
+            f'<span class="home-nome">{escape(rotulo)}</span>'
+            f'<span class="home-desc">{escape(descricao)}</span></a></li>')
+
+
+def html_inicio(bases=None) -> str:
+    from utils.header_navigation import NAVIGATION_GROUPS
+
+    descricoes = {module.label: module.description for module in MODULES}
+    blocos = []
+    for grupo, rotulos in NAVIGATION_GROUPS:
+        itens = "".join(
+            _item(rotulo, {"menu": rotulo}, descricoes[rotulo])
+            + "".join(_item(*atalho) for atalho in ATALHOS.get(rotulo, ()))
+            for rotulo in rotulos if rotulo in descricoes
+        )
+        if itens:
+            blocos.append(f'<section class="home-bloco"><h2>{escape(grupo)}</h2><ul class="home-lista">{itens}</ul></section>')
+    bases = ultimas_bases() if bases is None else bases
+    faixa = ("<ul class=\"home-bases\" aria-label=\"Última competência de cada base\"><li>Bases publicadas</li>"
+             + "".join(f"<li>{escape(r)} <b>{escape(c)}</b></li>" for r, c in bases) + "</ul>") if bases else ""
+    return (
+        '<p class="home-sobrelinha">Dados oficiais do Banco Central</p>'
+        '<h1 class="home-titulo">Bancos, crédito e pagamentos no Brasil, numa consulta só.</h1>'
+        '<p class="home-lede">O <b>toma.conta</b> reúne IF.data, COSIF, SCR.data, SGS e as estatísticas de pagamentos. '
+        'Cada tela guarda o recorte escolhido e exporta para Excel e PowerPoint com a fonte e a competência.</p>'
+        + faixa + "".join(blocos)
+    )
+
+
 def render(api):
-    st.markdown(ABOUT_CSS, unsafe_allow_html=True)
+    st.html(ABOUT_CSS)
     with st.container(key="about_content"):
-        st.markdown("## Sobre a plataforma")
-        st.markdown("O **toma.conta** reúne dados oficiais do Banco Central para analisar instituições financeiras, o mercado de crédito e os meios de pagamento, com filtros reproduzíveis e exportações para relatórios.")
-        cards = "".join(
-            f'<a class="module-chip" href="?{urlencode({"menu": module.label})}" target="_self"><div class="module-top"><span class="module-title">{escape(module.label)}</span><span class="module-pill">{escape(module.category)}</span></div><div class="module-desc">{escape(module.description)}</div></a>'
-            for module in MODULES
-        )
-        st.markdown(f'<div class="modules-panel"><div class="modules-header"><div class="modules-kicker">Módulos de análise</div><div class="modules-sub">Selecione um módulo para abrir a consulta</div></div><div class="module-grid">{cards}</div></div>', unsafe_allow_html=True)
-        metric_cards = "".join(
-            f'<div class="metrics-card"><div class="metrics-kicker">{escape(title)}</div><ul class="metrics-list">' + "".join(f"<li>{escape(item)}</li>" for item in items) + "</ul></div>"
-            for title, items in METRIC_GROUPS
-        )
-        st.markdown(f'<div class="metrics-panel"><div class="metrics-title">Indicadores e métricas disponíveis</div><div class="metrics-grid">{metric_cards}</div></div>', unsafe_allow_html=True)
-        st.caption("A disponibilidade varia por instituição, data-base, documento e perímetro. IFData é trimestral; SCR.data e séries de crédito SGS são mensais; COSIF, demonstrações e pagamentos seguem o calendário de cada documento. Consulte o Glossário e Fontes e leitura nas abas para escolher a base adequada.")
-        ops_cards = "".join(f'<div class="ops-card"><div class="ops-title">{escape(title)}</div><div class="ops-desc">{escape(description)}</div></div>' for title, description in OPERATIONS)
-        st.markdown(f'<div class="ops-panel"><div class="metrics-title">Recursos operacionais</div><div class="ops-grid">{ops_cards}</div></div>', unsafe_allow_html=True)
-        render_investment(token=api["_obter_token_github"]()[0])
-        st.markdown("---")
-        steps = "".join(f'<li class="steps-item"><div class="steps-num">{index}</div><div class="steps-text"><strong>{escape(title)}</strong>. {escape(description)}</div></li>' for index, (title, description) in enumerate(STEPS, 1))
-        st.markdown(f'<div class="steps-panel"><div class="metrics-title">Como utilizar</div><ul class="steps-list">{steps}</ul></div>', unsafe_allow_html=True)
-        with st.expander("Stack tecnológica e fontes", expanded=False):
+        st.html(html_inicio())
+        with st.expander("Sobre o projeto", expanded=False):
+            render_investment(token=api["_obter_token_github"]()[0])
             rows = "".join(f"<tr><td><strong>{escape(component)}</strong></td><td>{escape(function)}</td></tr>" for component, function in STACK)
             st.markdown(f'<div class="stack-panel"><table><thead><tr><th>Componente</th><th>Função</th></tr></thead><tbody>{rows}</tbody></table></div>', unsafe_allow_html=True)
-        st.caption("Desenvolvido por Matheus Prates, CFA | Ferramenta open-source para análise de instituições financeiras brasileiras")
+        st.html('<p class="home-rodape">Desenvolvido por Matheus Prates, CFA · Ferramenta aberta para análise de instituições financeiras brasileiras.</p>')

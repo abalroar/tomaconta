@@ -119,7 +119,7 @@ def format_trimestre_label(value) -> str:
     dt = _period_to_timestamp(value, "trimestral")
     if pd.isna(dt):
         return str(value)
-    # Trimestre como o mercado escreve (e o IBBA Hub): 4T20.
+    # Trimestre como o mercado escreve: 4T20.
     return f"{(dt.month - 1) // 3 + 1}T{str(dt.year)[-2:]}"
 
 

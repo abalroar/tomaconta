@@ -1,4 +1,4 @@
-"""Cálculos da tela Crédito por Porte (S1–S5), no desenho do IBBA Financials Hub.
+"""Cálculos da subaba Crédito SFN → Por Porte (S1–S5).
 
 Toda métrica é recalculada sobre a soma do recorte, nunca como média de
 percentuais: inadimplência = carteira inadimplida arrastada ÷ carteira ativa,

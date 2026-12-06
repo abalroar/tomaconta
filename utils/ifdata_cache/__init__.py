@@ -221,32 +221,6 @@ from .extractor import (
     CAMPOS_CAPITAL as VARIAVEIS_CAPITAL,
 )
 
-# Compatibilidade com unified_extractor (mantido por retrocompatibilidade)
-def processar_periodo(*args, **kwargs):
-    from .unified_extractor import processar_periodo as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def processar_multiplos_periodos(*args, **kwargs):
-    from .unified_extractor import processar_multiplos_periodos as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def get_info_relatorio(*args, **kwargs):
-    from .unified_extractor import get_info_relatorio as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def listar_relatorios_disponiveis(*args, **kwargs):
-    from .unified_extractor import listar_relatorios_disponiveis as _fn
-
-    return _fn(*args, **kwargs)
-
-
-from .unified_extractor import RELATORIOS_INFO
 
 # Funcoes de compatibilidade com sistema antigo
 from .compat import (
@@ -456,13 +430,7 @@ __all__ = [
     "gerar_periodos",
     "VARIAVEIS_RESUMO",
     "VARIAVEIS_CAPITAL",
-    # Extrator unificado (retrocompatibilidade)
-    "processar_periodo",
-    "processar_multiplos_periodos",
     "gerar_periodos_trimestrais",
-    "get_info_relatorio",
-    "listar_relatorios_disponiveis",
-    "RELATORIOS_INFO",
     # Funcoes de conveniencia
     "get_manager",
     "criar_manager",

@@ -66,8 +66,11 @@ CREDIT_SUBSECTIONS = (
     "Consignado",
     "Por Tipo de Empresa",
     "Por Controle",
+    "Por Porte (S1–S5)",
     "Selic e desemprego",
 )
+# Vem do SCR.data no leiaute planilha, com calendário e controles próprios.
+SUBSECAO_PORTE = "Por Porte (S1–S5)"
 NPL_SUBSECTIONS = (
     "Pré Inad e Inad",
     "Cobertura e Provisionamento",
@@ -1385,13 +1388,22 @@ def _botao_deck_completo(
             if item["erro"]:
                 st.caption(f"{item['Seção']}: {item['erro']}")
 
-def _render_credit(wide: pd.DataFrame) -> None:
-    selected = st.segmented_control(
+def _credit_subsection_control() -> str:
+    return st.segmented_control(
         "Visão do crédito",
         CREDIT_SUBSECTIONS,
-        default=CREDIT_SUBSECTIONS[0],
+        default=None if "sgs_credit_subsection" in st.session_state else CREDIT_SUBSECTIONS[0],
         key="sgs_credit_subsection",
-    )
+    ) or CREDIT_SUBSECTIONS[0]
+
+
+def _porte_selecionado(selected: str) -> bool:
+    return selected == "Crédito SFN" and st.session_state.get("sgs_credit_subsection") == SUBSECAO_PORTE
+
+
+def _render_credit(wide: pd.DataFrame, selected: str | None = None) -> None:
+    if selected is None:
+        selected = _credit_subsection_control()
     if selected == "Por Tomador":
         _render_credit_borrower(wide)
     elif selected == "Por Produto":
@@ -1824,11 +1836,17 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     st.markdown(_ESTILO_SECAO, unsafe_allow_html=True)
     st.markdown(f"### {TITLE}")
     render_module_help(TITLE)
+    # Um link antigo (?menu=Crédito por Porte) já grava a área na sessão; passar também
+    # o padrão faria o Streamlit avisar do conflito.
+    padrao_area = None if "sgs_credit_main_section" in st.session_state else {
+        "liquidez": "Liquidez e solvência", "porte": "Crédito SFN"}.get(st.query_params.get("area"), MAIN_SECTIONS[0])
     selected = st.segmented_control(
-        "Área", MAIN_SECTIONS,
-        default="Liquidez e solvência" if st.query_params.get("area") == "liquidez" else MAIN_SECTIONS[0],
-        key="sgs_credit_main_section",
-    )
+        "Área", MAIN_SECTIONS, default=padrao_area, key="sgs_credit_main_section",
+    ) or MAIN_SECTIONS[0]
+    if st.query_params.get("area") == "porte" and not st.session_state.get("_porte_area_aplicada"):
+        st.session_state["_porte_area_aplicada"] = True
+        st.session_state.setdefault("sgs_credit_subsection", SUBSECAO_PORTE)
+    porte = _porte_selecionado(selected)
     from types import SimpleNamespace
     result = cache.carregar() if cache is not None else SimpleNamespace(sucesso=False, dados=None, metadata={}, mensagem="Cache SGS não registrado")
     sgs_available = result.sucesso and result.dados is not None and not result.dados.empty
@@ -1847,7 +1865,7 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     # As duas fontes da seção têm calendários diferentes, e dentro do próprio
     # SGS o bloco de endividamento das famílias sai depois do de crédito.
     competencias = _competencias_por_fonte(full_wide)
-    mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência")
+    mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência") and not porte
     if competencias and mostrar_competencias_credito:
         st.caption(
             "Competência no cache · "
@@ -1874,7 +1892,13 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
             from tabs.mercado_imobiliario import render as render_imobiliario
             imobiliario_context = render_imobiliario(get_cache_manager)
         elif selected == "Crédito SFN":
-            _render_credit(_period_filter(full_wide))
+            subsecao = _credit_subsection_control()
+            if subsecao == SUBSECAO_PORTE:
+                from tabs.credito_porte import render_credito_porte
+                render_credito_porte(get_cache_manager, export_slot=export_slot,
+                                     registrar_figura=figuras.append)
+            else:
+                _render_credit(_period_filter(full_wide), subsecao)
         elif selected == "Tabela Mensal":
             _render_tabela_mensal(_period_filter(full_wide))
         elif selected == "Situação dos Agentes":

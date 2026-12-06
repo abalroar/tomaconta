@@ -63,8 +63,8 @@ render_header_navigation(st.session_state.menu_atual, "", navigate,
 st.write("Página: " + st.session_state.menu_atual)
 ''').run()
     assert not app.exception
-    links = [link.proto.url for link in app.get("link_button")]
-    assert sorted(links) == sorted(list(EXTERNAL_DESTINATIONS.values()) * 2)
+    # Nenhum destino externo: tudo abre dentro do app.
+    assert not app.get("link_button")
     app.button(key="header_nav_desktop_1_10").click().run()
     assert not app.exception
     assert app.session_state["menu_atual"] == "Carteira 4.966"
@@ -74,19 +74,30 @@ st.write("Página: " + st.session_state.menu_atual)
     assert app.session_state["revision"] == 2
 
 
-def test_blocos_separam_sistema_instituicoes_e_meios_de_pagamento():
+def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
-    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Meios de Pagamento", "Mercado de Capitais", "Ajuda e dados"]
-    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC", "Crédito por Porte (S1–S5)",
-                                           "Crédito por porte no IBBA Financials Hub")
+    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Pagamentos", "Ajuda e dados"]
+    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC",)
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
-    assert set(grupos["Meios de Pagamento"]) == {
-        "Meios de Pagamento (SPB)", "Peer Adquirentes", "Garantias de Arranjo",
-    }
+    assert "FGC · Res. 5.114" in grupos["Instituições"]
+    assert set(grupos["Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}
+    assert EXTERNAL_DESTINATIONS == {}
+
+
+def test_links_antigos_continuam_abrindo():
+    import ast as _ast
+    tree = _ast.parse(Path("app1.py").read_text())
+    funcao = next(n for n in tree.body if isinstance(n, _ast.FunctionDef) and n.name == "_normalizar_rotulo_menu")
+    namespace = {}
+    exec(compile(_ast.Module(body=[funcao], type_ignores=[]), "app1.py", "exec"), namespace)
+    normalizar = namespace["_normalizar_rotulo_menu"]
+    assert normalizar("Meios de Pagamento (SPB)") == "Pagamentos"
+    assert normalizar("Crédito por Porte (S1–S5)") == "Estatísticas Crédito BC"
+    assert normalizar("FGC · Aderência às Resoluções 5.114 e 5.295") == "FGC · Res. 5.114"
 
 
 def test_subtitulos_apontam_para_os_destinos_de_cada_bloco():
     from utils.header_navigation import NAVIGATION_SUBSECTIONS
     instituicoes = dict(NAVIGATION_GROUPS)["Instituições"]
-    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes) | set(dict(NAVIGATION_GROUPS)["Mercado de Capitais"])
+    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes)
     assert instituicoes[0] in NAVIGATION_SUBSECTIONS
