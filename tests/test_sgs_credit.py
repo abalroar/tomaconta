@@ -25,6 +25,7 @@ from utils.sgs_credit_pptx_export import exportar_figuras_pptx, figura_para_pain
 from utils.sgs_credit_providers import BCBSGSProvider
 from utils.sgs_credit_registry import SGS_SERIES, SGS_SERIES_BY_CODE, get_series
 from tabs.mercado_credito import _filter_period_range, _real_growth_frame
+from tests.fonte_telas import fonte_app_com_telas, fonte_tela
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -372,7 +373,7 @@ def test_remote_cache_download_uses_cache_buster(monkeypatch, tmp_path):
 
 
 def test_app_registers_single_sgs_menu_and_dispatch_route():
-    source = (PROJECT_ROOT / "app1.py").read_text(encoding="utf-8")
+    source = fonte_app_com_telas()
     ast.parse(source)
     assert source.count('"Estatísticas Crédito BC"') >= 2
     assert source.count('elif menu == "Estatísticas Crédito BC":') == 1
@@ -430,7 +431,7 @@ def test_navigation_has_dedicated_bcb_group_and_no_top_level_scr():
 
 
 def test_taxas_por_produto_selects_periods_and_exports_pptx():
-    source = (PROJECT_ROOT / "app1.py").read_text(encoding="utf-8")
+    source = fonte_tela("Taxas de Juros por Produto")
     assert 'chave="tj_beta_mensal", frequencia="M"' in source
     assert 'chave="tj_beta_diario", frequencia="D"' in source
     assert 'file_name="taxas_juros_por_produto.pptx"' in source

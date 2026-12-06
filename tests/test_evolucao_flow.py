@@ -1,11 +1,8 @@
-from pathlib import Path
-
-
-APP_PATH = Path(__file__).resolve().parents[1] / "app1.py"
+from tests.fonte_telas import fonte_app_com_telas
 
 
 def _app_source() -> str:
-    return APP_PATH.read_text(encoding="utf-8")
+    return fonte_app_com_telas()
 
 
 def test_evolucao_expands_calculation_periods_for_semester_ytd_context():

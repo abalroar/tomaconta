@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import ast
 from io import BytesIO
-from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 
+from tests.fonte_telas import fonte_tela
 from utils.taxas_juros_presentation import (
     assinatura_figuras_taxas,
     figura_taxas_para_exportar,
@@ -44,8 +44,7 @@ def test_download_signature_changes_for_revision_colors_and_scope():
 
 
 def _excel_functions():
-    source = (Path(__file__).resolve().parents[1] / "app1.py").read_text()
-    tree = ast.parse(source)
+    tree = ast.parse(fonte_tela("Taxas de Juros por Produto"))
     names = {
         "_build_taxas_beta_ranking_excel", "_build_taxas_beta_daily_excel",
         "_build_taxas_beta_monthly_excel", "_build_taxas_beta_daily_matrix",

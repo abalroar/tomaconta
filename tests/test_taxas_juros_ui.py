@@ -1,19 +1,14 @@
 from __future__ import annotations
 
 import ast
-import textwrap
 from functools import lru_cache
-from pathlib import Path
 
-
-APP_PATH = Path(__file__).resolve().parents[1] / "app1.py"
-TAXAS_ROUTE_MARKER = 'elif menu == "Taxas de Juros por Produto":'
-NEXT_ROUTE_MARKER = 'elif menu == "Pagamentos":'
+from tests.fonte_telas import corpo_tela, fonte_app_com_telas
 
 
 @lru_cache(maxsize=1)
 def _app_source() -> str:
-    return APP_PATH.read_text(encoding="utf-8")
+    return fonte_app_com_telas()
 
 
 @lru_cache(maxsize=1)
@@ -23,18 +18,13 @@ def _app_tree() -> ast.Module:
 
 @lru_cache(maxsize=1)
 def _taxas_route_source() -> str:
-    source = _app_source()
-    start = source.index(TAXAS_ROUTE_MARKER)
-    end = source.index(NEXT_ROUTE_MARKER, start)
-    return source[start:end]
+    return corpo_tela("Taxas de Juros por Produto")
 
 
 @lru_cache(maxsize=1)
 def _taxas_route_tree() -> ast.Module:
-    # The route begins with an ``elif`` in the app. Its body is valid as a
-    # standalone module after removing that first line and its indentation.
-    body = _taxas_route_source().split("\n", 1)[1]
-    return ast.parse(textwrap.dedent(body))
+    # A tela fica em tabs/taxas_juros.py; o corpo de render é válido como módulo.
+    return ast.parse(_taxas_route_source())
 
 
 def _qualified_name(node: ast.AST) -> str:
