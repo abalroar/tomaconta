@@ -131,7 +131,25 @@ from utils.ui_help import (
 )
 from utils.evolucao_visual import METRIC_LABELS, axis_scale, build_evolucao_chart, period_label, render_evolucao_table
 from utils.device_detection import detect_device_from_headers
-from utils.header_navigation import render_header_navigation
+
+
+def _importar_atualizado(nome_modulo: str, *nomes: str):
+    """Importa nomes de um módulo e recarrega o módulo se a cópia em memória for anterior ao deploy.
+
+    O Streamlit Cloud atualiza os arquivos com git pull, mas o processo mantém os módulos já
+    importados em sys.modules. Quando um deploy acrescenta uma função, a cópia antiga não a tem
+    e o import quebraria até um reboot manual.
+    """
+    modulo = importlib.import_module(nome_modulo)
+    if any(not hasattr(modulo, nome) for nome in nomes):
+        modulo = importlib.reload(modulo)
+    return [getattr(modulo, nome) for nome in nomes]
+
+
+# Recarregado antes das telas, que importam rotulo_menu dele.
+(render_header_navigation, _) = _importar_atualizado(
+    "utils.header_navigation", "render_header_navigation", "rotulo_menu"
+)
 from utils.institution_search import search_institutions
 from tabs.carteira_4966 import (
     TITLE as CARTEIRA_4966_TITLE,
@@ -296,7 +314,9 @@ if getattr(_ifdata_cache_package, "_manager_release_tag", None) != _EXPECTED_CAC
     _ifdata_cache_package._manager_release_tag = _EXPECTED_CACHE_RELEASE_TAG
 get_release_config = _ifdata_release_config.get_release_config
 from utils import cdsfn_live as cdsfn_live_module
-from utils.pessoas_juridicas_api import consultar_pessoas_juridicas, raiz_cnpj
+consultar_pessoas_juridicas, raiz_cnpj = _importar_atualizado(
+    "utils.pessoas_juridicas_api", "consultar_pessoas_juridicas", "raiz_cnpj"
+)
 from utils.ifdata_cache import taxas_juros as taxas_juros_module
 from utils.sgs_credit_analytics import eixo_datas_semestral
 try:
