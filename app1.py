@@ -152,6 +152,9 @@ def _importar_atualizado(nome_modulo: str, *nomes: str):
 (render_header_navigation, _) = _importar_atualizado(
     "utils.header_navigation", "render_header_navigation", "rotulo_menu"
 )
+# Cores de tela criadas em 06/12/2026 (#401): as abas importam estes nomes ao carregar.
+_importar_atualizado("utils.comparison_table_style", "HEADER_BACKGROUND_SCREEN")
+_importar_atualizado("utils.financial_statement_style", "ACCENT_SCREEN")
 from utils.institution_search import search_institutions
 from tabs.carteira_4966 import (
     TITLE as CARTEIRA_4966_TITLE,
