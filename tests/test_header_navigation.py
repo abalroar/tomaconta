@@ -58,7 +58,7 @@ if "menu_atual" not in st.session_state:
 def navigate(destination):
     st.session_state.menu_atual = destination
     st.session_state.revision = st.session_state.get("revision", 0) + 1
-render_header_navigation(st.session_state.menu_atual, navigate,
+render_header_navigation(st.session_state.menu_atual, "", navigate,
                          st.session_state.get("revision", 0))
 st.write("Página: " + st.session_state.menu_atual)
 ''').run()

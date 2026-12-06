@@ -305,6 +305,7 @@ except Exception:  # pragma: no cover - fallback defensivo para deploys defasado
     taxas_juros_historico_module = None
 from tabs.dre_ifdata_schema import render_streamlit_app as render_dre_ifdata_schema_app
 import io
+import base64
 import re
 import unicodedata
 import xlsxwriter
@@ -599,6 +600,7 @@ def build_credit_package_excel_cdsfn(**kwargs):
         return _build_credit_package_excel_cdsfn_impl(**kwargs)
     return _build_credit_package_excel_cdsfn_fallback(**kwargs)
 import numpy as np
+from PIL import Image as PILImage
 from io import BytesIO
 from utils.spb_meios_pagamento_viz import (
     ITAU_BBA_PALETTE as SPB_ITAU_BBA_PALETTE,
@@ -906,6 +908,10 @@ st.markdown("""
         text-align: center; font-size: 0.85rem; color: #666;
         margin: 0 0 0.2rem 0;
     }
+    .sidebar-author {
+        text-align: center; font-size: 0.75rem; color: #888;
+        margin: 0 0 1rem 0;
+    }
 
     .stMetric {
         background-color: #f8f9fa; padding: 15px;
@@ -1045,6 +1051,7 @@ def _resolver_aliases_path() -> Path:
 
 
 ALIASES_PATH = _resolver_aliases_path()
+LOGO_PATH = str(DATA_DIR / "logo.jpg")
 
 # Senha para proteger a funcionalidade de atualização de cache
 def _senha_admin_configurada() -> str:
@@ -12681,6 +12688,29 @@ def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
     return normalizar_periodo_chave(periodo_a) == normalizar_periodo_chave(periodo_b)
 
 
+@st.cache_resource(show_spinner=False)
+def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
+    """Carrega e processa o logo uma única vez, retornando base64.
+
+    Usa cache_resource para manter em memória entre reruns.
+    """
+    _perf_start("carregar_logo")
+    if not os.path.exists(logo_path):
+        print(_perf_log("carregar_logo"))
+        return ""
+
+    logo_image = PILImage.open(logo_path)
+    if logo_image.width < target_width:
+        ratio = target_width / logo_image.width
+        new_height = int(logo_image.height * ratio)
+        logo_image = logo_image.resize((target_width, new_height), PILImage.LANCZOS)
+    buffer = BytesIO()
+    logo_image.save(buffer, format="PNG", optimize=True)
+    logo_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+    print(_perf_log("carregar_logo"))
+    return logo_base64
+
+
 @revision_cache_data(show_spinner=False)
 def _plotly_fig_to_png_bytes(fig, width: int = 1600, height: int = 900, scale: int = 2) -> Optional[bytes]:
     """Converte figura Plotly para PNG (retorna None se dependência indisponível)."""
@@ -14880,6 +14910,7 @@ else:
 # Blocos temáticos no desktop e lista vertical em telas estreitas.
 render_header_navigation(
     menu_atual,
+    _carregar_logo_base64(LOGO_PATH, target_width=48),
     _nav_para_menu,
     revision=st.session_state.get("_header_nav_revision", 0),
 )
@@ -14998,6 +15029,7 @@ if menu not in {"Explorador COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)
 with st.sidebar:
     st.markdown('<p class="sidebar-title">toma.conta</p>', unsafe_allow_html=True)
     st.markdown('<p class="sidebar-subtitle">análise de instituições financeiras brasileiras</p>', unsafe_allow_html=True)
+    st.markdown('<p class="sidebar-author">por matheus prates, cfa</p>', unsafe_allow_html=True)
 
     st.markdown("")
 
