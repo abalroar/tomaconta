@@ -1,4 +1,5 @@
 """Navegação agrupada, com popovers nativos e adaptação à largura disponível."""
+import os
 from collections.abc import Callable
 from html import escape
 
@@ -17,6 +18,7 @@ NAVIGATION_GROUPS = (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
+        "Grandes Bancos",
     )),
     ("Setor de Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
@@ -44,7 +46,19 @@ NAVIGATION_SUBSECTIONS = {
     "FGC · Res. 5.114": "Regulação",
     "Cockpit": "Visão geral",
     "DRE (Ind. e Congl.)": "Demonstrações e contas",
+    "Grandes Bancos": "Divulgação dos bancos (RI)",
 }
+
+# Telas que podem sair do menu por variável de ambiente, sem mexer no código: o tombamento pode levar
+# só os dados públicos do BC e ligar Grandes Bancos depois (TOMACONTA_GRANDES_BANCOS=0 desliga).
+MODULOS_OPCIONAIS = {"Grandes Bancos": "TOMACONTA_GRANDES_BANCOS"}
+
+
+def modulo_ativo(chave: str) -> bool:
+    variavel = MODULOS_OPCIONAIS.get(chave)
+    if not variavel:
+        return True
+    return os.environ.get(variavel, "1").strip().lower() not in {"0", "false", "off", "nao", "não"}
 
 # Destino do logo: a home (a chave interna continua "Sobre").
 HOME = "Sobre"
@@ -194,6 +208,8 @@ HEADER_NAVIGATION_CSS = """
 def _render_destinations(prefix: str, labels: tuple[str, ...], current: str,
                          on_navigate: Callable[[str], None]) -> None:
     for index, label in enumerate(labels):
+        if not modulo_ativo(label):
+            continue
         subsection = NAVIGATION_SUBSECTIONS.get(label)
         if subsection:
             st.html(f'<p class="tc-nav-subsection-label">{escape(subsection)}</p>')

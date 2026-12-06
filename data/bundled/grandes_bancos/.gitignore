@@ -1,0 +1,5 @@
+# Saídas estáticas do robô: vão como artefato da rodada no GitHub Actions, não para o git.
+# A tela gera Excel e PowerPoint sob demanda a partir de base.csv.
+mascara.xlsx
+painel.html
+painel.corpo.html

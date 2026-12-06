@@ -1,0 +1,75 @@
+nome: Banco do Brasil
+itens:
+  ativo_total:        {fonte: series, aba: "^bp - ativo$", linha: "^total do ativo", unidade: reais}
+  pl:                 {fonte: series, aba: "^bp - passivo$", linha: "^patrimonio liquido$", unidade: reais}
+  carteira_ampliada:  {fonte: series, aba: "^carteira de credito$", linha: "^carteira de credito expandida"}
+  margem_financeira:  {fonte: series, aba: "^dre com realocacoes$", linha: "^margem financeira bruta", unidade: reais}
+  custo_credito:      {fonte: series, aba: "^dre com realocacoes$", linha: "^custo do credito", unidade: reais}
+  servicos:           {fonte: series, aba: "^dre com realocacoes$", linha: "^receitas de prestacao de servicos", unidade: reais}
+  desp_administrativas: {fonte: series, aba: "^dre com realocacoes$", linha: "^despesas administrativas", unidade: reais}
+  coligadas:          {fonte: series, aba: "^dre com realocacoes$", linha: "^participacoes em controladas e coligadas", unidade: reais}
+  previ_plano:        {fonte: series, aba: "^dre com realocacoes$", linha: "^previ - plano de beneficios", unidade: reais}
+  previ_fundo:        {fonte: series, aba: "^dre com realocacoes$", linha: "^previ - atualizacao de fundo", unidade: reais}
+  desp_tributarias:   {fonte: series, aba: "^dre com realocacoes$", linha: "^despesas tributarias", unidade: reais}
+  outras_rec_desp:    {fonte: series, aba: "^dre com realocacoes$", linha: "^outras receitas/despesas$", unidade: reais}
+  provisoes:          {fonte: series, aba: "^dre com realocacoes$", linha: "^provisoes$", unidade: reais}
+  resultado_operacional: {fonte: series, aba: "^dre com realocacoes$", linha: "^resultado operacional", unidade: reais}
+  nao_operacional:    {fonte: series, aba: "^dre com realocacoes$", linha: "^resultado nao operacional", unidade: reais}
+  lucro_liquido:      {fonte: series, aba: "^dre com realocacoes$", linha: "^lucro liquido ajustado", unidade: reais}
+  cet1:               {fonte: series, aba: "^indice de basileia$", linha: "^indice de capital principal", unidade: pct_auto}
+  basileia:           {fonte: series, aba: "^indice de basileia$", linha: "^indice de basileia \\(pr", unidade: pct_auto}
+  funcionarios:       {fonte: series, aba: "^dados estruturais", linha: "^funcionarios", unidade: un}
+  agencias:           {fonte: series, aba: "^dados estruturais", linha: "^agencias \\(por regiao\\)", unidade: un}
+  # --- qualidade de crédito ---
+  npl90_total:        {fonte: series, aba: "^indices de atraso", linha: "^op. vencidas \\+90 dias / carteira de credito - \\(%", unidade: pct100}
+  cobertura_npl90:    {fonte: series, aba: "^indices de atraso", linha: "^perda esperada/op. vencidas \\+90", unidade: pct100}
+  npl90_pf:           {fonte: series, aba: "^cobertura de credito", apos: "^carteira de credito pessoa fisica", linha: "^operacoes vencidas \\+ 90dias/carteira", unidade: pct100}
+  npl90_pj:           {fonte: series, aba: "^cobertura de credito", apos: "^carteira de credito pessoa juridica", linha: "^operacoes vencidas \\+ 90dias/carteira", unidade: pct100}
+  npl90_agro:         {fonte: series, aba: "^cobertura de credito", apos: "^carteira de credito agronegocio", linha: "^operacoes vencidas \\+ 90dias/carteira", unidade: pct100}
+  carteira_e3:        {fonte: series, aba: "^carteiras por estagio", apos: "^carteira interna", linha: "^estagio 3", unidade: reais}
+  carteira_interna:   {fonte: series, aba: "^carteiras por estagio", apos: "^carteira interna", linha: "^total", unidade: reais}
+  provisao_e3:        {fonte: series, aba: "^perda esperada por estagio", apos: "^carteira interna", linha: "^estagio 3", unidade: reais}
+  # --- carteira ---
+  cart_pf:            {fonte: series, aba: "^carteira de credito$", linha: "^pessoa fisica"}
+  cart_pj:            {fonte: series, aba: "^carteira de credito$", linha: "^pessoa juridica"}
+  cart_mpme:          {fonte: series, aba: "^carteira de credito$", linha: "^mpme"}
+  cart_governo:       {fonte: series, aba: "^carteira de credito$", linha: "^governo"}
+  cart_grandes:       {fonte: series, aba: "^carteira de credito$", linha: "^grandes"}
+  cart_agro:          {fonte: series, aba: "^carteira de credito$", linha: "^agronegocios"}
+  cart_exterior:      {fonte: series, aba: "^carteira de credito$", linha: "^exterior"}
+  cart_tvm_garantias: {fonte: series, aba: "^carteira de credito$", linha: "^tvm privados e garantias"}
+  # --- máscara de carteira ---
+  cart_cartao:        {fonte: series, aba: "^carteira de credito pf", linha: "^cartao de credito"}
+  cart_consignado:    {fonte: series, aba: "^carteira de credito pf", linha: "^credito consignado"}
+  cart_nao_consignado: {fonte: series, aba: "^carteira de credito pf", linha: "^credito nao consignado"}
+  cart_cheque:        {fonte: series, aba: "^carteira de credito pf", linha: "^cheque especial"}
+  cart_micro:         {fonte: series, aba: "^carteira de credito pf", linha: "^microcredito"}
+  cart_veiculos:      {fonte: series, aba: "^carteira de credito pf", linha: "^financiamento de veiculos"}
+  cart_imobiliario:   {fonte: series, aba: "^carteira de credito pf", linha: "^financiamento imobiliario"}
+  agro_pf:            {fonte: series, aba: "^carteira de credito$", apos: "^agronegocios", linha: "^pessoa fisica"}
+  agro_pj:            {fonte: series, aba: "^carteira de credito$", apos: "^agronegocios", linha: "^pessoa juridica"}
+  cart_externa:       {fonte: series, aba: "^carteira de credito$", linha: "^externa"}
+  # garantias financeiras prestadas: nota explicativa das DFs dentro do PDF (R$ mil, BB Banco Múltiplo)
+  cart_avais:         {fonte: release, texto: "^garantias prestadas\\s+(?=\\d{2}\\.\\d{3}\\.\\d{3})", colunas: [0], unidade: mil}
+receita:
+  # Receita inferida a partir do print (bate com 4T25 e FY25); ajuste aqui se a equipe usar outro critério.
+  servicos_outras_seguros: servicos + coligadas + previ_plano + previ_fundo
+  custo_operacional: desp_administrativas + desp_tributarias + outras_rec_desp + provisoes
+  resultado_antes_ir_divulgado: resultado_operacional
+  estagio3_carteira: carteira_e3 / carteira_interna
+  cobertura_estagio3: provisao_e3 / carteira_e3
+  # máscara de carteira (critério anotado na planilha manual)
+  cm_cartao: cart_cartao
+  cm_pessoal: cart_nao_consignado + cart_cheque + cart_micro
+  cm_veiculos: cart_veiculos
+  cm_consignado: cart_consignado
+  cm_imobiliario: cart_imobiliario
+  cm_rural: agro_pf
+  cm_pf_outros: cart_pf - cart_cartao - cart_nao_consignado - cart_cheque - cart_micro - cart_veiculos - cart_consignado - cart_imobiliario
+  cm_pf: cart_pf + agro_pf
+  cm_mpme: cart_mpme + agro_pj
+  cm_avais: cart_avais
+  cm_titulos: cart_tvm_garantias - cart_avais
+  cm_exterior: cart_externa
+  cm_gdes: carteira_ampliada - cm_pf - cm_mpme - cart_tvm_garantias - cart_externa
+  cm_reportado: carteira_ampliada

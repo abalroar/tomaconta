@@ -206,6 +206,21 @@ SOURCES = (
         (("Sistema de Estatísticas da Susep (SES)", "https://www2.susep.gov.br/menuestatistica/ses/principal.aspx"),),
     ),
     SourceGuide(
+        "ri", "Sites de relações com investidores (RI)",
+        "Séries históricas em planilha, relatórios de resultado e apresentações que cada banco publica a cada trimestre.",
+        "Trimestral", "Itaú, Bradesco, Santander, BB, Caixa, Nubank e BTG; visão gerencial de cada banco.",
+        "Cada banco divulga na própria data, em geral de 30 a 60 dias depois do fim do trimestre, e pode republicar "
+        "a série histórica com trimestres anteriores revistos.",
+        "Um robô lê as planilhas e os PDFs fora do app, confere as contas que precisam fechar e publica uma base "
+        "pronta; a tela consulta os sites a cada hora só para saber se saiu trimestre novo.",
+        "Critérios gerenciais diferem entre bancos e do IF.data; Nubank e BTG seguem padrões próprios, descritos na "
+        "nota de cada tabela. A visão revisada usa a planilha mais recente; a original, o número da época.",
+        (("Itaú", "https://www.itau.com.br/relacoes-com-investidores/"), ("Bradesco", "https://www.bradescori.com.br/"),
+         ("Santander", "https://www.santander.com.br/ri"), ("BB", "https://ri.bb.com.br/"),
+         ("Caixa", "https://ri.caixa.gov.br/"), ("Nubank", "https://www.investidores.nu/"),
+         ("BTG", "https://ri.btgpactual.com/")),
+    ),
+    SourceGuide(
         "registry", "Cadastro e administradores das instituições",
         "Identifica a instituição, seus vínculos cadastrais e os administradores disponibilizados pelo Banco Central.",
         "Atualização cadastral, sem frequência contábil fixa", "Pessoa jurídica e vínculos encontrados na consulta cadastral.",
@@ -776,6 +791,9 @@ MODULE_GUIDES = (
         ("payments",), "Os instrumentos cobertos e os denominadores de participação mudam entre as bases mensal e trimestral."),
     ModuleGuide("Seguros", "Acompanhar prêmios, sinistralidade, grupos econômicos e o balanço das seguradoras.",
         ("susep",), "Os valores excluem VGBL e planos de acumulação, mostrados à parte. Sinistralidade = sinistro ocorrido / prêmio ganho."),
+    ModuleGuide("Grandes Bancos", "Comparar os maiores bancos em resultado, rentabilidade, capital, crédito e carteira, pelo que cada um divulga.",
+        ("ri",), "Números gerenciais de cada banco, não comparáveis um a um com o IF.data. Confira a nota de cada tabela e, em Fontes e "
+        "atualização, os números que a conferência automática marcou."),
     ModuleGuide("Atualizar Base", "Consultar o estado das bases, extrair novas competências e publicar dados do app.",
         ("ifdata", "cosif_4010", "cosif_prudential", "scr", "scr_segmento", "sgs", "rates", "payments"),
         "A frequência da fonte, a extração local e a publicação são etapas diferentes. O diagnóstico informa o que cada base efetivamente contém."),

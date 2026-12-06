@@ -1,0 +1,57 @@
+# Inter&Co — planilha "Séries Históricas" (MZ), IFRS, R$ mil. A planilha é cumulativa e só a do trimestre mais novo fica
+# no site, então a base tem uma safra por trimestre a partir de 3T26 (a visão "original" coincide com a revisada antes disso).
+# Margem financeira = NII com resultado de títulos, derivativos e câmbio; serviços = receitas de serviços líquidas das
+# despesas de serviços + outras receitas. Banco digital: não tem agências. "Personal" inclui consignado e FGTS
+# (a planilha não separa). Títulos privados entram em grandes empresas, como nos grandes bancos.
+nome: Inter&Co
+itens:
+  # --- DRE (IFRS, R$ mil) ---
+  margem_financeira:  {fonte: series, aba: "^3\\. is", linha: "^net interest income and income from securities", unidade: mil}
+  serv_receitas:      {fonte: series, aba: "^3\\. is", linha: "^net revenues from services and commissions", unidade: mil}
+  serv_despesas:      {fonte: series, aba: "^3\\. is", linha: "^expenses from services and commissions", unidade: mil}
+  outras_receitas:    {fonte: series, aba: "^3\\. is", linha: "^other revenues$", unidade: mil}
+  receitas:           {fonte: series, aba: "^3\\. is", linha: "^revenues$", unidade: mil}
+  custo_credito:      {fonte: series, aba: "^3\\. is", linha: "^impairment losses on financial assets$", unidade: mil}
+  outras_rec_op:      {fonte: series, aba: "^3\\. is", linha: "^other income$", unidade: mil}
+  desp_pessoal:       {fonte: series, aba: "^3\\. is", linha: "^personnel expenses", unidade: mil}
+  depreciacao:        {fonte: series, aba: "^3\\. is", linha: "^depreciation and amortization", unidade: mil}
+  desp_tributarias:   {fonte: series, aba: "^3\\. is", linha: "^tax expenses", unidade: mil}
+  desp_administrativas: {fonte: series, aba: "^3\\. is", linha: "^administrative expenses", unidade: mil}
+  coligadas:          {fonte: series, aba: "^3\\. is", linha: "^income from equity interests in associates", unidade: mil}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^3\\. is", linha: "^profit . \\(loss\\) before income tax", unidade: mil}
+  lucro_liquido:      {fonte: series, aba: "^3\\. is", linha: "^net income$", unidade: mil}
+  # --- balanço (R$ mil) ---
+  ativo_total:        {fonte: series, aba: "^2\\. bs", linha: "^total assets$", unidade: mil}
+  pl:                 {fonte: series, aba: "^2\\. bs", linha: "^equity attributable to owners of the company", unidade: mil}
+  # --- indicadores ---
+  roe_divulgado:      {fonte: series, aba: "^9\\.8 roe", linha: "^roe \\(%\\)$", unidade: frac}
+  cet1:               {fonte: series, aba: "^9\\.9 capital", linha: "^core capital ratio", unidade: frac}
+  basileia:           {fonte: series, aba: "^9\\.9 capital", linha: "^basel ratio", unidade: frac}
+  funcionarios:       {fonte: series, aba: "^1\\. oper", linha: "^headcount", unidade: un}
+  # --- carteira e qualidade (R$ mil) ---
+  carteira_bruta:     {fonte: series, aba: "^9\\.1 asset quality", linha: "^gross loans and advances to customers", unidade: mil}
+  cart_imobiliario:   {fonte: series, aba: "^9\\.1 asset quality", linha: "^real estate$", unidade: mil}
+  cart_pessoal:       {fonte: series, aba: "^9\\.1 asset quality", linha: "^personal$", unidade: mil}
+  cart_pme:           {fonte: series, aba: "^9\\.1 asset quality", linha: "^sme$", unidade: mil}
+  cart_cartao:        {fonte: series, aba: "^9\\.1 asset quality", linha: "^credit cards$", unidade: mil}
+  cart_agro:          {fonte: series, aba: "^9\\.1 asset quality", linha: "^agribusiness$", unidade: mil}
+  cart_titulos:       {fonte: series, aba: "^9\\.1 asset quality", linha: "^private securities$", unidade: mil}
+  carteira_ampliada:  {fonte: series, aba: "^9\\.1 asset quality", linha: "^expanded loan portfolio$", unidade: mil}
+  npl90_total:        {fonte: series, aba: "^9\\.1 asset quality", linha: "^npl > 90 days \\(excluding anticipation", unidade: frac}
+  cobertura_npl90:    {fonte: series, aba: "^9\\.1 asset quality", linha: "^coverage ratio", unidade: frac}
+receita:
+  servicos_outras_seguros: serv_receitas + serv_despesas + outras_receitas + coligadas
+  custo_operacional: outras_rec_op + desp_pessoal + depreciacao + desp_tributarias + desp_administrativas
+  # máscara de carteira
+  cm_cartao: cart_cartao
+  cm_pessoal: cart_pessoal
+  cm_imobiliario: cart_imobiliario
+  cm_rural: cart_agro
+  cm_pf: cart_cartao + cart_pessoal + cart_imobiliario + cart_agro
+  cm_mpme: cart_pme
+  cm_gdes: cart_titulos * 0
+  cm_titulos: cart_titulos
+  cm_reportado: carteira_ampliada
+conferir:
+  - {nome: "Receitas = margem financeira + serviços + outras", a: receitas, b: margem_financeira + serv_receitas + serv_despesas + outras_receitas, tol: 0.002}
+  - {nome: "Carteira bruta = soma dos produtos", a: carteira_bruta, b: cart_imobiliario + cart_pessoal + cart_pme + cart_cartao + cart_agro, tol: 0.002}

@@ -1,0 +1,60 @@
+# Onde cada banco publica os arquivos de RI.
+# plataforma: mz (padrão) = MZ Group, listagem por POST https://apicatalog.mziq.com/filemanager/company/<mz_id>/filter/categories/year/meta
+#             solutions_ir = Solutions IR, listagem por GET https://api.solutions-ir.com/v2/files/<empresa_id>?categories=...&date=<ano>-12-01
+# "categorias" mapeiam o tipo de arquivo do robô (series, release...) para o nome interno da categoria no site.
+inicio: 4T25   # primeiro trimestre que o robô baixa (a base guarda as safras a partir daqui)
+bancos:
+  itau:
+    nome: Itaú Unibanco
+    site: https://www.itau.com.br/relacoes-com-investidores/resultados-e-relatorios/central-de-resultados/
+    mz_id: 42787847-4cf6-4461-94a5-40ed237dca33
+    categorias:
+      series: central_series_historicas
+      release: central_analise_gerencial_da_operacao
+      apresentacao: central_apresentacao
+  bradesco:
+    nome: Bradesco
+    site: https://www.bradescori.com.br/informacoes-ao-mercado/central-de-resultados/
+    mz_id: 80f2e993-0a30-421a-9470-a4d5c8ad5e9f
+    categorias:
+      series: relatorios_series_historicas
+      release: relatorios_relatorio_de_analise_economica
+      press: relatorios_press_release
+      apresentacao: apresentacoes_institucionais_teleconferencia
+  santander:
+    nome: Santander Brasil
+    site: https://www.santander.com.br/ri/resultados-e-relatorios/divulgacao-de-resultados/
+    mz_id: a2595886-9fbb-4339-8a38-71d6ce7c7d36
+    categorias:
+      series: divulgacao_de_resultados_serie_historica_brgaap
+      release: divulgacao_de_resultados_informe_de_resultados
+      apresentacao: divulgacao_de_resultados_apresentacao_de_resultados
+  bb:
+    nome: Banco do Brasil
+    site: https://ri.bb.com.br/informacoes-financeiras/central-de-resultados/
+    mz_id: 5760dff3-15e1-4962-9e81-322a0b3d0bbd
+    categorias:
+      series: downloads-series-historicas
+      release: downloads-analise-do-desempenho
+      sumario: sumario-resultado
+      apresentacao: tele-apresentacao
+  cef:
+    nome: Caixa Econômica Federal
+    site: https://ri.caixa.gov.br/informacoes-financeiras/central-de-resultados/
+    mz_id: fb86b0b8-b4e9-407b-a575-ba3668a566a9
+    categorias:   # a Caixa não publica planilha de séries; tudo sai do relatório de desempenho
+      release: central-relatorio-de-analise-de-desempenho
+  nubank:
+    nome: Nu Holdings
+    site: https://www.investidores.nu/financials/results-center/
+    mz_id: 59a081d2-0d63-4bb5-b786-4c07ae26bc74
+    categorias:   # a planilha "Dados Históricos" traz DRE gerencial, indicadores, NPL, balanço IFRS e o câmbio usado
+      series: planilha_resultados
+  btg:
+    nome: BTG Pactual
+    site: https://ri.btgpactual.com/en/principais-informacoes/apresentacoes-e-planilhas
+    plataforma: solutions_ir
+    empresa_id: 78a5a309-f13a-41ed-a7d1-814e37b63259
+    idioma: en
+    categorias:   # planilha trimestral com destaques, receita por área, DRE, balanço e capital regulatório
+      series: planilha_series_historicas

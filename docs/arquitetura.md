@@ -33,6 +33,7 @@ já materializados e só fazem consultas ao vivo em poucos casos (seção 7).
 | `tabs/` | Telas já extraídas de `app1.py` em módulos próprios (por exemplo `about.py` é a home, `fgc_5114.py`, `seguros.py`, `cockpit.py`). Cada uma expõe `render(api)`, onde `api` é um dicionário de funções que o `app1.py` empresta. |
 | `utils/` | Regras de negócio e de apresentação: cálculos, formatação, exportação para Excel e PowerPoint, navegação (`header_navigation.py`), padrão visual (`tc_design.py`). |
 | `utils/ifdata_cache/` | A camada de dados. Um módulo por base (`principal.py`, `bloprudencial.py`, `scr_data.py`, `taxas_juros_historico.py`…), a classe comum `BaseCache` (`base.py`), o registro `CacheManager` (`manager.py`), a configuração de releases (`release_config.py`), o armazenamento oficial versionado (`official_store.py`) e o serviço de atualização (`update_*.py`, `durable_jobs.py`). |
+| `grandes_bancos/` | Módulo separável da tela Grandes Bancos: motor que lê os sites de RI dos bancos (`gdes/`) e suas regras (`config/`). Não importa nada do resto do app; só `tabs/grandes_bancos.py` o importa. Ver `docs/grandes_bancos.md`. |
 | `data_sources/` | Metadados do plano de contas COSIF. |
 | `tools/` | Programas de linha de comando para operar as bases: `update_all.py` (atualiza tudo), `update_caches_cli.py` (uma base), `update_financial_analysis.py`, `refresh_cache_backend.py` (snapshot e rollback), `update_service_cli.py` (serviço de atualização), auditorias e `prune_caches.py`. |
 | `scripts/` | Ingestões pontuais que não cabem no fluxo padrão: Susep, FGC, COSIF 4010, concessões do BC e o check de unicidade do menu. |
@@ -42,6 +43,7 @@ já materializados e só fazem consultas ao vivo em poucos casos (seção 7).
 | `data/*.json` | Configurações editáveis: mapeamentos da DRE, grupos de peers, comentários de crédito, cadastro de reserva. |
 | `tests/` | Cerca de 150 arquivos e 2.100 testes `pytest`. |
 | `.github/workflows/tests.yml` | CI: roda os testes em Python 3.11 e faz `docker build` a cada pull request. |
+| `.github/workflows/grandes_bancos.yml` | Robô de grandes bancos: agenda própria, lê os RIs e publica `data/bundled/grandes_bancos/`. |
 | `Dockerfile`, `docker-compose.yml` | Execução fora do Streamlit Cloud: o app e o processo de atualização no mesmo volume (ver `docs/aws.md`). |
 | `.streamlit/config.toml` | Tema e opções do Streamlit. Os segredos ficam fora do repositório (seção 9). |
 | `outputs/` | Entregáveis gerados (planilhas, decks). Não faz parte do app. |
@@ -91,6 +93,7 @@ com tempo limite e novas tentativas em erros temporários (408, 429, 5xx).
 | `scr_data`, `scr_segmento` | SCR.data | ZIP anual | mensal | Inadimplência, crédito por porte S1–S5 |
 | `susep` | SES/Susep | ZIP (580 MB), fora do app | mensal | Seguros |
 | `fgc_5114` | IF.data + COSIF 4010 | script próprio | trimestral | FGC · Res. 5.114 |
+| `grandes_bancos` | Sites de RI de 7 bancos (planilhas e PDFs) | APIs JSON da MZ Group e da Solutions IR, robô no GitHub Actions | trimestral | Grandes Bancos |
 
 ## 4. O que vem do Olinda
 
@@ -254,6 +257,8 @@ Fora dessa sequência, com gatilho próprio:
 - **Comentários de crédito, grupos de peers, base de adquirentes**: arquivos editados à mão em
   `data/`.
 - **Taxas recentes**: o botão da própria tela (seção 7).
+- **Grandes bancos**: workflow `grandes_bancos.yml`, com agenda própria, disparo pela tela quando
+  ela vê trimestre novo nos sites e botão "Atualizar agora" (ver `docs/grandes_bancos.md`).
 
 ### Do processo ao site
 
@@ -287,6 +292,9 @@ os dois lugares; a ordem de preferência varia de variável para variável.
 | `TOMACONTA_UPDATE_IDENTITIES_JSON` | No serviço: tokens aceitos e permissões de cada um (`read`, `update`, `publish`, `restore`) | o serviço não sobe |
 | `TOMACONTA_IFDATA_SOURCE=web`, `TOMACONTA_IFDATA_WEB_DIR`, `TOMACONTA_IFDATA_REGISTRY_DIR` | Lê o IF.data pelos arquivos do site em vez do Olinda | usa o Olinda |
 | `TOMACONTA_CARTEIRAS_REPO` | Repositório do JSON das carteiras do Cockpit | repositório padrão |
+| `TOMACONTA_GRANDES_BANCOS` | `0` tira a tela Grandes Bancos do menu | ligada |
+| `GDES_ACTIONS_TOKEN` (ou o token do GitHub acima, com Actions: read and write) | Disparar o robô de grandes bancos pela tela | só aviso e link |
+| `GDES_OUT`, `GDES_RAW`, `TOMACONTA_GDES_AUTODISPARO`, `TOMACONTA_GDES_REPO` | Pastas e disparo do robô de grandes bancos (`docs/grandes_bancos.md`) | padrão do repositório |
 
 ## 11. Como contribuir sem quebrar
 

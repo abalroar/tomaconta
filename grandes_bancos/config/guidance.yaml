@@ -1,0 +1,54 @@
+# Guidance 2026 — fonte de verdade da tabela de guidance (muda 0 a 2 vezes por ano).
+# `python -m grandes_bancos.gdes.guidance` relê o PDF de cada trimestre e avisa quando o que está aqui não bate mais.
+# Cada métrica tem uma lista de faixas; a 1ª é a original e as seguintes são revisões (campo `desde`).
+ano: 2026
+linhas:
+  - {chave: carteira_total,   rotulo: "Carteira de Crédito (var. %)", un: pct}
+  - {chave: carteira_pf,      rotulo: "Pessoa física", un: pct, recuo: true}
+  - {chave: carteira_pj,      rotulo: "Pessoa jurídica", un: pct, recuo: true}
+  - {chave: carteira_agro,    rotulo: "Agro", un: pct, recuo: true}
+  - {chave: carteira_brasil,  rotulo: "Brasil", un: pct, recuo: true}
+  - {chave: custo_credito,    rotulo: "Custo do crédito / Provisão (R$ bi)", un: bi}
+  - {chave: margem_bruta,     rotulo: "Margem Financeira Bruta (var. %)", un: pct}
+  - {chave: margem_liquida,   rotulo: "Margem Financeira Líq. (R$ bi)", un: bi}
+  - {chave: margem_clientes,  rotulo: "Margem c/ Clientes (var. %)", un: pct}
+  - {chave: margem_mercado,   rotulo: "Margem Mercado (R$ bi)", un: bi}
+  - {chave: servicos,         rotulo: "Receita de Serviços (var. %)", un: pct}
+  - {chave: despesas,         rotulo: "Desp. Adm. / Operacionais (var. %)", un: pct}
+  - {chave: seguros,          rotulo: "Seguros, Prev e Capitalização (var. %)", un: pct}
+  - {chave: lucro,            rotulo: "Lucro Líquido (R$ bi)", un: bi}
+  - {chave: aliquota,         rotulo: "Tax Rate", un: pct}
+bancos:
+  itau:
+    leitura: {fonte: apresentacao, modo: texto, pagina: "guidance 2026", pega: atual}
+    metricas:
+      carteira_total:  {texto: "^carteira de credito total", faixas: [{desde: 4T25, min: 5.5, max: 9.5}]}
+      carteira_brasil: {texto: "^carteira de credito - brasil", faixas: [{desde: 4T25, min: 6.5, max: 10.5}]}
+      margem_clientes: {texto: "^margem financeira com clientes", faixas: [{desde: 4T25, min: 5.0, max: 9.0}]}
+      margem_mercado:  {texto: "^margem financeira com o mercado", faixas: [{desde: 4T25, min: 2.5, max: 5.5}]}
+      custo_credito:   {texto: "^custo do credito", faixas: [{desde: 4T25, min: 38.5, max: 43.5}]}
+      servicos:        {texto: "^receita de prestacao de servicos", nota: "inclui resultado de seguros", faixas: [{desde: 4T25, min: 5.0, max: 9.0}, {desde: 2T26, min: 2.0, max: 5.0}]}
+      despesas:        {texto: "^despesas nao decorrentes", faixas: [{desde: 4T25, min: 1.5, max: 5.5}]}
+      aliquota:        {texto: "^aliquota efetiva", faixas: [{desde: 4T25, min: 29.5, max: 32.5}, {desde: 3T26, min: 28.0, max: 29.0}]}
+  bradesco:
+    leitura: {fonte: release, modo: texto, pagina: "evolucoes percentuais e numeros para o ano de 2026", pega: ultimos}
+    metricas:
+      carteira_total:  {texto: "^carteira de credito expandida", faixas: [{desde: 4T25, min: 8.5, max: 10.5}]}
+      margem_liquida:  {texto: "margem financeira liquida", nota: "margem total – PDD expandida", faixas: [{desde: 4T25, min: 42, max: 48}]}
+      servicos:        {texto: "^receitas de prestacao de servicos", faixas: [{desde: 4T25, min: 3, max: 5}]}
+      despesas:        {texto: "^despesas operacionais", nota: "pessoal + administrativas + outras", faixas: [{desde: 4T25, min: 6, max: 8}]}
+      seguros:         {texto: "^resultado das operacoes de", faixas: [{desde: 4T25, min: 6, max: 8}]}
+  santander:
+    metricas: {}   # Santander Brasil não divulga guidance
+  bb:
+    leitura: {fonte: apresentacao, modo: visual, pagina: "guidance", colunas: {anterior: "^anterior$", revisado: "^revisado$", realizado: "^realizado$"}}
+    metricas:
+      carteira_total:  {texto: "^carteira de credito", faixas: [{desde: 4T25, min: 0.5, max: 4.5}, {desde: 3T26, min: -2.0, max: 0.0}]}
+      carteira_pf:     {texto: "^pessoas fisicas", faixas: [{desde: 4T25, min: 6, max: 10}, {desde: 3T26, min: 0.0, max: 2.0}]}
+      carteira_pj:     {texto: "^empresas", faixas: [{desde: 4T25, min: -3, max: 1}, {desde: 3T26, min: -4.0, max: -2.0}]}
+      carteira_agro:   {texto: "^agronegocios", faixas: [{desde: 4T25, min: -2, max: 2}, {desde: 3T26, min: -3.0, max: -1.0}]}
+      margem_bruta:    {texto: "^margem financeira bruta", faixas: [{desde: 4T25, min: 4, max: 8}, {desde: 1T26, min: 7, max: 11}, {desde: 3T26, min: 2.5, max: 4.5}]}
+      custo_credito:   {texto: "^custo do credito", faixas: [{desde: 4T25, min: 53, max: 58}, {desde: 1T26, min: 65, max: 70}, {desde: 3T26, min: 80, max: 83}]}
+      servicos:        {texto: "^receitas de prestacao", faixas: [{desde: 4T25, min: 2, max: 6}]}
+      despesas:        {texto: "^despesas administrativas", faixas: [{desde: 4T25, min: 5, max: 9}]}
+      lucro:           {texto: "^lucro liquido ajustado", faixas: [{desde: 4T25, min: 22, max: 26}, {desde: 1T26, min: 18, max: 22}, {desde: 3T26, min: 9, max: 11}]}

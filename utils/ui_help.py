@@ -56,6 +56,7 @@ MODULE_CAPTIONS = {
     "FGC · Res. 5.114": "Quem capta demais com garantia do FGC e quanto precisa reservar em títulos públicos.",
     "Seguros": "Prêmios, sinistros e grupos seguradores do mercado brasileiro.",
     "Pagamentos": "Quanto o país movimenta por Pix, cartões, boletos e outros meios, e por quais canais.",
+    "Grandes Bancos": "Os números trimestrais dos maiores bancos, lidos dos próprios sites de relações com investidores.",
     "Atualizar Base": "Estado das bases, extração de novas competências e publicação.",
 }
 
@@ -79,6 +80,7 @@ MODULE_SOURCES = {
     "FGC · Res. 5.114": "COSIF 4010 e IF.data Passivo, individual · Res. CMN 5.114 e 5.295.",
     "Seguros": "SES/Susep · mensal, cerca de dois meses de defasagem.",
     "Pagamentos": "BCB · dados mensais ou trimestrais conforme o instrumento.",
+    "Grandes Bancos": "Sites de RI dos bancos · trimestral · visão gerencial, revisada ou como divulgada na época.",
     "Atualizar Base": "Cada fonte tem calendário e escopo próprios.",
 }
 

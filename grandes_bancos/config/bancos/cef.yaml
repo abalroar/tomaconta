@@ -1,0 +1,51 @@
+nome: Caixa Econômica Federal
+# A Caixa não publica planilha de séries: tudo sai das tabelas "Principais números" do Relatório de Análise de Desempenho.
+# Colunas: trimestre, trimestre anterior, Δ, mesmo trimestre do ano anterior, Δ ... -> colunas [0, -1, null, -4]
+# 'apos' prende a busca ao bloco certo da tabela; '\d?' absorve o número de nota de rodapé colado ao rótulo (Crédito3).
+kerning: false   # as tabelas trazem variações de 1 ou 2 dígitos antes de milhares (-12 3.208): não colar
+itens:
+  # --- itens de resultado ---
+  lucro_contabil:     {fonte: release, apos: "^itens de resultado", texto: "^lucro liquido contabil\\s", colunas: [0, -1, null, -4]}
+  lucro_liquido:      {fonte: release, apos: "^itens de resultado", texto: "^lucro liquido recorrente\\s", colunas: [0, -1, null, -4]}
+  resultado_operacional: {fonte: release, apos: "^itens de resultado", texto: "^resultado operacional\\s", colunas: [0, -1, null, -4]}
+  margem_financeira:  {fonte: release, apos: "^itens de resultado", texto: "^margem financeira\\s", colunas: [0, -1, null, -4]}
+  custo_credito:      {fonte: release, apos: "^itens de resultado", texto: "^provisao para creditos de liquidacao duvidosa \\(pcld\\)", colunas: [0, -1, null, -4]}
+  servicos:           {fonte: release, apos: "^itens de resultado", texto: "^receita com prestacao de servicos\\d?\\s", colunas: [0, -1, null, -4]}
+  desp_administrativas: {fonte: release, apos: "^itens de resultado", texto: "^despesas administrativas\\s", colunas: [0, -1, null, -4]}
+  # --- itens patrimoniais ---
+  ativo_total:        {fonte: release, apos: "^itens patrimoniais", texto: "^ativos caixa\\s", colunas: [0, -1, null, -4]}
+  carteira_ampliada:  {fonte: release, apos: "^itens patrimoniais", texto: "^credito\\d?\\s", colunas: [0, -1, null, -4]}   # carteira classificada (critério Bacen)
+  cart_pf:            {fonte: release, apos: "^itens patrimoniais", texto: "^comercial pf\\d?\\s", colunas: [0, -1, null, -4]}
+  cart_pj:            {fonte: release, apos: "^itens patrimoniais", texto: "^comercial pj\\d?\\s", colunas: [0, -1, null, -4]}
+  cart_imobiliario:   {fonte: release, apos: "^itens patrimoniais", texto: "^imobiliario\\d?\\s", colunas: [0, -1, null, -4]}
+  cart_infra:         {fonte: release, apos: "^itens patrimoniais", texto: "^infraestrutura\\s", colunas: [0, -1, null, -4]}
+  cart_agro:          {fonte: release, apos: "^itens patrimoniais", texto: "^agronegocio\\s", colunas: [0, -1, null, -4]}
+  saldo_pdd:          {fonte: release, apos: "^itens patrimoniais", texto: "^provisao para creditos de liquidacao duvidosa \\(pcld\\)", colunas: [0, -1, null, -4], sinal: -1}
+  pl:                 {fonte: release, apos: "^itens patrimoniais", texto: "^patrimonio liquido\\s", colunas: [0, -1, null, -4]}
+  # --- capital ---
+  basileia:           {fonte: release, apos: "^indicadores de capital", texto: "^indice de basileia\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  cet1:               {fonte: release, apos: "^indicadores de capital", texto: "^indice de capital principal\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  # --- qualidade de crédito ---
+  npl90_total:        {fonte: release, apos: "^indicadores da carteira de credito", texto: "^inadimplencia total \\(atrasos > 90 dias\\)", colunas: [0, -1, null, -4], unidade: pct100}
+  npl90_pf:           {fonte: release, apos: "^indicadores da carteira de credito", texto: "^livres pessoas fisicas\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  npl90_pj:           {fonte: release, apos: "^indicadores da carteira de credito", texto: "^livres pessoas juridicas\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  npl90_imobiliario:  {fonte: release, apos: "^indicadores da carteira de credito", texto: "^imobiliario\\d?\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  npl90_agro:         {fonte: release, apos: "^indicadores da carteira de credito", texto: "^agronegocio\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  cobertura_npl90:    {fonte: release, apos: "^indicadores da carteira de credito", texto: "^cobertura > 90 dias\\d?\\s", colunas: [0, -1, null, -4], unidade: pct100}
+  # --- estrutura ---
+  agencias:           {fonte: release, apos: "^estrutura \\(quantidade\\)", texto: "^agencias\\s", colunas: [0, -1, null, -4], unidade: un}
+  funcionarios:       {fonte: release, apos: "^estrutura \\(quantidade\\)", texto: "^colaboradores\\s", colunas: [0, -1, null, -4], unidade: un}   # como na planilha manual: inclui estagiários e aprendizes
+  empregados:         {fonte: release, apos: "^estrutura \\(quantidade\\)", texto: "^empregados caixa\\s", colunas: [0, -1, null, -4], unidade: un}
+receita:
+  servicos_outras_seguros: servicos
+  # o relatório não abre as demais linhas operacionais: o custo operacional é o que leva da margem operacional
+  # ao resultado operacional divulgado (despesas administrativas, tributárias e outras)
+  custo_operacional: resultado_operacional - margem_financeira - servicos - custo_credito
+  resultado_antes_ir_divulgado: resultado_operacional
+  # máscara de carteira (primeira leitura; a Caixa não abre PJ por porte nem PF por produto)
+  cm_pf: cart_pf + cart_imobiliario + cart_agro
+  cm_imobiliario: cart_imobiliario
+  cm_rural: cart_agro
+  cm_pf_outros: cart_pf                 # carteira comercial PF inteira (cartão, consignado, pessoal, veículos)
+  cm_gdes: cart_pj + cart_infra         # PJ comercial + infraestrutura, sem abertura MPME x Grandes
+  cm_reportado: carteira_ampliada

@@ -1,0 +1,44 @@
+# BTG Pactual — planilha trimestral do site de RI (Solutions IR). Valores em R$ milhões, abas "InputSite_*".
+# A DRE gerencial abre a receita por área de negócio, não em margem financeira e serviços; a receita de Corporate Lending
+# já vem líquida de provisões, então não há custo de crédito separado: produto bancário e margem operacional são a
+# receita total. Lucro ajustado (sem amortização de ágio), como o banco divulga; custo operacional também sem o ágio.
+# Desde 2026 a receita inclui o Banco PAN (Consumer Finance & Banking): quebra de comparação com os anos anteriores.
+nome: BTG Pactual
+itens:
+  # --- receita por área (DRE gerencial) ---
+  rec_investment_banking:  {fonte: series, aba: "^inputsite_incomestatement", linha: "^investment banking$"}
+  rec_corporate_lending:   {fonte: series, aba: "^inputsite_incomestatement", linha: "^corporate lending & business banking"}
+  rec_sales_trading:       {fonte: series, aba: "^inputsite_incomestatement", linha: "^sales & trading$"}
+  rec_asset_management:    {fonte: series, aba: "^inputsite_incomestatement", linha: "^asset management$"}
+  rec_wealth:              {fonte: series, aba: "^inputsite_incomestatement", linha: "^wealth management & personal banking"}
+  rec_principal:           {fonte: series, aba: "^inputsite_incomestatement", linha: "^principal investments", opcional: true}
+  rec_participations:      {fonte: series, aba: "^inputsite_incomestatement", linha: "^participations", opcional: true}
+  rec_consumer:            {fonte: series, aba: "^inputsite_incomestatement", linha: "^consumer finance & banking", opcional: true}   # PAN, desde 2026
+  rec_juros_outros:        {fonte: series, aba: "^inputsite_incomestatement", linha: "^interest and other"}
+  receita_total:           {fonte: series, aba: "^inputsite_incomestatement", linha: "^total revenues$"}
+  despesas_totais:         {fonte: series, aba: "^inputsite_incomestatement", linha: "^total operating expenses$"}
+  agio:                    {fonte: series, aba: "^inputsite_incomestatement", linha: "^goodwill amortization$"}
+  lucro_antes_ir:          {fonte: series, aba: "^inputsite_incomestatement", linha: "^income before taxes$"}
+  # --- destaques ---
+  lucro_ajustado:          {fonte: series, aba: "^inputsite_highlights", linha: "^adjusted net income$"}
+  ativo_total:             {fonte: series, aba: "^inputsite_highlights", linha: "^total assets$"}
+  pl:                      {fonte: series, aba: "^inputsite_highlights", linha: "^shareholders.?\\s?equity$"}
+  roe_divulgado:           {fonte: series, aba: "^inputsite_highlights", linha: "^annualized roae adjusted", unidade: frac}
+  funcionarios:            {fonte: series, aba: "^inputsite_highlights", linha: "^number of employees", unidade: un}
+  # --- capital regulatório ---
+  cet1:                    {fonte: series, aba: "^inputsite_regulatorycapital", linha: "^common equity tier i ratio", unidade: frac}
+  basileia:                {fonte: series, aba: "^inputsite_regulatorycapital", linha: "^basel ratio", unidade: frac}
+  # --- carteira (Corporate & SME Lending) ---
+  carteira_ampliada:       {fonte: series, aba: "^inputsite_businessareas", apos: "^portfolio", linha: "^corporate & sme lending$"}
+  cart_corporate:          {fonte: series, aba: "^inputsite_businessareas", apos: "^portfolio", linha: "^corporate lending$"}
+  cart_sme:                {fonte: series, aba: "^inputsite_businessareas", apos: "^portfolio", linha: "^sme lending$"}
+receita:
+  pb_divulgado: receita_total
+  mo_divulgada: receita_total
+  custo_operacional: despesas_totais - agio
+  resultado_antes_ir_divulgado: lucro_antes_ir - agio
+  lucro_liquido: lucro_ajustado
+conferir:
+  - {nome: "Receitas por área somam a receita total", a: receita_total, tol: 0.002,
+     b: rec_investment_banking + rec_corporate_lending + rec_sales_trading + rec_asset_management + rec_wealth + rec_principal + rec_participations + rec_consumer + rec_juros_outros}
+  - {nome: "Carteira = corporate + SME", a: carteira_ampliada, b: cart_corporate + cart_sme, tol: 0.002}

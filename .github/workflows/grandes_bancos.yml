@@ -1,0 +1,78 @@
+name: Grandes bancos
+# Robô que lê os sites de RI e publica data/bundled/grandes_bancos (a tela Grandes Bancos só lê essa base).
+# Agendado em dia útil às 8h e às 20h30 de Brasília, mas só consulta os sites quando a agenda manda: algum banco com
+# trimestre devido (de 20 dias após o fim do trimestre até sair) ou a varredura de segunda-feira. Fora da temporada,
+# termina em segundos, antes de instalar dependências.
+# Sob demanda (Actions > Run workflow, botão "Atualizar agora" da tela ou disparo automático quando a tela vê trimestre
+# novo nos sites): consulta todos os bancos. Pendências da conferência viram issues com o rótulo gdes-aviso.
+on:
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Por que rodar (aparece no log)"
+        required: false
+        default: "manual"
+  schedule:
+    - cron: "0 11 * * 1-5"
+    - cron: "30 23 * * 1-5"
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: grandes-bancos
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - id: agenda
+        name: Agenda (sem dependências)
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Disparo manual: ${{ github.event.inputs.motivo }}"
+            echo "rodar=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python3 -m grandes_bancos.gdes.agenda
+          python3 -m grandes_bancos.gdes.agenda --saida >> "$GITHUB_OUTPUT"
+      - if: steps.agenda.outputs.rodar == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: grandes_bancos/requirements.txt
+      - if: steps.agenda.outputs.rodar == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/cache/grandes_bancos/raw
+          key: gdes-raw2-${{ github.run_id }}   # trocar o prefixo quando mudar a leitura de PDF (os .txt em cache ficam velhos)
+          restore-keys: gdes-raw2-
+      - if: steps.agenda.outputs.rodar == 'true'
+        run: pip install -r grandes_bancos/requirements.txt
+      - if: steps.agenda.outputs.rodar == 'true'
+        run: python -m grandes_bancos.gdes atualizar ${{ github.event_name == 'workflow_dispatch' && '--todos' || '' }}
+      - if: steps.agenda.outputs.rodar == 'true'
+        name: Painel estático (artefato da rodada, fora do git)
+        uses: actions/upload-artifact@v4
+        with:
+          name: grandes-bancos-painel
+          path: |
+            data/bundled/grandes_bancos/painel.html
+            data/bundled/grandes_bancos/mascara.xlsx
+          if-no-files-found: ignore
+          retention-days: 30
+      - if: steps.agenda.outputs.rodar == 'true'
+        name: Commit da base
+        run: |
+          git config user.name "tomaconta-grandes-bancos"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bundled/grandes_bancos
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git commit -m "Grandes bancos: atualiza base ($(date -u +%F))"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 10; done
+          exit 1
+      - if: steps.agenda.outputs.rodar == 'true'
+        name: Avisos (issues)
+        run: python -m grandes_bancos.gdes.avisos github
+        env: {GH_TOKEN: "${{ github.token }}"}

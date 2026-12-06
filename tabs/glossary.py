@@ -127,7 +127,7 @@ def _render_sources() -> None:
                        "scr_segmento": "Segmento prudencial, produto e faixa ou porte",
                        "sgs": "Mercado ou segmento", "rates": "Instituição e produto",
                        "payments": "Instrumento, canal ou infraestrutura", "registry": "Pessoa jurídica e vínculos",
-                       "susep": "Companhia, ramo e mês",
+                       "susep": "Companhia, ramo e mês", "ri": "Banco e trimestre (visão gerencial)",
                    }[source.key]} for source in SOURCES])
     st.caption("As frequências e os prazos acima descrevem as fontes. "
                "A competência efetivamente carregada deve ser conferida na aba consultada ou em Atualizar Base.")

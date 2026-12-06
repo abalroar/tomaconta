@@ -1,0 +1,5 @@
+# Último recurso: números que nenhuma regra consegue achar. Entram por cima da extração, com a fonte anotada.
+# Formato: - {banco: bradesco, item: agencias, periodo: 4T25, valor: 2009, fonte: "Release 4T25, p.21"}
+# Hoje não há nenhum: a única entrada (agências do Bradesco no 4T25) deixou de ser necessária quando a leitura
+# de PDF passou a recuperar as tabelas que saíam letra por letra.
+[]

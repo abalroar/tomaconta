@@ -1,0 +1,51 @@
+# PagBank — "Supporting Spreadsheet" do site de RI (MZ), em inglês, R$ milhões (indicadores operacionais em R$ bi), GAAP.
+# Credenciadora com banco: a maior parte da receita financeira vem da antecipação de recebíveis aos lojistas.
+# Margem financeira = receitas financeiras + outras receitas financeiras − custos financeiros; serviços = receita de
+# transações e serviços líquida dos custos de transação (intercâmbio e bandeiras, o "ITC"); custo de crédito = perdas
+# totais + provisão (inclui chargeback); custo operacional = despesas operacionais + depreciação e amortização.
+# Lucro GAAP (o non-GAAP tira plano de incentivo e amortização de aquisições). Carteira ampliada inclui a antecipação
+# aos lojistas, que entra em MPME; o NPL é só da carteira de crédito (sem antecipação). Não divulga CET1 nem agências.
+nome: PagBank
+itens:
+  # --- DRE (bloco gerencial GAAP) ---
+  receita_transacoes: {fonte: series, aba: "^income statement$", linha: "^net revenue from transaction activities and other services"}
+  receita_financeira: {fonte: series, aba: "^income statement$", linha: "^financial income$"}
+  outras_receitas_fin: {fonte: series, aba: "^income statement$", linha: "^other financial income$"}
+  receita_ex_itc:     {fonte: series, aba: "^income statement$", linha: "^total revenue and income \\(ex-itc\\)$"}
+  custos_transacao:   {fonte: series, aba: "^income statement$", linha: "^transaction costs$"}
+  custos_financeiros: {fonte: series, aba: "^income statement$", linha: "^financial costs$"}
+  custo_credito:      # até 2025 a linha se chamava só "Total losses"
+    - {fonte: series, aba: "^income statement$", linha: "^total losses \\+ credit loss allowance expenses"}
+    - {fonte: series, aba: "^income statement$", linha: "^total losses$"}
+  lucro_bruto:        {fonte: series, aba: "^income statement$", linha: "^gross profit$"}
+  despesas_op:        {fonte: series, aba: "^income statement$", linha: "^operating expenses \\(marketing, personnel and others\\)"}
+  depreciacao:        {fonte: series, aba: "^income statement$", linha: "^depreciation and amortization \\+ pos write-offs"}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^income statement$", linha: "^ebt$"}
+  lucro_liquido:      {fonte: series, aba: "^income statement$", linha: "^net income$"}
+  # --- balanço e capital ---
+  ativo_total:        {fonte: series, aba: "^balance sheet$", linha: "^assets$"}
+  pl:                 {fonte: series, aba: "^balance sheet$", linha: "^equity$"}
+  roe_divulgado:      {fonte: series, aba: "^capital structure$", linha: "^roae gaap \\(%\\)$", unidade: frac}
+  basileia:           {fonte: series, aba: "^capital structure$", linha: "^bis ratio", unidade: frac}
+  # --- carteira e qualidade (R$ bi) ---
+  cart_credito:       {fonte: series, aba: "^operating metrics$", linha: "^credit portfolio$", unidade: bi}
+  cart_capital_giro:  {fonte: series, aba: "^operating metrics$", linha: "^working capital$", unidade: bi}
+  cart_cartao:        {fonte: series, aba: "^operating metrics$", linha: "^credit cards$", unidade: bi}
+  cart_consignado:    {fonte: series, aba: "^operating metrics$", linha: "^payroll loan \\+ fgts", unidade: bi}
+  cart_antecipacao:   {fonte: series, aba: "^operating metrics$", linha: "^prepayment to merchants", unidade: bi}
+  carteira_ampliada:  {fonte: series, aba: "^operating metrics$", linha: "^expanded credit portfolio", unidade: bi}
+  npl90_total:        {fonte: series, aba: "^operating metrics$", linha: "^npl 90\\+ \\| total credit portfolio", unidade: frac}
+receita:
+  margem_financeira: receita_financeira + outras_receitas_fin + custos_financeiros
+  servicos_outras_seguros: receita_transacoes + custos_transacao
+  custo_operacional: despesas_op + depreciacao
+  # máscara de carteira
+  cm_cartao: cart_cartao
+  cm_consignado: cart_consignado
+  cm_pf: cart_cartao + cart_consignado
+  cm_mpme: cart_capital_giro + cart_antecipacao
+  cm_reportado: carteira_ampliada
+conferir:
+  - {nome: "Lucro bruto = receita − custos de transação, financeiros e de crédito", a: lucro_bruto, b: receita_ex_itc + custos_financeiros + custo_credito, tol: 0.002}
+  - {nome: "Carteira de crédito = capital de giro + cartão + consignado", a: cart_credito, b: cart_capital_giro + cart_cartao + cart_consignado, tol: 0.005}
+  - {nome: "Carteira ampliada = crédito + antecipação", a: carteira_ampliada, b: cart_credito + cart_antecipacao, tol: 0.005}
