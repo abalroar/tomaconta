@@ -7,13 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
-/* VOICE work: inventário de referência para o time de tecnologia, sóbrio e verificável
-   IDEA a ficha oficial de inventário de dados: capa, pipeline, catálogo, mapa, matriz e fichas por fonte
-   PICTURE o mapa origem → base publicada → tela, com o caminho dos grandes bancos em amarelo
-   COLOUR branco, tinta #101418, ardósia, amarelo #ffd84a só para os grandes bancos; noite #101418
-   TYPE Manrope 800 nos títulos, Manrope no texto
-   LAYOUT capa com números, pipeline em faixa, catálogo em grade, mapa largo, matriz filtrável, fichas */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ebef);--soft:light-dark(#4a5866,#a9b3bf);--line:light-dark(#dfe3e8,#2a323b);--panel:light-dark(#f4f6f8,#171d24);--y:#ffd84a;--yink:#101418;--edge:light-dark(#9aa6b2,#56616d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ebef);--soft:light-dark(#4a5866,#a9b3bf);--line:light-dark(#dfe3e8,#2a323b);--panel:light-dark(#f4f6f8,#171d24);--edge:light-dark(#9aa6b2,#56616d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
@@ -37,24 +31,19 @@ a{color:inherit}
 .figs div:last-child{border-right:0}
 .figs b{display:block;font-size:clamp(30px,3.6vw,42px);font-weight:800;line-height:1.05;letter-spacing:-.02em;white-space:nowrap}
 .figs span{display:block;font-size:14px;color:var(--soft);margin-top:4px}
-.figs .gb b{background:var(--y);color:var(--yink);display:inline-block;padding:0 8px;margin-left:-8px}
-.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin-top:16px;counter-reset:p}
+.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;margin-top:16px;counter-reset:p}
 .passo{border-top:3px solid var(--ink);padding-top:10px}
 .passo b{display:block;font-size:16px;margin-bottom:4px}
 .passo b::before{counter-increment:p;content:counter(p) ". "}
 .passo span{font-size:14.5px;color:var(--soft);display:block}
-.passo.gb{border-color:var(--y)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
 .card{background:var(--panel);border-radius:6px;padding:14px 16px}
-.card.gb{background:var(--y);color:var(--yink)}
-.card.gb .u,.card.gb li{color:var(--yink)}
 .card h3{font-size:16px;margin:0 0 2px}
 .card .u{font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin:0 0 8px}
 .card ul{margin:0;padding-left:18px;font-size:14.5px}
 .card li{margin:2px 0}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin-bottom:6px}
 .leg i{display:inline-block;width:22px;height:0;border-top:2px solid var(--edge);vertical-align:middle;margin-right:6px}
-.leg i.n{border-color:var(--y);border-top-width:4px}
 .leg i.v{border-top-style:dashed}
 .scroll{overflow-x:auto}
 .fig{position:relative;min-width:780px;height:860px}
@@ -70,11 +59,11 @@ th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1p
 thead th{font-size:13px;color:var(--soft);font-weight:700;border-bottom:1px solid var(--ink)}
 td.nw,th.nw{white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.gb td:first-child{box-shadow:inset 4px 0 0 var(--y);padding-left:10px}
 code{font-size:.9em;overflow-wrap:anywhere;background:var(--panel);padding:0 4px;border-radius:3px}
 .fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:34px 48px;margin-top:10px}
 .ficha h3{font-size:19px;font-weight:800;margin-bottom:4px}
-.ficha p{font-size:15px}
+.ficha p,.ficha li{font-size:15px}
+.ficha ul{margin:0 0 12px;padding-left:20px}
 .ficha table{margin:6px 0 12px}
 .dom{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;margin:8px 0 14px}
 .dom div{border-top:1px solid var(--line);padding-top:6px}
@@ -86,9 +75,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .busca input{font:16px Manrope,system-ui,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:min(100%,320px)}
 .busca span{font-size:13px;color:var(--soft)}
 .sgsbox{max-height:420px;overflow:auto;border-top:1px solid var(--line)}
-.corr{background:var(--panel);border-left:4px solid var(--ink);padding:18px 20px;max-width:96ch}
-.corr ul{margin:8px 0 0;padding-left:20px}
-.corr li{margin:6px 0;font-size:15px}
+.notas ul{margin:8px 0 0;padding-left:20px;max-width:96ch}
+.notas li{margin:6px 0;font-size:15px}
 .rod{font-size:13px;color:var(--soft);margin-top:20px}
 @media(max-width:600px){.figs div{border-right:0;border-top:1px solid var(--line);padding-left:0 !important}table{font-size:13px}th,td{padding:6px 8px 6px 0}}
 </style>
@@ -96,16 +84,16 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <body>
 <header class="band">
 <div class="wrap">
-<p class="meta">Repositório abalroar/tomaconta · Atualização dez/2026</p>
+<p class="meta">Repositório abalroar/tomaconta · dez/2026</p>
 <h1>Inventário de dados do TomaConta</h1>
-<p class="lede">Todas as fontes externas que o app consulta, como cada uma chega ao disco e em que tela aparece. Inclui, a partir desta versão, os números dos grandes bancos lidos dos sites de relações com investidores.</p>
-<nav class="nav" aria-label="Seções"><a href="#pipeline">Pipeline</a><a href="#catalogo">Catálogo</a><a href="#mapa">Mapa</a><a href="#matriz">Matriz técnica</a><a href="#fichas">Fichas por fonte</a><a href="#correcoes">Correções desta versão</a></nav>
+<p class="lede">Fontes externas usadas pelo app, forma de acesso, base gerada, rotina de atualização e telas que usam cada base.</p>
+<nav class="nav" aria-label="Seções"><a href="#pipeline">Pipeline</a><a href="#catalogo">Catálogo</a><a href="#mapa">Mapa</a><a href="#matriz">Matriz técnica</a><a href="#fichas">Detalhe por fonte</a><a href="#notas">Notas da versão</a></nav>
 <div class="figs">
-<div><b>8</b><span>origens e provedores externos</span></div>
-<div><b>446</b><span>séries do SGS mapeadas</span></div>
+<div><b>8</b><span>origens externas</span></div>
+<div><b>446</b><span>séries do SGS</span></div>
 <div><b>12</b><span>entidades de meios de pagamento</span></div>
-<div><b>26</b><span>pastas de base publicadas em <code>data/bundled</code></span></div>
-<div class="gb"><b>7</b><span>grandes bancos lidos dos sites de RI</span></div>
+<div><b>26</b><span>pastas de base em <code>data/bundled</code></span></div>
+<div><b>7</b><span>bancos com dados de RI</span></div>
 </div>
 </div>
 </header>
@@ -113,13 +101,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <section class="band sec" id="pipeline" aria-labelledby="t-pip">
 <div class="wrap">
 <h2 id="t-pip">Pipeline</h2>
-<p>A extração pesada roda fora da tela. As telas leem arquivos prontos e só consultam a fonte na hora em poucos casos, indicados na matriz.</p>
+<p>As bases são geradas fora das telas, por scripts, pela tela Atualizar Base ou por workflows do GitHub Actions. As telas leem os arquivos publicados. Consultas diretas à fonte aparecem como “ao vivo” na matriz.</p>
 <div class="passos">
-<div class="passo"><b>Extração</b><span>OData do Olinda (IF.data, juros, imobiliário, pagamentos); REST do SGS e dos Informes do BC; arquivos do site do IF.data; ZIPs e planilhas do BC (SCR.data, COSIF 4060 e 4010, estatísticas de crédito) e da Susep.</span></div>
-<div class="passo"><b>Normalização</b><span>Nomes e CNPJ base, conglomerado prudencial (TipoInstituicao 1) e individual (3), escalas, anualização de ROE e Basileia, quebras de leiaute de 2025.</span></div>
-<div class="passo"><b>Publicação</b><span>Parquet (CSV nos grandes bancos) com <code>metadata.json</code> e SHA-256, em <code>data/bundled</code> (no Git) ou <code>data/cache</code> (na máquina).</span></div>
-<div class="passo"><b>Leitura com reserva</b><span>Armazenamento oficial, quando configurado; depois <code>data/cache</code>, <code>data/bundled</code> e o GitHub Release <code>v1.1-cache</code>.</span></div>
-<div class="passo gb"><b>Robô de grandes bancos</b><span>Workflow agendado consulta os sites de RI, lê planilhas e PDFs, confere as contas e publica a base. A tela checa a cada hora se saiu trimestre novo e dispara o robô.</span></div>
+<div class="passo"><b>Extração</b><span>OData do Olinda (IF.data, taxas de juros, mercado imobiliário, meios de pagamento); REST do SGS e dos Informes do BC; arquivos do site do IF.data; ZIPs e planilhas do BC (SCR.data, COSIF 4060 e 4010, estatísticas de crédito) e da Susep; planilhas e PDFs dos sites de RI.</span></div>
+<div class="passo"><b>Normalização</b><span>Nome e CNPJ base; perímetro (conglomerado prudencial, TipoInstituicao 1, e instituição individual, 3); escalas; anualização de ROE e Basileia; mudanças de leiaute de 2025.</span></div>
+<div class="passo"><b>Publicação</b><span>Parquet com <code>metadata.json</code> e SHA-256 (CSV na base de grandes bancos). Bases versionadas em <code>data/bundled</code>; bases grandes em <code>data/cache</code> e no Release <code>v1.1-cache</code>.</span></div>
+<div class="passo"><b>Leitura</b><span>Armazenamento configurado, depois <code>data/cache</code>, <code>data/bundled</code> e Release <code>v1.1-cache</code>.</span></div>
 </div>
 </div>
 </section>
@@ -133,10 +120,10 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 
 <section class="band sec" id="mapa" aria-labelledby="t-mapa">
 <div class="wrap">
-<h2 id="t-mapa">Mapa em três níveis: origem, base, tela</h2>
-<div class="leg"><span><i></i>caminho do dado</span><span><i class="v"></i>consulta ao vivo na tela</span><span><i class="n"></i>grandes bancos</span></div>
-<div class="scroll"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Mapa em três colunas: oito origens externas e os arquivos mantidos à mão alimentam dezessete bases, que alimentam quatorze grupos de telas. Os sites de RI alimentam a base e a tela de grandes bancos."></svg></div></div>
-<p class="cap">Passe o mouse ou toque numa caixa para ver só os caminhos dela. O GitHub não aparece como origem porque guarda e distribui todas as bases, não produz dado.</p>
+<h2 id="t-mapa">Mapa: origem, base e tela</h2>
+<div class="leg"><span><i></i>caminho do dado</span><span><i class="v"></i>consulta ao vivo</span></div>
+<div class="scroll"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Mapa em três colunas: oito origens externas e os arquivos mantidos à mão, dezessete bases e quatorze grupos de telas."></svg></div></div>
+<p class="cap">Passe o mouse ou toque numa caixa para destacar os caminhos dela. O Release e o raw do GitHub, usados como reserva por todas as bases, ficam fora do mapa.</p>
 </div>
 </section>
 
@@ -146,18 +133,18 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <p>Uma linha por base. Pasta relativa a <code>data/bundled/</code>.</p>
 <div class="filtros" id="filtros" role="group" aria-label="Filtrar por forma de acesso"></div>
 <div class="scroll"><table id="tab"><thead><tr><th>Base</th><th>Endereço</th><th>Acesso</th><th class="nw">Frequência</th><th>Como atualiza</th><th>Perímetro</th><th>Pasta</th><th>Telas</th></tr></thead><tbody></tbody></table></div>
-<p class="cap" style="margin-top:14px">Domínios usados: <code>olinda.bcb.gov.br</code>, <code>api.bcb.gov.br</code>, <code>www.bcb.gov.br</code>, <code>www3.bcb.gov.br</code>, <code>www2.susep.gov.br</code>, <code>apicatalog.mziq.com</code>, <code>api.mziq.com</code>, <code>api.solutions-ir.com</code>, <code>d169uzu5o4xu1k.cloudfront.net</code>, <code>github.com</code>, <code>api.github.com</code>, <code>objects.githubusercontent.com</code>, <code>raw.githubusercontent.com</code> e <code>fonts.googleapis.com</code>. Nenhuma fonte exige credencial para leitura; o token do GitHub serve só para gravar (grupos de peers, carteiras do Cockpit, disparo do robô).</p>
+<p class="cap" style="margin-top:14px">Domínios acessados: <code>olinda.bcb.gov.br</code>, <code>api.bcb.gov.br</code>, <code>www.bcb.gov.br</code>, <code>www3.bcb.gov.br</code>, <code>www2.susep.gov.br</code>, <code>apicatalog.mziq.com</code>, <code>api.mziq.com</code>, <code>api.solutions-ir.com</code>, <code>d169uzu5o4xu1k.cloudfront.net</code>, <code>github.com</code>, <code>api.github.com</code>, <code>objects.githubusercontent.com</code>, <code>raw.githubusercontent.com</code> e <code>fonts.googleapis.com</code>. Nenhuma fonte pede credencial para leitura. O token do GitHub é usado só para gravação: grupos de peers, carteiras do Cockpit e disparo do workflow de grandes bancos.</p>
 </div>
 </section>
 
 <section class="band sec" id="fichas" aria-labelledby="t-fi">
 <div class="wrap">
-<h2 id="t-fi">Fichas por fonte</h2>
+<h2 id="t-fi">Detalhe por fonte</h2>
 <div class="fichas">
 
 <article class="ficha">
 <h3>IF.data</h3>
-<p>Fonte em uso: os arquivos que o próprio site do IF.data publica (<code>www3.bcb.gov.br/ifdata/rest/arquivos</code>, <code>TOMACONTA_IFDATA_SOURCE=web</code>). O OData do Olinda (<code>olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata</code>) fica como alternativa e alimenta o cadastro de instituições. Filtros: ano, trimestre e TipoInstituicao (1 conglomerado prudencial, 3 instituição individual); chaves c15 e c33.</p>
+<p>Fonte em produção: arquivos publicados pelo site do IF.data (<code>www3.bcb.gov.br/ifdata/rest/arquivos</code>, com <code>TOMACONTA_IFDATA_SOURCE=web</code>). Alternativa: OData do Olinda (<code>olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata</code>), também usado no cadastro de instituições. Parâmetros: ano, trimestre e TipoInstituicao (1 conglomerado prudencial, 3 instituição individual). Chaves c15 e c33.</p>
 <table><thead><tr><th class="n">Rel.</th><th>Conteúdo</th><th>Bases</th></tr></thead><tbody>
 <tr><td class="n">1</td><td>Resumo</td><td><code>principal</code>, <code>principal_individual</code></td></tr>
 <tr><td class="n">2</td><td>Ativo</td><td><code>ativo</code></td></tr>
@@ -168,12 +155,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <tr><td class="n">13</td><td>Carteira PJ por modalidade e prazo</td><td><code>carteira_pj</code></td></tr>
 <tr><td class="n">16</td><td>Instrumentos financeiros, Res. 4.966 (C1 a C5)</td><td><code>carteira_instrumentos</code></td></tr>
 </tbody></table>
-<p>Derivadas: <code>derived_metrics</code> (e individual) e <code>critical_screens</code>, validadas antes de publicar. Usam o IF.data também o FGC · Res. 5.114 (passivo individual) e o Peer Adquirentes (Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv, conglomerado prudencial).</p>
+<p>Bases derivadas: <code>derived_metrics</code> (e versão individual) e <code>critical_screens</code>, validadas antes da publicação. Também usam o IF.data o FGC · Res. 5.114 (passivo individual) e o Comparativo de Adquirentes (Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv, por conglomerado prudencial).</p>
 </article>
 
 <article class="ficha">
 <h3>Olinda: juros, imobiliário e pagamentos</h3>
-<p><b>Taxas de juros</b> (<code>taxaJuros/versao/v2/odata</code>): a tela usa ConsultaDatas, ParametrosConsulta e ConsultaUnificada, com histórico diário por instituição e produto; o botão da tela busca os dias novos. TaxasJurosDiariaPorInicioPeriodo fica para a Atualizar Base.</p>
+<p><b>Taxas de juros</b> (<code>taxaJuros/versao/v2/odata</code>): funções ConsultaDatas, ParametrosConsulta e ConsultaUnificada, com histórico diário por instituição e produto. A tela tem um botão que busca os dias ainda não carregados; a Atualizar Base usa TaxasJurosDiariaPorInicioPeriodo.</p>
 <p><b>Mercado imobiliário</b> (<code>MercadoImobiliario/versao/v1</code>): Brasil e 27 UFs, mensal desde 2014, sem BNDU; SFH, SFI e FGTS.</p>
 <p><b>Meios de pagamento</b> (<code>MPV_DadosAbertos/versao/v1</code>), 12 entidades:</p>
 <table><thead><tr><th>Entidade</th><th>Conteúdo</th></tr></thead><tbody id="spb"></tbody></table>
@@ -181,10 +168,10 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 
 <article class="ficha">
 <h3>SGS e estatísticas de crédito</h3>
-<p>REST <code>api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados</code>. Catálogo versionado em <code>utils/sgs_credit_registry.py</code>: 446 séries, 443 mensais e 3 trimestrais, todas com código.</p>
+<p>REST <code>api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados</code>. Catálogo em <code>utils/sgs_credit_registry.py</code>: 446 séries, 443 mensais e 3 trimestrais.</p>
 <div class="dom" id="dom"></div>
-<p>As concessões com ajuste sazonal (códigos 24439 a 24447) vêm da planilha mensal das Estatísticas monetárias e de crédito (<code>www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/</code>, tabelas 2 a 5), por <code>scripts/extrair_concessoes_bc.py</code>.</p>
-<details><summary>Catálogo completo das 446 séries</summary>
+<p>Concessões com ajuste sazonal (24439 a 24447): planilha mensal das Estatísticas monetárias e de crédito (<code>www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/</code>, tabelas 2 a 5), extraída por <code>scripts/extrair_concessoes_bc.py</code>.</p>
+<details><summary>Catálogo das 446 séries</summary>
 <div class="busca"><input id="q" type="search" placeholder="Buscar por código ou nome" aria-label="Buscar série"><span id="qn"></span></div>
 <div class="sgsbox"><table><thead><tr><th class="n">Código</th><th>Série</th><th>Grupo</th></tr></thead><tbody id="sgs"></tbody></table></div>
 </details>
@@ -192,56 +179,68 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 
 <article class="ficha">
 <h3>SCR.data</h3>
-<p><code>www.bcb.gov.br/pda/desig/scrdata_{ano}.zip</code> (desde jul/2012) e <code>planilha_{ano}.zip</code> (segmentos S1 a S5, desde jan/2020). Parquet particionado, grão data-base × UF × segmento × cliente × porte × modalidade × submodalidade. Na tela Estatísticas Crédito BC: inadimplência por UF, 9 faixas de renda PF, 5 portes PJ e crédito por porte S1 a S5. O mapa usa a malha estática das 27 UFs do IBGE (<code>data/bundled/geo/uf_brasil.geojson</code>).</p>
+<p><code>www.bcb.gov.br/pda/desig/scrdata_{ano}.zip</code> (desde jul/2012) e <code>planilha_{ano}.zip</code> (segmentos S1 a S5, desde jan/2020). Parquet particionado; grão data-base × UF × segmento × cliente × porte × modalidade × submodalidade.</p>
+<p>Uso em Estat. Mensais de Crédito: inadimplência por UF, 9 faixas de renda PF, 5 portes PJ e crédito por porte S1 a S5. O mapa usa a malha das 27 UFs do IBGE salva no repositório (<code>data/bundled/geo/uf_brasil.geojson</code>).</p>
 </article>
 
 <article class="ficha">
 <h3>COSIF e Informes do BC</h3>
-<p><b>4060 prudencial</b>: <code>{AAAAMM}BLOPRUDENCIAL.csv.zip</code> mensal (<code>.../cosif/Conglomerados-prudenciais</code>). Em Garantias de Arranjo: 4.4.1.60, 4.9.9.01 e 4.9.9.03 (obrigações), 1.3.6.16 (títulos em garantia em arranjo), 1.3.6.15 (câmaras) e 3.0.9.77 (controle). Balancetes 4060 e 4066 também pelo endpoint <code>informes/rest/balanco/arquivosCosif</code>.</p>
-<p><b>4010 individual</b>: balancetes mensais de bancos, cooperativas e consórcios. No FGC, AR 3822000003 e VR 9822500002, a partir de jun/26.</p>
-<p><b>Informes</b> (<code>www3.bcb.gov.br/informes/rest</code>): <code>pessoasJuridicas</code> e <code>conglomerados</code> para Conselho e Diretoria, ao vivo e com reserva em CSV; documento 9011 (BP, DRE, DRA, DFC, DMPL) ao vivo em Balanço, DRE e DMPL.</p>
+<p><b>4060 prudencial</b>: <code>{AAAAMM}BLOPRUDENCIAL.csv.zip</code>, mensal (<code>.../cosif/Conglomerados-prudenciais</code>). Contas usadas em Garantias do Arranjo: 4.4.1.60, 4.9.9.01 e 4.9.9.03 (obrigações), 1.3.6.16 (títulos em garantia), 1.3.6.15 (câmaras) e 3.0.9.77 (controle). Balancetes 4060 e 4066 também por <code>informes/rest/balanco/arquivosCosif</code>.</p>
+<p><b>4010 individual</b>: balancetes mensais de bancos, cooperativas e consórcios. No FGC, contas AR 3822000003 e VR 9822500002, a partir de jun/26.</p>
+<p><b>Informes</b> (<code>www3.bcb.gov.br/informes/rest</code>): <code>pessoasJuridicas</code> e <code>conglomerados</code> em Conselho e Diretoria, ao vivo, com reserva em CSV; documento 9011 (BP, DRE, DRA, DFC, DMPL) ao vivo em Balanço, DRE e DMPL (Ind.).</p>
 </article>
 
 <article class="ficha">
 <h3>Susep</h3>
-<p><code>www2.susep.gov.br/download/estatisticas/BaseCompleta.zip</code> (cerca de 580 MB), processada fora do app por <code>scripts/build_susep.py</code> num recorte compacto: prêmios, sinistros e balanço por companhia, ramo e grupo, mensal desde 2014. Tela Seguros.</p>
+<p><code>www2.susep.gov.br/download/estatisticas/BaseCompleta.zip</code> (cerca de 580 MB), processada fora do app por <code>scripts/build_susep.py</code>. A base publicada traz prêmios, sinistros e balanço por companhia, ramo e grupo, mensal desde 2014. Tela Estat. Seguros (SUSEP).</p>
 </article>
 
 <article class="ficha" style="grid-column:1/-1">
-<h3>Sites de RI dos grandes bancos</h3>
-<p>Listagem pelas APIs JSON que alimentam os próprios sites: MZ Group (<code>POST apicatalog.mziq.com/filemanager/company/{id}/filter/categories/year/meta</code>) e Solutions IR (<code>GET api.solutions-ir.com/v2/files/{empresa}</code>). Cada arquivo baixado guarda SHA-256, link e data; link ou data diferente conta como republicação. Leitura determinística: planilha por aba e rótulo, PDF pelo texto com leiaute e, quando o número só existe num gráfico, pelas cores e posições do desenho; âncora pelo histórico quando o banco renomeia uma linha. Cada número guarda o arquivo e o trimestre de origem (visão revisada e visão da época), e as contas que precisam fechar são conferidas a cada rodada.</p>
-<div class="scroll"><table><thead><tr><th>Banco</th><th>Plataforma</th><th>Arquivos</th><th>De onde sai cada número</th></tr></thead><tbody id="ri"></tbody></table></div>
-<p>Base em <code>data/bundled/grandes_bancos</code> (CSV de 0,7 MB, desde o 4T25; BTG e Nubank com histórico mais longo). Arquivos brutos em <code>data/cache/grandes_bancos/raw</code>, fora do Git. Robô: <code>.github/workflows/grandes_bancos.yml</code>, em dia útil às 8h e às 20h30 na temporada de resultados e às segundas no resto do ano. Módulo separável: <code>TOMACONTA_GRANDES_BANCOS=0</code> tira a tela do menu.</p>
+<h3>Sites de RI</h3>
+<p>Listagem de arquivos pelas APIs JSON das plataformas de RI: MZ Group (<code>POST apicatalog.mziq.com/filemanager/company/{id}/filter/categories/year/meta</code>) para seis bancos e Solutions IR (<code>GET api.solutions-ir.com/v2/files/{empresa}</code>) para o BTG. Cada arquivo baixado é registrado com SHA-256, link e data de publicação; mudança de link ou de data é tratada como republicação.</p>
+<p>Planilhas são lidas por aba e rótulo da linha; PDFs, pelo texto com leiaute e, para números publicados só em gráfico, pela posição e cor dos elementos. Quando a regra de um banco não encontra a linha, a busca usa os trimestres já existentes na base. Cada número guarda o arquivo e o trimestre de origem (visões revisada e original). Resultado antes de IR, ROE e soma dos segmentos são conferidos a cada rodada.</p>
+<div class="scroll"><table><thead><tr><th>Banco</th><th>Plataforma</th><th>Arquivos</th><th>Origem dos números</th></tr></thead><tbody id="ri"></tbody></table></div>
+<p>Base em <code>data/bundled/grandes_bancos</code> (CSV de 0,7 MB, a partir do 4T25; BTG e Nubank com histórico mais longo). Arquivos brutos em <code>data/cache/grandes_bancos/raw</code>, fora do Git. Atualização pelo workflow <code>.github/workflows/grandes_bancos.yml</code> (dias úteis, 8h e 20h30, quando há trimestre previsto; varredura às segundas), por disparo da tela quando ela encontra trimestre novo e pelo botão Atualizar agora. A base chega ao <code>main</code> por pull request. <code>TOMACONTA_GRANDES_BANCOS=0</code> retira a tela do menu.</p>
 </article>
 
 <article class="ficha">
-<h3>GitHub</h3>
-<p>Não é fonte de dado; guarda e distribui. Release <code>v1.1-cache</code> com as bases grandes e reserva das demais; raw do repositório como última reserva; API de conteúdo para gravar grupos de peers e carteiras do Cockpit (com token); Actions para os testes e o robô de grandes bancos.</p>
+<h3>Infraestrutura (GitHub)</h3>
+<ul>
+<li>Release <code>v1.1-cache</code>: bases grandes e cópia de reserva das demais.</li>
+<li>Raw do repositório: última reserva de leitura.</li>
+<li>API de conteúdo: gravação de grupos de peers e carteiras do Cockpit, com token.</li>
+<li>Actions: testes e workflow de grandes bancos.</li>
+</ul>
 </article>
 
 <article class="ficha">
 <h3>Arquivos mantidos à mão</h3>
-<p>Comentários de crédito (<code>data/comentarios_credito_bc.json</code>), grupos de peers (<code>data/peer_groups_v2.json</code>), mapeamentos da DRE (<code>data/dre_*_mapping.json</code>), base revisada do Peer Adquirentes (<code>data/peer_adquirentes/</code>) e regras de leitura de cada banco (<code>grandes_bancos/config/</code>).</p>
+<ul>
+<li>Comentários de crédito: <code>data/comentarios_credito_bc.json</code></li>
+<li>Grupos de peers: <code>data/peer_groups_v2.json</code></li>
+<li>Mapeamentos da DRE: <code>data/dre_*_mapping.json</code></li>
+<li>Base revisada do Comparativo de Adquirentes: <code>data/peer_adquirentes/</code></li>
+<li>Regras de leitura de cada banco: <code>grandes_bancos/config/</code></li>
+</ul>
 </article>
 
 </div>
 </div>
 </section>
 
-<section class="band sec" id="correcoes" aria-labelledby="t-co">
+<section class="band sec notas" id="notas" aria-labelledby="t-no">
 <div class="wrap">
-<div class="corr">
-<h2 id="t-co" style="font-size:20px">Principais correções em relação à versão de nov/26</h2>
+<h2 id="t-no">Notas da versão</h2>
+<p>Diferenças em relação à versão de nov/26:</p>
 <ul>
-<li>O SGS tem 446 séries, não 138; as concessões com ajuste sazonal vêm da planilha de estatísticas de crédito do BC, não do SGS.</li>
-<li>O IF.data em uso vem dos arquivos do site; a instituição individual é TipoInstituicao 3; os relatórios usados são 1 a 5, 11, 13 e 16.</li>
-<li>Três entidades de pagamentos foram renomeadas para os nomes do código: INFRESTADA, OPEINTRADA e TRANSOPADA.</li>
-<li>Entraram Susep, FGC · Res. 5.114, SCR por segmento, Informes de conglomerados e balancetes, cadastro de instituições, séries prudenciais e os sites de RI dos grandes bancos.</li>
-<li>Saíram a malha municipal e as localidades do IBGE e as telas Rede de Agências, Atlas SFN e Macro, que não existem no app; o IBGE ficou só como malha estática das UFs.</li>
-<li>Peer Adquirentes passa a constar como IF.data, com sete credenciadoras; o GitHub passa a constar como infraestrutura, não como fonte.</li>
+<li>Contagem do SGS atualizada para 446 séries. As concessões com ajuste sazonal estão listadas como planilha do BC.</li>
+<li>IF.data: fonte em produção, código da instituição individual (TipoInstituicao 3) e lista de relatórios em uso (1 a 5, 11, 13 e 16).</li>
+<li>Entidades de meios de pagamento com os nomes usados no código (INFRESTADA, OPEINTRADA, TRANSOPADA).</li>
+<li>Fontes incluídas: Susep, FGC · Res. 5.114, SCR por segmento, Informes (conglomerados, balancetes e documento 9011), cadastro de instituições, séries prudenciais do SGS e sites de RI.</li>
+<li>Itens retirados: malha municipal e localidades do IBGE, e as telas Rede de Agências, Atlas SFN e Macro.</li>
+<li>Comparativo de Adquirentes ligado ao IF.data. GitHub listado em infraestrutura.</li>
 </ul>
-</div>
-<p class="rod">Levantado sobre o código do repositório em 06/12/2026. A transcrição da versão de nov/26 está em <code>docs/inventario_dados/transcricao_grafo_original.md</code>.</p>
+<p class="rod">Levantamento feito sobre o código do repositório em 06/12/2026. A transcrição da versão de nov/26 está em <code>docs/inventario_dados/transcricao_grafo_original.md</code>.</p>
 </div>
 </section>
 
@@ -254,12 +253,12 @@ const C=[
  ["BCB, IF.data","www3.bcb.gov.br/ifdata · olinda.bcb.gov.br/…/IFDATA",["Relatórios 1 a 5, 11, 13 e 16","Conglomerado prudencial e individual","Cadastro de instituições"]],
  ["BCB, Olinda","olinda.bcb.gov.br/olinda/servico",["Taxas de juros por instituição e produto (diária)","Mercado imobiliário (mensal)","Meios de pagamento, 12 entidades"]],
  ["BCB, SGS","api.bcb.gov.br/dados/serie",["446 séries de crédito, juros, inadimplência, famílias, macro e prudencial"]],
- ["BCB, arquivos","www.bcb.gov.br/pda · …/estabilidadefinanceira/cosif",["SCR.data (anual por ano) e SCR por segmento","COSIF 4060 prudencial e 4010 individual","Planilha de estatísticas de crédito (concessões ajustadas)"]],
+ ["BCB, arquivos","www.bcb.gov.br/pda · …/estabilidadefinanceira/cosif",["SCR.data (arquivo anual) e SCR por segmento","COSIF 4060 prudencial e 4010 individual","Planilha de estatísticas de crédito (concessões ajustadas)"]],
  ["BCB, Informes","www3.bcb.gov.br/informes/rest",["Pessoas jurídicas e conglomerados","Balancetes 4060 e 4066","Documento 9011 (ao vivo)"]],
  ["Susep, SES","www2.susep.gov.br/download/estatisticas",["Base completa de seguros (580 MB), recortada fora do app"]],
- ["Sites de RI","apicatalog.mziq.com · api.solutions-ir.com",["Itaú, Bradesco, Santander, BB, Caixa, Nubank e BTG","Planilhas de séries, relatórios e apresentações"],1],
+ ["Sites de RI","apicatalog.mziq.com · api.solutions-ir.com",["Itaú, Bradesco, Santander, BB, Caixa, Nubank e BTG","Planilhas de séries, relatórios e apresentações"]],
  ["IBGE","malha estática, API de malhas v3",["27 UFs, um arquivo no repositório"]]];
-$('cards').innerHTML=C.map(c=>`<div class="card${c[3]?' gb':''}"><h3>${esc(c[0])}</h3><p class="u">${esc(c[1])}</p><ul>${c[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+$('cards').innerHTML=C.map(c=>`<div class="card"><h3>${esc(c[0])}</h3><p class="u">${esc(c[1])}</p><ul>${c[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 
 const O=[
  ["ifweb","IF.data, arquivos do site","www3.bcb.gov.br/ifdata"],
@@ -268,7 +267,7 @@ const O=[
  ["zip","Arquivos do BC","SCR.data, COSIF 4060 e 4010, XLSX"],
  ["inf","Informes do BC, REST","pessoas jurídicas, balanços, 9011"],
  ["susep","Susep, SES","BaseCompleta.zip"],
- ["ri","Sites de RI dos bancos","MZ Group e Solutions IR",1],
+ ["ri","Sites de RI","MZ Group e Solutions IR"],
  ["ibge","IBGE, malha de UFs","arquivo estático"],
  ["man","Arquivos mantidos à mão","comentários, peers, mapeamentos"]];
 const B=[
@@ -287,23 +286,23 @@ const B=[
  ["d9011","Documento 9011","ao vivo",0,1],
  ["pj","Pessoas jurídicas","ao vivo",0,1],
  ["sus","Susep","mensal"],
- ["gb","Grandes bancos","base trimestral de safras",1],
+ ["gb","Grandes bancos","trimestral, por safra"],
  ["cfg","Configurações","JSON editados à mão"]];
 const T=[
  ["inst","Snapshot, Cockpit, Rankings","Peers, Evolução, Scatter"],
  ["fgct","FGC · Res. 5.114",""],
- ["peert","Peer Adquirentes",""],
+ ["peert","Comparativo de Adquirentes",""],
  ["dre","DRE (Ind. e Congl.)",""],
  ["c4966","Carteira 4.966",""],
  ["taxt","Taxas de Juros por Produto",""],
- ["est","Estatísticas Crédito BC","crédito, SCR, imobiliário"],
- ["pag","Pagamentos",""],
+ ["est","Estat. Mensais de Crédito","crédito, SCR, imobiliário"],
+ ["pag","Estatísticas do Sist. Pagtos",""],
  ["cosif","Explorador COSIF",""],
- ["gar","Garantias de Arranjo",""],
+ ["gar","Garantias do Arranjo",""],
  ["bal","Balanço, DRE e DMPL (Ind.)",""],
  ["cons","Conselho e Diretoria",""],
- ["seg","Seguros",""],
- ["gbt","Grandes Bancos","resultado, crédito, carteira",1]];
+ ["seg","Estat. Seguros (SUSEP)",""],
+ ["gbt","Comparativo Trimestral Grandes Bancos",""]];
 const E=[["ifweb","if"],["olinda","if"],["ifweb","cad"],["olinda","cad"],["ifweb","fgc"],["zip","fgc"],["ifweb","peer"],["man","peer"],
  ["olinda","tax"],["olinda","imob"],["olinda","spb"],["sgs","sgsb"],["zip","sgsb"],["zip","scr"],["ibge","geo"],["zip","c4060"],["inf","c4060"],
  ["zip","c4010"],["inf","d9011"],["inf","pj"],["susep","sus"],["ri","gb"],["man","cfg"],
@@ -319,12 +318,12 @@ const draw=()=>{
  ['Origem','Base publicada','Tela'].forEach((t,i)=>{out+=`<text x="${i*(nw+gap)}" y="16" font-size="13" font-weight="700" fill="currentColor" opacity=".65">${t}</text>`});
  [O,B,T].forEach((col,i)=>{const step=(H-top-8)/col.length,h=Math.min(42,step-6);col.forEach((n,j)=>{pos[n[0]]={x:i*(nw+gap),y:top+j*step+(step-h)/2,h,n}})});
  for(const[a,b]of E){const p=pos[a],q=pos[b],x1=p.x+nw,y1=p.y+p.h/2,x2=q.x,y2=q.y+q.h/2,mx=(x1+x2)/2;
-  const gb=p.n[3]||q.n[3],vivo=p.n[4]||q.n[4],act=!on||(on.has(a)&&on.has(b));
-  out+=`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${gb?'var(--y)':act&&on?'var(--ink)':'var(--edge)'}" stroke-width="${gb?4:act&&on?2:1.3}" ${vivo?'stroke-dasharray="5 4"':''} opacity="${act?1:.12}"/>`}
- for(const k in pos){const{x,y,h,n}=pos[k],act=!on||on.has(k),gb=n[3];
-  out+=`<g data-id="${k}" tabindex="0" role="button" aria-label="${esc(n[1])}" style="cursor:pointer" opacity="${act?1:.25}"><rect x="${x}" y="${y}" width="${nw}" height="${h}" rx="4" fill="${gb?'var(--y)':'var(--bg)'}" stroke="${sel===k?'var(--ink)':gb?'var(--y)':'var(--line)'}" stroke-width="${sel===k?2:1}" ${n[4]?'stroke-dasharray="4 3"':''}/>`
-  +`<text x="${x+10}" y="${y+(n[2]?h/2-3:h/2+5)}" font-size="13.5" font-weight="700" fill="${gb?'var(--yink)':'currentColor'}">${esc(n[1])}</text>`
-  +(n[2]?`<text x="${x+10}" y="${y+h/2+13}" font-size="12" fill="${gb?'var(--yink)':'var(--soft)'}">${esc(n[2])}</text>`:'')+`</g>`}
+  const vivo=p.n[4]||q.n[4],act=!on||(on.has(a)&&on.has(b));
+  out+=`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${act&&on?'var(--ink)':'var(--edge)'}" stroke-width="${act&&on?2:1.3}" ${vivo?'stroke-dasharray="5 4"':''} opacity="${act?1:.12}"/>`}
+ for(const k in pos){const{x,y,h,n}=pos[k],act=!on||on.has(k);
+  out+=`<g data-id="${k}" tabindex="0" role="button" aria-label="${esc(n[1])}" style="cursor:pointer" opacity="${act?1:.25}"><rect x="${x}" y="${y}" width="${nw}" height="${h}" rx="4" fill="var(--bg)" stroke="${sel===k?'var(--ink)':'var(--line)'}" stroke-width="${sel===k?2:1}" ${n[4]?'stroke-dasharray="4 3"':''}/>`
+  +`<text x="${x+10}" y="${y+(n[2]?h/2-3:h/2+5)}" font-size="13.5" font-weight="700" fill="currentColor">${esc(n[1])}</text>`
+  +(n[2]?`<text x="${x+10}" y="${y+h/2+13}" font-size="12" fill="var(--soft)">${esc(n[2])}</text>`:'')+`</g>`}
  svg.innerHTML=out};
 const pick=e=>{const g=e.target.closest('g[data-id]');const id=g?g.dataset.id:null;if(id!==sel){sel=id;draw();if(id)svg.querySelector(`g[data-id="${id}"]`)?.focus({preventScroll:true})}};
 svg.addEventListener('mouseover',pick);svg.addEventListener('focusin',pick);svg.addEventListener('click',pick);
@@ -335,23 +334,23 @@ const M=[
  ["IF.data trimestral","www3.bcb.gov.br/ifdata/rest/arquivos; Olinda IFDATA como alternativa","Arquivos","trimestral","tools/update_financial_analysis.py, com validação antes de publicar","prudencial e individual","principal, capital, ativo, passivo, dre, carteira_*, derived_metrics, critical_screens","Snapshot, Cockpit, Rankings, Peers, Evolução, Scatter, DRE, Carteira 4.966"],
  ["Cadastro de instituições","Olinda IFDATA e site do IF.data","OData","trimestral","com o IF.data","CNPJ e conglomerado","institution_registry","busca de todas as telas"],
  ["Taxas de juros","olinda…/taxaJuros/versao/v2/odata (ConsultaDatas, ParametrosConsulta, ConsultaUnificada)","OData","diária","update_caches_cli; botão da tela para os dias novos","instituição e produto","data/cache/taxas_juros_historico","Taxas de Juros por Produto"],
- ["Mercado imobiliário","olinda…/MercadoImobiliario/versao/v1/odata","OData","mensal","update_caches_cli","Brasil e 27 UFs, sem BNDU","mercado_imobiliario","Estatísticas Crédito BC"],
- ["Meios de pagamento","olinda…/MPV_DadosAbertos/versao/v1/odata/{Entidade}","OData","mensal e trimestral","update_caches_cli","instrumento, canal e UF","spb_meios_pagamento","Pagamentos"],
- ["Séries de crédito","api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados","REST","mensal","update_caches_cli","sistema financeiro","mercado_credito_sgs","Estatísticas Crédito BC"],
- ["Concessões ajustadas","www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/","Arquivos","mensal","scripts/extrair_concessoes_bc.py","sistema financeiro","mercado_credito_sgs","Estatísticas Crédito BC"],
- ["SCR.data","www.bcb.gov.br/pda/desig/scrdata_{ano}.zip e planilha_{ano}.zip","Arquivos","mensal","update_caches_cli (scr_data, scr_segmento)","UF, porte, renda, segmento S1 a S5","scr_segmento; scr_data no Release","Estatísticas Crédito BC"],
- ["COSIF 4060 e 4066","…/cosif/Conglomerados-prudenciais; informes/rest/balanco/arquivosCosif","Arquivos","mensal e semestral","Atualizar Base","conglomerado prudencial","bloprudencial; balancetes","Explorador COSIF, Garantias de Arranjo, DRE"],
+ ["Mercado imobiliário","olinda…/MercadoImobiliario/versao/v1/odata","OData","mensal","update_caches_cli","Brasil e 27 UFs, sem BNDU","mercado_imobiliario","Estat. Mensais de Crédito"],
+ ["Meios de pagamento","olinda…/MPV_DadosAbertos/versao/v1/odata/{Entidade}","OData","mensal e trimestral","update_caches_cli","instrumento, canal e UF","spb_meios_pagamento","Estatísticas do Sist. Pagtos"],
+ ["Séries de crédito","api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados","REST","mensal","update_caches_cli","sistema financeiro","mercado_credito_sgs","Estat. Mensais de Crédito"],
+ ["Concessões ajustadas","www.bcb.gov.br/content/estatisticas/hist_estatisticasmonetariascredito/","Arquivos","mensal","scripts/extrair_concessoes_bc.py","sistema financeiro","mercado_credito_sgs","Estat. Mensais de Crédito"],
+ ["SCR.data","www.bcb.gov.br/pda/desig/scrdata_{ano}.zip e planilha_{ano}.zip","Arquivos","mensal","update_caches_cli (scr_data, scr_segmento)","UF, porte, renda, segmento S1 a S5","scr_segmento; scr_data no Release","Estat. Mensais de Crédito"],
+ ["COSIF 4060 e 4066","…/cosif/Conglomerados-prudenciais; informes/rest/balanco/arquivosCosif","Arquivos","mensal e semestral","Atualizar Base","conglomerado prudencial","bloprudencial; balancetes","Explorador COSIF, Garantias do Arranjo, DRE"],
  ["COSIF 4010","www.bcb.gov.br/content/estabilidadefinanceira/cosif","Arquivos","mensal","scripts/ingest_cosif_4010.py; Atualizar Base","individual, por CNPJ","cosif_4010; balancete_individual","Explorador COSIF, DRE, FGC"],
  ["FGC 5.114","IF.data passivo individual + COSIF 4010","Arquivos","trimestral","scripts/atualizar_fgc_5114.py","individual","fgc_5114","FGC · Res. 5.114"],
- ["Peer Adquirentes","IF.data e base revisada à mão","Arquivos","trimestral","python -m utils.peer_adquirentes","conglomerado prudencial","data/peer_adquirentes","Peer Adquirentes"],
+ ["Peer Adquirentes","IF.data e base revisada à mão","Arquivos","trimestral","python -m utils.peer_adquirentes","conglomerado prudencial","data/peer_adquirentes","Comparativo de Adquirentes"],
  ["Pessoas jurídicas","www3.bcb.gov.br/informes/rest/pessoasJuridicas e /conglomerados","REST","contínua","ao vivo, com reserva em CSV","pessoa jurídica","conglomerados_reserva","Conselho e Diretoria"],
  ["Documento 9011","www3.bcb.gov.br/informes/rest","REST","semestral e anual","ao vivo","individual, como publicado","nenhuma","Balanço, DRE e DMPL (Ind.)"],
- ["Susep","www2.susep.gov.br/download/estatisticas/BaseCompleta.zip","Arquivos","mensal","scripts/build_susep.py, fora do app","companhia, ramo e grupo","susep","Seguros"],
- ["Malha de UFs","IBGE, API de malhas v3, salva no repositório","Estático","fixa","nenhuma","27 UFs","geo/uf_brasil.geojson","Estatísticas Crédito BC (mapa)"],
- ["Grandes bancos","apicatalog.mziq.com (6 bancos); api.solutions-ir.com (BTG)","Sites de RI","trimestral","workflow grandes_bancos.yml; checagem a cada acesso; botão Atualizar agora","gerencial de cada banco; revisada e da época","grandes_bancos (brutos em data/cache)","Grandes Bancos",1]];
-const F=["Todas","OData","REST","Arquivos","Sites de RI","Estático"];
+ ["Susep","www2.susep.gov.br/download/estatisticas/BaseCompleta.zip","Arquivos","mensal","scripts/build_susep.py, fora do app","companhia, ramo e grupo","susep","Estat. Seguros (SUSEP)"],
+ ["Malha de UFs","IBGE, API de malhas v3, salva no repositório","Estático","fixa","nenhuma","27 UFs","geo/uf_brasil.geojson","Estat. Mensais de Crédito (mapa)"],
+ ["Grandes bancos","apicatalog.mziq.com (6 bancos); api.solutions-ir.com (BTG)","Arquivos","trimestral","workflow grandes_bancos.yml; disparo pela tela; botão Atualizar agora","gerencial de cada banco; revisada e original","grandes_bancos (brutos em data/cache)","Comparativo Trimestral Grandes Bancos"]];
+const F=["Todas","OData","REST","Arquivos","Estático"];
 let filtro="Todas";
-const mostra=()=>{document.querySelector('#tab tbody').innerHTML=M.filter(r=>filtro==="Todas"||r[2]===filtro).map(r=>`<tr${r[8]?' class="gb"':''}><td><b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td class="nw">${esc(r[2])}</td><td class="nw">${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td><code>${esc(r[6])}</code></td><td>${esc(r[7])}</td></tr>`).join('');
+const mostra=()=>{document.querySelector('#tab tbody').innerHTML=M.filter(r=>filtro==="Todas"||r[2]===filtro).map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td class="nw">${esc(r[2])}</td><td class="nw">${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td><code>${esc(r[6])}</code></td><td>${esc(r[7])}</td></tr>`).join('');
  $('filtros').innerHTML=F.map(f=>`<button type="button" aria-pressed="${f===filtro}" data-f="${esc(f)}">${esc(f)}</button>`).join('')};
 $('filtros').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filtro=b.dataset.f;mostra()}});
 mostra();
