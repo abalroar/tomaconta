@@ -19436,7 +19436,7 @@ elif menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Balanço e DRE (
     _sincronizar_bloprudencial_publicado(get_cache_manager())
     render_prudential_analysis(get_cache_manager(), _cache_version_token, individual=True)
 
-elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Conglomerado Prudencial"):
+elif menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Conglomerado Prudencial":
     st.markdown("#### Demonstração de resultado")
     st.caption("Desde mar/25. ▲ e ▼ comparam com o mesmo período acumulado do ano anterior.")
 
@@ -20582,7 +20582,7 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
         _timer_store_elapsed("dre_timer_state", dre_signature, tempo_total_dre)
         _timer_render_caption("dre_timer_state", timer_box_dre, "Tempo de carregamento da aba DRE")
 
-elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "DRE Individual"):
+elif menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "DRE Individual":
     st.markdown("#### Demonstração de resultado individual")
     st.caption("Por instituição individual, com a soma das partes do grupo.")
 
