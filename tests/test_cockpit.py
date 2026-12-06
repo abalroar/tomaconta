@@ -44,8 +44,8 @@ def test_limits_and_missing_identity_are_rejected():
 def test_local_store_round_trip(tmp_path):
     local = store.LocalStore(tmp_path)
     assert local.read()[0] == store.empty()
-    store.save(local, lambda current: store.upsert(current, "Matheus", ["BANCO A"], IDS), "x")
-    assert store.find(local.read()[0], "matheus")["membros"][0]["id"] == "C1"
+    store.save(local, lambda current: store.upsert(current, "Analista", ["BANCO A"], IDS), "x")
+    assert store.find(local.read()[0], "analista")["membros"][0]["id"] == "C1"
 
 
 class FakeGitHub:

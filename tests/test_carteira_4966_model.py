@@ -366,7 +366,7 @@ def test_missing_or_incomplete_expected_loss_is_nd_star_with_diagnostic(ativo_ca
     ratio_row = _html_row(rendered, "PDD / Carteira Total (%)")
     assert "N/D*" in _visible_text(ratio_row)
 
-    issue = model.pdd_quality_issue("4/2025")
+    issue = model.cell_quality_issue("provision_over_portfolio", "4/2025")
     assert issue is not None
     assert issue.severity == "warning"
     diagnostic = quality_issue_message(issue)

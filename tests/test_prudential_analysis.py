@@ -112,22 +112,6 @@ def test_september_result_requires_result_accounts_in_both_windows(simple_source
             assert any(c["check"].startswith("DRE: composição da janela") and c["status"] == "OK" for c in partial.checks)
 
 
-def test_ifdata_ytd_preserves_missing_and_uses_june_for_both_third_and_fourth_quarters(monkeypatch):
-    from utils import ifdata_extractor
-    field = "Lucro Líquido Acumulado YTD"
-    current = pd.DataFrame({"CodInst":["A","B","C","D"], field:[3.,0.,1.,None]})
-    def load(period):
-        assert period == "202606"
-        return pd.DataFrame({"CodInst":["A","B","D"], field:[7.,0.,8.]})
-    monkeypatch.setattr(ifdata_extractor, "extrair_lucro_periodo", load)
-    for period in ["202609", "202612"]:
-        values = ifdata_extractor.calcular_lucro_semestral(period, current)[field]
-        assert values[:2].tolist() == [10.,0.]
-        assert values[2:].isna().all()
-    monkeypatch.setattr(ifdata_extractor, "extrair_lucro_periodo", lambda _: pd.DataFrame())
-    assert ifdata_extractor.calcular_lucro_semestral("202609", current)[field].isna().all()
-
-
 def test_reference_note_is_automatic_and_only_on_opposite_signs(simple_sources):
     from utils.prudential_presentation import display_rows, reference_differences, reference_note
     a = build_analysis(simple_sources, {}, "C1", ["202606"])

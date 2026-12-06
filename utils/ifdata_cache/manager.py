@@ -392,69 +392,6 @@ class CacheManager:
             fonte="nenhum"
         )
 
-    def extrair_periodos(
-        self,
-        tipo: str,
-        periodos: List[str],
-        callback_progresso=None,
-        **kwargs
-    ) -> CacheResult:
-        """Extrai dados de multiplos periodos da API.
-
-        Args:
-            tipo: Nome do tipo de cache
-            periodos: Lista de periodos "YYYYMM"
-            callback_progresso: Funcao (i, total, periodo) chamada a cada periodo
-            **kwargs: Argumentos extras para extracao
-
-        Returns:
-            CacheResult com todos os dados
-        """
-        import pandas as pd
-
-        cache = self._caches.get(tipo)
-        if cache is None:
-            return CacheResult(
-                sucesso=False,
-                mensagem=f"Tipo desconhecido: {tipo}",
-                fonte="nenhum"
-            )
-
-        dados_todos = []
-        erros = []
-
-        for i, periodo in enumerate(periodos):
-            if callback_progresso:
-                callback_progresso(i, len(periodos), periodo)
-
-            resultado = cache.extrair_periodo(periodo, **kwargs)
-
-            if resultado.sucesso and resultado.dados is not None:
-                dados_todos.append(resultado.dados)
-            else:
-                erros.append(f"{periodo}: {resultado.mensagem}")
-                logger.warning(f"[CACHE:{tipo.upper()}] Erro em {periodo}: {resultado.mensagem}")
-
-        if not dados_todos:
-            return CacheResult(
-                sucesso=False,
-                mensagem=f"Nenhum periodo extraido. Erros: {'; '.join(erros[:3])}",
-                fonte="nenhum"
-            )
-
-        # Concatenar todos os periodos
-        df_final = pd.concat(dados_todos, ignore_index=True)
-
-        logger.info(f"[CACHE:{tipo.upper()}] Extraidos {len(dados_todos)}/{len(periodos)} periodos, {len(df_final)} registros")
-
-        return CacheResult(
-            sucesso=True,
-            mensagem=f"Extraidos {len(dados_todos)} periodos, {len(df_final)} registros",
-            dados=df_final,
-            metadata={"periodos_extraidos": len(dados_todos), "erros": erros},
-            fonte="api"
-        )
-
     def existe(self, tipo: str) -> bool:
         """Verifica se cache de um tipo existe."""
         cache = self._caches.get(tipo)

@@ -1,10 +1,10 @@
-"""Tabela mensal de crédito no padrão do flash do IBBA: produtos nas linhas, meses nas colunas.
+"""Tabela mensal de crédito no padrão de acompanhamento mensal: produtos nas linhas, meses nas colunas.
 
 Uma tabela por métrica (saldo, crescimento, concessões, inadimplência, atraso de 15 a 90 dias e taxa),
 todas lidas da base SGS já publicada. A última coluna compara o último mês com o mesmo mês do ano
 anterior: variação percentual para saldo e concessões, pontos percentuais para as razões.
 
-A foto do mês faz o corte inverso, como as tabelas PF e PJ do hub do IBBA: um mês só, produtos nas
+A foto do mês faz o corte inverso, como as tabelas PF e PJ de acompanhamento: um mês só, produtos nas
 linhas e as métricas nas colunas, cada uma com o nível e as variações no mês e em 12 meses.
 """
 from __future__ import annotations

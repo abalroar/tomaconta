@@ -2,7 +2,7 @@
 
 ## Atualização portátil e autosserviço
 
-O [manual da etapa 2](docs/autosservico_portatil_etapa_2.md) descreve a API, o worker,
+O [manual do autosserviço](docs/autosservico.md) descreve a API, o worker,
 a fila persistente e a instalação com armazenamento oficial versionado. A configuração
 é opcional; o site atual conserva o modo existente até o serviço ser instalado.
 O [contrato do armazenamento](docs/armazenamento-oficial.md) detalha revisões,
@@ -24,8 +24,8 @@ Para reconstruir todos os caches em modo substituição (`overwrite`) sem perder
 
 ```bash
 python tools/refresh_cache_backend.py \
-  --snapshot-label pre-demo-diretor \
-  --reason "refresh completo antes da apresentação" \
+  --snapshot-label pre-refresh \
+  --reason "refresh completo" \
   --ano-inicial 2021 --mes-inicial 03 \
   --ano-final 2025 --mes-final 12 \
   --mensal-inicio 202101 --mensal-fim 202512 \
