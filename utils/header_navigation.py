@@ -10,14 +10,13 @@ EXTERNAL_DESTINATIONS: dict[str, str] = {}
 
 # Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
 # separado das análises por instituição, e o que é de pagamentos fica
-# num único bloco.
+# num único bloco. Em 06/12/2026 a Regulação (FGC) passou para o bloco do sistema.
 NAVIGATION_GROUPS = (
-    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros")),
+    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros", "FGC · Res. 5.114")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
-        "FGC · Res. 5.114",
     )),
     ("Setor de Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
@@ -41,10 +40,14 @@ def rotulo_menu(chave: str) -> str:
 
 # Subtítulo exibido antes da tela indicada, dentro do próprio bloco.
 NAVIGATION_SUBSECTIONS = {
+    "Estatísticas Crédito BC": "Estatísticas",
+    "FGC · Res. 5.114": "Regulação",
     "Cockpit": "Visão geral",
     "DRE (Ind. e Congl.)": "Demonstrações e contas",
-    "FGC · Res. 5.114": "Regulação",
 }
+
+# Destino do logo: a home (a chave interna continua "Sobre").
+HOME = "Sobre"
 
 
 HEADER_NAVIGATION_CSS = """
@@ -66,13 +69,28 @@ HEADER_NAVIGATION_CSS = """
     height: 44px;
     white-space: nowrap;
 }
-.tc-nav-brand img {width: 38px; height: 38px; object-fit: contain;}
-.tc-nav-brand span {
+/* O logo é o botão de volta à home. */
+.st-key-header_nav_home button {
+    min-height: 44px;
+    padding: 0 6px 0 47px;
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: 2px center;
+    background-size: 38px 38px;
+    white-space: nowrap;
+}
+.st-key-header_nav_home button p {
     font-family: 'IBM Plex Sans', sans-serif;
     font-size: 1.35rem;
     font-weight: 500;
     color: #1f77b4;
     line-height: 1.1;
+}
+.st-key-header_nav_home button:focus-visible {outline: 2px solid #1f77b4; outline-offset: 2px;}
+@media (hover: hover) and (pointer: fine) {
+    .st-key-header_nav_home button:hover {background-color: #f0f5f8;}
 }
 .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_mobile) {display: none;}
 .st-key-header_navigation > [data-testid="stLayoutWrapper"]:has(> .st-key-header_nav_desktop) {margin-left: auto;}
@@ -204,11 +222,12 @@ def render_header_navigation(current: str, logo_base64: str,
     with st.container(key="header_navigation_instance"):
         with st.container(key="header_navigation", horizontal=True,
                           vertical_alignment="center", gap="small"):
-            logo = (f'<img src="data:image/png;base64,{escape(logo_base64, quote=True)}" '
-                    'alt="" aria-hidden="true" />') if logo_base64 else ""
+            if logo_base64:
+                st.html('<style>.st-key-header_nav_home button {background-image: '
+                        f'url("data:image/png;base64,{escape(logo_base64, quote=True)}");}}</style>')
             with st.container(key="header_nav_brand", width="content"):
-                st.html(f'<div class="tc-nav-brand">{logo}<span>toma.conta</span></div>',
-                        width="content")
+                st.button("toma.conta", key="header_nav_home", type="tertiary",
+                          help="Voltar ao início", on_click=on_navigate, args=(HOME,))
             with st.container(key="header_nav_desktop", width="content", horizontal=True,
                               vertical_alignment="center", gap="small"):
                 for index, (group, labels) in enumerate(NAVIGATION_GROUPS):

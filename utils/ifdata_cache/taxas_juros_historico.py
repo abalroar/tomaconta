@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote, urlencode
+from uuid import uuid4
 
 import pandas as pd
 import requests
@@ -557,7 +558,7 @@ def load_taxas_juros_historico_slice(
     try:
         import pyarrow.dataset as ds
 
-        dataset = ds.dataset(cache.arquivo_dados, format="parquet")
+        dataset = _dataset_taxas(cache)
         if codigo_segmento:
             filtros.append(ds.field("codigo_segmento") == str(codigo_segmento))
         if codigo_modalidade:
@@ -611,7 +612,7 @@ def load_taxas_juros_historico_monthly_slice(
     try:
         import pyarrow.dataset as ds
 
-        dataset = ds.dataset(cache.arquivo_dados, format="parquet")
+        dataset = _dataset_taxas(cache)
         schema_names = set(dataset.schema.names)
         requested_columns = list(columns) if columns is not None else list(dataset.schema.names)
         output_columns = [column for column in requested_columns if column in schema_names]
@@ -685,7 +686,12 @@ def load_taxas_juros_historico_dimension(
     path = cache.dimension_paths().get(name)
     if path is None or not path.exists():
         return pd.DataFrame()
-    return pd.read_parquet(path)
+    df = pd.read_parquet(path)
+    if name == "datas":
+        recentes = _datas_recentes_validas(cache, df)
+        if not recentes.empty:
+            df = pd.concat([df, recentes[df.columns.intersection(recentes.columns)]], ignore_index=True)
+    return df
 
 
 def get_taxas_juros_historico_anchor_date(
@@ -851,6 +857,225 @@ def load_taxas_juros_historico_recent_daily_display(
         "window_start": str(window_start.date()),
         "calendar_points": int(len(df_datas)),
         "selected_institutions": int(len(selected_keys)),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Janelas recentes
+#
+# O histórico consolidado (dados.parquet, ~2,8 mi de linhas) é refeito pelo
+# "Atualizar Base" e publicado de tempos em tempos. Entre uma publicação e
+# outra, o BC continua soltando uma janela por dia útil. As funções abaixo
+# trazem só as janelas posteriores à última do histórico, numa consulta por
+# intervalo (poucas páginas para todos os produtos), e as gravam ao lado do
+# histórico. Os leitores somam as duas partes. Se o histórico consolidado
+# passar a cobrir alguma dessas janelas, o complemento é ignorado.
+# ---------------------------------------------------------------------------
+
+RECENTES_SUBDIR = "recentes"
+RECENTES_MAX_JANELAS = 260  # cerca de um ano; acima disso, refaça o histórico pelo Atualizar Base
+RECENTES_PAGE_SIZE = 10_000
+RECENTES_MAX_PAGES = 40
+
+
+def _recentes_dir(cache: "TaxasJurosHistoricoCache") -> Path:
+    # O snapshot oficial é somente leitura: o complemento fica na pasta local do app.
+    if getattr(cache, "_official_snapshot", None) is not None:
+        return Path(__file__).resolve().parents[2] / "data" / "cache" / "taxas_juros_historico_recentes"
+    return cache.cache_dir / RECENTES_SUBDIR
+
+
+def _arquivos_recentes(cache: "TaxasJurosHistoricoCache") -> Tuple[Path, Path]:
+    pasta = _recentes_dir(cache)
+    return pasta / "dados.parquet", pasta / "datas.parquet"
+
+
+def _fim_historico_consolidado(df_datas: pd.DataFrame) -> pd.Timestamp:
+    if df_datas is None or df_datas.empty or "inicio_periodo" not in df_datas.columns:
+        return pd.NaT
+    datas = df_datas
+    if "tipo_modalidade" in datas.columns:
+        datas = datas[datas["tipo_modalidade"].astype(str) == "D"]
+    return pd.to_datetime(datas["inicio_periodo"], errors="coerce").max()
+
+
+def _datas_recentes_validas(cache: "TaxasJurosHistoricoCache", df_datas_consolidado: pd.DataFrame) -> pd.DataFrame:
+    """Calendário das janelas recentes, só se todas forem posteriores ao histórico."""
+    dados, datas = _arquivos_recentes(cache)
+    if not dados.exists() or not datas.exists():
+        return pd.DataFrame()
+    try:
+        recentes = pd.read_parquet(datas)
+    except Exception as exc:
+        logger.warning("[CACHE:TAXAS_JUROS_HISTORICO] Janelas recentes ilegíveis: %s", exc)
+        return pd.DataFrame()
+    if recentes.empty:
+        return recentes
+    fim_consolidado = _fim_historico_consolidado(df_datas_consolidado)
+    inicio_recentes = pd.to_datetime(recentes["inicio_periodo"], errors="coerce").min()
+    if pd.notna(fim_consolidado) and not inicio_recentes > fim_consolidado:
+        return pd.DataFrame()
+    return recentes
+
+
+def _fontes_parquet(cache: "TaxasJurosHistoricoCache") -> List[str]:
+    fontes = [str(cache.arquivo_dados)]
+    if not hasattr(cache, "dimension_paths"):
+        return fontes
+    path_datas = cache.dimension_paths().get("datas")
+    if path_datas is None or not path_datas.exists():
+        return fontes
+    try:
+        consolidado = pd.read_parquet(path_datas)
+    except Exception:
+        return fontes
+    if not _datas_recentes_validas(cache, consolidado).empty:
+        fontes.append(str(_arquivos_recentes(cache)[0]))
+    return fontes
+
+
+def _dataset_taxas(cache: "TaxasJurosHistoricoCache"):
+    import pyarrow.dataset as ds
+
+    principal = ds.dataset(cache.arquivo_dados, format="parquet")
+    fontes = _fontes_parquet(cache)
+    if len(fontes) == 1:
+        return principal
+    return ds.dataset(fontes, format="parquet", schema=principal.schema)
+
+
+def versao_taxas_juros_recentes(cache: "TaxasJurosHistoricoCache") -> str:
+    """Muda quando as janelas recentes são regravadas; serve de chave para o cache da UI."""
+    dados, _ = _arquivos_recentes(cache)
+    try:
+        return str(dados.stat().st_mtime_ns)
+    except OSError:
+        return ""
+
+
+def fetch_taxas_juros_historico_intervalo(
+    inicio_periodo_min: str,
+    *,
+    session: Optional[requests.Session] = None,
+    timeout: int = 60,
+    page_size: int = RECENTES_PAGE_SIZE,
+    max_pages: int = RECENTES_MAX_PAGES,
+) -> pd.DataFrame:
+    """Todas as linhas com InicioPeriodo >= data, de todos os produtos, em páginas."""
+    frames: List[pd.DataFrame] = []
+    for page in range(max_pages):
+        params = {
+            "$format": "json",
+            "$top": int(page_size),
+            "$skip": int(page * page_size),
+            "$select": ",".join(WINDOW_SELECT_FIELDS),
+            "$orderby": "InicioPeriodo asc,codigoSegmento asc,codigoModalidade asc,Posicao asc,cnpj8 asc",
+            "$filter": f"InicioPeriodo ge '{_escape_odata_literal(inicio_periodo_min)}'",
+        }
+        payload = _request_json(_build_odata_url(CONSULTA_UNIFICADA_URL, params), session=session, timeout=timeout)
+        rows = payload.get("value") or []
+        if rows:
+            frames.append(pd.DataFrame.from_records(rows))
+        if len(rows) < page_size:
+            break
+    else:
+        raise RuntimeError("A consulta de janelas recentes passou do limite de páginas.")
+    if not frames:
+        return pd.DataFrame(columns=WINDOW_SELECT_FIELDS)
+    return pd.concat(frames, ignore_index=True)
+
+
+def ultima_janela_taxas_juros_bc(*, timeout: int = 10) -> pd.Timestamp:
+    """Fim da janela diária mais recente publicada pelo BC (uma consulta leve)."""
+    datas = fetch_taxas_juros_datas_disponiveis(timeout=timeout)
+    if datas.empty:
+        return pd.NaT
+    return pd.to_datetime(datas["fim_periodo"], errors="coerce").max()
+
+
+def atualizar_taxas_juros_recentes(
+    cache: "TaxasJurosHistoricoCache",
+    *,
+    timeout: int = 60,
+) -> Dict[str, Any]:
+    """Busca no BC as janelas posteriores ao histórico consolidado e grava o complemento.
+
+    Cada janela passa pela mesma validação da carga completa (fim oficial pelo
+    ConsultaDatas, pares segmento/produto pelo ParametrosConsulta, sem
+    duplicidade). Grava-se a sequência contínua de janelas válidas; a primeira
+    janela que falhar interrompe a sequência, para não deixar buraco na série.
+    """
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path_datas = cache.dimension_paths().get("datas")
+    if not cache.arquivo_dados.exists() or path_datas is None or not path_datas.exists():
+        raise RuntimeError("O histórico consolidado de taxas ainda não está disponível.")
+    consolidado = pd.read_parquet(path_datas)
+    fim_consolidado = _fim_historico_consolidado(consolidado)
+    if pd.isna(fim_consolidado):
+        raise RuntimeError("O histórico consolidado de taxas não tem calendário diário.")
+
+    with requests.Session() as session:
+        df_datas_bc = fetch_taxas_juros_datas_disponiveis(session=session, timeout=timeout)
+        df_parametros = fetch_taxas_juros_parametros_consulta(tipo_modalidade="D", session=session, timeout=timeout)
+        novas = df_datas_bc[df_datas_bc["inicio_periodo"] > fim_consolidado].sort_values("inicio_periodo")
+        if novas.empty:
+            return {"janelas": 0, "linhas": 0, "ate": None, "falhas": []}
+        if len(novas) > RECENTES_MAX_JANELAS:
+            raise RuntimeError(
+                f"O histórico está {len(novas)} janelas atrás do BC; refaça a base pelo Atualizar Base."
+            )
+        primeira = str(novas["inicio_periodo"].iloc[0].date())
+        bruto = fetch_taxas_juros_historico_intervalo(primeira, session=session, timeout=timeout)
+
+    run_id = "recentes-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    normalizado = normalize_taxas_juros_historico_frame(bruto, run_id=run_id, tipo_modalidade="D")
+    janelas: List[pd.DataFrame] = []
+    falhas: List[Dict[str, str]] = []
+    for inicio in novas["inicio_periodo"]:
+        rotulo = str(pd.Timestamp(inicio).date())
+        recorte = normalizado[normalizado["inicio_periodo"] == pd.Timestamp(inicio)]
+        try:
+            janelas.append(prepare_taxas_juros_historico_daily_window(
+                recorte,
+                inicio_periodo_esperado=rotulo,
+                df_datas=df_datas_bc,
+                df_parametros_diarios=df_parametros,
+            ))
+        except Exception as exc:
+            falhas.append({"inicio_periodo": rotulo, "erro": str(exc)})
+            break
+    if not janelas:
+        raise RuntimeError("Nenhuma janela nova passou na validação: " + (falhas[0]["erro"] if falhas else "resposta vazia"))
+
+    fatos = pd.concat(janelas, ignore_index=True).sort_values(FACT_SORT_COLUMNS, kind="stable")
+    inicios = fatos["inicio_periodo"].drop_duplicates()
+    calendario = novas[novas["inicio_periodo"].isin(inicios)][list(consolidado.columns)].reset_index(drop=True)
+
+    esquema = pq.read_schema(cache.arquivo_dados)
+    tabela = pa.Table.from_pandas(fatos.reindex(columns=esquema.names), preserve_index=False)
+    tabela = tabela.cast(esquema.remove_metadata())
+    dados, datas = _arquivos_recentes(cache)
+    dados.parent.mkdir(parents=True, exist_ok=True)
+    # Grava em temporários e troca de uma vez: um leitor nunca vê arquivo pela metade.
+    # Dados antes do calendário: quem ler no meio da troca vê o calendário antigo, que segue válido.
+    sufixo = f".{uuid4().hex}.tmp"
+    tmp_dados = dados.with_name(dados.name + sufixo)
+    tmp_datas = datas.with_name(datas.name + sufixo)
+    try:
+        pq.write_table(tabela, tmp_dados)
+        calendario.to_parquet(tmp_datas, index=False)
+        tmp_dados.replace(dados)
+        tmp_datas.replace(datas)
+    finally:
+        for tmp in (tmp_dados, tmp_datas):
+            tmp.unlink(missing_ok=True)
+    return {
+        "janelas": int(len(calendario)),
+        "linhas": int(len(fatos)),
+        "ate": pd.to_datetime(calendario["fim_periodo"]).max(),
+        "falhas": falhas,
     }
 
 
@@ -1634,6 +1859,9 @@ class TaxasJurosHistoricoCache(BaseCache):
         if self.staging_dir.exists():
             shutil.rmtree(self.staging_dir, ignore_errors=True)
             extras_removidos.append("staging/")
+        if _recentes_dir(self).exists():
+            shutil.rmtree(_recentes_dir(self), ignore_errors=True)
+            extras_removidos.append("recentes/")
         if extras_removidos:
             return CacheResult(
                 sucesso=True,

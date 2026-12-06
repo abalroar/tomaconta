@@ -28,8 +28,14 @@ ABOUT_CSS = """
 .st-key-home ul.home-bases li {margin:0; padding:0;}
 .home-bases b {font-weight:500; color:var(--tinta);}
 .st-key-home_rodape {margin-top:.35rem; gap:.8rem; align-items:center;}
-.st-key-home_rodape p, .st-key-home_rodape button p {font-size:.78rem; color:var(--suave);}
-.st-key-home_rodape button {min-height:0; padding:0; border:0; background:none; box-shadow:none;}
+.st-key-home_rodape p, .st-key-home_rodape button p {margin:0; font-size:.78rem; line-height:1.4; color:var(--suave);}
+/* Nome e botão na mesma linha de base: cada item ganha a mesma caixa, sem as margens padrão. */
+.st-key-home_rodape > [data-testid="stElementContainer"] {height:1.5rem; display:flex; align-items:center;}
+.st-key-home_rodape [data-testid="stMarkdownContainer"] {margin:0 !important;}
+.st-key-home_rodape [data-testid="stButton"] {display:flex; align-items:center;}
+.st-key-home_rodape button {min-height:0; height:auto; padding:0; border:0; background:none; box-shadow:none;}
+.sobre-texto {font-size:1rem; line-height:1.6; color:#16202A; margin:0 0 .75rem;}
+.sobre-nota {font-size:.82rem; color:#6B7782; margin:0;}
 @media (hover:hover) and (pointer:fine) {.st-key-home_rodape button:hover p {color:var(--tinta);}}
 @media (prefers-reduced-motion:reduce) {.st-key-home_atalhos button, .st-key-home_campo [data-baseweb="select"] > div {transition:none;}}
 </style>
@@ -83,13 +89,22 @@ ATALHOS = (
     ("Bradesco", "BRADESCO - PRUDENCIAL"), ("Santander", "SANTANDER - PRUDENCIAL"),
     ("BTG", "BTG PACTUAL - PRUDENCIAL"), ("Nubank", "NU PAGAMENTOS - PRUDENCIAL"), ("C6", "BANCO C6 - PRUDENCIAL"),
 )
-STACK = (
-    ("Python e Streamlit", "Processamento e interface web"),
-    ("Pandas, NumPy e PyArrow", "Cálculos, recortes e armazenamento Parquet"),
-    ("Plotly", "Gráficos interativos"),
-    ("openpyxl e python-pptx", "Planilhas e slides editáveis"),
-    ("IF.data, COSIF, CDSFN, SGS, SCR.data e Susep", "Fontes oficiais"),
+SOBRE = (
+    "O toma.conta começou como um teste: usar inteligência artificial para tratar um dado do Banco "
+    "Central que pouco usávamos nas análises de crédito, a taxa de juros de cada instituição, produto a "
+    "produto, apurada a cada dia útil. O dado é público, mas acompanhá-lo à mão exigiria baixar e tratar "
+    "centenas de tabelas por mês no Excel.",
+    "Partindo de um script que baixava essas tabelas, fui montando a ferramenta no meu tempo livre, com "
+    "ajuda de LLMs e sem formação em programação. Depois vieram outras bases públicas do BC e da Susep: "
+    "balanços, carteiras, estatísticas do sistema.",
+    "O nome vem de tomar nota dos números dos balanços e tomar conta do que está ao nosso alcance e "
+    "confiado ao nosso cuidado.",
+    "A ideia é que perguntar saia barato, e responder também. Quem pede um número não deveria pensar duas "
+    "vezes por causa do trabalho que ele dá, e quem responde deveria conseguir montá-lo e conferi-lo em minutos.",
+    "Ainda pode haver erros e lacunas: use as informações com senso crítico. Sugestões e correções são "
+    "muito bem-vindas.",
 )
+NOTA_TECNICA = "Feito em Python e Streamlit, com dados públicos do BC (IF.data, COSIF, SGS, SCR.data) e da Susep."
 
 
 def html_bases(bases) -> str:
@@ -111,11 +126,10 @@ def _ao_escolher(api) -> None:
         _abrir(api, banco)
 
 
-@st.dialog("Sobre o projeto", width="large")
+@st.dialog("Sobre o projeto", width="medium")
 def _sobre(api) -> None:
-    rows = "".join(f"<tr><td><strong>{escape(c)}</strong></td><td>{escape(f)}</td></tr>" for c, f in STACK)
-    st.markdown(f'<div class="stack-panel"><table><thead><tr><th>Componente</th><th>Função</th></tr></thead>'
-                f"<tbody>{rows}</tbody></table></div>", unsafe_allow_html=True)
+    paragrafos = "".join(f'<p class="sobre-texto">{escape(p)}</p>' for p in SOBRE)
+    st.html(f'{paragrafos}<p class="sobre-nota">{escape(NOTA_TECNICA)}</p>')
 
 
 def _rotulo(api, nome: str) -> str:
@@ -130,7 +144,7 @@ def render(api):
     except Exception:  # cache curado ausente: a home continua de pé, só sem a busca
         bancos = []
     with st.container(key="home"):
-        st.html('<h1 class="home-pergunta">Qual instituição você quer abrir?</h1>')
+        st.html('<h1 class="home-pergunta">Qual instituição você quer analisar?</h1>')
         with st.container(key="home_campo"):
             st.selectbox("Instituição", bancos, index=None, key="home_busca",
                          placeholder="Nome, sigla ou apelido", label_visibility="collapsed",
@@ -141,7 +155,7 @@ def render(api):
                 if nome in disponiveis:
                     st.button(rotulo, key=f"home_atalho_{rotulo}", on_click=_abrir, args=(api, nome))
         st.html(html_bases(ultimas_bases()))
-        with st.container(horizontal=True, key="home_rodape"):
+        with st.container(horizontal=True, vertical_alignment="center", key="home_rodape"):
             st.markdown("Matheus Prates, CFA", width="content")
             if st.button("Sobre o projeto", key="home_sobre"):
                 _sobre(api)
