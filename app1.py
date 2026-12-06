@@ -296,7 +296,7 @@ if getattr(_ifdata_cache_package, "_manager_release_tag", None) != _EXPECTED_CAC
     _ifdata_cache_package._manager_release_tag = _EXPECTED_CACHE_RELEASE_TAG
 get_release_config = _ifdata_release_config.get_release_config
 from utils import cdsfn_live as cdsfn_live_module
-from utils.pessoas_juridicas_api import consultar_pessoas_juridicas
+from utils.pessoas_juridicas_api import consultar_pessoas_juridicas, raiz_cnpj
 from utils.ifdata_cache import taxas_juros as taxas_juros_module
 from utils.sgs_credit_analytics import eixo_datas_semestral
 try:
@@ -14645,6 +14645,8 @@ def _normalizar_rotulo_menu(valor):
         "Crédito por Porte (S1–S5)": "Estatísticas Crédito BC",
         "Crédito por Porte": "Estatísticas Crédito BC",
     }
+    from utils.header_navigation import ROTULOS_MENU as _rotulos
+    aliases.update({rotulo: chave for chave, rotulo in _rotulos.items()})
     return aliases.get(menu_norm, menu_norm)
 
 
@@ -15916,7 +15918,7 @@ elif menu == "Conselho e Diretoria":
             cnpj_raw = part.get("cnpj")
             if cnpj_raw is None:
                 continue
-            cnpj = re.sub(r"\D", "", str(cnpj_raw)).zfill(14)
+            cnpj = raiz_cnpj(cnpj_raw)
             cond = _normalizar_texto_sem_acento(part.get("condicao", ""))
             if cond not in {"LIDER", "PARTICIPANTE"}:
                 continue
@@ -23870,7 +23872,8 @@ elif menu == "Pagamentos":
     # baixado em uma única chamada (filtro de período cumulativo) pelo cache
     # `spb_meios_pagamento`. Esta aba apenas lê os parquets já materializados.
     # =========================================================================
-    st.markdown("### Pagamentos")
+    from utils.header_navigation import rotulo_menu as _rotulo_menu
+    st.markdown(f"### {_rotulo_menu('Pagamentos')}")
     render_module_help("Pagamentos")
 
     SPB_INSTRUMENTOS_LABEL = {

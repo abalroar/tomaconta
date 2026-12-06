@@ -81,13 +81,39 @@ def _map_status_message(status_code: int, method: str) -> tuple[str, str]:
     )
 
 
+def _cnpj_valido(digitos: str) -> bool:
+    if len(digitos) != 14 or len(set(digitos)) == 1:
+        return False
+    for tamanho in (12, 13):
+        pesos = list(range(tamanho - 7, 1, -1)) + list(range(9, 1, -1))
+        resto = sum(int(d) * w for d, w in zip(digitos[:tamanho], pesos)) % 11
+        if int(digitos[tamanho]) != (0 if resto < 2 else 11 - resto):
+            return False
+    return True
+
+
+def raiz_cnpj(cnpj: str) -> str:
+    """Raiz do CNPJ (8 dígitos), o único formato que o endpoint aceita desde dez/2026.
+
+    Com 11 ou mais dígitos a API responde HTTP 500. Aceita a raiz, o CNPJ completo (usa os
+    8 primeiros) e a raiz completada com zeros à esquerda até 14 dígitos (usa os 8 finais).
+    """
+    digitos = _digits_only(cnpj)
+    if len(digitos) <= 8:
+        return digitos.zfill(8)
+    digitos = digitos.zfill(14)
+    if digitos.startswith("000000") and not _cnpj_valido(digitos):
+        return digitos[-8:]
+    return digitos[:8]
+
+
 def consultar_pessoas_juridicas(
     cnpj: str,
     id_bacen: str = "",
     *,
     timeout: int = 40,
 ) -> PessoasJuridicasApiResult:
-    params = {"cnpj": _digits_only(cnpj)}
+    params = {"cnpj": raiz_cnpj(cnpj)}
     if id_bacen:
         params["idBacen"] = str(id_bacen).strip()
 

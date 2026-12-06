@@ -76,11 +76,11 @@ st.write("Página: " + st.session_state.menu_atual)
 
 def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
-    assert list(grupos) == ["Sistema Financeiro", "Instituições", "Pagamentos", "Ajuda e dados"]
-    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC", "Seguros")
+    assert list(grupos) == ["Sist. Financeiro Nacional", "Instituições", "Setor de Pagamentos", "Ajuda e dados"]
+    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros")
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
     assert "FGC · Res. 5.114" in grupos["Instituições"]
-    assert set(grupos["Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}
+    assert set(grupos["Setor de Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}
     assert EXTERNAL_DESTINATIONS == {}
 
 
@@ -92,6 +92,9 @@ def test_links_antigos_continuam_abrindo():
     exec(compile(_ast.Module(body=[funcao], type_ignores=[]), "app1.py", "exec"), namespace)
     normalizar = namespace["_normalizar_rotulo_menu"]
     assert normalizar("Meios de Pagamento (SPB)") == "Pagamentos"
+    # O nome exibido no menu também abre a tela.
+    assert normalizar("Comparativo de Adquirentes") == "Peer Adquirentes"
+    assert normalizar("Cockpit (Monitor de Carteira)") == "Cockpit"
     assert normalizar("Crédito por Porte (S1–S5)") == "Estatísticas Crédito BC"
     assert normalizar("FGC · Aderência às Resoluções 5.114 e 5.295") == "FGC · Res. 5.114"
 

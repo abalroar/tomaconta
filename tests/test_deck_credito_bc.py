@@ -190,7 +190,7 @@ def test_capa_traz_titulo_competencia_e_fonte(deck):
     _, _, apresentacao = deck
     capa = apresentacao.slides[0]
     textos = [forma.text for forma in capa.shapes if forma.has_text_frame]
-    assert any("Estatísticas Crédito BC" in texto for texto in textos)
+    assert any("Estat. Mensais de Crédito" in texto for texto in textos)
     assert any("janela até" in texto for texto in textos)
     assert any("Banco Central" in texto for texto in textos)
     assert not any(forma.has_chart for forma in capa.shapes)

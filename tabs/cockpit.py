@@ -6,6 +6,7 @@ import math
 import re
 
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from utils import cockpit_store
 from utils.peers_table_model import short_bank
@@ -172,7 +173,7 @@ def _read_portfolios(_store_object, kind):
 
 
 def render(api):
-    st.markdown("### Cockpit")
+    st.markdown(f"### {rotulo_menu('Cockpit')}")
     if not api["_garantir_cache_telas_criticas"]("Cockpit"):
         return
     token = api["_cache_version_token"]("critical_screens")
