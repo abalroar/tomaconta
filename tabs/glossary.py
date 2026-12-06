@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from utils.glossary_catalog import (
     ESSENTIAL_KEYS, MODULE_GUIDES, READING_GUIDES, SOURCES, SOURCE_BY_KEY,
@@ -153,9 +154,9 @@ def _render_reading_guides() -> None:
 
 def _render_modules() -> None:
     modules = {module.name: module for module in MODULE_GUIDES}
-    name = st.selectbox("Escolha a aba do app", tuple(modules), key="glossary_module")
+    name = st.selectbox("Escolha a aba do app", tuple(modules), key="glossary_module", format_func=rotulo_menu)
     module = modules[name]
-    st.subheader(module.name, anchor="glossary-module")
+    st.subheader(rotulo_menu(module.name), anchor="glossary-module")
     st.write(module.purpose)
     st.markdown(f"**Ao usar esta aba:** {module.caution}")
     st.markdown("#### Fontes usadas")

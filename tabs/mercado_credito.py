@@ -18,6 +18,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from utils.concessoes_ajustadas_bc import MODALIDADES_SGS, concessoes_das_tabelas
 
@@ -1382,7 +1383,7 @@ def _deck_completo(
         progresso(len(SECOES_DECK) / (len(SECOES_DECK) + 1), "Montando gráficos editáveis e glossário")
     blob, meta = exportar_deck_secoes_pptx(
         secoes,
-        titulo_deck=TITLE if completo else f"{TITLE} · exportação parcial",
+        titulo_deck=rotulo_menu(TITLE) if completo else f"{rotulo_menu(TITLE)} · exportação parcial",
         subtitulo_capa=(f"Tabelas de crédito, SGS e SCR.data · janela até {formatar_competencia(fim)} "
                         f"· início em {formatar_competencia(inicio)} · Mercado Imobiliário: {imob_options.get('uf', 'br').upper()}, competências por gráfico"),
         rodape_capa="Banco Central do Brasil · Tabelas de crédito, BCData/SGS, SCR.data e Olinda/MercadoImobiliario",
@@ -1971,7 +1972,7 @@ def _aviso_de_defasagem(wide: pd.DataFrame) -> None:
 
 def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     st.markdown(_ESTILO_SECAO, unsafe_allow_html=True)
-    st.markdown(f"### {TITLE}")
+    st.markdown(f"### {rotulo_menu(TITLE)}")
     render_module_help(TITLE)
     # Um link antigo (?menu=Crédito por Porte) já grava a área na sessão; passar também
     # o padrão faria o Streamlit avisar do conflito.
@@ -2077,7 +2078,7 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
         pagina = " · ".join(item for item in (selected, detalhe) if item)
         blob, meta_export = exportar_figuras_pptx(
             figuras,
-            titulo_deck=f"{TITLE} · {pagina}",
+            titulo_deck=f"{rotulo_menu(TITLE)} · {pagina}",
         )
         with export_slot:
             st.download_button(

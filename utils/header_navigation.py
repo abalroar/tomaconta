@@ -12,16 +12,32 @@ EXTERNAL_DESTINATIONS: dict[str, str] = {}
 # separado das análises por instituição, e o que é de pagamentos fica
 # num único bloco.
 NAVIGATION_GROUPS = (
-    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Seguros")),
+    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
         "DRE (Ind. e Congl.)", "Balanço, DRE e DMPL (Ind.)", "Carteira 4.966", "Explorador COSIF",
         "FGC · Res. 5.114",
     )),
-    ("Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
+    ("Setor de Pagamentos", ("Pagamentos", "Peer Adquirentes", "Garantias de Arranjo")),
     ("Ajuda e dados", ("Glossário", "Sobre", "Atualizar Base")),
 )
+
+# Nome exibido no menu e no título da tela. A chave interna continua a mesma: ela roteia
+# a tela, os links ?menu=, o cache e a ajuda; o nome exibido também abre pelo link.
+ROTULOS_MENU = {
+    "Estatísticas Crédito BC": "Estat. Mensais de Crédito",
+    "Seguros": "Estat. Seguros (SUSEP)",
+    "Pagamentos": "Estatísticas do Sist. Pagtos",
+    "Peer Adquirentes": "Comparativo de Adquirentes",
+    "Garantias de Arranjo": "Garantias do Arranjo",
+    "Cockpit": "Cockpit (Monitor de Carteira)",
+}
+
+
+def rotulo_menu(chave: str) -> str:
+    return ROTULOS_MENU.get(chave, chave)
+
 
 # Subtítulo exibido antes da tela indicada, dentro do próprio bloco.
 NAVIGATION_SUBSECTIONS = {
@@ -170,7 +186,7 @@ def _render_destinations(prefix: str, labels: tuple[str, ...], current: str,
                            icon=":material/open_in_new:", icon_position="right", width="stretch")
             continue
         st.button(
-            label,
+            rotulo_menu(label),
             key=f"header_nav_{prefix}_{index}",
             type="primary" if label == current else "tertiary",
             width="stretch",

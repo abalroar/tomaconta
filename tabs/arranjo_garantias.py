@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from tabs.cockpit import CSS
 from utils import arranjo_garantias as model
@@ -149,7 +150,7 @@ def _portfolios(api) -> dict[str, list[str]]:
 
 def render(api):
     from utils.ui_help import render_module_help
-    st.markdown(f"### {MENU}")
+    st.markdown(f"### {rotulo_menu(MENU)}")
     render_module_help(MENU)
     cache = api["get_cache_manager"]().get_cache("bloprudencial")
     if cache is None or not cache.arquivo_dados.exists():

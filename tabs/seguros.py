@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from utils import susep_seguros as S
 from utils.sgs_credit_analytics import aplicar_estilo, formatar_numero
@@ -242,7 +243,7 @@ def _planilha(abas: dict[str, pd.DataFrame], fim: int) -> bytes:
 
 def render() -> None:
     st.html(Path(__file__).with_suffix(".css"))
-    st.markdown("### Seguros")
+    st.markdown(f"### {rotulo_menu('Seguros')}")
     render_module_help("Seguros")
     dados = _carregar()
     if dados is None:

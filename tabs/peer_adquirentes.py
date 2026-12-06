@@ -9,6 +9,7 @@ import html
 
 import plotly.graph_objects as go
 import streamlit as st
+from utils.header_navigation import rotulo_menu
 
 from utils.peer_adquirentes import config as C
 from utils.peer_adquirentes import exportar, ifdata, vistas as V
@@ -234,7 +235,7 @@ def _fontes(d: V.Dados) -> None:
 
 def render_peer_adquirentes() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
-    st.markdown("## Peer de Adquirentes")
+    st.markdown(f"## {rotulo_menu('Peer Adquirentes')}")
     st.caption("Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv pelo IF.data do Banco Central (COSIF, conglomerado prudencial). "
                "Dados regulatórios, não o gerencial de RI.")
     if not C.BASE_CSV.exists():
