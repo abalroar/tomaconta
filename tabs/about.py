@@ -36,6 +36,14 @@ ABOUT_CSS = """
 .st-key-home_rodape button {min-height:0; height:auto; padding:0; border:0; background:none; box-shadow:none;}
 .sobre-texto {font-size:1rem; line-height:1.6; color:#16202A; margin:0 0 .75rem;}
 .sobre-nota {font-size:.82rem; color:#6B7782; margin:0;}
+.sobre-assinatura {margin-top:1.4rem; padding-top:1.1rem; border-top:1px solid #E3E8EC; color:#16202A;}
+.sobre-autor {margin:0 0 .9rem; font-size:1.05rem; font-weight:600 !important; letter-spacing:-.01em;}
+.sobre-grupos {display:grid; grid-template-columns:2fr 1fr; gap:1rem 2rem;}
+.sobre-grupo h4 {margin:0 0 .35rem; padding:0; font-size:.74rem; font-weight:500; color:#6B7782;}
+.sobre-grupo ul {margin:0; padding:0; list-style:none; font-size:.86rem; line-height:1.55;}
+.sobre-grupo li {margin:0; padding:0;}
+.sobre-grupo--equipe ul {columns:2; column-gap:1.5rem;}
+@media (max-width:560px) {.sobre-grupos {grid-template-columns:1fr;}}
 @media (hover:hover) and (pointer:fine) {.st-key-home_rodape button:hover p {color:var(--tinta);}}
 @media (prefers-reduced-motion:reduce) {.st-key-home_atalhos button, .st-key-home_campo [data-baseweb="select"] > div {transition:none;}}
 </style>
@@ -104,6 +112,13 @@ SOBRE = (
     "Ainda pode haver erros e lacunas: use as informações com senso crítico. Sugestões e correções são "
     "muito bem-vindas.",
 )
+AUTOR = "Matheus Prates, CFA"
+# Equipe em ordem alfabética; a liderança segue a ordem informada.
+EQUIPE = tuple(sorted((
+    "Leonardo Mariano", "Thiago Amaral", "Natalia Guimarães", "Mizael Alves",
+    "Victor Lucena", "Jefferson Guimarães", "Lucas Machado",
+)))
+LIDERANCA = ("Paulo Amora", "Ana Paula Silva da Cruz", "Gabriel Guedes")
 NOTA_TECNICA = "Feito em Python e Streamlit, com dados públicos do BC (IF.data, COSIF, SGS, SCR.data) e da Susep."
 
 
@@ -129,7 +144,17 @@ def _ao_escolher(api) -> None:
 @st.dialog("Sobre o projeto", width="medium")
 def _sobre(api) -> None:
     paragrafos = "".join(f'<p class="sobre-texto">{escape(p)}</p>' for p in SOBRE)
-    st.html(f'{paragrafos}<p class="sobre-nota">{escape(NOTA_TECNICA)}</p>')
+    st.html(f'{paragrafos}<p class="sobre-nota">{escape(NOTA_TECNICA)}</p>{html_assinatura()}')
+
+
+def html_assinatura() -> str:
+    def grupo(titulo: str, nomes, classe: str) -> str:
+        itens = "".join(f"<li>{escape(n)}</li>" for n in nomes)
+        return f'<div class="sobre-grupo {classe}"><h4>{escape(titulo)}</h4><ul>{itens}</ul></div>'
+
+    return (f'<div class="sobre-assinatura"><p class="sobre-autor">{escape(AUTOR)}</p>'
+            f'<div class="sobre-grupos">{grupo("Equipe de Crédito – IFs", EQUIPE, "sobre-grupo--equipe")}'
+            f'{grupo("Liderança", LIDERANCA, "sobre-grupo--lideranca")}</div></div>')
 
 
 def _rotulo(api, nome: str) -> str:
