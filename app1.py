@@ -149,8 +149,8 @@ def _importar_atualizado(nome_modulo: str, *nomes: str):
 # Recarregado antes das telas: a frase de contexto e o (i) de fontes ganharam nomes em 06/12/2026.
 (render_module_help,) = _importar_atualizado("utils.ui_help", "MODULE_SOURCES", "render_module_help")[1:]
 # Recarregado antes das telas, que importam rotulo_menu dele.
-(render_header_navigation, _) = _importar_atualizado(
-    "utils.header_navigation", "render_header_navigation", "rotulo_menu"
+(render_header_navigation, _, _modulo_ativo) = _importar_atualizado(
+    "utils.header_navigation", "render_header_navigation", "rotulo_menu", "modulo_ativo"
 )
 # Cores de tela criadas em 06/12/2026 (#401): as abas importam estes nomes ao carregar.
 _importar_atualizado("utils.comparison_table_style", "HEADER_BACKGROUND_SCREEN")
@@ -14713,6 +14713,7 @@ MENU_PRINCIPAL = [
     "Carteira 4.966",
     "Garantias de Arranjo",
     "FGC · Res. 5.114",
+    "Grandes Bancos",
 ]
 
 # Lista de opções de dados e estatísticas do Banco Central
@@ -15919,6 +15920,14 @@ elif menu == "Seguros":
 elif menu == "FGC · Res. 5.114":
     from tabs.fgc_5114 import render as render_fgc_5114
     render_fgc_5114(get_cache_manager=get_cache_manager)
+
+elif menu == "Grandes Bancos":
+    # Módulo separável (grandes_bancos/): só esta tela o importa. Desligado, a rota cai na home.
+    if _modulo_ativo("Grandes Bancos"):
+        from tabs.grandes_bancos import render as render_grandes_bancos
+        render_grandes_bancos()
+    else:
+        st.info("A tela Grandes Bancos está desligada nesta instalação.")
 
 elif menu == "Tabela de Peers":
     from tabs.peers_table import render as render_peers_table_new

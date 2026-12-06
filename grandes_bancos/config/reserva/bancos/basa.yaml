@@ -1,0 +1,38 @@
+# Banco da Amazônia — planilha "Série Histórica" do site de RI (MZ), R$ mil (capital em R$ milhões). DRE contábil e só
+# acumulada no ano (1T, 1S, 9M, ano): cada trimestre sai da diferença entre dois acumulados (`acumulado: true`).
+# Banco de desenvolvimento, operador do FNO: o del credere do FNO entra em outras receitas operacionais (serviços, na
+# máscara). Margem financeira = resultado de intermediação antes das perdas esperadas, com variação cambial; custo
+# operacional = outras despesas operacionais + provisões. Índices de capital vêm com duas casas na planilha.
+# Não divulga inadimplência nem abertura da carteira; carteira = operações de crédito do balanço.
+nome: Banco da Amazônia
+fora_da_mascara: [nao_operacional]
+itens:
+  # --- DRE (contábil, acumulada) ---
+  rec_intermediacao:  {fonte: series, aba: "^dre \\(atual\\)", linha: "^receitas da intermediacao financeira", unidade: mil, acumulado: true}
+  desp_intermediacao: {fonte: series, aba: "^dre \\(atual\\)", linha: "^despesas da intermediacao financeira", unidade: mil, acumulado: true}
+  variacao_cambial:   {fonte: series, aba: "^dre \\(atual\\)", linha: "^variacoes cambiais", unidade: mil, acumulado: true}
+  custo_credito:      {fonte: series, aba: "^dre \\(atual\\)", linha: "^perdas esperadas para ativos financeiros", unidade: mil, acumulado: true}
+  outras_receitas_op: {fonte: series, aba: "^dre \\(atual\\)", linha: "^outras receitas operacionais", unidade: mil, acumulado: true}
+  del_credere:        {fonte: series, aba: "^dre \\(atual\\)", linha: "^del credere fno", unidade: mil, acumulado: true}
+  outras_despesas_op: {fonte: series, aba: "^dre \\(atual\\)", linha: "^outras despesas operacionais", unidade: mil, acumulado: true}
+  provisoes:          {fonte: series, aba: "^dre \\(atual\\)", linha: "^provisoes$", unidade: mil, acumulado: true}
+  resultado_operacional: {fonte: series, aba: "^dre \\(atual\\)", linha: "^resultado operacional", unidade: mil, acumulado: true}
+  nao_operacional:    {fonte: series, aba: "^dre \\(atual\\)", linha: "^resultado nao operacional", unidade: mil, acumulado: true}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^dre \\(atual\\)", linha: "^resultado antes dos tributos", unidade: mil, acumulado: true}
+  lucro_liquido:      {fonte: series, aba: "^dre \\(atual\\)", linha: "^lucro liquido do periodo", unidade: mil, acumulado: true}
+  # --- balanço (R$ mil) ---
+  ativo_total:        {fonte: series, aba: "^bp - ativo \\(atual\\)", linha: "^total do ativo", unidade: mil}
+  carteira_ampliada:  {fonte: series, aba: "^bp - ativo \\(atual\\)", linha: "^operacoes de credito", unidade: mil}
+  pl:                 {fonte: series, aba: "^bp - passivo \\(atual\\)", linha: "^patrimonio liquido$", unidade: mil}
+  # --- capital e estrutura ---
+  basileia:           {fonte: series, aba: "^indice de capital", linha: "^indice basileia", unidade: frac}
+  cet1:               {fonte: series, aba: "^indice de capital", linha: "^indice de capital principal", unidade: frac}
+  agencias:           {fonte: series, aba: "^indicadores estruturais", apos: "^agencias tradicionais", linha: "^total$", unidade: un}
+  funcionarios:       {fonte: series, aba: "^indicadores estruturais", linha: "^empregados", unidade: un}
+receita:
+  margem_financeira: rec_intermediacao + desp_intermediacao + variacao_cambial
+  servicos_outras_seguros: outras_receitas_op
+  custo_operacional: outras_despesas_op + provisoes
+conferir:
+  - {nome: "Resultado operacional = intermediação + outras receitas − despesas e provisões", a: resultado_operacional,
+     b: rec_intermediacao + desp_intermediacao + variacao_cambial + custo_credito + outras_receitas_op + outras_despesas_op + provisoes, tol: 0.01}

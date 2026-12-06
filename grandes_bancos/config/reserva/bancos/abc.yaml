@@ -1,0 +1,68 @@
+# ABC Brasil — planilha "Séries Históricas" (MZ), R$ milhões, DRE gerencial. Banco de atacado: não tem pessoa física.
+# Segmentos do banco: large corporate (faturamento acima de R$ 4 bi), corporate e middle; middle entra em MPME e
+# large + corporate em grandes empresas (empréstimos, títulos privados e garantias prestadas).
+# O ABC lança a PLR depois do resultado antes de IR; aqui ela volta para o custo operacional, como nos outros bancos.
+# Lucro recorrente, como o banco divulga. Não tem agências.
+nome: ABC Brasil
+fora_da_mascara: [nao_operacional]
+itens:
+  # --- DRE gerencial ---
+  margem_financeira:  {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^margem financeira \\|"}
+  margem_pl_cdi:      {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^patrimonio liquido remunerado"}
+  margem_clientes:    {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^margem financeira com clientes"}
+  margem_mercado:     {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^margem financeira com mercado"}
+  custo_credito:      {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^despesa de provisao"}
+  servicos:           {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^receita de servicos"}
+  desp_pessoal_adm:   {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^despesas de pessoal & outras"}
+  desp_tributarias:   {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^despesas tributarias"}
+  outras_operacionais: {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^outras receitas/despesas operacionais"}
+  nao_operacional:    {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^resultado nao operacional"}
+  antes_tributacao:   {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^resultado antes da tributacao"}
+  plr:                {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^participacao nos lucros"}
+  lucro_liquido:      {fonte: series, aba: "^dre ger\\. \\(tri\\)", linha: "^lucro liquido recorrente"}
+  # --- sumário ---
+  ativo_total:        {fonte: series, aba: "^sumario", linha: "^ativos totais"}
+  pl:                 {fonte: series, aba: "^sumario", linha: "^patrimonio liquido"}
+  carteira_ampliada:  {fonte: series, aba: "^sumario", linha: "^carteira de credito expandida"}
+  roe_divulgado:      {fonte: series, aba: "^sumario", linha: "^roae recorrente", unidade: frac}
+  funcionarios:       {fonte: series, aba: "^sumario", linha: "^colaboradores", unidade: un}
+  # --- capital ---
+  cet1:               {fonte: series, aba: "^adequacao de capital", linha: "^capital principal", unidade: frac}
+  basileia:           {fonte: series, aba: "^adequacao de capital", linha: "^indice de basileia", unidade: frac}
+  # --- qualidade (indicadores da carteira expandida) ---
+  npl90_total:        {fonte: series, aba: "^indicadores - indicators$", apos: "^npl 90 dias", linha: "^total", ocorrencia: 2, unidade: frac}
+  npl90_mpme:         {fonte: series, aba: "^indicadores - indicators$", apos: "^npl 90 dias", linha: "^middle", ocorrencia: 2, unidade: frac}
+  npl_large:          {fonte: series, aba: "^indicadores - indicators$", apos: "^npl 90 dias", linha: "^large corporate"}
+  npl_corporate:      {fonte: series, aba: "^indicadores - indicators$", apos: "^npl 90 dias", linha: "^corporate"}
+  cobertura_npl90:    {fonte: series, aba: "^indicadores - indicators$", apos: "^indice de cobertura \\(saldo de provisao / atraso", linha: "^total", unidade: frac}
+  carteira_e3:        {fonte: series, aba: "^nivel de risco - stages$", linha: "^estagio 3"}
+  carteira_estagios:  {fonte: series, aba: "^nivel de risco - stages$", linha: "^total"}
+  provisao_e3:        {fonte: series, aba: "^nivel de risco - stages$", linha: "^estagio 3", ocorrencia: 3}
+  # --- carteira expandida por segmento ---
+  emp_large:          {fonte: series, aba: "^carteira expandida - exp port$", apos: "^emprestimos", linha: "^large corporate"}
+  emp_corporate:      {fonte: series, aba: "^carteira expandida - exp port$", apos: "^emprestimos", linha: "^corporate"}
+  tit_large:          {fonte: series, aba: "^carteira expandida - exp port$", apos: "^titulos privados", linha: "^large corporate"}
+  tit_corporate:      {fonte: series, aba: "^carteira expandida - exp port$", apos: "^titulos privados", linha: "^corporate"}
+  gar_large:          {fonte: series, aba: "^carteira expandida - exp port$", apos: "^garantias prestadas", linha: "^large corporate"}
+  gar_corporate:      {fonte: series, aba: "^carteira expandida - exp port$", apos: "^garantias prestadas", linha: "^corporate"}
+  cart_large:         {fonte: series, aba: "^carteira expandida - exp port$", apos: "^total carteira de credito expandida", linha: "^large corporate"}
+  cart_corporate:     {fonte: series, aba: "^carteira expandida - exp port$", apos: "^total carteira de credito expandida", linha: "^corporate"}
+  cart_middle:        {fonte: series, aba: "^carteira expandida - exp port$", apos: "^total carteira de credito expandida", linha: "^middle"}
+receita:
+  servicos_outras_seguros: servicos
+  custo_operacional: desp_pessoal_adm + desp_tributarias + outras_operacionais + plr
+  resultado_antes_ir_divulgado: antes_tributacao + plr
+  npl90_grandes: (npl_large + npl_corporate) / (cart_large + cart_corporate)
+  estagio3_carteira: carteira_e3 / carteira_estagios
+  cobertura_estagio3: provisao_e3 / carteira_e3
+  # máscara de carteira: sem pessoa física
+  cm_pf: cart_middle * 0
+  cm_mpme: cart_middle
+  cm_gdes: emp_large + emp_corporate
+  cm_avais: gar_large + gar_corporate
+  cm_titulos: tit_large + tit_corporate
+  cm_reportado: carteira_ampliada
+conferir:
+  - {nome: "Margem financeira = PL a CDI + clientes + mercado", a: margem_financeira, b: margem_pl_cdi + margem_clientes + margem_mercado, tol: 0.002}
+  - {nome: "Carteira = large corporate + corporate + middle", a: carteira_ampliada, b: cart_large + cart_corporate + cart_middle, tol: 0.002}
+  - {nome: "Estágios somam a carteira", a: carteira_estagios, b: carteira_ampliada, tol: 0.002}

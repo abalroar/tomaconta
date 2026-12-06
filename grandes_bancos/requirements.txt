@@ -1,0 +1,8 @@
+# Robô de grandes bancos (workflow .github/workflows/grandes_bancos.yml). A tela do TomaConta usa só o requirements.txt da raiz:
+# ela lê a base pronta em data/bundled/grandes_bancos e não precisa de leitor de PDF.
+# pdfminer.six fica fixo porque a regressão compara números lidos de PDF com a base publicada.
+openpyxl==3.1.5
+pdfminer.six==20260107
+pdfplumber==0.11.10
+PyYAML==6.0.3
+requests==2.32.5

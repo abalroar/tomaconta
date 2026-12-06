@@ -1,0 +1,68 @@
+nome: Santander Brasil
+# o resultado antes de IR divulgado inclui o não operacional (coligadas já entram em serviços), que a máscara deixa de fora: a conferência desconta
+fora_da_mascara: [nao_operacional]
+itens:
+  ativo_total:        {fonte: series, aba: "^sumario executivo", linha: "^ativos totais"}
+  carteira_ampliada:  {fonte: series, aba: "^sumario executivo", linha: "^carteira de credito ampliada"}
+  pl:                 {fonte: series, aba: "^sumario executivo", linha: "^patrimonio liquido"}
+  roe_divulgado:      {fonte: series, aba: "^sumario executivo", linha: "^roae gerencial", unidade: frac}
+  basileia:           {fonte: series, aba: "^sumario executivo", linha: "^indice de basileia", unidade: frac}
+  cet1:               {fonte: series, aba: "^sumario executivo", linha: "^indice de capital principal", unidade: frac}
+  funcionarios:       {fonte: series, aba: "^sumario executivo", linha: "^funcionarios", unidade: un}
+  agencias:           {fonte: series, aba: "^sumario executivo", linha: "^lojas", unidade: un}
+  margem_financeira:  {fonte: series, aba: "^dre gerencial$", linha: "^margem financeira bruta"}
+  margem_clientes:    {fonte: series, aba: "^dre gerencial$", linha: "^margem financeira com clientes"}
+  margem_mercado:     {fonte: series, aba: "^dre gerencial$", linha: "^margem financeira com o mercado"}
+  comissoes:          {fonte: series, aba: "^dre gerencial$", linha: "^comissoes"}
+  custo_credito:      {fonte: series, aba: "^dre gerencial$", linha: "^resultado de pdd"}
+  desp_gerais:        {fonte: series, aba: "^dre gerencial$", linha: "^despesas gerais"}
+  desp_tributarias:   {fonte: series, aba: "^dre gerencial$", linha: "^despesas tributarias"}
+  coligadas:          {fonte: series, aba: "^dre gerencial$", linha: "^resultado de participacoes em coligadas"}
+  outras_operacionais: {fonte: series, aba: "^dre gerencial$", linha: "^outras receitas/despesas operacionais"}
+  nao_operacional:    {fonte: series, aba: "^dre gerencial$", linha: "^resultado nao operacional"}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^dre gerencial$", linha: "^resultado gerencial antes dos impostos"}
+  lucro_liquido:      {fonte: series, aba: "^dre gerencial$", linha: "^lucro liquido$"}
+  # --- qualidade de crédito ---
+  npl90_total:        {fonte: series, aba: "^sumario executivo", linha: "^indice de inadimplencia \\(acima de 90", unidade: frac}
+  # abertura por segmento só existe como gráfico no release. Quadro 1 = PF, Total, PJ (o Total fica sempre entre os dois);
+  # quadro 2 = PMEs e Atacado
+  npl90_pf:           {fonte: release, grafico: "^indice de inadimplencia acima de 90 dias$", quadro: 1, posicao: 1, series: 3, unidade: pct100}
+  npl90_pj:           {fonte: release, grafico: "^indice de inadimplencia acima de 90 dias$", quadro: 1, posicao: 3, series: 3, unidade: pct100}
+  npl90_mpme:         {fonte: release, grafico: "^indice de inadimplencia acima de 90 dias$", quadro: 2, posicao: 1, series: 2, unidade: pct100}
+  npl90_grandes:      {fonte: release, grafico: "^indice de inadimplencia acima de 90 dias$", quadro: 2, posicao: 2, series: 2, unidade: pct100}
+  cobertura_estagio3: {fonte: series, aba: "^sumario executivo", linha: "^indice de cobertura da carteira em estagio 3", unidade: frac}
+  exposicao_estagio3: {fonte: series, aba: "^credito e provisao estagios", linha: "^exposicao da carteira de credito", subcoluna: "^estagio 3"}
+  exposicao_total:    {fonte: series, aba: "^credito e provisao estagios", linha: "^exposicao da carteira de credito", subcoluna: "^total"}
+  renegociada:        {fonte: series, aba: "^renegociacao$", linha: "^estoque de ativos renegociados"}
+  # --- carteira ---
+  cart_pf:            {fonte: series, aba: "^credito segmento", linha: "^pessoa fisica"}
+  cart_consumo:       {fonte: series, aba: "^credito segmento", linha: "^financiamento ao consumo"}
+  cart_pj:            {fonte: series, aba: "^credito segmento", linha: "^pessoa juridica"}
+  cart_mpme:          {fonte: series, aba: "^credito segmento", linha: "^pmes"}
+  cart_grandes:       {fonte: series, aba: "^credito segmento", linha: "^grandes empresas"}
+  # --- máscara de carteira (linhas PF da aba Crédito Produtos; financeira e veículos só no release) ---
+  cart_cartao:        {fonte: series, aba: "^credito produtos", linha: "^cartao de credito"}
+  cart_pessoal:       {fonte: series, aba: "^credito produtos", linha: "^credito pessoal"}
+  cart_consignado:    {fonte: series, aba: "^credito produtos", linha: "^consignado"}
+  cart_imobiliario:   {fonte: series, aba: "^credito produtos", linha: "^credito imobiliario"}
+  cart_rural:         {fonte: series, aba: "^credito produtos", linha: "^credito rural"}
+  consumo_pf:         {fonte: release, apos: "^credito pessoal/outros \\d", texto: "^pessoa fisica\\s", colunas: [0, -1, null, -4]}
+  consumo_pj:         {fonte: release, apos: "^credito pessoal/outros \\d", texto: "^pessoa juridica\\s", colunas: [0, -1, null, -4]}
+  veiculos_pf_total:  {fonte: release, apos: "carteira total de veiculos para pessoa fisica", texto: "r\\$\\s*(?=\\d{2,3}\\.\\d{3})", colunas: [0]}
+receita:
+  servicos_outras_seguros: comissoes + coligadas   # não operacional fica fora (bate com o FY2025 do print)
+  custo_operacional: desp_gerais + desp_tributarias + outras_operacionais
+  estagio3_carteira: exposicao_estagio3 / exposicao_total
+  # máscara de carteira: PF inclui a parcela PF da financeira; a parcela PJ da financeira vai em Outros
+  cm_pf: cart_pf + consumo_pf
+  cm_cartao: cart_cartao
+  cm_pessoal: cart_pessoal
+  cm_veiculos: veiculos_pf_total
+  cm_consignado: cart_consignado
+  cm_imobiliario: cart_imobiliario
+  cm_rural: cart_rural
+  cm_pf_outros: cm_pf - cart_cartao - cart_pessoal - veiculos_pf_total - cart_consignado - cart_imobiliario - cart_rural
+  cm_mpme: cart_mpme
+  cm_gdes: cart_grandes          # avais e títulos não têm abertura por porte: ficam dentro de PMEs e Grandes
+  cm_outros: consumo_pj
+  cm_reportado: carteira_ampliada

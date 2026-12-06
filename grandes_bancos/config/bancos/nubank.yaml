@@ -1,0 +1,62 @@
+# Nu Holdings — planilha "Dados Históricos" (Nu Holdings Historical Data). Valores em US$ milhões, IFRS, consolidado
+# Brasil + México + Colômbia. Os itens ficam em US$ bi (sufixo _usd) e a receita converte para R$ bi com o câmbio da
+# própria planilha: médio do trimestre para resultado, de fim de período para saldos.
+# Não divulga na planilha: CET1, Basileia, estágio 3, agências e abertura de carteira em MPME/grandes/imobiliário/veículos.
+nome: Nubank
+itens:
+  # --- DRE gerencial (Managerial P&L) ---
+  receita_total_usd:     {fonte: series, aba: "^managerial p&l", linha: "^total revenue$"}
+  receita_credito_usd:   {fonte: series, aba: "^managerial p&l", linha: "^credit income$"}
+  receita_float_usd:     {fonte: series, aba: "^managerial p&l", linha: "^float income$"}
+  tarifas_usd:           {fonte: series, aba: "^managerial p&l", linha: "^fee revenue$"}
+  custo_captacao_usd:    {fonte: series, aba: "^managerial p&l", linha: "^funding cost$"}
+  custo_credito_usd:     {fonte: series, aba: "^managerial p&l", linha: "^cost of credit$"}
+  custo_transacao_usd:   {fonte: series, aba: "^managerial p&l", linha: "^transaction cost$"}
+  impostos_receita_usd:  {fonte: series, aba: "^managerial p&l", linha: "^revenue-based taxes$"}
+  despesas_op_usd:       {fonte: series, aba: "^managerial p&l", linha: "^operating expenses$"}
+  coligadas_usd:         {fonte: series, aba: "^managerial p&l", linha: "^share of results from associates"}
+  ebt_usd:               {fonte: series, aba: "^managerial p&l", linha: "^ebt$"}
+  lucro_usd:             {fonte: series, aba: "^managerial p&l", linha: "^net income$"}
+  # --- indicadores gerenciais ---
+  nii_usd:               {fonte: series, aba: "^managerial indicators", linha: "^nii$"}
+  cartao_usd:            {fonte: series, aba: "^managerial indicators", linha: "^credit card receivables \\(gross"}
+  emprestimos_usd:       {fonte: series, aba: "^managerial indicators", linha: "^loan to customers \\(gross"}
+  # --- balanço IFRS ---
+  ativo_usd:             {fonte: series, aba: "^ifrs - balance sheet", linha: "^total assets$"}
+  pl_usd:                {fonte: series, aba: "^ifrs - balance sheet", linha: "^equity attributable to shareholders of the parent"}
+  # --- carteira e provisão (Credit operations) ---
+  emp_pf_usd:            {fonte: series, aba: "^ifrs - credit operations", linha: "^loans to individuals$"}
+  emp_pj_usd:            {fonte: series, aba: "^ifrs - credit operations", linha: "^loans to companies$"}
+  pdd_cartao_usd:        {fonte: series, aba: "^ifrs - credit operations", linha: "^total credit card expected credit loss"}
+  pdd_emprestimos_usd:   {fonte: series, aba: "^ifrs - credit operations", linha: "^loan expected credit loss$"}
+  # --- qualidade, câmbio e pessoas ---
+  npl90_total:           {fonte: series, aba: "^npls$", linha: "^90\\+ npl", unidade: frac}
+  npl15_90:              {fonte: series, aba: "^npls$", linha: "^15-90 days npl", unidade: frac}
+  fx_medio:              {fonte: series, aba: "^fx rates", linha: "^brl/usd average", unidade: un}
+  fx_fim:                {fonte: series, aba: "^fx rates", linha: "^brl/usd end of the period", unidade: un}
+  funcionarios_mil:      {fonte: series, aba: "^operating figures", apos: "^number of employees", linha: "^total$", unidade: un}
+receita:
+  # resultado: US$ × câmbio médio. Margem financeira = NII (receita de crédito + float − custo de captação).
+  margem_financeira: nii_usd * fx_medio
+  servicos_outras_seguros: tarifas_usd * fx_medio
+  custo_credito: custo_credito_usd * fx_medio
+  # custo de transação e impostos sobre receita são custo direto no Nubank; nos bancos, despesa operacional e tributária
+  custo_operacional: (despesas_op_usd + custo_transacao_usd + impostos_receita_usd + coligadas_usd) * fx_medio
+  resultado_antes_ir_divulgado: ebt_usd * fx_medio
+  lucro_liquido: lucro_usd * fx_medio
+  # saldos: US$ × câmbio de fim de período
+  ativo_total: ativo_usd * fx_fim
+  pl: pl_usd * fx_fim
+  carteira_ampliada: (cartao_usd + emprestimos_usd) * fx_fim
+  cobertura_npl90: -(pdd_cartao_usd + pdd_emprestimos_usd) / (npl90_total * (cartao_usd + emprestimos_usd))
+  funcionarios: funcionarios_mil * 1000
+  # máscara de carteira: cartão e crédito pessoal em PF; crédito a empresas (pequenos negócios) em MPME
+  cm_pf: (cartao_usd + emp_pf_usd) * fx_fim
+  cm_cartao: cartao_usd * fx_fim
+  cm_pessoal: emp_pf_usd * fx_fim
+  cm_mpme: emp_pj_usd * fx_fim
+  cm_reportado: carteira_ampliada
+conferir:
+  - {nome: "NII = receita de crédito + float − captação", a: nii_usd, b: receita_credito_usd + receita_float_usd + custo_captacao_usd, tol: 0.002}
+  - {nome: "Receita total = crédito + float + tarifas", a: receita_total_usd, b: receita_credito_usd + receita_float_usd + tarifas_usd, tol: 0.002}
+  - {nome: "Carteira = cartão + pessoa física + empresas", a: emprestimos_usd, b: emp_pf_usd + emp_pj_usd, tol: 0.002}

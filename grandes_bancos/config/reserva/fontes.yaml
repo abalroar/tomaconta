@@ -1,0 +1,35 @@
+# Bancos em reserva: fonte e regras prontas (config/reserva/bancos/<banco>.yaml), fora da base, do robô e do app.
+# Para trazer um de volta: mover o YAML para config/bancos/, copiar a entrada abaixo para config/fontes.yaml e rodar
+# `python -m grandes_bancos.gdes atualizar --todos`. Nomes, cores e notas de comparabilidade já estão em quadros.py e vistas.py.
+bancos:
+  banrisul:
+    nome: Banrisul
+    site: https://ri.banrisul.com.br/informacoes-ao-mercado/central-de-resultados/
+    mz_id: fafdeaf3-7820-4ec2-9477-ce501c563c96
+    categorias:   # planilha de séries históricas com DRE contábil, balanço, carteira, estágios, índices e estrutura
+      series: cr-series-historicas
+  inter:
+    nome: Inter&Co
+    site: https://investors.inter.co/informacoes-aos-investidores/central-de-resultados-inter-co/
+    mz_id: b4dc0b14-a83a-40a9-9545-d9e4f18ed7af
+    categorias:   # a planilha de séries é cumulativa: a do trimestre mais novo traz todo o histórico
+      series: series_historicas
+  abc:
+    nome: ABC Brasil
+    site: https://ri.abcbrasil.com.br/resultados/central-de-resultados/
+    mz_id: 6298ef6f-2b75-43f8-b2ab-99e3fe33e809
+    categorias:   # séries com DRE gerencial, carteira expandida por segmento (large, corporate, middle), estágios e capital
+      series: central-resultados-series-historicas
+  pagbank:
+    nome: PagBank
+    site: https://investors.pagbank.com/financials/results-center/
+    mz_id: d1c190f7-52c1-4663-aa9f-0e0141aa5e3c
+    idioma: en_US
+    categorias:   # "Supporting Spreadsheet": DRE, balanço, carteira e indicadores em R$
+      series: results_center_spreadsheet
+  basa:
+    nome: Banco da Amazônia
+    site: https://ri.bancoamazonia.com.br/informacoes-financeiras/central-de-resultados/
+    mz_id: 348fb9a6-7a7d-45a4-8beb-a6941accbe1d
+    categorias:
+      series: central_de_resultados_serie_historica

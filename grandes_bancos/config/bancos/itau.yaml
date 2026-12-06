@@ -1,0 +1,61 @@
+# Itaú Unibanco — cada item é um "Ctrl+F": aba (regex no nome) + linha (regex no rótulo), sem acento/maiúscula.
+# unidade: milhoes | reais | frac (0,123) | pct100 (12,3) | pct (PDF, "12,3%") | un
+nome: Itaú Unibanco
+itens:
+  # --- máscara de resultado ---
+  ativo_total:        {fonte: series, aba: "^sumario_pro forma", linha: "^ativos totais"}
+  carteira_ampliada:  {fonte: series, aba: "^sumario_pro forma", linha: "^total de operacoes de credito com garantias"}
+  pl:                 {fonte: series, aba: "^sumario_pro forma", linha: "^patrimonio liquido"}
+  roe_divulgado:      {fonte: series, aba: "^sumario_pro forma", linha: "^retorno recorrente gerencial sobre o patrimonio", unidade: frac}
+  basileia:           {fonte: series, aba: "^sumario_pro forma", linha: "^indice de basileia", unidade: frac}
+  funcionarios:       {fonte: series, aba: "^sumario_pro forma", linha: "^colaboradores do conglomerado", unidade: un}
+  agencias:           {fonte: series, aba: "^sumario_pro forma", linha: "^agencias e pas", unidade: un}
+  margem_financeira:  {fonte: series, aba: "^dre_pb_pro forma$", linha: "^margem financeira gerencial"}
+  margem_clientes:    {fonte: series, aba: "^dre_pb_pro forma$", linha: "^margem financeira com clientes"}
+  margem_mercado:     {fonte: series, aba: "^dre_pb_pro forma$", linha: "^margem financeira com o mercado"}
+  servicos:           {fonte: series, aba: "^dre_pb_pro forma$", linha: "^receitas de prestacao de servicos"}
+  seguros:            {fonte: series, aba: "^dre_pb_pro forma$", linha: "^resultado de operacoes com seg"}
+  custo_credito:      {fonte: series, aba: "^dre_pb_pro forma$", linha: "^custo do credito"}
+  sinistros:          {fonte: series, aba: "^dre_pb_pro forma$", linha: "^despesas com sinistros"}
+  outras_desp_operacionais: {fonte: series, aba: "^dre_pb_pro forma$", linha: "^outras despesas operacionais"}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^dre_pb_pro forma$", linha: "^resultado antes da tributacao"}
+  lucro_liquido:      {fonte: series, aba: "^dre_pb_pro forma$", linha: "^lucro liquido recorrente"}
+  # CET1 não está na planilha: sai do release (coluna 0 = trimestre do arquivo, 1 = trimestre anterior, 2 = um ano antes)
+  cet1:               {fonte: release, texto: "^indice de capital principal \\(common equity tier i\\)", colunas: [0, -1, -4], unidade: pct}
+  # --- qualidade de crédito ---
+  npl90_total:        {fonte: series, aba: "^npl_com_tvm", linha: "^npl 90 dias - total", unidade: frac}
+  npl90_pf:           {fonte: series, aba: "^npl_com_tvm", linha: "^npl 90 dias - pessoas fisicas", unidade: frac}
+  npl90_mpme:         {fonte: series, aba: "^npl_com_tvm", linha: "^npl 90 dias - micro", unidade: frac}
+  npl90_grandes:      {fonte: series, aba: "^npl_com_tvm", linha: "^npl 90 dias - grandes", unidade: frac}
+  saldo_npl90:        {fonte: series, aba: "^npl_com_tvm", linha: "^saldo npl 90 dias - total"}
+  saldo_pdd:          {fonte: series, aba: "^carteira_nova segm", linha: "^saldo de pdd - total"}
+  estagio3_carteira:  {fonte: series, aba: "^tabela 4966", apos: "estagio 3 \\(% sobre", linha: "(^|\\| )total$", unidade: frac}
+  cobertura_estagio3: {fonte: series, aba: "^tabela 4966", apos: "cobertura do estagio 3", linha: "(^|\\| )total$", unidade: frac}
+  # --- carteira de crédito ---
+  cart_pf:            {fonte: series, aba: "^carteira_nova segm", linha: "^pessoas fisicas$"}
+  cart_cartao:        {fonte: series, aba: "^carteira_nova segm", linha: "^cartao de credito"}
+  cart_pessoal:       {fonte: series, aba: "^carteira_nova segm", linha: "^credito pessoal"}
+  cart_consignado:    {fonte: series, aba: "^carteira_nova segm", linha: "^credito consignado"}
+  cart_veiculos:      {fonte: series, aba: "^carteira_nova segm", linha: "^veiculos"}
+  cart_imobiliario:   {fonte: series, aba: "^carteira_nova segm", linha: "^credito imobiliario"}
+  cart_mpme:          {fonte: series, aba: "^carteira_nova segm", linha: "^micro, pequenas e medias empresas"}
+  cart_grandes:       {fonte: series, aba: "^carteira_nova segm", linha: "^grandes empresas"}
+  cart_exterior:      {fonte: series, aba: "^carteira_nova segm", linha: "^america latina"}
+  cart_avais:         {fonte: series, aba: "^carteira_nova segm", apos: "^saldo garantias financeiras prestadas", linha: "^grandes empresas"}
+receita:
+  servicos_outras_seguros: servicos + seguros
+  custo_operacional: outras_desp_operacionais + sinistros
+  cobertura_npl90: saldo_pdd / saldo_npl90
+  cart_pj: cart_mpme + cart_grandes
+  # máscara de carteira: o Itaú não abre títulos privados (ficam dentro de MPME e Grandes) nem crédito rural PF (dentro de MPME)
+  cm_pf: cart_pf
+  cm_cartao: cart_cartao
+  cm_pessoal: cart_pessoal
+  cm_veiculos: cart_veiculos
+  cm_consignado: cart_consignado
+  cm_imobiliario: cart_imobiliario
+  cm_mpme: cart_mpme
+  cm_gdes: cart_grandes - cart_avais     # crédito + títulos privados de grandes empresas
+  cm_avais: cart_avais                   # garantias financeiras prestadas a grandes empresas
+  cm_exterior: cart_exterior
+  cm_reportado: carteira_ampliada

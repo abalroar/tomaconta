@@ -1,0 +1,70 @@
+# Banrisul — planilha "Séries Históricas" do site de RI (MZ). Demonstrações e balanço em R$ mil; abertura da carteira,
+# crédito comercial e estágios em R$ milhões. A planilha só traz a DRE contábil (não há DRE gerencial): margem financeira
+# = resultado de intermediação antes das perdas esperadas; serviços + coligadas na linha de serviços; despesas de pessoal,
+# administrativas, tributárias, outras receitas/despesas operacionais e provisões cíveis no custo operacional.
+# Não divulga CET1 nem agências (a planilha traz "pontos de atendimento"). Não abre MPME × grandes empresas: o crédito
+# comercial PJ entra em MPME e longo prazo + câmbio em grandes empresas.
+nome: Banrisul
+itens:
+  # --- DRE (contábil, R$ mil) ---
+  margem_financeira:  {fonte: series, aba: "^dre$", linha: "^resultado de intermediacao financeira$", unidade: mil}
+  custo_credito:      {fonte: series, aba: "^dre$", linha: "^perdas esperadas associadas ao risco de credito", unidade: mil}
+  servicos:           {fonte: series, aba: "^dre$", linha: "^receitas de prestacao de servicos", unidade: mil}
+  coligadas:          {fonte: series, aba: "^dre$", linha: "^resultado de participacao em controladas e coligadas", unidade: mil}
+  desp_pessoal:       {fonte: series, aba: "^dre$", linha: "^despesas de pessoal", unidade: mil}
+  desp_administrativas: {fonte: series, aba: "^dre$", linha: "^outras despesas administrativas", unidade: mil}
+  desp_tributarias:   {fonte: series, aba: "^dre$", linha: "^despesas tributarias", unidade: mil}
+  outras_receitas_op: {fonte: series, aba: "^dre$", linha: "^outras receitas operacionais", unidade: mil}
+  outras_despesas_op: {fonte: series, aba: "^dre$", linha: "^outras despesas operacionais", unidade: mil}
+  provisoes:          {fonte: series, aba: "^dre$", linha: "^provisoes civeis, fiscais e trabalhistas", unidade: mil}
+  resultado_antes_ir_divulgado: {fonte: series, aba: "^dre$", linha: "^resultado antes da tributacao sobre o lucro", unidade: mil}
+  lucro_liquido:      {fonte: series, aba: "^dre$", linha: "^lucro liquido atribuivel aos acionistas controladores", unidade: mil}
+  # --- balanço (R$ mil) ---
+  ativo_total:        {fonte: series, aba: "^ativo$", linha: "^total do ativo", unidade: mil}
+  pl:                 {fonte: series, aba: "^passivo e pl$", linha: "^total do patrimonio liquido$", unidade: mil}
+  # --- índices e estrutura ---
+  roe_divulgado:      {fonte: series, aba: "^indices financeiros", linha: "^roae anualizado", unidade: frac}
+  npl90_total:        {fonte: series, aba: "^indices financeiros", linha: "^indice de inadimplencia acima 90 dias", unidade: frac}
+  cobertura_npl90:    {fonte: series, aba: "^indices financeiros", linha: "^indice de cobertura", unidade: frac}
+  basileia:           {fonte: series, aba: "^indices financeiros", linha: "^indice de basileia", unidade: frac}
+  funcionarios:       {fonte: series, aba: "^indicadores estruturais", linha: "^colaboradores", unidade: un}
+  # --- carteira (R$ milhões) ---
+  cart_comercial:     {fonte: series, aba: "^abertura do credito", linha: "^comercial"}
+  cart_imobiliario:   {fonte: series, aba: "^abertura do credito", linha: "^imobiliario"}
+  cart_rural:         {fonte: series, aba: "^abertura do credito", linha: "^rural"}
+  cart_longo_prazo:   {fonte: series, aba: "^abertura do credito", linha: "^financiamento de longo prazo"}
+  cart_cambio:        {fonte: series, aba: "^abertura do credito", linha: "^cambio"}
+  cart_outros:        {fonte: series, aba: "^abertura do credito", linha: "^outros"}
+  cart_total:         {fonte: series, aba: "^abertura do credito", linha: "^total"}
+  com_pf:             {fonte: series, aba: "^credito comercial", linha: "^pessoa fisica"}
+  com_pj:             {fonte: series, aba: "^credito comercial", linha: "^pessoa juridica"}
+  pf_cartao_vista:    {fonte: series, aba: "^credito comercial", apos: "^pessoa fisica", linha: "^cartao de credito a vista"}
+  pf_cartao_rotativo: {fonte: series, aba: "^credito comercial", apos: "^pessoa fisica", linha: "^cartao de credito rotativo"}
+  pf_cheque:          {fonte: series, aba: "^credito comercial", apos: "^pessoa fisica", linha: "^cheque especial"}
+  pf_pessoal:         {fonte: series, aba: "^credito comercial", apos: "^pessoa fisica", linha: "^credito pessoal"}
+  pf_consignado:      {fonte: series, aba: "^credito comercial", apos: "^pessoa fisica", linha: "^credito consignado"}
+  # --- estágios (R$ milhões) ---
+  carteira_e3:        {fonte: series, aba: "^credito por estagios", linha: "^estagio 3"}
+  carteira_estagios:  {fonte: series, aba: "^credito por estagios", linha: "^total"}
+  provisao_e3:        {fonte: series, aba: "^provisao por estagios", linha: "^estagio 3"}
+receita:
+  servicos_outras_seguros: servicos + coligadas
+  custo_operacional: desp_pessoal + desp_administrativas + desp_tributarias + outras_receitas_op + outras_despesas_op + provisoes
+  carteira_ampliada: cart_total
+  estagio3_carteira: carteira_e3 / carteira_estagios
+  cobertura_estagio3: provisao_e3 / carteira_e3
+  # máscara de carteira
+  cm_cartao: pf_cartao_vista + pf_cartao_rotativo
+  cm_pessoal: pf_pessoal + pf_cheque
+  cm_consignado: pf_consignado
+  cm_imobiliario: cart_imobiliario
+  cm_rural: cart_rural
+  cm_pf: com_pf + cart_imobiliario + cart_rural
+  cm_pf_outros: com_pf - pf_cartao_vista - pf_cartao_rotativo - pf_pessoal - pf_cheque - pf_consignado
+  cm_mpme: com_pj
+  cm_gdes: cart_longo_prazo + cart_cambio + cart_outros
+  cm_reportado: cart_total
+conferir:
+  - {nome: "Abertura da carteira soma o total", a: cart_total, b: cart_comercial + cart_imobiliario + cart_rural + cart_longo_prazo + cart_cambio + cart_outros, tol: 0.002}
+  - {nome: "Crédito comercial = PF + PJ", a: cart_comercial, b: com_pf + com_pj, tol: 0.002}
+  - {nome: "Estágios somam a carteira", a: carteira_estagios, b: cart_total, tol: 0.002}

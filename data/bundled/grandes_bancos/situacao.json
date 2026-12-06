@@ -1,0 +1,407 @@
+{
+ "gerado_em": "2026-12-06T16:35",
+ "bancos": {
+  "santander": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "2,603 × 2,603"
+    },
+    {
+     "nome": "ROE: calculado × divulgado",
+     "ok": true,
+     "detalhe": "0,116 × 0,119"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "721,264 × 721,264"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_credito",
+    "custo_operacional",
+    "lucro_liquido",
+    "margem_financeira",
+    "pl",
+    "resultado_antes_ir",
+    "roe",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "apresentacao",
+     "titulo": "Apresentação de Resultados 3T26",
+     "data": "2026-10-28",
+     "republicado": false
+    },
+    {
+     "tipo": "release",
+     "titulo": "Informe de Resultados 3T26",
+     "data": "2026-10-28",
+     "republicado": false
+    },
+    {
+     "tipo": "series",
+     "titulo": "Séries Históricas 3T26",
+     "data": "2026-10-28",
+     "republicado": false
+    }
+   ],
+   "lidos": 45,
+   "agenda": "consulta manual"
+  },
+  "bradesco": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "8,794 × 8,794"
+    },
+    {
+     "nome": "ROE: calculado × divulgado",
+     "ok": true,
+     "detalhe": "0,151 × 0,158"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "1.149,547 × 1.149,547"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_credito",
+    "custo_operacional",
+    "lucro_liquido",
+    "margem_financeira",
+    "pl",
+    "resultado_antes_ir",
+    "roe",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "apresentacao",
+     "titulo": "Bradesco 3T26 - Apresentação de Resultados",
+     "data": "2026-10-22",
+     "republicado": false
+    },
+    {
+     "tipo": "press",
+     "titulo": "Bradesco 3T26 - Press Release",
+     "data": "2026-10-22",
+     "republicado": false
+    },
+    {
+     "tipo": "release",
+     "titulo": "Bradesco 3T26 - Relatório de Análise Econômica e Financeira",
+     "data": "2026-10-22",
+     "republicado": false
+    },
+    {
+     "tipo": "series",
+     "titulo": "Bradesco 3T26 - Séries Históricas",
+     "data": "2026-10-22",
+     "republicado": false
+    }
+   ],
+   "lidos": 40,
+   "agenda": "consulta manual"
+  },
+  "itau": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "18,148 × 18,148"
+    },
+    {
+     "nome": "ROE: calculado × divulgado",
+     "ok": true,
+     "detalhe": "0,230 × 0,236"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "1.544,449 × 1.544,449"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_credito",
+    "custo_operacional",
+    "lucro_liquido",
+    "margem_financeira",
+    "pl",
+    "resultado_antes_ir",
+    "roe",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "apresentacao",
+     "titulo": "Apresentação de Resultados",
+     "data": "2026-11-03",
+     "republicado": false
+    },
+    {
+     "tipo": "release",
+     "titulo": "Análise Gerencial da Operação e Demonstrações Contábeis Condensadas Individuais e Consolidadas em BRGAAP",
+     "data": "2026-11-03",
+     "republicado": false
+    },
+    {
+     "tipo": "series",
+     "titulo": "Planilha de Séries Históricas",
+     "data": "2026-11-03",
+     "republicado": false
+    }
+   ],
+   "lidos": 36,
+   "agenda": "consulta manual"
+  },
+  "bb": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "-0,906 × -0,906"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "1.306,664 × 1.306,664"
+    }
+   ],
+   "a_conferir": [
+    {
+     "item": "lucro_liquido",
+     "tipo": "salto",
+     "motivo": "variação de -68% sobre o 2T26, acima do usual (60%)"
+    }
+   ],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_credito",
+    "custo_operacional",
+    "margem_financeira",
+    "resultado_antes_ir",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "apresentacao",
+     "titulo": "3T26 Apresentação de Resultados",
+     "data": "2026-11-11",
+     "republicado": false
+    },
+    {
+     "tipo": "release",
+     "titulo": "Analise de Desempenho - 3T26",
+     "data": "2026-11-11",
+     "republicado": false
+    },
+    {
+     "tipo": "series",
+     "titulo": "Séries Históricas 3T26",
+     "data": "2026-11-11",
+     "republicado": false
+    },
+    {
+     "tipo": "sumario",
+     "titulo": "Sumário do Resultado 3T26",
+     "data": "2026-11-11",
+     "republicado": false
+    }
+   ],
+   "lidos": 73,
+   "agenda": "consulta manual"
+  },
+  "cef": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "2,688 × 2,688"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "1.482,318 × 1.482,317"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_credito",
+    "custo_operacional",
+    "margem_financeira",
+    "resultado_antes_ir",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "release",
+     "titulo": "Relatório de Análise de Desempenho 3T26",
+     "data": "2026-11-12",
+     "republicado": false
+    }
+   ],
+   "lidos": 27,
+   "agenda": "consulta manual"
+  },
+  "nubank": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "8,956 × 8,956"
+    },
+    {
+     "nome": "Carteira: soma dos segmentos × total reportado",
+     "ok": true,
+     "detalhe": "215,203 × 215,203"
+    },
+    {
+     "nome": "NII = receita de crédito + float − captação",
+     "ok": true,
+     "detalhe": "3,872 × 3,872"
+    },
+    {
+     "nome": "Receita total = crédito + float + tarifas",
+     "ok": true,
+     "detalhe": "6,259 × 6,259"
+    },
+    {
+     "nome": "Carteira = cartão + pessoa física + empresas",
+     "ok": true,
+     "detalhe": "14,412 × 14,412"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "carteira_ampliada",
+    "cm_gdes",
+    "cm_mpme",
+    "cm_pf",
+    "custo_captacao_usd",
+    "custo_credito",
+    "custo_operacional",
+    "emp_pf_usd",
+    "emp_pj_usd",
+    "emprestimos_usd",
+    "margem_financeira",
+    "nii_usd",
+    "receita_credito_usd",
+    "receita_float_usd",
+    "receita_total_usd",
+    "resultado_antes_ir",
+    "servicos_outras_seguros",
+    "tarifas_usd"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "series",
+     "titulo": "Nu Holdings Dados Históricos 3T26",
+     "data": "2026-11-12",
+     "republicado": false
+    }
+   ],
+   "lidos": 26,
+   "agenda": "consulta manual"
+  },
+  "btg": {
+   "trimestre": "3T26",
+   "verificacoes": [
+    {
+     "nome": "Resultado antes de IR: calculado × divulgado",
+     "ok": true,
+     "detalhe": "6,722 × 6,722"
+    },
+    {
+     "nome": "ROE: calculado × divulgado",
+     "ok": true,
+     "detalhe": "0,261 × 0,264"
+    },
+    {
+     "nome": "Receitas por área somam a receita total",
+     "ok": true,
+     "detalhe": "10,812 × 10,812"
+    },
+    {
+     "nome": "Carteira = corporate + SME",
+     "ok": true,
+     "detalhe": "301,906 × 301,906"
+    }
+   ],
+   "a_conferir": [],
+   "confirmados": [
+    "cart_corporate",
+    "cart_sme",
+    "carteira_ampliada",
+    "custo_credito",
+    "custo_operacional",
+    "lucro_liquido",
+    "margem_financeira",
+    "pl",
+    "rec_asset_management",
+    "rec_consumer",
+    "rec_corporate_lending",
+    "rec_investment_banking",
+    "rec_juros_outros",
+    "rec_participations",
+    "rec_principal",
+    "rec_sales_trading",
+    "rec_wealth",
+    "receita_total",
+    "resultado_antes_ir",
+    "roe",
+    "servicos_outras_seguros"
+   ],
+   "sem_resultado": [],
+   "arquivos": [
+    {
+     "tipo": "series",
+     "titulo": "3Q26 Spreadsheets",
+     "data": "2026-11-12",
+     "republicado": false
+    }
+   ],
+   "lidos": 23,
+   "agenda": "consulta manual"
+  }
+ }
+}

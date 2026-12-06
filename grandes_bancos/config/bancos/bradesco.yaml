@@ -1,0 +1,70 @@
+nome: Bradesco
+# o resultado antes de IR divulgado inclui coligadas e não operacional, que a máscara deixa de fora: a conferência desconta
+fora_da_mascara: [coligadas, nao_operacional]
+itens:
+  ativo_total:        {fonte: series, aba: "^1- bp - dados selecionados", linha: "^total de ativos"}
+  carteira_ampliada:  {fonte: series, aba: "^1- bp - dados selecionados", linha: "^operacoes de credito - carteira expandida"}
+  pl:                 {fonte: series, aba: "^1- bp - dados selecionados", linha: "^patrimonio liquido atribuido aos acionistas cont"}
+  margem_financeira:  {fonte: series, aba: "^4- dre recorrente", linha: "^margem financeira$"}
+  margem_clientes:    {fonte: series, aba: "^4- dre recorrente", linha: "^margem com clientes"}
+  margem_mercado:     {fonte: series, aba: "^4- dre recorrente", linha: "^margem com o mercado"}
+  custo_credito:      {fonte: series, aba: "^4- dre recorrente", linha: "^despesa de pdd expandida"}
+  seguros:            {fonte: series, aba: "^4- dre recorrente", linha: "^resultado das operacoes de seguros"}
+  servicos:           {fonte: series, aba: "^4- dre recorrente", linha: "^receitas de prestacao de servicos"}
+  desp_operacionais:  {fonte: series, aba: "^4- dre recorrente", linha: "^despesas operacionais"}
+  desp_tributarias:   {fonte: series, aba: "^4- dre recorrente", linha: "^despesas tributarias"}
+  coligadas:          {fonte: series, aba: "^4- dre recorrente", linha: "^resultado de participacao em coligadas"}
+  resultado_operacional: {fonte: series, aba: "^4- dre recorrente", linha: "^resultado operacional"}
+  nao_operacional:    {fonte: series, aba: "^4- dre recorrente", linha: "^resultado nao operacional"}
+  lucro_liquido:      {fonte: series, aba: "^4- dre recorrente", linha: "^lucro liquido recorrente"}
+  roe_divulgado:      {fonte: series, aba: "^27- indice de desempenho", linha: "^retorno anualizado s/ p", unidade: pct100}
+  basileia:           {fonte: series, aba: "^27- indice de desempenho", linha: "^indice de basileia iii", unidade: pct100}
+  # fora da planilha -> release (Relatório de Análise Econômica e Financeira); colunas = trimestre, anterior, um ano antes
+  cet1:               {fonte: release, texto: "^capital principal", colunas: [0, -1, -4], unidade: pct}
+  funcionarios:       # 1ª regra: tabela de informações estruturais; 2ª: frase do relatório da administração
+    - {fonte: release, texto: "^funcionarios - total consolidado", colunas: [0, -1, -4], unidade: un}
+    - {fonte: release, texto: "organizacao contava com", colunas: [0], unidade: un}
+  agencias:           {fonte: release, texto: "^agencias\\s+(?=[\\d.])", colunas: [0, -1, -4], unidade: un}
+  # --- qualidade de crédito ---
+  npl90_total:        {fonte: series, aba: "^31- carteira credito indicador", linha: "^inadimplencia \\(em atraso acima de 90", unidade: pct100}
+  cobertura_npl90:    {fonte: series, aba: "^31- carteira credito indicador", linha: "^cobertura \\(provisao", unidade: pct100}
+  estagio3_carteira:  {fonte: series, aba: "^31- carteira credito indicador", linha: "^carteira de credito expandida classificadas no estagio 3", unidade: pct100}
+  # abertura por segmento só existe como gráfico no release. 4 rótulos por trimestre: PF é o maior dos coloridos
+  # (o outro é o Total), MPME é o maior dos cinza e Grandes Empresas é o menor de todos
+  npl90_pf:           {fonte: release, grafico: "^carteira de credito em atraso acima de 90 dias", cor: destaque, posicao: 1, series: 4, unidade: pct100}
+  npl90_mpme:         {fonte: release, grafico: "^carteira de credito em atraso acima de 90 dias", cor: neutra, posicao: 1, series: 4, unidade: pct100}
+  npl90_grandes:      {fonte: release, grafico: "^carteira de credito em atraso acima de 90 dias", posicao: -1, series: 4, unidade: pct100}
+  # --- carteira ---
+  cart_pf:            {fonte: series, aba: "^1- bp - dados selecionados", linha: "^pessoa fisica"}
+  cart_pj:            {fonte: series, aba: "^1- bp - dados selecionados", linha: "^pessoa juridica"}
+  cart_grandes:       {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^grandes empresas"}
+  cart_mpme:          {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^micro, pequenas e medias empresas"}
+  # --- máscara de carteira ---
+  cart_consignado:    {fonte: series, aba: "^13- carteira expandida", linha: "^credito consignado"}
+  cart_cartao:        {fonte: series, aba: "^13- carteira expandida", linha: "^cartao de credito"}
+  cart_pessoal:       {fonte: series, aba: "^13- carteira expandida", linha: "^credito pessoal"}
+  cart_veiculos:      {fonte: series, aba: "^13- carteira expandida", linha: "^cdc/leasing de veiculos"}
+  cart_imobiliario:   {fonte: series, aba: "^13- carteira expandida", linha: "^financiamento imobiliario"}
+  cart_rural:         {fonte: series, aba: "^13- carteira expandida", linha: "^credito rural"}
+  cart_pf_outros:     {fonte: series, aba: "^13- carteira expandida", linha: "^outros$"}
+  cart_pf_expandida:  {fonte: series, aba: "^13- carteira expandida", linha: "^pessoas fisicas"}
+  cart_avais:         {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^avais e fiancas"}
+  cart_titulos:       {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^outros produtos com caracteristica de credito"}
+receita:
+  servicos_outras_seguros: servicos + seguros
+  custo_operacional: desp_operacionais + desp_tributarias
+  resultado_antes_ir_divulgado: resultado_operacional + nao_operacional
+  # máscara de carteira
+  cm_pf: cart_pf_expandida
+  cm_cartao: cart_cartao
+  cm_pessoal: cart_pessoal
+  cm_veiculos: cart_veiculos
+  cm_consignado: cart_consignado
+  cm_imobiliario: cart_imobiliario
+  cm_rural: cart_rural
+  cm_pf_outros: cart_pf_outros
+  cm_mpme: cart_mpme
+  cm_gdes: cart_grandes - cart_avais - cart_titulos
+  cm_avais: cart_avais
+  cm_titulos: cart_titulos
+  cm_reportado: carteira_ampliada
