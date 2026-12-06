@@ -18,7 +18,7 @@ from typing import Mapping, Optional, Sequence
 import pandas as pd
 
 from utils.comparison_table_style import (
-    HEADER_BACKGROUND, SECTION_BACKGROUND, LINE_COLOR, FONT_FAMILY,
+    HEADER_BACKGROUND, HEADER_BACKGROUND_SCREEN, SECTION_BACKGROUND, LINE_COLOR, FONT_FAMILY,
     VARIATION_COLORS, credit_variation_tone,
 )
 from utils.formatting import formatar_delta_br
@@ -1496,7 +1496,7 @@ def render_carteira_4966_html(model: Carteira4966Model) -> str:
   .tc-4966-table .tc-4966-label { min-width: 220px; max-width: 260px; }
 }
 </style>
-""".replace("__HEADER__", HEADER_BACKGROUND).replace("__SECTION__", SECTION_BACKGROUND).replace("__LINE__", LINE_COLOR).replace("__FONT__", FONT_FAMILY),
+""".replace("__HEADER__", HEADER_BACKGROUND_SCREEN).replace("__SECTION__", SECTION_BACKGROUND).replace("__LINE__", LINE_COLOR).replace("__FONT__", FONT_FAMILY),
         (
             f'<div class="tc-4966-region" role="region" tabindex="0" '
             f'aria-label="{html.escape(TITLE, quote=True)}">'

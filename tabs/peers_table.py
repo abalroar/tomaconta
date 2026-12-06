@@ -14,7 +14,7 @@ import streamlit as st
 from utils import peers_groups
 from utils.peers_table_model import BY_KEY, METRICS, DEFAULT_METRICS, INDIVIDUAL_METRICS, get_metric, BASELINES, SCALES, COLORS, build_query, required_periods, period_sort, period_label, short_bank, format_value, number, methodology_rows, ARRASTO_ROWS, comparison_label, period_comparison_label, variation_tone, variation_definition, VARIATION_NOTE, COLOR_NOTE
 from utils.peers_table_exports import export_excel, export_powerpoint, export_png
-from utils.comparison_table_style import HEADER_BACKGROUND, SECTION_BACKGROUND, FONT_FAMILY
+from utils.comparison_table_style import HEADER_BACKGROUND_SCREEN, SECTION_BACKGROUND, FONT_FAMILY
 
 
 TABLE_CSS = """
@@ -38,7 +38,7 @@ thead th.row-label {background:__ORANGE__;z-index:3;}
 .bank-start {border-left:5px solid #fff;}
 thead .bank-name {border-radius:4px 4px 0 0;border-top:0;}
 @media(pointer:coarse) {.metric{min-height:38px;}}
-""".replace("__ORANGE__", HEADER_BACKGROUND).replace("__SECTION__", SECTION_BACKGROUND).replace("__FONT__", FONT_FAMILY)
+""".replace("__ORANGE__", HEADER_BACKGROUND_SCREEN).replace("__SECTION__", SECTION_BACKGROUND).replace("__FONT__", FONT_FAMILY)
 TABLE_JS = """
 export default function(component) {
  const {data,parentElement,setStateValue} = component;

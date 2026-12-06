@@ -185,7 +185,7 @@ def render_evolucao_table(df_show: pd.DataFrame, periods: list[str], cell_toolti
     .evol-table-wrap {width:100%; overflow-x:auto; margin:8px 0 12px;}
     .evol-table {width:100%; border-collapse:separate; border-spacing:0; font-family:Calibri,Arial,sans-serif; font-size:14px; color:#222; font-variant-numeric:tabular-nums;}
     .evol-table th,.evol-table td {padding:9px 12px; border-bottom:1px solid #e5e5e5; white-space:nowrap;}
-    .evol-table thead th {background:#EC7000; color:white; font-size:16px; font-weight:700; text-align:center;}
+    .evol-table thead th {background:#B85A00; color:white; font-size:16px; font-weight:700; text-align:center;}
     .evol-table thead th:first-child {text-align:left;}
     .evol-table tbody th {font-weight:400; text-align:left; background:white;}
     .evol-table td {text-align:right; min-width:76px; background:white;}

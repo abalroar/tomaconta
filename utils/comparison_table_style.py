@@ -1,6 +1,8 @@
 """Paleta e tipografia das tabelas de peers e da Carteira 4.966."""
 
 HEADER_BACKGROUND = "#EC7000"
+# Na tela o cabeçalho tem texto branco pequeno: este tom dá 4,7:1 (WCAG AA). Exportações usam o da casa.
+HEADER_BACKGROUND_SCREEN = "#B85A00"
 SECTION_BACKGROUND = "#ECEFF1"
 LINE_COLOR = "#DEDEDE"
 FONT_FAMILY = "Calibri,Arial,sans-serif"

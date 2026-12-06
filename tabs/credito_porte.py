@@ -237,7 +237,7 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
         isolados = serie.notna() & serie.shift().isna() & serie.shift(-1).isna()
         cor = _cor(coluna, posicao)
         fig.add_trace(go.Scatter(
-            x=serie.index, y=serie.values, name=str(coluna),
+            x=[formatar_competencia(m) for m in serie.index], y=serie.values, name=str(coluna),
             mode="lines+markers" if isolados.any() else "lines",
             marker={"size": isolados.astype(int) * 7, "color": cor},
             line={"color": cor, "width": LARGURA_LINHA,
@@ -246,7 +246,8 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
         ))
     aplicar_estilo(fig, title=titulo, y_title="", height=altura, legenda=False, compacto=compacto)
     valores, rotulos = _ticks(quadro.index, compacto)
-    fig.update_xaxes(tickmode="array", tickvals=valores, ticktext=rotulos, tickangle=0, hoverformat="%b/%y",
+    # Eixo por categoria com rótulos em português: o formato de data do Plotly sai em inglês no hover.
+    fig.update_xaxes(type="category", tickmode="array", tickvals=rotulos, ticktext=rotulos, tickangle=0,
                      showgrid=False, ticks="outside", ticklen=3, tickcolor="#C9D1D8")
     fig.update_yaxes(ticksuffix=sufixo.strip() if sufixo.strip() == "%" else "", tickprefix="",
                      zeroline=zero, zerolinecolor="#9AA5AF", zerolinewidth=1, gridcolor="#EEF1F4")

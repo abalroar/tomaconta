@@ -276,7 +276,8 @@ def test_qoq_reference_is_explicit_and_period_values_are_centered_in_html_and_ex
     assert "QoQ vs Dez/25" in rendered
     assert "↑ +10,00%" in rendered
     assert "min-width: 0; text-align: center" in rendered
-    assert "background: #EC7000" in rendered
+    # Tela usa o laranja escurecido (contraste AA com texto branco); o Excel mantém o da casa.
+    assert "background: #B85A00" in rendered
     wb = openpyxl.load_workbook(BytesIO(build_carteira_4966_excel(model)))
     sheet = wb["Modelo 4966"]
     assert any(c.value == "QoQ vs Dez/25" for row in sheet for c in row)

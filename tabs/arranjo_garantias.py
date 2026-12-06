@@ -122,10 +122,12 @@ def ratio_figure(series: pd.DataFrame, codes, names):
     fig = go.Figure()
     for code in codes:
         own = series[series.COD_CONGL.eq(code) & series[model.RATIO].notna()]
-        fig.add_trace(go.Scatter(x=pd.to_datetime(own.DATA_BASE, format="%Y%m"), y=own[model.RATIO], mode="lines+markers",
-                                 name=nome_legivel(names[code]), hovertemplate="%{x|%b/%y}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
+        # Rótulos de mês em português (o formato de data do Plotly sai em inglês).
+        fig.add_trace(go.Scatter(x=[period_label(str(p)) for p in own.DATA_BASE], y=own[model.RATIO], mode="lines+markers",
+                                 name=nome_legivel(names[code]), hovertemplate="%{x}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
     fig.update_layout(height=340, margin=dict(l=8, r=8, t=8, b=8), yaxis=dict(tickformat=".0%", rangemode="tozero", title=None),
-                      xaxis=dict(tickformat="%b/%y", title=None), legend=dict(orientation="h", y=-.18), hovermode="x unified",
+                      xaxis=dict(type="category", categoryorder="array", title=None,
+                                 categoryarray=[period_label(str(p)) for p in sorted(series.DATA_BASE.astype(str).unique())]), legend=dict(orientation="h", y=-.18), hovermode="x unified",
                       font=dict(family="IBM Plex Sans, sans-serif", size=12), plot_bgcolor="#fff")
     fig.update_yaxes(gridcolor="#eef0f2")
     return fig

@@ -140,7 +140,7 @@ HEADER_NAVIGATION_CSS = """
     margin: 10px 12px 2px;
     font-size: .76rem;
     font-weight: 600;
-    color: #8a97a3;
+    color: #66737F;
 }
 .tc-nav-section-label {
     margin: 8px 12px 3px;

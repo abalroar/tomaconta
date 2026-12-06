@@ -14,7 +14,7 @@ from html import escape
 DESIGN_CSS = """
 <style>
 :root {
-  --tc-tinta: #1D2733; --tc-texto: #3A4651; --tc-suave: #66737F; --tc-fraco: #8C98A3;
+  --tc-tinta: #1D2733; --tc-texto: #3A4651; --tc-suave: #66737F; --tc-fraco: #66737F;
   --tc-regua: #E6EAEE; --tc-regua-forte: #C9D1D8; --tc-fundo: #F7F9FA; --tc-alerta: #B3261E;
 }
 /* Frase de contexto: uma linha, tom calmo, largura de leitura. */
