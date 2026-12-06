@@ -24,16 +24,6 @@ import html as _html_mod
 _perf_timers = {}
 
 
-def _to_cache_key(obj):
-    """Converte qualquer objeto para uma cache key hashable e estável."""
-    if isinstance(obj, (str, int, float, bool, type(None))):
-        return obj
-    if isinstance(obj, (list, tuple)):
-        return tuple(_to_cache_key(i) for i in obj)
-    if isinstance(obj, dict):
-        return tuple(sorted((k, _to_cache_key(v)) for k, v in obj.items()))
-    return str(obj)
-
 def _perf_start(label: str):
     """Inicia timer de performance para uma etapa."""
     _perf_timers[label] = time.perf_counter()
@@ -127,7 +117,7 @@ from utils.analytical_status_excel import (
 from utils.snapshot_delta import compute_delta
 from utils.ui_help import (
     COSIF_BASE_HELP, COSIF_CALCULATION_HELP, PAYMENT_FREQUENCY_HELP,
-    PERIOD_HELP, RATE_HELP, get_help_text, render_module_help,
+    PERIOD_HELP, RATE_HELP, get_help_text,
 )
 from utils.evolucao_visual import METRIC_LABELS, axis_scale, build_evolucao_chart, period_label, render_evolucao_table
 from utils.device_detection import detect_device_from_headers
@@ -157,7 +147,6 @@ _importar_atualizado("utils.comparison_table_style", "HEADER_BACKGROUND_SCREEN")
 _importar_atualizado("utils.financial_statement_style", "ACCENT_SCREEN")
 from utils.institution_search import search_institutions
 from tabs.carteira_4966 import (
-    TITLE as CARTEIRA_4966_TITLE,
     GLOSSARY_ROWS as CARTEIRA_4966_GLOSSARY_ROWS,
     build_carteira_4966_excel,
     build_carteira_4966_model,
@@ -175,7 +164,7 @@ from tabs.carteira_4966 import (
 from tabs import rankings_data
 from tabs.peers_config import (
     PEERS_ALLOWANCE_RATIO_METRICS,
-    PEERS_GLOSSARIO_RESUMIDO,
+    PEERS_GLOSSARIO_RESUMIDO,  # lido pelos testes como app1.PEERS_GLOSSARIO_RESUMIDO
     PEERS_PERCENT_DECIMALS,
     PEERS_RATIO_COMPONENTS,
     PEERS_TABELA_LAYOUT,
@@ -201,10 +190,6 @@ from utils.ifdata_cache import (
     carregar_cache,
     CacheManager,
     get_manager as get_cache_manager,
-    DERIVED_METRICS,
-    DERIVED_METRICS_FORMULAS,
-    build_derived_metrics,
-    load_derived_metrics_slice,
     CRITICAL_EXTRA_METRICS,
     materialize_critical_screens_cache as materialize_critical_screens_cache,
     load_critical_screens_filters_context,
@@ -220,7 +205,6 @@ from utils.ifdata_cache import (
     filter_supported_periods,
     describe_support_window,
 )
-from utils.ifdata_cache.derived_metrics import materialize_derived_metrics_cache
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
@@ -276,11 +260,9 @@ canonicalize_institution_history = _ifdata_institutions.canonicalize_institution
 normalize_institution_code = _ifdata_institutions.normalize_institution_code
 stabilize_institution_names_by_code = _ifdata_institutions.stabilize_institution_names_by_code
 from utils.ifdata_cache.release_ops import (
-    collect_release_assets,
     github_error_detail,
     github_permission_hint,
     get_postprocess_targets,
-    get_publishable_bundle,
     materialize_for_publication,
     prepare_release_publication,
     upload_release_assets,
@@ -344,10 +326,7 @@ combine_reference_periods_cdsfn = cdsfn_live_module.combine_reference_periods_cd
 build_hierarchy_frame_cdsfn = cdsfn_live_module.build_hierarchy_frame_cdsfn
 extract_metadata_cdsfn = cdsfn_live_module.extract_metadata_cdsfn
 fetch_documento_cdsfn = cdsfn_live_module.fetch_documento_cdsfn
-list_blocks_cdsfn = cdsfn_live_module.list_blocks_cdsfn
-list_reference_periods_cdsfn = cdsfn_live_module.list_reference_periods_cdsfn
 load_instituicoes_csv_cdsfn = cdsfn_live_module.load_instituicoes_csv_cdsfn
-normalize_long_cdsfn = cdsfn_live_module.normalize_long_cdsfn
 validate_json_cdsfn = cdsfn_live_module.validate_json_cdsfn
 _build_credit_package_excel_cdsfn_impl = getattr(cdsfn_live_module, "build_credit_package_excel_cdsfn", None)
 build_balanco_dre_dmpl_individual_pptx = cdsfn_live_module.build_balanco_dre_dmpl_individual_pptx
@@ -632,7 +611,6 @@ from utils.spb_meios_pagamento_viz import (
     MONTHLY_DEFAULT_INSTRUMENTS as SPB_MONTHLY_DEFAULT_INSTRUMENTS,
     QUARTERLY_DEFAULT_INSTRUMENTS as SPB_QUARTERLY_DEFAULT_INSTRUMENTS,
     SPB_CONSOLIDADO_MAPA,
-    SPB_INSTRUMENTOS_LABEL,
     available_instruments as spb_available_instruments,
     build_line_figure as spb_build_line_figure,
     build_share_figure as spb_build_share_figure,
@@ -651,7 +629,6 @@ fetch_taxas_juros_scoped = taxas_juros_module.fetch_taxas_juros_scoped
 formatar_nome_modalidade = taxas_juros_module.formatar_nome_modalidade
 reduce_taxas_juros_to_monthly_snapshot = taxas_juros_module.reduce_taxas_juros_to_monthly_snapshot
 TaxasJurosHistoricoCache = getattr(taxas_juros_historico_module, "TaxasJurosHistoricoCache", None)
-load_taxas_juros_historico_slice = getattr(taxas_juros_historico_module, "load_taxas_juros_historico_slice", None)
 load_taxas_juros_historico_monthly_slice = getattr(
     taxas_juros_historico_module,
     "load_taxas_juros_historico_monthly_slice",
@@ -1070,12 +1047,6 @@ APP_DIR = Path(__file__).parent.resolve()
 DATA_DIR = APP_DIR / "data"
 
 
-def _resolver_aliases_path() -> Path:
-    """Compatibilidade legada: Alias institucional foi removido do app."""
-    return APP_DIR / "data" / "Aliases.xlsx"
-
-
-ALIASES_PATH = _resolver_aliases_path()
 LOGO_PATH = str(DATA_DIR / "logo.jpg")
 
 # Senha para proteger a funcionalidade de atualização de cache
@@ -1884,9 +1855,6 @@ def upload_cache_github(cache_manager: CacheManager, tipo_cache: str, gh_token: 
         materialization_details=[],
     )
     return sucesso, mensagem
-
-
-ALIAS_OVERRIDES = {}
 
 
 # FIX PROBLEMA 3: Normalização de nomes de instituições
@@ -12744,19 +12712,6 @@ def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
     return logo_base64
 
 
-@revision_cache_data(show_spinner=False)
-def _plotly_fig_to_png_bytes(fig, width: int = 1600, height: int = 900, scale: int = 2) -> Optional[bytes]:
-    """Converte figura Plotly para PNG (retorna None se dependência indisponível)."""
-    if fig is None:
-        return None
-    try:
-        import plotly.io as pio
-        return pio.to_image(fig, format="png", width=width, height=height, scale=scale)
-    except Exception:
-        return None
-
-
-
 def _popover_exportar(chave: str, arquivos: list[tuple[str, Callable[[], bytes], str, str]]) -> None:
     """Popover "Exportar" alinhado à direita; cada arquivo é gerado só no clique.
 
@@ -13840,18 +13795,6 @@ def obter_cor_banco(instituicao):
         if instituicao_norm in st.session_state['dict_cores_personalizadas']:
             return st.session_state['dict_cores_personalizadas'][instituicao_norm]
     return None
-
-
-ITAU_BBA_COLOR_SEQUENCE = [
-    "#111111",  # preto
-    "#ff5a00",  # laranja
-    "#6E6E6E",  # cinza
-    "#3F3F3F",  # grafite suave
-    "#C9864A",  # laranja queimado discreto
-    "#9B9B9B",  # cinza claro
-    "#595959",  # chumbo intermediário
-    "#E2A06C",  # laranja claro discreto
-]
 
 
 # === INICIALIZAÇÃO COM CACHE E PERFORMANCE LOGS ===
@@ -23784,38 +23727,6 @@ elif menu == "Pagamentos":
     st.markdown(f"### {_rotulo_menu('Pagamentos')}")
     render_module_help("Pagamentos")
 
-    SPB_INSTRUMENTOS_LABEL = {
-        "pix": "Pix",
-        "ted": "TED",
-        "tec": "TEC",
-        "cheque": "Cheque",
-        "boleto": "Boleto",
-        "doc": "DOC",
-        "cartao_credito": "Cartão de Crédito",
-        "cartao_debito": "Cartão de Débito",
-        "cartao_pre_pago": "Cartão Pré-Pago",
-        "trans_intrabancaria": "Transferências Intrabancárias",
-        "convenios": "Convênios",
-        "debito_direto": "Débito Direto",
-        "saques": "Saques",
-    }
-
-    SPB_CONSOLIDADO_MAPA = {
-        "Pix": "Pix",
-        "Saques": "Saques",
-        "Boleto": "Cobranças",
-        "Convênios": "Cobranças",
-        "Débito Direto": "Cobranças",
-        "Cartão de Crédito": "Cartões",
-        "Cartão de Débito": "Cartões",
-        "Cartão Pré-Pago": "Cartões",
-        "TED": "Transferências Interbancárias",
-        "DOC": "Transferências Interbancárias",
-        "TEC": "Transferências Interbancárias",
-        "Cheque": "Cheque",
-        "Transferências Intrabancárias": "Transferências Intrabancárias",
-    }
-
     def _spb_trimestre_label(value) -> str:
         return spb_format_trimestre_label(value)
 
@@ -24392,7 +24303,7 @@ elif menu == "Atualizar Base":
     st.markdown("---")
 
     # Importar o gerenciador de cache unificado
-    from utils.ifdata_cache import CacheManager, CACHES_INFO, gerar_periodos_trimestrais as gerar_periodos_cache
+    from utils.ifdata_cache import CACHES_INFO, gerar_periodos_trimestrais as gerar_periodos_cache
     from utils.ifdata_cache.update_app_bridge import bridge_from_env
 
     try:
