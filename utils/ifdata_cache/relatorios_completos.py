@@ -20,7 +20,7 @@ no formato exato que os gráficos esperam:
 import logging
 from dataclasses import replace
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 import pandas as pd
 import requests
@@ -532,13 +532,3 @@ class CarteiraInstrumentosCache(RelatorioCompletoCache):
 # FUNCOES DE CONVENIENCIA
 # =============================================================================
 
-def listar_relatorios_completos() -> List[Dict]:
-    """Lista todos os relatórios completos disponíveis."""
-    return [
-        {"numero": 2, "nome": "ativo", "descricao": "Composição do Ativo"},
-        {"numero": 3, "nome": "passivo", "descricao": "Composição do Passivo"},
-        {"numero": 4, "nome": "dre", "descricao": "Demonstração de Resultado"},
-        {"numero": 11, "nome": "carteira_pf", "descricao": "Carteira de Crédito PF"},
-        {"numero": 13, "nome": "carteira_pj", "descricao": "Carteira de Crédito PJ"},
-        {"numero": 16, "nome": "carteira_instrumentos", "descricao": "Carteira - Instrumentos 4.966"},
-    ]

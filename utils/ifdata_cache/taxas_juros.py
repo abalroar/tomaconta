@@ -644,60 +644,6 @@ def reduce_taxas_juros_to_monthly_snapshot(df: pd.DataFrame) -> pd.DataFrame:
     return reduced
 
 
-def buscar_modalidades_disponiveis(dias_amostra: int = 60) -> List[str]:
-    """Busca todas as modalidades (produtos) disponíveis na API."""
-    data_inicio = (datetime.now() - timedelta(days=dias_amostra)).strftime('%Y-%m-%d')
-
-    params = {
-        "$format": "json",
-        "$top": 50000,
-        "dataInicioPeriodo": f"'{data_inicio}'"
-    }
-
-    try:
-        response = requests.get(API_URL, params=params, timeout=REQUEST_TIMEOUT)
-
-        if response.status_code == 200:
-            dados = response.json()
-            if 'value' in dados and dados['value']:
-                df = pd.DataFrame(dados['value'])
-                if 'Modalidade' in df.columns:
-                    return sorted(df['Modalidade'].unique().tolist())
-
-        return []
-
-    except Exception as e:
-        logger.error(f"Erro ao buscar modalidades: {e}")
-        return []
-
-
-def buscar_instituicoes_disponiveis(dias_amostra: int = 60) -> List[str]:
-    """Busca todas as instituições disponíveis na API."""
-    data_inicio = (datetime.now() - timedelta(days=dias_amostra)).strftime('%Y-%m-%d')
-
-    params = {
-        "$format": "json",
-        "$top": 100000,
-        "dataInicioPeriodo": f"'{data_inicio}'"
-    }
-
-    try:
-        response = requests.get(API_URL, params=params, timeout=REQUEST_TIMEOUT)
-
-        if response.status_code == 200:
-            dados = response.json()
-            if 'value' in dados and dados['value']:
-                df = pd.DataFrame(dados['value'])
-                if 'InstituicaoFinanceira' in df.columns:
-                    return sorted(df['InstituicaoFinanceira'].unique().tolist())
-
-        return []
-
-    except Exception as e:
-        logger.error(f"Erro ao buscar instituições: {e}")
-        return []
-
-
 def formatar_nome_modalidade(nome: str) -> str:
     """Formata o nome da modalidade para exibição mais curta."""
     substituicoes = {

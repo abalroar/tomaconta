@@ -384,41 +384,6 @@ def construir_mapa_codinst(ano_mes: str) -> dict:
     return mapa
 
 
-def construir_mapa_codinst_multiperiodo(periodos: list) -> dict:
-    """Constrói mapa de nomes a partir de múltiplos períodos.
-
-    Útil para garantir cobertura máxima quando alguns períodos têm dados incompletos.
-    Prioriza dados de períodos mais recentes.
-    """
-    logger.info(f"[MAPA] Construindo mapa multi-período com {len(periodos)} períodos")
-
-    # Ordenar períodos do mais antigo ao mais recente (mais recente sobrescreve)
-    periodos_ordenados = sorted(periodos)
-
-    for periodo in periodos_ordenados:
-        try:
-            df_cad = extrair_cadastro(periodo)
-            if not df_cad.empty:
-                coluna_nome = obter_coluna_nome_instituicao(df_cad)
-                if coluna_nome and "CodInst" in df_cad.columns:
-                    count = 0
-                    for _, row in df_cad.iterrows():
-                        codinst = row.get("CodInst")
-                        nome = row.get(coluna_nome)
-                        if pd.notna(codinst) and pd.notna(nome) and not parece_codigo_instituicao(nome):
-                            _adicionar_ao_cache_nomes(codinst, nome)
-                            count += 1
-                    logger.debug(f"[MAPA] Período {periodo}: {count} nomes carregados")
-        except Exception as e:
-            logger.warning(f"[MAPA] Erro ao carregar período {periodo}: {e}")
-            continue
-
-    mapa = dict(_cache_nomes_instituicoes)
-    logger.info(f"[MAPA] Mapa multi-período construído com {len(mapa)} entradas")
-
-    return mapa
-
-
 def resolver_nome_instituicao(codinst, nome_atual: str = None, periodo: str = None) -> str:
     """Resolve o nome "humano" de uma instituição a partir do código.
 

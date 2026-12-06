@@ -298,16 +298,6 @@ def canonicalize_institution_name(
     return bruto
 
 
-def canonicalize_institution_series(
-    nomes: Iterable[str],
-    catalog_map: Dict[str, str] | None = None,
-    base_dir: Path | None = None,
-) -> List[str]:
-    """Resolve uma sequência de nomes para nomes canônicos."""
-    catalog = catalog_map if catalog_map is not None else build_institution_to_conglomerate_map(base_dir)
-    return [canonicalize_institution_name(nome, catalog_map=catalog, base_dir=base_dir) for nome in nomes]
-
-
 def is_placeholder_institution_name(nome: str | None) -> bool:
     texto = str(nome or "").strip()
     if not texto:
