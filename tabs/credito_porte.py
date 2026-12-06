@@ -202,11 +202,6 @@ def _filtros(dados: pd.DataFrame) -> Dict:
     }
 
 
-def _filtros_ativos(filtros: Dict) -> int:
-    return (bool(filtros["produtos"]) + bool(filtros["portes"])
-            + (filtros["agrupamento"] != "S1–S5 separados"))
-
-
 # =============================================================================
 # GRÁFICOS
 # =============================================================================

@@ -120,38 +120,6 @@ def _chunked(values: List[str], batch_size: int) -> Iterable[List[str]]:
         yield values[i : i + batch_size]
 
 
-def _is_expected_no_data_error(message: str | None) -> bool:
-    texto = str(message or "").strip().lower()
-    if not texto:
-        return False
-    marcadores_ok = (
-        "sem dados",
-        "nenhum período extraído com sucesso",
-        "nenhum periodo extraido com sucesso",
-        "nenhuma variável encontrada após filtro",
-        "nenhuma variavel encontrada apos filtro",
-    )
-    if not any(marcador in texto for marcador in marcadores_ok):
-        return False
-    marcadores_fatais = (
-        "timeout",
-        "timed out",
-        "connection",
-        "conex",
-        "dns",
-        "ssl",
-        "proxy",
-        "403",
-        "404",
-        "429",
-        "500",
-        "502",
-        "503",
-        "504",
-    )
-    return not any(marcador in texto for marcador in marcadores_fatais)
-
-
 def _create_snapshot(base_dir: Path, label: str, reason: str, dry_run: bool = False) -> Path:
     cache_dir, versions_dir = _cache_paths(base_dir)
     if not dry_run:

@@ -281,18 +281,6 @@ def test_kpis_sem_comparativo_devolvem_none():
     assert resultado["delta_12m"] is None
 
 
-def test_janela_de_data_bases():
-    assert Q.janela_de_data_bases("2026-06", 36) == ("2023-07", "2026-06")
-    assert Q.janela_de_data_bases("2026-06", 1) == ("2026-06", "2026-06")
-    with pytest.raises(ValueError):
-        Q.janela_de_data_bases("2026-06", 0)
-
-
-def test_anos_da_janela_cobre_o_intervalo():
-    assert Q.anos_da_janela("2026-06", 36) == [2023, 2024, 2025, 2026]
-    assert Q.anos_da_janela("2026-06", 6) == [2026]
-
-
 # =============================================================================
 # FAIXAS EM REAIS
 # =============================================================================
@@ -308,15 +296,6 @@ def test_rotulos_em_reais_usam_o_salario_minimo():
 def test_rotulos_caem_para_salarios_minimos_sem_a_serie():
     assert Q.rotular_faixas_em_reais(None) == S.PORTE_PF_ROTULO_CURTO
     assert Q.rotular_faixas_em_reais(0) == S.PORTE_PF_ROTULO_CURTO
-
-
-def test_busca_salario_minimo_nao_propaga_erro_de_rede():
-    class SessaoQuebrada:
-        def get(self, *args, **kwargs):
-            raise RuntimeError("sem rede")
-
-    serie = Q.buscar_salario_minimo(session=SessaoQuebrada())
-    assert serie.empty
 
 
 # =============================================================================

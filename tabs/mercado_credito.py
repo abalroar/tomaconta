@@ -773,7 +773,7 @@ def _render_credit_product(wide: pd.DataFrame) -> None:
 
 
 # Privado, público e INSS lado a lado em cada métrica, com o total como
-# referência tracejada: o mesmo quinteto que o IBBA acompanha no flash mensal.
+# referência tracejada: o quinteto de referência do acompanhamento mensal.
 CONSIGNADO_TIPOS = ("privado", "publico", "inss")
 
 
@@ -1558,7 +1558,7 @@ def _render_credit(wide: pd.DataFrame, selected: str | None = None) -> None:
 
 
 def _render_tabela_mensal(wide: pd.DataFrame) -> None:
-    """Produtos nas linhas e meses nas colunas, uma métrica por vez, como o flash mensal do IBBA."""
+    """Produtos nas linhas e meses nas colunas, uma métrica por vez."""
     from utils import tabela_mensal_credito as T
 
     historia = wide.attrs.get("full_history", wide)

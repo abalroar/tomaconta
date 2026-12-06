@@ -19,14 +19,6 @@ from typing import Tuple
 import time
 import html as _html_mod
 
-# ============================================================
-# PERFORMANCE PATCH — Applied by Codex
-# Task 1: Fixed cache miss on _get_analise_base_df (args now hashable)
-# Task 2: Pre-materialized lookup dict in _preparar_metricas_extra_peers
-# Task 3: Added _to_cache_key() guard helper
-# Task 4: Upgraded shared loaders to st.cache_resource where applicable
-# Debug: [CACHE DEBUG] print left intentionally for validation
-# ============================================================
 
 # === PERFORMANCE TIMER ===
 _perf_timers = {}
@@ -313,7 +305,6 @@ except Exception:  # pragma: no cover - fallback defensivo para deploys defasado
     taxas_juros_historico_module = None
 from tabs.dre_ifdata_schema import render_streamlit_app as render_dre_ifdata_schema_app
 import io
-import base64
 import re
 import unicodedata
 import xlsxwriter
@@ -608,7 +599,6 @@ def build_credit_package_excel_cdsfn(**kwargs):
         return _build_credit_package_excel_cdsfn_impl(**kwargs)
     return _build_credit_package_excel_cdsfn_fallback(**kwargs)
 import numpy as np
-from PIL import Image as PILImage
 from io import BytesIO
 from utils.spb_meios_pagamento_viz import (
     ITAU_BBA_PALETTE as SPB_ITAU_BBA_PALETTE,
@@ -916,10 +906,6 @@ st.markdown("""
         text-align: center; font-size: 0.85rem; color: #666;
         margin: 0 0 0.2rem 0;
     }
-    .sidebar-author {
-        text-align: center; font-size: 0.75rem; color: #888;
-        margin: 0 0 1rem 0;
-    }
 
     .stMetric {
         background-color: #f8f9fa; padding: 15px;
@@ -1059,7 +1045,6 @@ def _resolver_aliases_path() -> Path:
 
 
 ALIASES_PATH = _resolver_aliases_path()
-LOGO_PATH = str(DATA_DIR / "logo.jpg")
 
 # Senha para proteger a funcionalidade de atualização de cache
 def _senha_admin_configurada() -> str:
@@ -1869,15 +1854,6 @@ def upload_cache_github(cache_manager: CacheManager, tipo_cache: str, gh_token: 
     return sucesso, mensagem
 
 
-@revision_cache_data(ttl=3600, show_spinner=False)
-def carregar_aliases(alias_file_token: str):
-    """Compatibilidade: Alias institucional foi removido do pipeline."""
-    _ = alias_file_token
-    _perf_start("carregar_aliases")
-    print(_perf_log("carregar_aliases"))
-    return pd.DataFrame(columns=["Instituição", "Alias Banco", "Cor", "Código Cor"])
-
-
 ALIAS_OVERRIDES = {}
 
 
@@ -1887,15 +1863,6 @@ def normalizar_nome_instituicao(nome):
     if pd.isna(nome):
         return ""
     return " ".join(str(nome).split()).upper()
-
-
-@revision_cache_data(ttl=3600, show_spinner=False)
-def construir_dict_aliases_normalizado(_df_aliases_hash: str, df_aliases_data: tuple):
-    """Compatibilidade: Alias institucional foi removido do pipeline."""
-    _perf_start("construir_dict_aliases")
-    _ = (_df_aliases_hash, df_aliases_data)
-    print(_perf_log("construir_dict_aliases"))
-    return {}
 
 
 def _carregar_pares_instituicoes_para_diagnostico(cache_obj, *, batch_size: int = 65_536):
@@ -2067,13 +2034,6 @@ def normalizar_codigo_cor(cor_valor):
     return None
 
 # FIX PROBLEMA 3: Carregamento correto de cores com normalização
-@revision_cache_data(ttl=3600, show_spinner=False)
-def carregar_cores_aliases_local(_df_hash: str, cores_data: tuple):
-    """Compatibilidade: cores por Alias institucional foram removidas."""
-    _perf_start("carregar_cores_aliases")
-    _ = (_df_hash, cores_data)
-    print(_perf_log("carregar_cores_aliases"))
-    return {}
 
 
 def _normalizar_texto_sem_acento(valor: str) -> str:
@@ -6219,21 +6179,6 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
         )
 
 
-@revision_cache_data(ttl=3600, show_spinner=False)
-def _carregar_fgc_8118500009_por_periodos(periodos_yyyymm: tuple[str, ...], loader_version: str = "v1") -> pd.DataFrame:
-    """Compat: mantém a carga da conta COSIF 8118500009 por competência e instituição."""
-    df = _carregar_bloprud_conta_por_periodos(
-        periodos_yyyymm=periodos_yyyymm,
-        conta_cosif="8118500009",
-        documento_bloprudencial="4060",
-        loader_version=f"compat_{loader_version}",
-    )
-    if df.empty:
-        return pd.DataFrame(columns=["DATA_BASE", "Instituição", "FGC_8118500009"])
-    out = df.rename(columns={"VALOR_CONTA": "FGC_8118500009"})[["DATA_BASE", "Instituição", "FGC_8118500009"]].copy()
-    return out
-
-
 def _parte_periodo_para_trimestre_idx(valor) -> Optional[int]:
     """Normaliza parte do período para índice trimestral (1..4).
 
@@ -7518,27 +7463,6 @@ def _aplicar_aliases_df(df: Optional[pd.DataFrame], dict_aliases: dict) -> Optio
     return df_out
 
 
-def _slice_cache_for_peers(
-    df: Optional[pd.DataFrame],
-    bancos: Optional[list] = None,
-    periodos: Optional[list] = None,
-) -> Optional[pd.DataFrame]:
-    """Compat shim para versões que ainda chamam este helper.
-
-    Mantido para evitar NameError em deployments com código parcialmente atualizado.
-    """
-    if df is None or df.empty:
-        return df
-    if "Instituição" not in df.columns or "Período" not in df.columns:
-        return df
-
-    mask = pd.Series(True, index=df.index)
-    if bancos:
-        mask &= df["Instituição"].isin(bancos)
-    if periodos:
-        mask &= df["Período"].isin(periodos)
-    return df.loc[mask].copy()
-
 @revision_cache_data(ttl=3600, show_spinner=False)
 def _carregar_cache_relatorio_slice(
     tipo_cache: str,
@@ -7824,27 +7748,6 @@ def _expandir_instituicoes_canonicas(instituicoes: tuple[str, ...]) -> tuple[str
             vistos.add(candidato_txt)
             expandidas.append(candidato_txt)
     return tuple(expandidas)
-
-
-def _get_slice_cache_for_peers_fn():
-    """Retorna função de recorte para peers com fallback defensivo."""
-    fn = globals().get("_slice_cache_for_peers")
-    if callable(fn):
-        return fn
-
-    def _fallback(df: Optional[pd.DataFrame], bancos: Optional[list] = None, periodos: Optional[list] = None):
-        if df is None or df.empty:
-            return df
-        if "Instituição" not in df.columns or "Período" not in df.columns:
-            return df
-        mask = pd.Series(True, index=df.index)
-        if bancos:
-            mask &= df["Instituição"].isin(bancos)
-        if periodos:
-            mask &= df["Período"].isin(periodos)
-        return df.loc[mask].copy()
-
-    return _fallback
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)
@@ -10483,25 +10386,6 @@ def _snap_delta_presentation(
     return payload
 
 
-def _snap_delta_html(
-    valor_atual,
-    valor_base,
-    label: str,
-    higher_is_better: Optional[bool] = True,
-    delta_kind: str = "pct",
-    scale: str = "pct",
-    *,
-    favorable_direction: Optional[str] = "auto",
-    reliable: bool = True,
-) -> str:
-    """Renderiza o mesmo delta e a mesma cor entregues na exportação."""
-    payload = _snap_delta_presentation(
-        valor_atual, valor_base, label, higher_is_better, delta_kind, scale,
-        favorable_direction=favorable_direction, reliable=reliable,
-    )
-    return _snap_delta_payload_html(payload)
-
-
 def _snap_delta_payload_html(payload: dict) -> str:
     """Renderiza o payload fechado, sem recalcular a comparação."""
     css_mod = {
@@ -12797,29 +12681,6 @@ def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
     return normalizar_periodo_chave(periodo_a) == normalizar_periodo_chave(periodo_b)
 
 
-@st.cache_resource(show_spinner=False)
-def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
-    """Carrega e processa o logo uma única vez, retornando base64.
-
-    Usa cache_resource para manter em memória entre reruns.
-    """
-    _perf_start("carregar_logo")
-    if not os.path.exists(logo_path):
-        print(_perf_log("carregar_logo"))
-        return ""
-
-    logo_image = PILImage.open(logo_path)
-    if logo_image.width < target_width:
-        ratio = target_width / logo_image.width
-        new_height = int(logo_image.height * ratio)
-        logo_image = logo_image.resize((target_width, new_height), PILImage.LANCZOS)
-    buffer = BytesIO()
-    logo_image.save(buffer, format="PNG", optimize=True)
-    logo_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
-    print(_perf_log("carregar_logo"))
-    return logo_base64
-
-
 @revision_cache_data(show_spinner=False)
 def _plotly_fig_to_png_bytes(fig, width: int = 1600, height: int = 900, scale: int = 2) -> Optional[bytes]:
     """Converte figura Plotly para PNG (retorna None se dependência indisponível)."""
@@ -13458,10 +13319,6 @@ def _get_analise_base_df(
     periodos_filter: Optional[tuple] = None,
 ) -> pd.DataFrame:
     """Base unificada para abas analíticas com dependências explícitas para cache."""
-    _arg_hash = hashlib.md5(
-        str((principal_token, alias_sig, capital_mesclado, periodos_filter)).encode()
-    ).hexdigest()
-    print(f"[CACHE DEBUG] _get_analise_base_df CALLED | arg_hash={_arg_hash}")
     _ = (principal_token, capital_mesclado)
     dados_periodos = _carregar_dados_periodos_preparados(principal_token, alias_sig)
     if not dados_periodos:
@@ -13488,23 +13345,6 @@ def _get_analise_base_df(
     result = _recalcular_roe_anualizado_df(result)
     result = _recalcular_roe_trimestral_df(result)
     return result
-
-
-def get_analise_base_df(
-    cache_token: Optional[str] = None,
-    periodos_filter: Optional[list] = None,
-) -> pd.DataFrame:
-    """Retorna base memoizada para Peers e Scatter."""
-    principal_token = str(cache_token if cache_token is not None else _cache_version_token("principal"))
-    alias_sig = _alias_signature_cache_key()
-    capital_mesclado = bool(_to_cache_key(st.session_state.get('_dados_capital_mesclados', False)))
-    periodos_filter_key = _to_cache_key(periodos_filter) if periodos_filter is not None else None
-    return _get_analise_base_df(
-        principal_token,
-        alias_sig,
-        capital_mesclado,
-        periodos_filter=periodos_filter_key,
-    )
 
 
 def _get_cache_data_mtime(cache_obj) -> Optional[float]:
@@ -14152,7 +13992,7 @@ def _get_rankings_base_df(
 ) -> pd.DataFrame:
     """Pré-processa DataFrame base de Rankings uma única vez por versão de cache.
 
-    Reutiliza get_analise_base_df (concat + ROE) e adiciona apenas etapas
+    Reutiliza _get_analise_base_df (concat + ROE) e adiciona apenas etapas
     específicas de Rankings: merge de capital e normalização de indicadores.
     """
     _ = (capital_mesclado,)
@@ -15040,7 +14880,6 @@ else:
 # Blocos temáticos no desktop e lista vertical em telas estreitas.
 render_header_navigation(
     menu_atual,
-    _carregar_logo_base64(LOGO_PATH, target_width=48),
     _nav_para_menu,
     revision=st.session_state.get("_header_nav_revision", 0),
 )
@@ -15159,7 +14998,6 @@ if menu not in {"Explorador COSIF", "Garantias de Arranjo", "DRE (Ind. e Congl.)
 with st.sidebar:
     st.markdown('<p class="sidebar-title">toma.conta</p>', unsafe_allow_html=True)
     st.markdown('<p class="sidebar-subtitle">análise de instituições financeiras brasileiras</p>', unsafe_allow_html=True)
-    st.markdown('<p class="sidebar-author">por matheus prates, cfa</p>', unsafe_allow_html=True)
 
     st.markdown("")
 
@@ -18375,7 +18213,7 @@ elif menu == "Rankings":
                                     mostrar_cet1_periodo = set(periodo_resumo) if n_bancos <= 8 else set()
                                 else:
                                     mostrar_cet1_periodo = set(periodo_resumo)
-                            # Paleta inspirada no Itaú BBA: laranja, preto/grafite e cinza.
+                            # Paleta institucional: laranja, preto/grafite e cinza.
                             cores_componentes = {
                                 'CET1 (%)': '#ff5a00',  # laranja base
                                 'AT1 (%)': '#111111',   # preto/grafite
@@ -19746,16 +19584,6 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
         df_principal["Captacoes"] = pd.to_numeric(df_principal["Captacoes"], errors="coerce")
         return df_principal, None
 
-    def normalize_sources(value):
-        if value is None:
-            return []
-        if isinstance(value, list):
-            return [v for v in value if isinstance(v, str) and v.strip()]
-        if isinstance(value, str):
-            parts = [p.strip() for p in value.replace("|", ";").split(";")]
-            return [p for p in parts if p]
-        return []
-
     @revision_cache_data(ttl=3600, show_spinner=False)
     def load_dre_cosif_mapping():
         """Carrega mapeamento COSIF da DRE (etapa 0+) a partir de arquivo versionado."""
@@ -20952,16 +20780,6 @@ elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolid
         if resultado.sucesso and resultado.dados is not None:
             return resultado.dados, None, status
         return pd.DataFrame(), resultado.mensagem, status
-
-    def normalize_sources(value):
-        if value is None:
-            return []
-        if isinstance(value, list):
-            return [v for v in value if isinstance(v, str) and v.strip()]
-        if isinstance(value, str):
-            parts = [p.strip() for p in value.replace("|", ";").split(";")]
-            return [p for p in parts if p]
-        return []
 
     @revision_cache_data(ttl=3600, show_spinner=False)
     def load_dre_cosif_mapping():
@@ -22995,29 +22813,6 @@ elif menu == "Taxas de Juros por Produto":
             timeout=60,
         )
 
-    @revision_cache_data(ttl=900, show_spinner="Carregando detalhe recente do produto...")
-    def _buscar_taxas_beta_detalhe_recente(segmento: str, produto: str, instituicoes_key: tuple[str, ...], dias_recente: int = 60):
-        data_inicio = (datetime.now() - timedelta(days=int(dias_recente))).strftime('%Y-%m-%d')
-        return fetch_taxas_juros_for_institutions(
-            instituicoes=list(instituicoes_key),
-            data_inicio=data_inicio,
-            data_fim=datetime.now().strftime('%Y-%m-%d'),
-            segmento=segmento,
-            modalidade=produto,
-            select_fields=[
-                "FimPeriodo",
-                "Segmento",
-                "Modalidade",
-                "Posicao",
-                "InstituicaoFinanceira",
-                "TaxaJurosAoMes",
-                "TaxaJurosAoAno",
-            ],
-            page_size=500,
-            max_pages_per_institution=2,
-            timeout=45,
-        )
-
     def _obter_cache_taxas_historico_beta():
         try:
             cache = get_cache_manager().get_cache("taxas_juros_historico")
@@ -23112,36 +22907,6 @@ elif menu == "Taxas de Juros por Produto":
             "rows_returned": int(len(df_display)),
             "source": "historico_cache",
             "error": "",
-        }
-
-    @revision_cache_data(ttl=900, max_entries=8, show_spinner="Carregando detalhe recente a partir do cache...")
-    def _buscar_taxas_beta_detalhe_recente_cache(
-        codigo_segmento: str,
-        codigo_modalidade: str,
-        instituicoes_key: tuple[str, ...],
-        dias_recente: int = 60,
-    ):
-        cache = _obter_cache_taxas_historico_beta()
-        if cache is None or load_taxas_juros_historico_slice is None:
-            return pd.DataFrame(), {"rows_returned": 0, "source": "indisponivel", "error": "helper ausente"}
-        inicio_min = (datetime.now() - timedelta(days=int(dias_recente))).strftime("%Y-%m-%d")
-        df_fact = load_taxas_juros_historico_slice(
-            cache,
-            codigo_segmento=str(codigo_segmento),
-            codigo_modalidade=str(codigo_modalidade),
-            instituicoes_observadas=list(instituicoes_key),
-            inicio_periodo_min=inicio_min,
-        )
-
-        df_display = build_taxas_juros_display_frame(df_fact)
-        if "Fim Período" in df_display.columns:
-            df_display = df_display.sort_values("Fim Período").reset_index(drop=True)
-        return df_display, {
-            "rows_returned": int(len(df_display)),
-            "source": "historico_cache",
-            "pages_loaded": 0,
-            "hit_page_limit": False,
-            "errors": {},
         }
 
     def _resolver_bancos_beta_por_chave(df_base: pd.DataFrame, bancos_selecionados: List[str]) -> tuple[list[str], dict[str, str]]:

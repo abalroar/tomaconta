@@ -562,22 +562,6 @@ def _vigencia_segmentos(
 # APOIO À RENDERIZAÇÃO
 # =============================================================================
 
-def formatar_delta_kpi(delta: Optional[float], formato: str, *, sufixo: str = "m/m") -> Optional[str]:
-    """Rótulo de variação de um KPI.
-
-    Percentual varia em pontos percentuais; nível varia em percentual relativo.
-    A vírgula decimal é aplicada só no número — trocar todo ponto da string
-    transformaria "p.p." em "p,p,".
-    """
-    if delta is None or pd.isna(delta):
-        return None
-    if formato == "percentual":
-        numero = f"{delta * 100:+.2f}".replace(".", ",")
-        return f"{numero} p.p. {sufixo}"
-    numero = f"{delta * 100:+.1f}".replace(".", ",")
-    return f"{numero}% {sufixo}"
-
-
 def marcar_quebras(fig, quebras: Sequence[Dict[str, str]]):
     """Marca as quebras de série no eixo temporal de uma figura Plotly.
 
@@ -636,23 +620,6 @@ def _indexar(series: pd.DataFrame, *, chave: str) -> pd.DataFrame:
     return out
 
 
-def descrever_secoes() -> pd.DataFrame:
-    """Tabela das seções, para documentação e para o teste de contrato."""
-    return pd.DataFrame(
-        [
-            {
-                "key": secao.key,
-                "label": secao.label,
-                "resumo": secao.resumo,
-                "dimensoes": ", ".join(secao.dimensoes),
-                "exige_detalhe": secao.exige_detalhe,
-                "nota": secao.nota,
-            }
-            for secao in SECOES
-        ]
-    )
-
-
 # =============================================================================
 # PAINÉIS COMPARATIVOS (produto × recorte × tempo)
 # =============================================================================
@@ -661,7 +628,7 @@ def descrever_secoes() -> pd.DataFrame:
 # de recorte (renda, região, segmento), a série no tempo. É o formato dos
 # quadrantes usados nos decks — e o mesmo que o export para PPTX reproduz.
 
-# Paleta Itaú BBA, definida em um único lugar: utils/sgs_credit_analytics.
+# Paleta institucional, definida em um único lugar: utils/sgs_credit_analytics.
 # Este módulo apenas reexporta, para que os cards do SCR e os do SGS não possam
 # mais divergir em preto, cinza ou cor de grade — o que acontecia antes.
 from utils.sgs_credit_analytics import (  # noqa: E402

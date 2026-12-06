@@ -6,7 +6,7 @@ import json
 
 from dataclasses import replace
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Optional, Sequence
 
 import pandas as pd
 
@@ -91,26 +91,6 @@ class BloprudencialCache(BaseCache):
                 mensagem=f"Erro ao extrair BLOPRUDENCIAL {periodo}: {exc}",
                 fonte="nenhum",
             )
-
-    def extrair_periodos(self, periodos: List[str], **kwargs) -> CacheResult:
-        dfs = []
-        for per in periodos:
-            res = self.extrair_periodo(per, **kwargs)
-            if not res.sucesso or res.dados is None:
-                return res
-            dfs.append(res.dados)
-
-        if not dfs:
-            return CacheResult(sucesso=False, mensagem="Nenhum período extraído", fonte="nenhum")
-
-        merged = pd.concat(dfs, ignore_index=True)
-        return CacheResult(
-            sucesso=True,
-            mensagem=f"Extração BLOPRUDENCIAL concluída ({len(periodos)} competências)",
-            dados=merged,
-            fonte="api",
-        )
-
 
 def load_bloprudencial_parquet_slice(
     cache: BaseCache,

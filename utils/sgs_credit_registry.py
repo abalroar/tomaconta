@@ -234,7 +234,7 @@ _SERIES = [
     _s("renda_familias_real", 29027, "Renda das famílias", "Renda Nacional Disponível Bruta das Famílias - em valores constantes, deflacionada pelo IPCA, com ajuste sazonal (média móvel trimestral)", "brl_million",
        note="RNDBF do BCB, a mesma renda que serve de base ao comprometimento e ao endividamento das famílias."),
     _s("endividamento_renda", 29037, "Endividamento", "Endividamento das famílias com o Sistema Financeiro Nacional em relação à renda acumulada dos últimos doze meses (RNDBF)", "pct"),
-    # Produtos da tabela mensal no padrão do flash do IBBA: cada saldo com as séries de mesmo produto
+    # Produtos da tabela mensal no padrão de acompanhamento mensal: cada saldo com as séries de mesmo produto
     # (concessões = saldo + 92; taxa, atraso e inadimplência casados pelo título oficial do SGS).
     _s("credito_pib", 20622, "Crédito/PIB", "Saldo da carteira de crédito em relação ao PIB", "pct"),
     _s("saldo_livre_pj_desconto_cheques", 20545, "Desconto de cheques", "Saldo da carteira de crédito com recursos livres - Pessoas jurídicas - Desconto de cheques", "brl_million"),
