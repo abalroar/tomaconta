@@ -15933,6 +15933,25 @@ if menu == "DRE (Ind. e Congl.)":
     }
     st.caption(_dre_sources[dre_consolidada_tipo])
 
+CARTEIRA_4966_VISOES = ["Carteiras C1 a C5", "Estágios (4060)"]
+carteira_4966_visao = CARTEIRA_4966_VISOES[0]
+if menu == "Carteira 4.966":
+    st.markdown(f"### {CARTEIRA_4966_TITLE}")
+    render_module_help("Carteira 4.966")
+    with st.container(key="tc_carteira_views"):
+        st.html(
+            """<style>
+.st-key-tc_carteira_views button { min-height:1.85rem; padding:.1rem .8rem; background:transparent; color:#626970; border-color:#E8EAED; }
+.st-key-tc_carteira_views button p { font-size:.82rem; white-space:nowrap; }
+.st-key-tc_carteira_views button[kind="segmented_controlActive"] { background:#F3F5F6; color:#24282E; border-color:#8A9099; }
+.st-key-tc_carteira_views button[kind="segmented_controlActive"] p { font-weight:600; }
+</style>"""
+        )
+        carteira_4966_visao = st.segmented_control(
+            "Visão", options=CARTEIRA_4966_VISOES, default=CARTEIRA_4966_VISOES[0],
+            key="carteira_4966_visao", label_visibility="collapsed", width="content",
+        ) or CARTEIRA_4966_VISOES[0]
+
 timer_box_menu = None
 menu_timer_state_key = None
 menu_timer_signature = None
@@ -21922,6 +21941,9 @@ elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolid
     )
 
 
+elif menu == "Carteira 4.966" and carteira_4966_visao == "Estágios (4060)":
+    from tabs.estagios_4060 import render as render_estagios_4060
+    render_estagios_4060()
 elif menu == "Carteira 4.966":
     # =========================================================================
     # ABA CARTEIRA 4.966 - Classificação da Carteira de Crédito Modelo 4966
@@ -21973,12 +21995,10 @@ elif menu == "Carteira 4.966":
         )
 
         if instituicoes and periodos_disponiveis:
-            st.markdown(f"### {CARTEIRA_4966_TITLE}")
-            render_module_help("Carteira 4.966")
             periodo_mais_antigo = ordenar_periodos(periodos_disponiveis, reverso=False)[0]
             periodo_mais_recente = ordenar_periodos(periodos_disponiveis, reverso=True)[0]
             st.caption(
-                    "Carteiras C1 a C5 por tipo de instrumento e garantia, distintas dos estágios contábeis. "
+                "Carteiras C1 a C5 por tipo de instrumento e garantia, distintas dos estágios contábeis. "
                 f"Cobertura disponível: {periodo_para_exibicao(periodo_mais_antigo)} a "
                 f"{periodo_para_exibicao(periodo_mais_recente)}."
             )

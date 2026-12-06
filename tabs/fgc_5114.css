@@ -24,9 +24,9 @@
     font-size: .76rem; font-weight: 500; color: var(--fgc-suave); text-align: right;
     padding: .3rem .6rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom;
 }
-.fgc-tabela thead th:first-child, .fgc-tabela tbody th { text-align: left; padding-left: 0; }
 .fgc-tabela tbody th { font-weight: 500; white-space: nowrap; }
 .fgc-tabela td, .fgc-tabela tbody th { padding: .42rem .6rem; border: 0; border-bottom: 1px solid #EEF1F4; }
+.fgc-tabela thead th:first-child, .fgc-tabela tbody th { text-align: left; padding-left: 0; }
 .fgc-tabela td { text-align: right; white-space: nowrap; }
 .fgc-tabela td.fgc-acima { font-weight: 650; }
 .fgc-tabela .fgc-col-status, .fgc-ranking thead th:last-child { text-align: left; }

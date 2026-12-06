@@ -1,0 +1,49 @@
+/* Carteira 4.966 · Estágios: mesma tipografia de FGC e Crédito por porte; réguas finas, sem cartões. */
+.st-key-est_pagina {
+    container-type: inline-size; container-name: est; gap: 1rem;
+    --est-tinta: #26313B; --est-suave: #5C6873; --est-regua: #E3E8EC;
+}
+.est-frase {
+    max-width: 62rem; margin: .2rem 0 0; font-size: 1.02rem; line-height: 1.6; color: #3A4651;
+    font-variant-numeric: tabular-nums; text-wrap: pretty;
+}
+.est-frase b { font-weight: 600; color: var(--est-tinta); }
+
+.est-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.est-tabela {
+    width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
+    font-size: .9rem; color: var(--est-tinta); min-width: 640px;
+}
+.est-tabela caption {
+    caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .78rem; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--est-suave);
+}
+.est-tabela thead th {
+    font-size: .76rem; font-weight: 500; color: var(--est-suave); text-align: right;
+    padding: .3rem .6rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom;
+}
+.est-tabela tbody th { font-weight: 500; white-space: nowrap; }
+.est-tabela td, .est-tabela tbody th { padding: .42rem .6rem; border: 0; border-bottom: 1px solid #EEF1F4; }
+.est-tabela thead th:first-child, .est-tabela tbody th { text-align: left; padding-left: 0; }
+.est-tabela td { text-align: right; white-space: nowrap; }
+.est-tabela td.est-forte { font-weight: 600; }
+.est-metodo { margin-left: .5rem; font-size: .74rem; font-weight: 400; color: var(--est-suave); }
+.est-nota { font-size: .8rem; color: var(--est-suave); margin: .35rem 0 0; }
+
+.stMain h4.est-subtitulo {
+    font-size: 1rem; font-weight: 600; margin: .8rem 0 0; padding: .9rem 0 0;
+    border-top: 1px solid var(--est-regua); color: var(--est-tinta);
+}
+.stMain h4.est-grafico-titulo { font-size: .92rem; font-weight: 600; line-height: 1.35; margin: 0; padding: 0; color: var(--est-tinta); }
+.est-legenda {
+    display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: .4rem 0 -.6rem; padding: 0;
+    font-size: .84rem; color: #3A4651;
+}
+.est-legenda li { display: flex; align-items: center; gap: .45rem; margin: 0; }
+.est-traco { width: 1.1rem; height: 0; border-top: 2px solid var(--cor); flex: none; }
+.est-traco.est-pontilhado { border-top-style: dotted; }
+.est-historico { min-width: 980px; font-size: .84rem; }
+.est-historico tbody th { font-weight: 400; color: #3A4651; }
+.est-historico tr.est-destaque th, .est-historico tr.est-destaque td { font-weight: 600; color: var(--est-tinta); }
+.est-conferencia { min-width: 420px; max-width: 34rem; font-size: .86rem; }
+@container est (max-width: 720px) { .est-frase { font-size: .96rem; } }
