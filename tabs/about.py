@@ -1,14 +1,12 @@
-"""Página inicial: catálogo atual e estimativa automática de desenvolvimento."""
+"""Página inicial: uma busca que abre o Snapshot da instituição; o resto fica no menu."""
 from __future__ import annotations
 
 from html import escape
 from pathlib import Path
-from urllib.parse import urlencode
 
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.about_catalog import MODULES, METRIC_GROUPS, OPERATIONS, STEPS, STACK
 from utils.development_hours import EstimateCache, TZ_BR, load_config, parse_datetime
 from utils.sgs_credit_analytics import ITAU_ORANGE
 
@@ -16,21 +14,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ABOUT_CSS = """
 <style>
-.st-key-about_content .module-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));}
-.st-key-about_content a.module-chip {text-decoration:none; color:inherit; transition:none; box-shadow:none; min-height:88px;}
-.st-key-about_content a.module-chip:hover {transform:none; border-color:#1f77b4; box-shadow:none;}
-.st-key-about_content a.module-chip:focus-visible {outline:2px solid #1f77b4; outline-offset:3px;}
-.st-key-about_content .module-desc {-webkit-line-clamp:unset; display:block;}
-.st-key-about_content .module-top {align-items:flex-start;}
-.st-key-about_content .module-title {font-size:.95rem;}
-.st-key-about_content .metrics-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
-.dev-hours-summary {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border:1px solid #dedede; border-radius:8px; background:white; overflow:hidden;}
-.dev-hours-item {padding:14px 16px; border-right:1px solid #e8e8e8;}
-.dev-hours-item:last-child {border-right:0;}
-.dev-hours-label {font-size:.82rem; color:#555; line-height:1.35; margin-bottom:6px;}
-.dev-hours-value {font-size:1.5rem; font-weight:600; color:#222; white-space:nowrap; font-variant-numeric:tabular-nums;}
-.dev-hours-total {background:#f6f7f8;}
-@media(max-width:700px) {.dev-hours-summary {grid-template-columns:repeat(2,minmax(0,1fr));} .dev-hours-item{border-bottom:1px solid #e8e8e8;} .dev-hours-total {grid-column:1/-1;} .dev-hours-value{font-size:1.3rem;}}
+.st-key-home {gap:0; --tinta:#16202A; --suave:#6B7782; --regua:#E3E8EC; max-width:40rem;}
+.home-pergunta {margin:14vh 0 1.6rem; font-size:clamp(2rem,5vw,3.1rem); line-height:1.05; font-weight:600;
+  letter-spacing:-.035em; color:var(--tinta); text-wrap:balance;}
+.st-key-home_campo [data-baseweb="select"] > div {min-height:3.25rem; border-radius:10px; border-color:#C9D1D8;
+  font-size:1.05rem; box-shadow:0 1px 0 rgba(22,32,42,.04); transition:border-color .15s ease, box-shadow .15s ease;}
+.st-key-home_campo [data-baseweb="select"] > div:focus-within {border-color:var(--tinta); box-shadow:0 0 0 3px rgba(22,32,42,.08);}
+.st-key-home_atalhos {margin-top:.9rem; gap:.15rem 1.15rem; flex-wrap:wrap;}
+.st-key-home_atalhos button {min-height:0; padding:.15rem 0; border:0; background:none; box-shadow:none;
+  color:var(--suave); font-size:.9rem; transition:color .15s ease;}
+.st-key-home_atalhos button p {font-size:.9rem;}
+.st-key-home_atalhos button:focus-visible {outline:2px solid #1f77b4; outline-offset:3px;}
+@media (hover:hover) and (pointer:fine) {.st-key-home_atalhos button:hover {color:var(--tinta); background:none;}}
+.st-key-home ul.home-bases {margin:12vh 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:.2rem 1.3rem;
+  font-size:.78rem; color:var(--suave); font-variant-numeric:tabular-nums; letter-spacing:.01em;}
+.st-key-home ul.home-bases li {margin:0; padding:0;}
+.home-bases b {font-weight:500; color:var(--tinta);}
+.st-key-home_rodape {margin-top:.35rem; gap:.8rem; align-items:center;}
+.st-key-home_rodape p, .st-key-home_rodape button p {font-size:.78rem; color:var(--suave);}
+.st-key-home_rodape button {min-height:0; padding:0; border:0; background:none; box-shadow:none;}
+@media (hover:hover) and (pointer:fine) {.st-key-home_rodape button:hover p {color:var(--tinta);}}
+@media (prefers-reduced-motion:reduce) {.st-key-home_atalhos button, .st-key-home_campo [data-baseweb="select"] > div {transition:none;}}
+.dev-hours-summary {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-block:1px solid #E3E8EC;}
+.dev-hours-item {padding:12px 14px 12px 0;}
+.dev-hours-label {font-size:.8rem; color:#5C6873; line-height:1.35; margin-bottom:4px;}
+.dev-hours-value {font-size:1.25rem; font-weight:600; color:#1F2A33; white-space:nowrap; font-variant-numeric:tabular-nums;}
+@media(max-width:700px) {.dev-hours-summary {grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 """
 
@@ -103,7 +112,7 @@ def render_investment(*, cache=None, token=None, config=None):
         if initial.refreshing != status.refreshing:
             st.rerun()
         snapshot = status.snapshot or {}
-        st.markdown("### Investimento de Desenvolvimento")
+        st.markdown("#### Horas de desenvolvimento")
         view = st.segmented_control("Visualização da estimativa", ("Resumo", "Por semana"), default="Resumo", key="about_hours_view", selection_mode="single", label_visibility="collapsed") or "Resumo"
         if view == "Resumo":
             st.markdown(summary_html(snapshot), unsafe_allow_html=True)
@@ -155,29 +164,113 @@ def render_investment(*, cache=None, token=None, config=None):
     investment()
 
 
+BASES = (
+    ("IF.data", "principal", "trimestre"),
+    ("COSIF 4060", "bloprudencial", "mes"),
+    ("COSIF 4010", "cosif_4010", "mes"),
+    ("SCR por porte", "scr_segmento", "mes"),
+    ("Pagamentos", "spb_meios_pagamento", "trimestre_aaaamm"),
+)
+_MESES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+
+
+def _competencia(periodo: str, formato: str) -> tuple[int, int] | None:
+    texto = str(periodo).replace("-", "")
+    try:
+        if formato == "trimestre":
+            trimestre, ano = texto.split("/")
+            return int(ano), int(trimestre) * 3
+        return int(texto[:4]), int(texto[4:6])
+    except (ValueError, IndexError):
+        return None
+
+
+def ultimas_bases(raiz: Path = ROOT) -> list[tuple[str, str]]:
+    """Última competência de cada base publicada, lida dos manifestos (sem abrir os dados)."""
+    import json
+
+    linhas = []
+    for rotulo, pasta, formato in BASES:
+        try:
+            periodos = json.loads((raiz / "data/bundled" / pasta / "metadata.json").read_text())["periodos"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        datas = [d for d in (_competencia(p, formato) for p in periodos) if d]
+        if not datas:
+            continue
+        ano, mes = max(datas)
+        texto = (f"{mes // 3}T{str(ano)[-2:]}" if formato.startswith("trimestre")
+                 else f"{_MESES[mes - 1]}/{str(ano)[-2:]}")
+        linhas.append((rotulo, texto))
+    return linhas
+
+
+# Atalhos para os maiores conglomerados: rótulo curto → nome no cache curado.
+ATALHOS = (
+    ("Itaú", "ITAU - PRUDENCIAL"), ("BB", "BB - PRUDENCIAL"), ("Caixa", "CAIXA ECONÔMICA FEDERAL - PRUDENCIAL"),
+    ("Bradesco", "BRADESCO - PRUDENCIAL"), ("Santander", "SANTANDER - PRUDENCIAL"),
+    ("BTG", "BTG PACTUAL - PRUDENCIAL"), ("Nubank", "NU PAGAMENTOS - PRUDENCIAL"), ("C6", "BANCO C6 - PRUDENCIAL"),
+)
+STACK = (
+    ("Python e Streamlit", "Processamento e interface web"),
+    ("Pandas, NumPy e PyArrow", "Cálculos, recortes e armazenamento Parquet"),
+    ("Plotly", "Gráficos interativos"),
+    ("openpyxl e python-pptx", "Planilhas e slides editáveis"),
+    ("IF.data, COSIF, CDSFN, SGS, SCR.data e Susep", "Fontes oficiais"),
+)
+
+
+def html_bases(bases) -> str:
+    if not bases:
+        return ""
+    itens = "".join(f"<li>{escape(r)} <b>{escape(c)}</b></li>" for r, c in bases)
+    return f'<ul class="home-bases" aria-label="Última competência de cada base">{itens}</ul>'
+
+
+def _abrir(api, banco: str) -> None:
+    st.session_state["snapshot_banco"] = banco
+    st.session_state.pop("home_busca", None)
+    api["_nav_para_menu"]("Snapshot")
+
+
+def _ao_escolher(api) -> None:
+    banco = st.session_state.get("home_busca")
+    if banco:
+        _abrir(api, banco)
+
+
+@st.dialog("Sobre o projeto", width="large")
+def _sobre(api) -> None:
+    render_investment(token=api["_obter_token_github"]()[0])
+    rows = "".join(f"<tr><td><strong>{escape(c)}</strong></td><td>{escape(f)}</td></tr>" for c, f in STACK)
+    st.markdown(f'<div class="stack-panel"><table><thead><tr><th>Componente</th><th>Função</th></tr></thead>'
+                f"<tbody>{rows}</tbody></table></div>", unsafe_allow_html=True)
+
+
+def _rotulo(api, nome: str) -> str:
+    alias = (st.session_state.get("dict_aliases") or {}).get(nome)
+    return alias or str(nome).replace(" - PRUDENCIAL", "")
+
+
 def render(api):
-    st.markdown(ABOUT_CSS, unsafe_allow_html=True)
-    with st.container(key="about_content"):
-        st.markdown("## Sobre a plataforma")
-        st.markdown("O **toma.conta** reúne dados oficiais do Banco Central para analisar instituições financeiras, o mercado de crédito e os meios de pagamento, com filtros reproduzíveis e exportações para relatórios.")
-        cards = "".join(
-            f'<a class="module-chip" href="?{urlencode({"menu": module.label})}" target="_self"><div class="module-top"><span class="module-title">{escape(module.label)}</span><span class="module-pill">{escape(module.category)}</span></div><div class="module-desc">{escape(module.description)}</div></a>'
-            for module in MODULES
-        )
-        st.markdown(f'<div class="modules-panel"><div class="modules-header"><div class="modules-kicker">Módulos de análise</div><div class="modules-sub">Selecione um módulo para abrir a consulta</div></div><div class="module-grid">{cards}</div></div>', unsafe_allow_html=True)
-        metric_cards = "".join(
-            f'<div class="metrics-card"><div class="metrics-kicker">{escape(title)}</div><ul class="metrics-list">' + "".join(f"<li>{escape(item)}</li>" for item in items) + "</ul></div>"
-            for title, items in METRIC_GROUPS
-        )
-        st.markdown(f'<div class="metrics-panel"><div class="metrics-title">Indicadores e métricas disponíveis</div><div class="metrics-grid">{metric_cards}</div></div>', unsafe_allow_html=True)
-        st.caption("A disponibilidade varia por instituição, data-base, documento e perímetro. IFData é trimestral; SCR.data e séries de crédito SGS são mensais; COSIF, demonstrações e pagamentos seguem o calendário de cada documento. Consulte o Glossário e Fontes e leitura nas abas para escolher a base adequada.")
-        ops_cards = "".join(f'<div class="ops-card"><div class="ops-title">{escape(title)}</div><div class="ops-desc">{escape(description)}</div></div>' for title, description in OPERATIONS)
-        st.markdown(f'<div class="ops-panel"><div class="metrics-title">Recursos operacionais</div><div class="ops-grid">{ops_cards}</div></div>', unsafe_allow_html=True)
-        render_investment(token=api["_obter_token_github"]()[0])
-        st.markdown("---")
-        steps = "".join(f'<li class="steps-item"><div class="steps-num">{index}</div><div class="steps-text"><strong>{escape(title)}</strong>. {escape(description)}</div></li>' for index, (title, description) in enumerate(STEPS, 1))
-        st.markdown(f'<div class="steps-panel"><div class="metrics-title">Como utilizar</div><ul class="steps-list">{steps}</ul></div>', unsafe_allow_html=True)
-        with st.expander("Stack tecnológica e fontes", expanded=False):
-            rows = "".join(f"<tr><td><strong>{escape(component)}</strong></td><td>{escape(function)}</td></tr>" for component, function in STACK)
-            st.markdown(f'<div class="stack-panel"><table><thead><tr><th>Componente</th><th>Função</th></tr></thead><tbody>{rows}</tbody></table></div>', unsafe_allow_html=True)
-        st.caption("Desenvolvido por Matheus Prates, CFA | Ferramenta open-source para análise de instituições financeiras brasileiras")
+    st.html(ABOUT_CSS)
+    try:
+        bancos = api["_get_peers_filters_context"](api["_cache_version_token"]("critical_screens")).get("bancos_todos", [])
+    except Exception:  # cache curado ausente: a home continua de pé, só sem a busca
+        bancos = []
+    with st.container(key="home"):
+        st.html('<h1 class="home-pergunta">Qual instituição você quer abrir?</h1>')
+        with st.container(key="home_campo"):
+            st.selectbox("Instituição", bancos, index=None, key="home_busca",
+                         placeholder="Nome, sigla ou apelido", label_visibility="collapsed",
+                         format_func=lambda nome: _rotulo(api, nome), on_change=_ao_escolher, args=(api,))
+        disponiveis = set(bancos)
+        with st.container(horizontal=True, key="home_atalhos"):
+            for rotulo, nome in ATALHOS:
+                if nome in disponiveis:
+                    st.button(rotulo, key=f"home_atalho_{rotulo}", on_click=_abrir, args=(api, nome))
+        st.html(html_bases(ultimas_bases()))
+        with st.container(horizontal=True, key="home_rodape"):
+            st.markdown("Matheus Prates, CFA", width="content")
+            if st.button("Sobre o projeto", key="home_sobre"):
+                _sobre(api)

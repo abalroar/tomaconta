@@ -249,6 +249,39 @@ def yoy_pp(values: pd.Series) -> pd.Series:
     return pd.to_numeric(values, errors="coerce").diff(12)
 
 
+def ipca_12m(ipca_monthly_pct: pd.Series) -> pd.Series:
+    """IPCA acumulado em 12 meses, em %."""
+    fator = 1.0 + pd.to_numeric(ipca_monthly_pct, errors="coerce") / 100.0
+    return (fator.rolling(12, min_periods=12).apply(np.prod, raw=True) - 1.0) * 100.0
+
+
+def correlacao_por_defasagem(
+    resposta: pd.Series, causa: pd.Series, defasagens: Sequence[int] = range(25)
+) -> pd.DataFrame:
+    """Correlação entre a variação em 12 meses de ``resposta`` e a de ``causa`` k meses antes.
+
+    Variação contra variação tira a tendência comum das duas séries, que em nível daria
+    correlação alta por construção. Devolve uma linha por defasagem, com o r e a amostra.
+    """
+    y = pd.to_numeric(resposta, errors="coerce").diff(12)
+    x = pd.to_numeric(causa, errors="coerce").diff(12)
+    linhas = []
+    for k in defasagens:
+        par = pd.concat([y, x.shift(k)], axis=1).dropna()
+        r = float(par.iloc[:, 0].corr(par.iloc[:, 1])) if len(par) >= 24 else float("nan")
+        linhas.append({"defasagem": int(k), "r": r, "n": len(par)})
+    return pd.DataFrame(linhas).set_index("defasagem")
+
+
+def melhor_defasagem(tabela: pd.DataFrame) -> tuple[int | None, float]:
+    """Defasagem de maior correlação em módulo (o sinal fica para a leitura)."""
+    validos = tabela["r"].dropna()
+    if validos.empty:
+        return None, float("nan")
+    k = int(validos.abs().idxmax())
+    return k, float(validos.loc[k])
+
+
 def sum_columns(wide: pd.DataFrame, aliases: Sequence[str], *, min_count: int | None = None) -> pd.Series:
     missing = set(aliases).difference(wide.columns)
     if missing:

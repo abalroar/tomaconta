@@ -1,29 +1,13 @@
-import ast
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from tabs.about import format_date, format_hours, weekly_figure
-from utils.about_catalog import MODULES
 from utils.development_hours import DEFAULT_CONFIG, read_json, valid_snapshot
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_catalog_covers_current_menu_routes():
-    tree = ast.parse((ROOT / "app1.py").read_text(encoding="utf-8"))
-    menus = {}
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id in ("MENU_PRINCIPAL", "MENU_BCB"):
-                    menus[target.id] = ast.literal_eval(node.value)
-    expected = set(menus["MENU_PRINCIPAL"] + menus["MENU_BCB"] + ["Glossário"])
-    labels = [module.label for module in MODULES]
-    assert set(labels) == expected
-    assert len(labels) == len(expected)
 
 
 def test_shipped_estimate_is_complete_and_repositories_are_resolved():
@@ -69,3 +53,13 @@ render_investment(cache=Cache(), config=DEFAULT_CONFIG)
     app.button_group[0].set_value(["Resumo"]).run()
     assert not app.exception
     assert not app.get("plotly_chart")
+
+
+def test_home_bases_line_lists_published_competencias():
+    from tabs.about import ATALHOS, html_bases, ultimas_bases
+
+    bases = ultimas_bases()
+    assert {rotulo for rotulo, _ in bases} >= {"IF.data", "COSIF 4010"}
+    assert html_bases(bases).count("<li>") == len(bases)
+    assert html_bases([]) == ""
+    assert len({nome for _, nome in ATALHOS}) == len(ATALHOS)

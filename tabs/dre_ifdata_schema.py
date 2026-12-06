@@ -718,14 +718,6 @@ def render_streamlit_app() -> None:
             st.dataframe(schema_df, hide_index=True, use_container_width=True)
 
 
-def _local_cache_signature(paths: Sequence[Path]) -> tuple[tuple[str, float, int], ...]:
-    signature = []
-    for path in paths:
-        stat = path.stat()
-        signature.append((str(path), float(stat.st_mtime), int(stat.st_size)))
-    return tuple(signature)
-
-
 def _load_local_parquet_paths_cached(signature: tuple[tuple[str, float, int], ...]) -> pd.DataFrame:
     return load_parquet_files([item[0] for item in signature])
 
@@ -1196,30 +1188,6 @@ def _source_groups(entry: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _identity_canonical_names(identities: Sequence[Mapping[str, Any]]) -> list[str]:
-    names: list[str] = []
-    for identity in identities:
-        target = str(identity.get("target") or "")
-        if target:
-            names.append(target)
-        names.extend(str(c) for c in identity.get("components", []) if str(c))
-    return _unique_keep_order(names)
-
-
-def _identity_summary_row(identity: Mapping[str, Any], status: str, ok_rate: Optional[float], max_abs_diff: Optional[float], median_abs_diff: Optional[float], note: str) -> dict[str, Any]:
-    return {
-        "id": identity.get("id", ""),
-        "validação": identity.get("label", ""),
-        "target": identity.get("target", ""),
-        "status": status,
-        "fechamento_%": ok_rate * 100.0 if ok_rate is not None else np.nan,
-        "diferença_abs_máxima": max_abs_diff if max_abs_diff is not None else np.nan,
-        "diferença_abs_mediana": median_abs_diff if median_abs_diff is not None else np.nan,
-        "formula": identity.get("formula_text", ""),
-        "observações": note,
-    }
-
-
 def _entry_formula(entry: Mapping[str, Any], source_columns: Sequence[str]) -> str:
     if entry.get("formula"):
         return str(entry.get("formula"))
@@ -1291,10 +1259,6 @@ def parse_period_metadata(value: Any) -> dict[str, Any]:
             quarter = int(math.ceil(part / 3))
             return {"year": year, "quarter": quarter, "month": part, "sort_key": year * 100 + part}
     return {"year": None, "quarter": None, "month": None, "sort_key": 0}
-
-
-def _sort_period_values(values: Sequence[Any]) -> list[Any]:
-    return sorted(values, key=lambda value: (parse_period_metadata(value).get("sort_key", 0), str(value)))
 
 
 def _coerce_float(value: Any) -> Optional[float]:

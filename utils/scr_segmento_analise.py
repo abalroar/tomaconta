@@ -1,4 +1,4 @@
-"""Cálculos da tela Crédito por Porte (S1–S5), no desenho do IBBA Financials Hub.
+"""Cálculos da subaba Crédito SFN → Por Porte (S1–S5).
 
 Toda métrica é recalculada sobre a soma do recorte, nunca como média de
 percentuais: inadimplência = carteira inadimplida arrastada ÷ carteira ativa,
@@ -203,11 +203,6 @@ def series_total(dados: pd.DataFrame) -> Dict[str, pd.DataFrame]:
 
 def recortar_periodo(series: Mapping[str, pd.DataFrame], inicio, fim) -> Dict[str, pd.DataFrame]:
     return {nome: quadro.loc[pd.Timestamp(inicio):pd.Timestamp(fim)] for nome, quadro in series.items()}
-
-
-def ultimo_mes_valido(quadro: pd.DataFrame) -> Optional[pd.Timestamp]:
-    validos = quadro.dropna(how="all")
-    return validos.index.max() if not validos.empty else None
 
 
 def destaques_por_produto(dados: pd.DataFrame, mes: pd.Timestamp, n: int = 4) -> Dict[str, pd.Series]:

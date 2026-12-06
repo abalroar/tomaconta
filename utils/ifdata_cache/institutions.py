@@ -117,6 +117,9 @@ def _parse_conglomerados_csv_text(texto: str) -> List[dict]:
     return resultados
 
 
+CONGLOMERADOS_RESERVA = "data/bundled/conglomerados_reserva"
+
+
 def _load_conglomerados_local_csv(base_dir: Path) -> List[dict]:
     caminho = base_dir / "conglomerados.csv"
     if not caminho.exists():
@@ -150,7 +153,9 @@ def _load_conglomerados_api() -> List[dict]:
 
 
 def _load_conglomerados_bloprudencial_fallback(base_dir: Path) -> List[dict]:
-    candidatos = sorted(base_dir.glob("*BLOPRUDENCIAL*.CSV"), reverse=True)
+    # Os CSVs ficam em data/bundled/conglomerados_reserva; revisões antigas os guardavam na raiz.
+    candidatos = sorted([*base_dir.glob("*BLOPRUDENCIAL*.CSV"), *(base_dir / CONGLOMERADOS_RESERVA).glob("*BLOPRUDENCIAL*.CSV")],
+                        key=lambda caminho: caminho.name, reverse=True)
     if not candidatos:
         return []
 
@@ -159,7 +164,7 @@ def _load_conglomerados_bloprudencial_fallback(base_dir: Path) -> List[dict]:
         from .official_store import get_official_read_snapshot
         snapshot = get_official_read_snapshot(base_dir)
         if snapshot is not None:
-            caminho = snapshot.resolve(caminho.name)
+            caminho = snapshot.resolve(caminho.relative_to(base_dir).as_posix())
         try:
             with caminho.open("r", encoding="latin1", errors="ignore", newline="") as fp:
                 leitor = csv.reader(fp, delimiter=";")
@@ -212,7 +217,8 @@ def load_conglomerados_catalog(base_dir: Path | None = None) -> List[dict]:
     snapshot = get_official_read_snapshot(root)
     if snapshot is not None:
         for name in snapshot.manifest["files"]:
-            if name == "conglomerados.csv" or ("/" not in name and "BLOPRUDENCIAL" in name and name.endswith(".CSV")):
+            reserva = name.startswith(f"{CONGLOMERADOS_RESERVA}/") or "/" not in name
+            if name == "conglomerados.csv" or (reserva and "BLOPRUDENCIAL" in name and name.endswith(".CSV")):
                 snapshot.resolve(name)
     return copy.deepcopy(_load_conglomerados_catalog_cached(str(root)))
 
@@ -290,16 +296,6 @@ def canonicalize_institution_name(
             return next(iter(candidatos_subconjunto))
 
     return bruto
-
-
-def canonicalize_institution_series(
-    nomes: Iterable[str],
-    catalog_map: Dict[str, str] | None = None,
-    base_dir: Path | None = None,
-) -> List[str]:
-    """Resolve uma sequência de nomes para nomes canônicos."""
-    catalog = catalog_map if catalog_map is not None else build_institution_to_conglomerate_map(base_dir)
-    return [canonicalize_institution_name(nome, catalog_map=catalog, base_dir=base_dir) for nome in nomes]
 
 
 def is_placeholder_institution_name(nome: str | None) -> bool:

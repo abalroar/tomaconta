@@ -1,0 +1,43 @@
+/* Seguros (Susep): mesma família de Crédito por porte e FGC; réguas finas, sem cartões. */
+.st-key-seg_pagina { container-type: inline-size; container-name: seg; gap: .9rem; --seg-tinta: #26313B; --seg-suave: #5C6873; --seg-regua: #E3E8EC; }
+.st-key-seg_navegar { border-bottom: 1px solid var(--seg-regua); justify-content: space-between; flex-wrap: wrap; row-gap: .25rem; }
+.st-key-seg_aba [role="radiogroup"] { gap: 1.4rem; }
+.stMain .st-key-seg_aba [role="radiogroup"] label {
+    min-height: 40px; margin: 0 0 -1px; padding: .35rem 0; border-bottom: 2px solid transparent;
+    background: transparent; color: var(--seg-suave); cursor: pointer; transition: color .15s ease, border-color .15s ease;
+}
+.st-key-seg_aba [role="radiogroup"] label > div:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.st-key-seg_aba [role="radiogroup"] label > div:last-of-type { padding: 0; }
+.st-key-seg_aba label p { font-size: .92rem; }
+.stMain .st-key-seg_aba label:has(input:checked) { border-bottom-color: var(--seg-tinta); color: var(--seg-tinta); }
+.stMain .st-key-seg_aba label:has(input:checked) p { font-weight: 600; }
+.st-key-seg_aba label:has(input:focus-visible) { outline: 2px solid #1f77b4; outline-offset: 2px; }
+@media (hover: hover) { .stMain .st-key-seg_aba label:hover { color: var(--seg-tinta); } }
+
+.seg-frase { max-width: 62rem; margin: .35rem 0 0; font-size: 1.02rem; line-height: 1.6; color: #3A4651; font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.seg-frase b { font-weight: 600; color: var(--seg-tinta); }
+
+.seg-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.seg-tabela { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--seg-tinta); min-width: 560px; }
+.seg-tabela caption { caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--seg-suave); }
+.seg-tabela thead th { font-size: .76rem; font-weight: 500; color: var(--seg-suave); text-align: right; padding: .3rem .6rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom; }
+.seg-tabela thead th:first-child, .seg-tabela tbody th { text-align: left; padding-left: 0; }
+.seg-tabela tbody th { font-weight: 500; white-space: nowrap; }
+.seg-tabela.seg-larga tbody th { white-space: normal; min-width: 14rem; }
+.seg-tabela td, .seg-tabela tbody th { padding: .45rem .6rem; border: 0; border-bottom: 1px solid #EEF1F4; }
+.seg-tabela td { text-align: right; white-space: nowrap; }
+.seg-tabela tr.seg-total th, .seg-tabela tr.seg-total td { font-weight: 600; border-top: 1px solid #C9D1D8; border-bottom: 0; }
+.seg-piora { color: #B3261E; }
+.seg-melhora { color: #1E7A4F; }
+.seg-nota { font-size: .8rem; color: var(--seg-suave); margin: .35rem 0 0; }
+
+.seg-legenda { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; list-style: none; margin: .4rem 0 -.3rem; padding: 0; font-size: .84rem; color: #3A4651; }
+.seg-legenda li { margin: 0; padding: 0; display: flex; align-items: center; }
+.seg-amostra { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: .45rem; }
+.seg-amostra-total { height: 0; border-top: 2px dotted; background: none; }
+.stMain h4.seg-grafico-titulo { font-size: .92rem; font-weight: 600; line-height: 1.35; margin: 0; padding: 0; color: var(--seg-tinta); }
+.seg-unidade { font-weight: 400; color: var(--seg-suave); margin-left: .35rem; }
+.seg-unidade::before { content: "· "; }
+.st-key-seg_graficos { gap: 2rem; flex-wrap: wrap; }
+.st-key-seg_graficos > div { flex: 1 1 22rem; min-width: 0; }
+@container seg (max-width: 720px) { .seg-frase { font-size: .96rem; } }
