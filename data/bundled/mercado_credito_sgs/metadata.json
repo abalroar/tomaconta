@@ -194,10 +194,10 @@
     "202612"
   ],
   "total_periodos": 192,
-  "series": 445,
+  "series": 446,
   "timestamp_salvamento": "2026-12-05T16:57:50-03:00",
   "fonte": "BCData/SGS",
-  "total_registros": 83043,
+  "total_registros": 83233,
   "colunas": [
     "data",
     "codigo",
@@ -212,12 +212,12 @@
   "extra": {
     "inicio_solicitado": "2011-01-01",
     "fim_solicitado": "2026-12-05",
-    "series_no_arquivo": 445,
+    "series_no_arquivo": 446,
     "series_da_rodada": 4,
-    "series_solicitadas": 445,
-    "series_com_dados": 445,
+    "series_solicitadas": 446,
+    "series_com_dados": 446,
     "falhas": [],
-    "registry_size": 445,
+    "registry_size": 446,
     "latest_period_by_series": {
       "basileia_sfn": "2026-09",
       "cdi_aa": "2026-12",
@@ -508,6 +508,7 @@
       "provisao_privado_nacional": "2026-10",
       "provisao_publico": "2026-10",
       "provisao_sfn": "2026-10",
+      "renda_familias_real": "2026-10",
       "saldo_controle_estrangeiro": "2026-10",
       "saldo_controle_privado_nacional": "2026-10",
       "saldo_controle_publico": "2026-10",
@@ -674,10 +675,10 @@
     "versao": 1,
     "geracao": "dc10a7118e234ef9b01b653071e6c494",
     "arquivo_dados": "dados.parquet",
-    "sha256": "a717961e2f638d8a2092748f82eec35d12cb5ae211d6ccaeb95fee443ef48aa5",
-    "tamanho_bytes": 286378
+    "sha256": "574f4a59a0b8e027e8dc21e8f2e7ca2602adfdc26411803b869b96665f7c5788",
+    "tamanho_bytes": 353012
   },
   "publication_id": "tomaconta-credito-202610-scr-202609-20261205-v7",
   "release_tag": "v1.1-cache",
-  "sha256": "a717961e2f638d8a2092748f82eec35d12cb5ae211d6ccaeb95fee443ef48aa5"
+  "sha256": "574f4a59a0b8e027e8dc21e8f2e7ca2602adfdc26411803b869b96665f7c5788"
 }

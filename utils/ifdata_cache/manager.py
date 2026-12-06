@@ -937,11 +937,6 @@ class CacheManager:
 # FUNCOES DE CONVENIENCIA (NIVEL DE MODULO)
 # =============================================================================
 
-def criar_manager() -> CacheManager:
-    """Cria e retorna uma instância do CacheManager."""
-    return CacheManager()
-
-
 def gerar_periodos_trimestrais(
     ano_inicial: int,
     mes_inicial: str,

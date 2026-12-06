@@ -1,0 +1,16 @@
+{
+  "fonte": "https://www2.susep.gov.br/download/estatisticas/BaseCompleta.zip",
+  "competencia_final": 202609,
+  "desde_cia": 201401,
+  "linhas": {
+    "mercado": 34784,
+    "cia": 87716,
+    "balanco": 26880,
+    "cias": 771,
+    "ramos": 161
+  },
+  "periodo_mercado": [
+    200009,
+    202609
+  ]
+}

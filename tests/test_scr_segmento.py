@@ -143,9 +143,9 @@ render_credito_porte(get_cache_manager=lambda: manager)
 
 
 @pytest.mark.parametrize("aba, agrupamento", [
-    ("Visão geral", "S1–S5 separados"),
-    ("Visão geral", "Personalizado"),
-    ("Explorar", "S1 vs demais"),
+    ("Segmentos", "S1–S5 separados"),
+    ("Segmentos", "Personalizado"),
+    ("Produtos e faixas", "S1 vs demais"),
     ("Matriz", "S1+S2 vs S3+S4+S5"),
 ])
 def test_tela_renderiza_as_abas_e_avisa_meses_incompletos(aba, agrupamento):
@@ -155,7 +155,8 @@ def test_tela_renderiza_as_abas_e_avisa_meses_incompletos(aba, agrupamento):
     app.session_state["porte_aba"] = aba
     app.session_state["porte_agrupamento"] = agrupamento
     app.run()
-    assert not app.exception
+    assert not app.exception, app.exception
+    assert app.get("download_button")
     # O aviso dos meses excluídos fica na linha de resumo, com o detalhe no tooltip.
     resumo = next(item for item in app.caption if "excluído" in item.value)
     assert "1 mês excluído" in resumo.value and "Dez/25" in resumo.proto.help
@@ -198,19 +199,26 @@ def test_base_publicada_e_lida_direto_e_atualizacao_parcial_preserva_os_meses_an
     assert metadata["baseline_publication_id"] == "teste-v1"
 
 
-def test_area_quebra_nos_meses_sem_dado_e_cores_fixas_por_segmento():
+def test_linhas_quebram_nos_meses_sem_dado_e_cores_fixas_por_segmento():
     from tabs import credito_porte as T
     meses = pd.date_range("2024-01-01", "2024-06-01", freq="MS")
     quadro = pd.DataFrame({"S1": [1, 2, None, 4, 5, 6], "S3": [1, 1, None, 1, 1, 1]}, index=meses, dtype=float)
-    fig = T._figura_area(quadro, titulo="t", eixo="R$", excluidos=[pd.Timestamp("2024-03-01")])
-    pilhas = {trace.stackgroup for trace in fig.data if trace.stackgroup}
-    assert pilhas == {"trecho0", "trecho1"}            # dois trechos, sem ligar fev a abr
-    assert [t.name for t in fig.data if t.showlegend is not False] == ["S1", "S3"]
-    assert {t.fillcolor for t in fig.data if t.name == "S3"} == {T.CORES_SEGMENTO["S3"]}
-    assert len(fig.layout.shapes) == 1                 # faixa cinza do mês excluído
-    aviso = next(t for t in fig.data if t.name == "Mês excluído")
-    assert "publicação incompleta" in aviso.hovertemplate
-    assert fig.layout.legend.traceorder == "normal" and "IBM Plex Sans" in fig.layout.font.family
+    fig = T._figura(quadro, titulo="t", sufixo="%")
+    assert [t.name for t in fig.data] == ["S1", "S3"]
+    assert fig.data[1].line.color == T.CORES_SEGMENTO["S3"]
+    assert all(t.connectgaps is not True for t in fig.data)   # o mês sem dado interrompe a linha
+    assert fig.layout.showlegend is False                       # a legenda é única, em HTML
+    assert fig.layout.meta["chart_title"] == "t"
+
+
+def test_tabela_de_segmentos_tem_total_e_variacoes_com_sinal():
+    from tabs import credito_porte as T
+    dados = _base()
+    historico = A.series_por_grupo(dados, A.AGRUPAMENTOS_PRONTOS["S1–S5 separados"])
+    mes = pd.Timestamp("2026-02-01")
+    html = T._tabela_segmentos(A.posicao_mensal(historico, mes), T._linha_total(A.series_total(dados), mes), mes)
+    assert "Total do recorte" in html and "Posição em Fev/26" in html
+    assert html.count("<tr") == 2 + len(A.posicao_mensal(historico, mes)) + 1
 
 
 def test_eixo_de_meia_largura_vai_de_seis_em_seis_meses_a_partir_do_ultimo():

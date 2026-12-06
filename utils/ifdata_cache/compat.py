@@ -8,7 +8,7 @@ para facilitar migracao gradual sem quebrar codigo existente.
 import logging
 from contextvars import ContextVar
 import threading
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .manager import CacheManager
 from .capital import CAMPOS_CAPITAL, gerar_periodos_trimestrais
@@ -224,46 +224,6 @@ def gerar_periodos_capital(
     )
 
 
-def processar_todos_periodos_capital(
-    periodos: List[str],
-    dict_aliases: Optional[Dict[str, str]] = None,
-    progress_callback: Optional[Callable[[int, int, str], None]] = None,
-    save_callback: Optional[Callable[[Dict, str], None]] = None,
-    save_interval: int = 5,
-) -> Optional[Dict[str, Any]]:
-    """Processa multiplos periodos de capital.
-
-    Compatibilidade com a API legada de processamento do cache de capital.
-    """
-    manager = _get_manager()
-    cache = manager.get_cache("capital")
-
-    dados_todos = {}
-    erros = []
-
-    for i, periodo in enumerate(periodos):
-        if progress_callback:
-            progress_callback(i, len(periodos), periodo)
-
-        _ = dict_aliases
-        resultado = cache.extrair_periodo(periodo)
-
-        if resultado.sucesso and resultado.dados is not None:
-            dados_todos[periodo] = resultado.dados
-
-            # Salvamento intermediario
-            if save_callback and (i + 1) % save_interval == 0:
-                save_callback(dados_todos, f"Periodos 1-{i+1}")
-        else:
-            erros.append(periodo)
-            logger.warning(f"[CAPITAL] Erro em {periodo}: {resultado.mensagem}")
-
-    if not dados_todos:
-        return None
-
-    return dados_todos
-
-
 def get_capital_cache_info() -> Dict[str, Any]:
     """Retorna informacoes do cache de capital.
 
@@ -288,36 +248,6 @@ def get_campos_capital_info() -> Dict[str, str]:
     Compatibilidade com a API legada do mapeamento de campos de capital.
     """
     return CAMPOS_CAPITAL.copy()
-
-
-def ler_info_cache_capital() -> Optional[str]:
-    """Le informacoes do cache de capital como string.
-
-    Compatibilidade com a API legada de leitura dos metadados de capital.
-
-    Returns:
-        String com informacoes ou None se cache nao existir
-    """
-    manager = _get_manager()
-    cache = manager.get_cache("capital")
-
-    if not cache.existe():
-        return None
-
-    info = cache.get_info()
-
-    # Formatar como texto similar ao sistema antigo
-    linhas = []
-    if info.get("timestamp_salvamento"):
-        linhas.append(f"Ultima extracao: {info['timestamp_salvamento']}")
-    if info.get("total_periodos"):
-        linhas.append(f"Total de periodos: {info['total_periodos']}")
-    if info.get("total_registros"):
-        linhas.append(f"Total de registros: {info['total_registros']}")
-    if info.get("fonte"):
-        linhas.append(f"Fonte: {info['fonte']}")
-
-    return "\n".join(linhas) if linhas else None
 
 
 # =============================================================================

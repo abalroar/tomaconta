@@ -35,6 +35,9 @@ from utils.sgs_credit_analytics import (
     stacked_figure,
     sum_columns,
     to_wide,
+    correlacao_por_defasagem,
+    ipca_12m,
+    melhor_defasagem,
     yoy_pp,
 )
 from tabs.comentario_credito import render_comentario
@@ -66,8 +69,11 @@ CREDIT_SUBSECTIONS = (
     "Consignado",
     "Por Tipo de Empresa",
     "Por Controle",
-    "Selic e desemprego",
+    "Por Porte (S1–S5)",
+    "Ciclo macro",
 )
+# Vem do SCR.data no leiaute planilha, com calendário e controles próprios.
+SUBSECAO_PORTE = "Por Porte (S1–S5)"
 NPL_SUBSECTIONS = (
     "Pré Inad e Inad",
     "Cobertura e Provisionamento",
@@ -93,7 +99,7 @@ SECOES_DECK = (
     ("Crédito SFN · Consignado", "credito_consignado", "_render_credit_consignado"),
     ("Crédito SFN · Por Tipo de Empresa", "credito_empresa", "_render_credit_company"),
     ("Crédito SFN · Por Controle", "credito_controle", "_render_credit_control"),
-    ("Crédito SFN · Selic e desemprego", "credito_ciclo", "_render_credit_ciclo"),
+    ("Crédito SFN · Ciclo macro", "credito_ciclo", "_render_credit_ciclo"),
     ("Situação dos Agentes", "situacao", "_render_situation"),
     ("Inadimplência · Pré-inadimplência e inadimplência", "npl_pre_inad", "_render_npl_pre"),
     ("Inadimplência · Cobertura e provisionamento", "npl_cobertura", "_render_npl_cobertura"),
@@ -845,8 +851,8 @@ def _render_credit_consignado(wide: pd.DataFrame) -> None:
     ])
 
 
-# Desde 2011, a inadimplência PF acompanha melhor a Selic de 9 meses antes
-# (correlação 0,62) e a PJ a de 12 a 15 meses (0,85). O padrão da tela é 9.
+# Em variação de 12 meses, desde 2011, a inadimplência PF responde melhor à Selic de 7 meses antes
+# e a PJ à de 11 (ver ``diagnostico_defasagens``). O padrão da tela fica em 9, entre as duas.
 CICLO_DEFASAGENS = (0, 6, 9, 12)
 CICLO_DEFASAGEM_PADRAO = 9
 CICLO_HORIZONTES = {"5 anos": 60, "10 anos": 120, "Desde 2011": None, "Período selecionado": 0}
@@ -892,6 +898,105 @@ def _eixo_anual(fig: go.Figure, indice: pd.Index) -> go.Figure:
     return fig
 
 
+def _macro_ciclo(historia: pd.DataFrame) -> pd.DataFrame:
+    """Variáveis macro do ciclo já no formato dos gráficos (IPCA em 12 meses, renda real em 12 meses)."""
+    macro = pd.DataFrame(index=historia.index)
+    for alias in ("selic_aa", "desocupacao"):
+        if alias in historia.columns:
+            macro[alias] = pd.to_numeric(historia[alias], errors="coerce")
+    if "ipca_mensal" in historia.columns:
+        macro["ipca_12m"] = ipca_12m(historia["ipca_mensal"])
+    comprometimento = sum_columns(historia, ["comprometimento_juros", "comprometimento_amortizacao"])
+    if comprometimento.notna().any():
+        macro["comprometimento_total"] = comprometimento
+    if "renda_familias_real" in historia.columns:
+        renda = pd.to_numeric(historia["renda_familias_real"], errors="coerce")
+        # A RNDBF já vem deflacionada pelo IPCA: a variação nominal da série é a real.
+        macro["renda_real_12m"] = (renda / renda.shift(12) - 1.0) * 100.0
+    return macro
+
+
+# (rótulo, série de crédito, variável macro). Correlação entre as variações em 12 meses.
+PARES_DEFASAGEM = (
+    ("Inadimplência PF × Selic", "inad_pf", "selic_aa"),
+    ("Inadimplência PJ × Selic", "inad_pj", "selic_aa"),
+    ("Inadimplência PF × comprometimento de renda", "inad_pf", "comprometimento_total"),
+    ("Inadimplência PF × IPCA em 12 meses", "inad_pf", "ipca_12m"),
+    ("Inadimplência PJ × IPCA em 12 meses", "inad_pj", "ipca_12m"),
+    ("Inadimplência PF × desocupação", "inad_pf", "desocupacao"),
+    ("Inadimplência PF × renda real das famílias", "inad_pf", "renda_real_12m"),
+    ("Crédito PF real × Selic", "credito_pf_real", "selic_aa"),
+)
+DEFASAGENS_TABELA = (0, 3, 6, 9, 12, 15, 18, 21, 24)
+
+
+def diagnostico_defasagens(historia: pd.DataFrame) -> pd.DataFrame:
+    """Uma linha por par: r em cada defasagem da tabela, a melhor de 0 a 24 meses e a amostra."""
+    macro = _macro_ciclo(historia)
+    respostas = pd.DataFrame(index=historia.index)
+    for alias in ("inad_pf", "inad_pj"):
+        if alias in historia.columns:
+            respostas[alias] = pd.to_numeric(historia[alias], errors="coerce")
+    if {"saldo_pf_total", "ipca_mensal"}.issubset(historia.columns):
+        respostas["credito_pf_real"] = real_yoy(historia["saldo_pf_total"], build_ipca_index(historia["ipca_mensal"]))
+    linhas = []
+    for rotulo, resposta, causa in PARES_DEFASAGEM:
+        if resposta not in respostas.columns or causa not in macro.columns:
+            continue
+        tabela = correlacao_por_defasagem(respostas[resposta], macro[causa])
+        melhor, r_melhor = melhor_defasagem(tabela)
+        linha = {"par": rotulo, **{k: tabela.loc[k, "r"] for k in DEFASAGENS_TABELA},
+                 "melhor": melhor, "r_melhor": r_melhor,
+                 "n": int(tabela.loc[melhor, "n"]) if melhor is not None else 0}
+        linhas.append(linha)
+    return pd.DataFrame(linhas).set_index("par") if linhas else pd.DataFrame()
+
+
+def _r(valor: float) -> str:
+    if valor is None or pd.isna(valor):
+        return "—"
+    texto = f"{valor:+.2f}".replace(".", ",")
+    return texto.replace("-", "−")
+
+
+def _diagnostico_html(tabela: pd.DataFrame, desde: str) -> str:
+    cab = "".join(f'<th scope="col">{k}m</th>' for k in DEFASAGENS_TABELA)
+    corpo = []
+    for par, linha in tabela.iterrows():
+        celulas = []
+        for k in DEFASAGENS_TABELA:
+            # Destaca a defasagem da tabela mais próxima da melhor (a busca vai de mês em mês).
+            perto = linha["melhor"] is not None and abs(k - linha["melhor"]) <= 1
+            classe = ' class="ciclo-forte"' if perto else ""
+            celulas.append(f"<td{classe}>{_r(linha[k])}</td>")
+        melhor = "—" if linha["melhor"] is None or pd.isna(linha["melhor"]) else f'{int(linha["melhor"])} meses'
+        celulas.append(f'<td class="ciclo-melhor">{melhor}</td><td class="ciclo-melhor">{_r(linha["r_melhor"])}</td>')
+        corpo.append(f'<tr><th scope="row">{escape(par)}</th>{"".join(celulas)}</tr>')
+    return (
+        "<style>"
+        ".ciclo-rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:.5rem}"
+        ".ciclo-tabela{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.86rem;color:#26313B;min-width:860px}"
+        ".ciclo-tabela caption{caption-side:top;text-align:left;padding:0 0 .5rem;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#5C6873}"
+        ".ciclo-tabela thead th{font-size:.76rem;font-weight:500;color:#5C6873;text-align:right;padding:.3rem .5rem;border:0;border-bottom:1px solid #C9D1D8;vertical-align:bottom}"
+        ".ciclo-tabela td,.ciclo-tabela tbody th{padding:.4rem .5rem;border:0;border-bottom:1px solid #EEF1F4}"
+        ".ciclo-tabela thead th:first-child,.ciclo-tabela tbody th{text-align:left;padding-left:0;font-weight:500;white-space:nowrap}"
+        ".ciclo-tabela td{text-align:right;white-space:nowrap;color:#5C6873}"
+        ".ciclo-tabela td.ciclo-forte{color:#26313B;font-weight:600}"
+        ".ciclo-tabela td.ciclo-melhor{color:#26313B;font-weight:600}"
+        ".ciclo-tabela th.ciclo-sep,.ciclo-tabela td.ciclo-melhor:nth-last-child(2){border-left:1px solid #E3E8EC}"
+        ".ciclo-nota{font-size:.8rem;color:#5C6873;margin:.35rem 0 0;max-width:62rem}"
+        "</style>"
+        '<div class="ciclo-rolagem"><table class="ciclo-tabela">'
+        f"<caption>Correlação por defasagem da variável macro · desde {escape(desde)}</caption>"
+        f'<thead><tr><th scope="col">Par</th>{cab}<th scope="col" class="ciclo-sep">Melhor (0 a 24m)</th>'
+        f'<th scope="col">r</th></tr></thead><tbody>{"".join(corpo)}</tbody></table></div>'
+        '<p class="ciclo-nota">Correlação entre a variação em 12 meses da série de crédito e a da variável macro '
+        "k meses antes, com a série inteira. A busca vai de 0 a 24 meses, mês a mês; em negrito, a defasagem "
+        "mais próxima da melhor. Correlação simples não isola causas: a desocupação sai com sinal trocado porque "
+        "em 2022–23 ela caía enquanto a Selic alta elevava a inadimplência.</p>"
+    )
+
+
 def _render_credit_ciclo(wide: pd.DataFrame) -> None:
     _leitura("credito_ciclo", wide, ["inad_pf", "inad_pj", "saldo_pf_total", "saldo_pj_total"])
     if _SILENCIOSO.get():
@@ -900,15 +1005,15 @@ def _render_credit_ciclo(wide: pd.DataFrame) -> None:
         coluna_defasagem, coluna_horizonte = st.columns(2)
         with coluna_defasagem:
             meses = st.segmented_control(
-                "Defasagem da Selic e da desocupação",
+                "Defasagem das variáveis macro",
                 CICLO_DEFASAGENS,
                 default=CICLO_DEFASAGEM_PADRAO,
                 format_func=lambda valor: "Sem defasagem" if valor == 0 else f"{valor} meses",
                 key="sgs_ciclo_defasagem",
                 help=(
-                    "Desloca a Selic e a desocupação para a frente no tempo: com 9 meses, "
-                    "o ponto de out/26 mostra a Selic de jan/26. Desde 2011, a inadimplência "
-                    "PF acompanha melhor a Selic de 9 meses antes e a PJ a de 12 a 15 meses."
+                    "Desloca Selic, desocupação, IPCA, comprometimento e renda para a frente no tempo: "
+                    "com 9 meses, o ponto de out/26 mostra a Selic de jan/26. A tabela abaixo dos "
+                    "gráficos mostra a defasagem de maior correlação de cada par."
                 ),
             )
         with coluna_horizonte:
@@ -923,8 +1028,12 @@ def _render_credit_ciclo(wide: pd.DataFrame) -> None:
 
     quadro = _janela_ciclo(wide, horizonte)
     historia = quadro.attrs["full_history"]
-    selic = _defasada(historia, "selic_aa", meses, quadro.index)
-    desocupacao = _defasada(historia, "desocupacao", meses, quadro.index)
+    macro = _macro_ciclo(historia)
+    selic = _defasada(macro, "selic_aa", meses, quadro.index)
+    desocupacao = _defasada(macro, "desocupacao", meses, quadro.index)
+    ipca = _defasada(macro, "ipca_12m", meses, quadro.index)
+    comprometimento = _defasada(macro, "comprometimento_total", meses, quadro.index)
+    renda = _defasada(macro, "renda_real_12m", meses, quadro.index)
     rotulo_selic = _rotulo_defasado("Selic", meses)
     rotulo_desocupacao = _rotulo_defasado("Desocupação", meses)
     crescimento = _real_growth_frame(quadro, ["saldo_pf_total", "saldo_pj_total"])
@@ -969,6 +1078,32 @@ def _render_credit_ciclo(wide: pd.DataFrame) -> None:
             {"inad_pf": "Inadimplência PF", "desocupacao_defasada": rotulo_desocupacao},
             "sgs_ciclo_inad_pf_desocupacao",
         ),
+        (
+            "Inadimplência PF × comprometimento de renda",
+            montar({"inad_pf": quadro.get("inad_pf"), "comprometimento_defasado": comprometimento},
+                   ["inad_pf", "comprometimento_juros", "comprometimento_amortizacao"]),
+            ["inad_pf"], ["comprometimento_defasado"], "% da carteira", "% da renda",
+            {"inad_pf": "Inadimplência PF",
+             "comprometimento_defasado": _rotulo_defasado("Serviço da dívida", meses)},
+            "sgs_ciclo_inad_pf_comprometimento",
+        ),
+        (
+            "Inadimplência PF × IPCA",
+            montar({"inad_pf": quadro.get("inad_pf"), "ipca_defasado": ipca}, ["inad_pf", "ipca_mensal"]),
+            ["inad_pf"], ["ipca_defasado"], "% da carteira", "% em 12 meses",
+            {"inad_pf": "Inadimplência PF", "ipca_defasado": _rotulo_defasado("IPCA em 12 meses", meses)},
+            "sgs_ciclo_inad_pf_ipca",
+        ),
+        (
+            # Mesma unidade dos dois lados (variação real em 12 meses): um eixo só.
+            "Crédito PF real × renda real das famílias",
+            montar({"saldo_pf_total": crescimento.get("saldo_pf_total"), "renda_defasada": renda},
+                   ["saldo_pf_total", "ipca_mensal", "renda_familias_real"]),
+            ["saldo_pf_total", "renda_defasada"], [], "Δ real em 12 meses (%)", "",
+            {"saldo_pf_total": "Crédito PF",
+             "renda_defasada": _rotulo_defasado("Renda das famílias", meses)},
+            "sgs_ciclo_credito_renda",
+        ),
     ]
     _cards_em_grade([
         (
@@ -988,6 +1123,11 @@ def _render_credit_ciclo(wide: pd.DataFrame) -> None:
         )
         for titulo, frame, principais, secundarias, eixo, eixo_secundario, rotulos, chave in cards
     ])
+    if not _SILENCIOSO.get():
+        tabela = diagnostico_defasagens(historia)
+        if not tabela.empty:
+            desde = formatar_competencia(pd.Timestamp(historia.index.min()).strftime("%Y-%m"))
+            st.html(_diagnostico_html(tabela, desde))
 
 
 def _render_credit_company(wide: pd.DataFrame) -> None:
@@ -1385,13 +1525,22 @@ def _botao_deck_completo(
             if item["erro"]:
                 st.caption(f"{item['Seção']}: {item['erro']}")
 
-def _render_credit(wide: pd.DataFrame) -> None:
-    selected = st.segmented_control(
+def _credit_subsection_control() -> str:
+    return st.segmented_control(
         "Visão do crédito",
         CREDIT_SUBSECTIONS,
-        default=CREDIT_SUBSECTIONS[0],
+        default=None if "sgs_credit_subsection" in st.session_state else CREDIT_SUBSECTIONS[0],
         key="sgs_credit_subsection",
-    )
+    ) or CREDIT_SUBSECTIONS[0]
+
+
+def _porte_selecionado(selected: str) -> bool:
+    return selected == "Crédito SFN" and st.session_state.get("sgs_credit_subsection") == SUBSECAO_PORTE
+
+
+def _render_credit(wide: pd.DataFrame, selected: str | None = None) -> None:
+    if selected is None:
+        selected = _credit_subsection_control()
     if selected == "Por Tomador":
         _render_credit_borrower(wide)
     elif selected == "Por Produto":
@@ -1402,7 +1551,7 @@ def _render_credit(wide: pd.DataFrame) -> None:
         _render_credit_company(wide)
     elif selected == "Por Controle":
         _render_credit_control(wide)
-    elif selected == "Selic e desemprego":
+    elif selected == "Ciclo macro":
         _render_credit_ciclo(wide)
     else:
         _render_credit_stock(wide)
@@ -1824,11 +1973,17 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     st.markdown(_ESTILO_SECAO, unsafe_allow_html=True)
     st.markdown(f"### {TITLE}")
     render_module_help(TITLE)
+    # Um link antigo (?menu=Crédito por Porte) já grava a área na sessão; passar também
+    # o padrão faria o Streamlit avisar do conflito.
+    padrao_area = None if "sgs_credit_main_section" in st.session_state else {
+        "liquidez": "Liquidez e solvência", "porte": "Crédito SFN"}.get(st.query_params.get("area"), MAIN_SECTIONS[0])
     selected = st.segmented_control(
-        "Área", MAIN_SECTIONS,
-        default="Liquidez e solvência" if st.query_params.get("area") == "liquidez" else MAIN_SECTIONS[0],
-        key="sgs_credit_main_section",
-    )
+        "Área", MAIN_SECTIONS, default=padrao_area, key="sgs_credit_main_section",
+    ) or MAIN_SECTIONS[0]
+    if st.query_params.get("area") == "porte" and not st.session_state.get("_porte_area_aplicada"):
+        st.session_state["_porte_area_aplicada"] = True
+        st.session_state.setdefault("sgs_credit_subsection", SUBSECAO_PORTE)
+    porte = _porte_selecionado(selected)
     from types import SimpleNamespace
     result = cache.carregar() if cache is not None else SimpleNamespace(sucesso=False, dados=None, metadata={}, mensagem="Cache SGS não registrado")
     sgs_available = result.sucesso and result.dados is not None and not result.dados.empty
@@ -1847,7 +2002,7 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     # As duas fontes da seção têm calendários diferentes, e dentro do próprio
     # SGS o bloco de endividamento das famílias sai depois do de crédito.
     competencias = _competencias_por_fonte(full_wide)
-    mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência")
+    mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência") and not porte
     if competencias and mostrar_competencias_credito:
         st.caption(
             "Competência no cache · "
@@ -1874,7 +2029,13 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
             from tabs.mercado_imobiliario import render as render_imobiliario
             imobiliario_context = render_imobiliario(get_cache_manager)
         elif selected == "Crédito SFN":
-            _render_credit(_period_filter(full_wide))
+            subsecao = _credit_subsection_control()
+            if subsecao == SUBSECAO_PORTE:
+                from tabs.credito_porte import render_credito_porte
+                render_credito_porte(get_cache_manager, export_slot=export_slot,
+                                     registrar_figura=figuras.append)
+            else:
+                _render_credit(_period_filter(full_wide), subsecao)
         elif selected == "Tabela Mensal":
             _render_tabela_mensal(_period_filter(full_wide))
         elif selected == "Situação dos Agentes":

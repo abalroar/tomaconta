@@ -52,3 +52,9 @@ docs/.Rhistory
 data/DRE_COSIF_mapeamento_explicativo.xlsx
 
 .env
+
+# Material local de trabalho (entregáveis, auditorias, previews): nunca versionar
+outputs/
+.wrangler/
+bcb-if/
+.claude/

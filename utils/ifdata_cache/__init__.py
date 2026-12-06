@@ -58,7 +58,6 @@ from .official_store import (
 from .manager import (
     CacheManager,
     CACHES_INFO,
-    criar_manager,
     gerar_periodos_trimestrais as gerar_periodos_trimestrais_cache,
 )
 
@@ -77,14 +76,11 @@ from .relatorios_completos import (
     CarteiraPFCache,
     CarteiraPJCache,
     CarteiraInstrumentosCache,
-    listar_relatorios_completos,
 )
 
 # Cache de Taxas de Juros
 from .taxas_juros import (
     TaxasJurosCache,
-    buscar_modalidades_disponiveis as buscar_modalidades_taxas_juros,
-    buscar_instituicoes_disponiveis as buscar_instituicoes_taxas_juros,
     formatar_nome_modalidade,
     MODALIDADES_CONHECIDAS,
 )
@@ -121,7 +117,6 @@ from .metric_registry import (
     AnnualizationRule,
     METRIC_REGISTRY,
     DATASET_CONTRACTS,
-    get_metric_registry,
     get_metric_definition,
     get_metric_definition_by_label,
     get_metric_short_definition,
@@ -130,8 +125,6 @@ from .metric_registry import (
     get_metric_ui_text,
     get_metric_footer,
     get_metric_glossary_row,
-    list_metrics_by_domain,
-    get_dataset_contracts,
     validate_dataset_contract,
     validate_dataframe_by_contract_name,
     DERIVED_METRIC_KEYS,
@@ -179,7 +172,6 @@ from .institutions import (
     load_conglomerados_catalog,
     build_institution_to_conglomerate_map,
     canonicalize_institution_name,
-    canonicalize_institution_series,
     canonicalize_institution_dataframe,
     canonicalize_institution_history,
     is_placeholder_institution_name,
@@ -213,40 +205,12 @@ from .extractor import (
     extrair_resumo,
     extrair_capital,
     extrair_relatorio_completo,
-    extrair_multiplos_periodos,
     periodo_api_para_exibicao,
-    periodo_exibicao_para_api,
     gerar_periodos,
     VARIAVEIS_RESUMO_API as VARIAVEIS_RESUMO,
     CAMPOS_CAPITAL as VARIAVEIS_CAPITAL,
 )
 
-# Compatibilidade com unified_extractor (mantido por retrocompatibilidade)
-def processar_periodo(*args, **kwargs):
-    from .unified_extractor import processar_periodo as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def processar_multiplos_periodos(*args, **kwargs):
-    from .unified_extractor import processar_multiplos_periodos as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def get_info_relatorio(*args, **kwargs):
-    from .unified_extractor import get_info_relatorio as _fn
-
-    return _fn(*args, **kwargs)
-
-
-def listar_relatorios_disponiveis(*args, **kwargs):
-    from .unified_extractor import listar_relatorios_disponiveis as _fn
-
-    return _fn(*args, **kwargs)
-
-
-from .unified_extractor import RELATORIOS_INFO
 
 # Funcoes de compatibilidade com sistema antigo
 from .compat import (
@@ -260,10 +224,8 @@ from .compat import (
     carregar_cache_capital,
     salvar_cache_capital,
     gerar_periodos_capital,
-    processar_todos_periodos_capital,
     get_capital_cache_info,
     get_campos_capital_info,
-    ler_info_cache_capital,
 )
 
 # Instancia global para uso simplificado
@@ -338,12 +300,9 @@ __all__ = [
     "CarteiraPFCache",
     "CarteiraPJCache",
     "CarteiraInstrumentosCache",
-    "listar_relatorios_completos",
     # Implementacoes - Taxas de Juros
     "TaxasJurosCache",
     "TaxasJurosHistoricoCache",
-    "buscar_modalidades_taxas_juros",
-    "buscar_instituicoes_taxas_juros",
     "formatar_nome_modalidade",
     "MODALIDADES_CONHECIDAS",
     "fetch_taxas_juros_datas_disponiveis",
@@ -374,7 +333,6 @@ __all__ = [
     "AnnualizationRule",
     "METRIC_REGISTRY",
     "DATASET_CONTRACTS",
-    "get_metric_registry",
     "get_metric_definition",
     "get_metric_definition_by_label",
     "get_metric_short_definition",
@@ -383,8 +341,6 @@ __all__ = [
     "get_metric_ui_text",
     "get_metric_footer",
     "get_metric_glossary_row",
-    "list_metrics_by_domain",
-    "get_dataset_contracts",
     "validate_dataset_contract",
     "validate_dataframe_by_contract_name",
     "DERIVED_METRIC_KEYS",
@@ -423,7 +379,6 @@ __all__ = [
     "load_conglomerados_catalog",
     "build_institution_to_conglomerate_map",
     "canonicalize_institution_name",
-    "canonicalize_institution_series",
     "canonicalize_institution_dataframe",
     "canonicalize_institution_history",
     "is_placeholder_institution_name",
@@ -450,22 +405,13 @@ __all__ = [
     "extrair_resumo",
     "extrair_capital",
     "extrair_relatorio_completo",
-    "extrair_multiplos_periodos",
     "periodo_api_para_exibicao",
-    "periodo_exibicao_para_api",
     "gerar_periodos",
     "VARIAVEIS_RESUMO",
     "VARIAVEIS_CAPITAL",
-    # Extrator unificado (retrocompatibilidade)
-    "processar_periodo",
-    "processar_multiplos_periodos",
     "gerar_periodos_trimestrais",
-    "get_info_relatorio",
-    "listar_relatorios_disponiveis",
-    "RELATORIOS_INFO",
     # Funcoes de conveniencia
     "get_manager",
-    "criar_manager",
     "carregar",
     "salvar",
     "info",
@@ -482,10 +428,8 @@ __all__ = [
     "carregar_cache_capital",
     "salvar_cache_capital",
     "gerar_periodos_capital",
-    "processar_todos_periodos_capital",
     "get_capital_cache_info",
     "get_campos_capital_info",
-    "ler_info_cache_capital",
     "ProtocolDataStore", "RevisionSnapshot", "LocalRevisionStore",
     "OfficialStoreError", "OfficialReadOnlyError", "RevisionCorrupt", "RevisionNotFound",
     "RevisionConflict", "StoreNotInitialized", "begin_official_read",
