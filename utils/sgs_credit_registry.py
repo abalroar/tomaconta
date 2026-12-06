@@ -231,6 +231,8 @@ _SERIES = [
     _s("comprometimento_juros", 29033, "Juros", "Comprometimento de renda das famílias com juros da dívida com o Sistema Financeiro Nacional - Com ajuste sazonal (RNDBF)", "pct"),
     _s("comprometimento_servico_ex_habitacional", 29035, "Serviço da dívida ex-habitacional", "Comprometimento de renda das famílias com o serviço da dívida com o Sistema Financeiro Nacional exceto crédito habitacional - Com ajuste sazonal (RNDBF)", "pct"),
     _s("comprometimento_amortizacao", 29036, "Amortização", "Comprometimento de renda das famílias com amortização da dívida com o Sistema Financeiro Nacional - Com ajuste sazonal (RNDBF)", "pct"),
+    _s("renda_familias_real", 29027, "Renda das famílias", "Renda Nacional Disponível Bruta das Famílias - em valores constantes, deflacionada pelo IPCA, com ajuste sazonal (média móvel trimestral)", "brl_million",
+       note="RNDBF do BCB, a mesma renda que serve de base ao comprometimento e ao endividamento das famílias."),
     _s("endividamento_renda", 29037, "Endividamento", "Endividamento das famílias com o Sistema Financeiro Nacional em relação à renda acumulada dos últimos doze meses (RNDBF)", "pct"),
     # Produtos da tabela mensal no padrão do flash do IBBA: cada saldo com as séries de mesmo produto
     # (concessões = saldo + 92; taxa, atraso e inadimplência casados pelo título oficial do SGS).
