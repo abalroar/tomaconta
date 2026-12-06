@@ -3,7 +3,7 @@
 Fonte: 30 fotos de tela do arquivo `dados_externos_tomaconta (1).html` (10 telas distintas; cada tela
 aparece em 3 fotos com recortes diferentes). Cabeçalho comum: "Repositório: abalroar/tomaconta ·
 Atualização: Nov/2026". Transcrição fiel, inclusive dos pontos errados; a avaliação está em
-`index.html`, nesta pasta. Trechos ilegíveis nas fotos estão marcados como tal.
+`parecer.html`, nesta pasta. Trechos ilegíveis nas fotos estão marcados como tal.
 
 ## Tela 1. Capa
 
