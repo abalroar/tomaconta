@@ -34,7 +34,7 @@ depois, sem mexer no resto.
       │  baixa o que é novo ou republicado  → data/cache/grandes_bancos/raw/<banco>/<trimestre>/
       │  lê planilha (openpyxl) e PDF (pdfplumber), âncora pelo histórico, confere identidades
       ▼
- data/bundled/grandes_bancos/base.csv   (commit no main; o Streamlit Cloud pega no pull)
+ data/bundled/grandes_bancos/base.csv   (PR do ramo robo/grandes-bancos, mesclado pelo robô; o Streamlit Cloud pega no merge)
       ▼
  tabs/grandes_bancos.py   lê a base (cache por data do arquivo) e monta tabelas, gráficos, Excel e PowerPoint
 ```
@@ -96,6 +96,15 @@ O motor é determinístico: nenhum número passa por modelo de linguagem.
   Fontes e atualização) e para `avisos.json`, que o workflow transforma em issues com o rótulo
   `gdes-aviso`, abertas e fechadas sozinhas.
 
+## Como a base chega ao main
+
+O `main` só aceita mudança por pull request (regra `padrao` do repositório). O robô grava a base,
+e, se algo além da data da consulta mudou, sobe um commit no ramo `robo/grandes-bancos`, abre o PR
+e o mescla (squash) na mesma rodada. Rodada que não muda número nenhum não gera PR, para não encher o
+histórico de commits só com a data. Para abrir o PR, o robô usa o secret `GDES_ACTIONS_TOKEN`, se
+existir; senão, o `GITHUB_TOKEN`, que exige ligar *Settings → Actions → General → Allow GitHub
+Actions to create and approve pull requests*.
+
 ## Pastas e variáveis
 
 | Nome | Para quê | Padrão |
@@ -105,7 +114,7 @@ O motor é determinístico: nenhum número passa por modelo de linguagem.
 | `GDES_DADOS` | Compatibilidade com o repositório antigo: `<GDES_DADOS>/out` e `<GDES_DADOS>/raw` | não usado |
 | `TOMACONTA_GRANDES_BANCOS` | `0` tira a tela do menu | ligada |
 | `TOMACONTA_GDES_AUTODISPARO` | `0` mantém o aviso de trimestre novo, mas não dispara o robô | ligado |
-| `GDES_ACTIONS_TOKEN` (ou `GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`) | Disparar o workflow pela tela. Token *fine-grained* com **Actions: read and write** no repositório | só aviso e link |
+| `GDES_ACTIONS_TOKEN` (ou `GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`) | Na tela, disparar o workflow: token *fine-grained* com **Actions: read and write**. No Actions, o mesmo token (secret do repositório) abre e mescla o PR da base se tiver também **Contents** e **Pull requests: read and write** | tela: só aviso e link; Actions: `GITHUB_TOKEN` |
 | `TOMACONTA_GDES_REPO`, `TOMACONTA_GDES_RAMO` | Repositório e ramo do workflow | `abalroar/tomaconta`, `main` |
 | `HTTPS_PROXY` | Rede corporativa | sem proxy |
 
