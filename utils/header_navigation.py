@@ -138,11 +138,9 @@ HEADER_NAVIGATION_CSS = """
 }
 .tc-nav-subsection-label {
     margin: 10px 12px 2px;
-    font-size: .7rem;
-    font-weight: 500;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: #8a97a3;
+    font-size: .76rem;
+    font-weight: 600;
+    color: #66737F;
 }
 .tc-nav-section-label {
     margin: 8px 12px 3px;

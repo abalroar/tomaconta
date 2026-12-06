@@ -16,7 +16,7 @@ from utils.peer_adquirentes import exportar, ifdata, vistas as V
 from utils.peer_adquirentes.calculo import rotulo_mes
 from utils.peer_adquirentes.mascara import POR_ID
 
-SECOES = ("Comparativo", "Por instituição", "Evolução", "Fontes")
+SECOES = ("Comparativo", "Por instituição", "Evolução", "Metodologia")
 PLOTLY_CONFIG = {"displayModeBar": "hover", "displaylogo": False, "responsive": True}
 _RECUO = {"recuo": 1.1, "pct": 1.1}
 
@@ -152,7 +152,8 @@ def _comparativo(d: V.Dados) -> None:
                             key="peer_comp_inst") or C.ORDEM
     blocos = c2.multiselect("Blocos", list(V.BLOCOS), default=list(V.BLOCOS), format_func=V.BLOCOS.get, key="peer_comp_blocos")
     v = V.comparativo(d, [k for k in C.ORDEM if k in chaves], blocos or None)
-    st.markdown(f"**{v.titulo}** · fluxos acumulados no ano, razões anualizadas")
+    st.markdown(f"**{v.titulo}**")
+    st.caption("Fluxos acumulados no ano; razões anualizadas.")
     st.markdown(tabela_html(v.tabela), unsafe_allow_html=True)
     _downloads(v, "comp")
     _notas(v)
@@ -235,9 +236,10 @@ def _fontes(d: V.Dados) -> None:
 
 def render_peer_adquirentes() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
-    st.markdown(f"## {rotulo_menu('Peer Adquirentes')}")
-    st.caption("Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv pelo IF.data do Banco Central (COSIF, conglomerado prudencial). "
-               "Dados regulatórios, não o gerencial de RI.")
+    st.markdown(f"### {rotulo_menu('Peer Adquirentes')}")
+    from utils.ui_help import render_module_help
+    render_module_help("Peer Adquirentes", lede=("Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv lado a lado, "
+                                                 "com os números regulatórios do BC, não os gerenciais de RI."))
     if not C.BASE_CSV.exists():
         st.error("Base do peer ainda não gerada: rode `python -m utils.peer_adquirentes atualizar`.")
         return
@@ -249,4 +251,4 @@ def render_peer_adquirentes() -> None:
                                 help="Última revisão: o valor mais recente que o BCB publicou para cada data-base. "
                                      "Primeira publicação: o valor como saiu da primeira vez.") or "revisada"
     d = _dados(modo)
-    {"Comparativo": _comparativo, "Por instituição": _por_instituicao, "Evolução": _evolucao, "Fontes": _fontes}[secao](d)
+    {"Comparativo": _comparativo, "Por instituição": _por_instituicao, "Evolução": _evolucao, "Metodologia": _fontes}[secao](d)

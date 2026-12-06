@@ -3,6 +3,7 @@
 FONT = "Calibri"
 FONT_FAMILY = "Calibri, Arial, sans-serif"
 ACCENT = "#EC7000"
+ACCENT_SCREEN = "#B85A00"  # contraste AA com texto branco pequeno na tela
 INK = "#24282E"
 MUTED = "#626970"
 GRID = "#E8EAED"

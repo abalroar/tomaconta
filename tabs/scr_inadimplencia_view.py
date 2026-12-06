@@ -518,11 +518,7 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
 
     render_comentario("npl_faixa_renda", data_base_cache=data_base)
 
-    st.caption(
-        f"SCR.data · dados até **{formatar_competencia(f'{data_base}-01')}**. "
-        "SGS e SCR.data têm calendários de publicação próprios e podem fechar em "
-        "competências diferentes; o rodapé de cada card informa a sua."
-    )
+    st.caption(f"Dados até **{formatar_competencia(f'{data_base}-01')}** (SCR.data).")
 
     aba_paineis, aba_regiao = st.tabs(["Painéis", "Brasil e regiões"])
 

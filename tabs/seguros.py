@@ -254,13 +254,13 @@ def render() -> None:
         with st.container(horizontal=True, vertical_alignment="center", key="seg_navegar"):
             visao = st.radio("Visão", VISOES, horizontal=True, key="seg_aba", label_visibility="collapsed",
                              width="content")
-            st.caption(f"SES/Susep · mensal até {S.competencia(fim)}", width="content")
+            st.caption(f"Dados até {S.competencia(fim)}", width="content")
         abas = _mercado(dados, fim) if visao == "Mercado" else _empresas(dados, fim)
         st.download_button(
             "Seguros em Excel", data=lambda: _planilha(abas, fim),
             file_name=f"seguros_susep_{fim}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             icon=":material/download:", on_click="ignore", key=f"seg_excel_{visao}")
-        with st.expander("Fonte e critérios"):
+        with st.expander("Metodologia", icon=":material/menu_book:"):
             st.markdown(FONTE)
             st.markdown(f"[Abrir o SES na Susep]({URL_FONTE})")

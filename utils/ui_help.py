@@ -35,26 +35,51 @@ PAYMENT_FREQUENCY_HELP = ("A base mensal inclui Pix, TED, boletos, DOC, TEC e ch
                           "Cartões e outras aberturas entram na base trimestral. "
                           "As participações usam os instrumentos do recorte selecionado.")
 
+# Frase de contexto em linguagem simples: o que a tela responde. Fonte, periodicidade e
+# perímetro ficam atrás do (i) "Fontes" (MODULE_SOURCES), para não abrir cada tela com códigos.
 MODULE_CAPTIONS = {
-    "Snapshot": "Indicadores na data-base · IFData trimestral · Base individual ou consolidada/prudencial, conforme a seleção.",
-    "Cockpit": "Sua carteira, uma linha por banco · IFData trimestral · Mesmas regras do Snapshot.",
-    "Rankings": "Posições entre as instituições com dados no recorte · IFData trimestral · Visão prudencial e instituições independentes.",
-    "Tabela de Peers": "Comparação por instituição e data-base · IFData trimestral · Fonte e denominador identificados por indicador.",
-    "Peer Adquirentes": "Cinco instituições de pagamento lado a lado · IFData trimestral, conglomerado prudencial · Leiaute da Res. 4.966 desde mar/2025.",
-    "Conselho e Diretoria": "Cadastro e administradores disponíveis no BCB · Consulta atual, sem série histórica completa de mandatos.",
-    "Evolução": "Histórico de balanço, resultado e capital · IFData trimestral · Mudanças no grupo e na contabilidade podem alterar a série.",
-    "Scatter Plot": "Comparação entre indicadores na mesma data-base · IFData trimestral · Confira a cobertura das variáveis selecionadas.",
-    "DRE (Ind. e Congl.)": "Resultado por instituição e perímetro · IFData trimestral · A DRE publicada acumula valores por semestre.",
-    "Balanço, DRE e DMPL (Ind.)": "Demonstrações individuais do documento 9011 · Consulta ao BCB · Referências semestrais ou anuais conforme o documento.",
-    "Explorador COSIF": "Contas por instituição e data-base · 4010 individual mensal; 4060 prudencial mensal; 4066 prudencial semestral.",
-    "Garantias de Arranjo": "Garantia / Obrigações em arranjos de pagamento, uma linha por conglomerado · COSIF 4060 prudencial mensal · Desde jan/2025.",
-    "Carteira 4.966": "Carteiras de instrumentos e qualidade do crédito · IFData trimestral, Relatório 16 · Visão prudencial desde mar/2025.",
-    "Estatísticas Crédito BC": "Mercado de crédito, Mercado Imobiliário e recortes por região e perfil · SGS, SCR.data e Olinda, com conceitos e calendários próprios.",
-    "Taxas de Juros por Produto": "Taxas médias por instituição, produto e janela de contratação · BCB · A visão mensal usa a última observação do mês.",
-    "FGC · Res. 5.114": "Valor referenciado, captação e patrimônio de referência por instituição · COSIF 4010 e IF.data Passivo, individual · Res. CMN 5.114 e 5.295.",
-    "Seguros": "Prêmios, sinistros e balanço das seguradoras · SES/Susep · Mensal, cerca de dois meses de defasagem.",
-    "Pagamentos": "Transações, cartões, canais e tarifas · BCB · Dados mensais ou trimestrais conforme o instrumento.",
-    "Atualizar Base": "Competências disponíveis, extração e publicação das bases · Cada fonte tem calendário e escopo próprios.",
+    "Snapshot": "O retrato de uma instituição na data-base, com a variação no trimestre e em 12 meses.",
+    "Cockpit": "Sua carteira de bancos, uma linha por instituição, com o que mudou em 12 meses.",
+    "Rankings": "Quem lidera em cada indicador, entre as instituições com dado no período.",
+    "Tabela de Peers": "Um grupo de instituições lado a lado, nas mesmas métricas de capital, crédito, resultado e captação.",
+    "Peer Adquirentes": "As grandes credenciadoras lado a lado: resultado, rentabilidade, funding, capital e crédito.",
+    "Conselho e Diretoria": "Quem compõe o conselho e a diretoria de cada instituição, segundo o cadastro do BC.",
+    "Evolução": "A trajetória de balanço, resultado e capital de uma instituição ao longo dos anos.",
+    "Scatter Plot": "Dois indicadores no mesmo plano, para ver quem se afasta do grupo.",
+    "DRE (Ind. e Congl.)": "Resultado e balanço por instituição, no perímetro individual ou do conglomerado.",
+    "Balanço, DRE e DMPL (Ind.)": "As demonstrações financeiras que cada instituição envia ao BC, como foram publicadas.",
+    "Explorador COSIF": "Qualquer conta do plano contábil dos bancos, comparada entre instituições e meses.",
+    "Garantias de Arranjo": "Quanto das obrigações com arranjos de pagamento cada instituição cobre com títulos dados em garantia.",
+    "Carteira 4.966": "Como a carteira de crédito se divide por tipo de risco (C1 a C5) e quanto dela está vencida ou provisionada.",
+    "Estatísticas Crédito BC": "Concessões, saldos, juros e inadimplência do crédito no Brasil, mês a mês.",
+    "Taxas de Juros por Produto": "Juros médios cobrados por instituição em cada produto de crédito.",
+    "FGC · Res. 5.114": "Quem capta demais com garantia do FGC e quanto precisa reservar em títulos públicos.",
+    "Seguros": "Prêmios, sinistros e grupos seguradores do mercado brasileiro.",
+    "Pagamentos": "Quanto o país movimenta por Pix, cartões, boletos e outros meios, e por quais canais.",
+    "Atualizar Base": "Estado das bases, extração de novas competências e publicação.",
+}
+
+# Fonte, periodicidade e perímetro de cada tela; aparecem no (i) "Fontes".
+MODULE_SOURCES = {
+    "Snapshot": "IFData trimestral · base individual ou consolidada/prudencial, conforme a seleção.",
+    "Cockpit": "IFData trimestral · mesmas regras do Snapshot.",
+    "Rankings": "IFData trimestral · visão prudencial e instituições independentes.",
+    "Tabela de Peers": "IFData trimestral · fonte e denominador identificados por indicador.",
+    "Peer Adquirentes": "IFData trimestral, conglomerado prudencial · leiaute da Res. 4.966 desde mar/2025.",
+    "Conselho e Diretoria": "Cadastro do BCB · consulta atual, sem série histórica completa de mandatos.",
+    "Evolução": "IFData trimestral · mudanças no grupo e na contabilidade podem alterar a série.",
+    "Scatter Plot": "IFData trimestral · confira a cobertura das variáveis selecionadas.",
+    "DRE (Ind. e Congl.)": "IFData trimestral e COSIF mensal · a DRE publicada acumula valores por semestre.",
+    "Balanço, DRE e DMPL (Ind.)": "Documento 9011 · consulta ao BCB · referências semestrais ou anuais conforme o documento.",
+    "Explorador COSIF": "4010 individual mensal; 4060 prudencial mensal; 4066 prudencial semestral.",
+    "Garantias de Arranjo": "COSIF 4060 prudencial mensal, uma linha por conglomerado · desde jan/2025.",
+    "Carteira 4.966": "IFData trimestral, Relatório 16 · visão prudencial desde mar/2025.",
+    "Estatísticas Crédito BC": "SGS, SCR.data e Olinda, com conceitos e calendários próprios.",
+    "Taxas de Juros por Produto": "BCB · a visão mensal usa a última observação do mês.",
+    "FGC · Res. 5.114": "COSIF 4010 e IF.data Passivo, individual · Res. CMN 5.114 e 5.295.",
+    "Seguros": "SES/Susep · mensal, cerca de dois meses de defasagem.",
+    "Pagamentos": "BCB · dados mensais ou trimestrais conforme o instrumento.",
+    "Atualizar Base": "Cada fonte tem calendário e escopo próprios.",
 }
 
 _TERM_ALIASES = {
@@ -168,21 +193,32 @@ def get_help_text(label: str, *, base: str = "Prudencial", include_source: bool 
     return " ".join(part for part in parts if part)
 
 
-def render_module_help(module: str, *, base: str | None = None, caption: bool = True, label: str = "Fontes e leitura", note: str = "") -> None:
-    """Contexto breve na tela e fontes do mesmo catálogo em ajuda opcional."""
+def render_module_help(module: str, *, base: str | None = None, caption: bool = True, label: str = "Fontes",
+                       note: str = "", lede: str | None = None) -> None:
+    """Frase de contexto simples e, ao lado, o (i) com fontes e cuidados de leitura."""
     import streamlit as st
 
     guide = next(g for g in MODULE_GUIDES if g.name == module)
-    if caption:
-        st.caption(MODULE_CAPTIONS[module] + (f" Recorte selecionado: {base}." if base else ""))
-    with st.popover(label, help="Periodicidade, escopo e cuidados relevantes para esta aba", width="stretch" if note else "content"):
-        if note:
-            st.write(note)
-        st.write(guide.caution)
-        for key in guide.sources:
-            source = SOURCE_BY_KEY[key]
-            st.markdown(f"**{source.name}**")
-            st.write(f"{source.frequency}. {source.scope}")
-            st.caption(source.caution)
-            st.markdown(" · ".join(f"[{title}]({url})" for title, url in source.links))
-        st.caption("Confira a competência carregada na tela. A data-base, a consulta ao BCB e a publicação do app podem ocorrer em datas diferentes.")
+    texto = lede if lede is not None else MODULE_CAPTIONS[module]
+
+    def _popover() -> None:
+        with st.popover(label, icon=":material/info:", type="tertiary",
+                        help="Fontes, periodicidade e cuidados de leitura desta tela"):
+            st.markdown(f"**Fonte.** {MODULE_SOURCES[module]}" + (f" Recorte: {base}." if base else ""))
+            if note:
+                st.write(note)
+            st.write(guide.caution)
+            for key in guide.sources:
+                source = SOURCE_BY_KEY[key]
+                st.markdown(f"**{source.name}**")
+                st.write(f"{source.frequency}. {source.scope}")
+                st.caption(source.caution)
+                st.markdown(" · ".join(f"[{title}]({url})" for title, url in source.links))
+            st.caption("Confira a competência carregada na tela. A data-base, a consulta ao BCB e a publicação do app podem ocorrer em datas diferentes.")
+
+    if not caption:
+        _popover()
+        return
+    with st.container(horizontal=True, vertical_alignment="center", key="tc_cabecalho"):
+        st.caption(texto, width="content")
+        _popover()

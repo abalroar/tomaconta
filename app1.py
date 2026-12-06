@@ -3,7 +3,7 @@ import math
 import hashlib
 import hmac
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Dict, Optional, List, Sequence, Mapping, Iterable
+from typing import Any, Callable, Dict, Optional, List, Sequence, Mapping, Iterable
 import streamlit as st
 import pandas as pd
 import os
@@ -146,6 +146,8 @@ def _importar_atualizado(nome_modulo: str, *nomes: str):
     return [getattr(modulo, nome) for nome in nomes]
 
 
+# Recarregado antes das telas: a frase de contexto e o (i) de fontes ganharam nomes em 06/12/2026.
+(render_module_help,) = _importar_atualizado("utils.ui_help", "MODULE_SOURCES", "render_module_help")[1:]
 # Recarregado antes das telas, que importam rotulo_menu dele.
 (render_header_navigation, _) = _importar_atualizado(
     "utils.header_navigation", "render_header_navigation", "rotulo_menu"
@@ -2594,39 +2596,29 @@ def _render_cdsfn_hierarchy_table(
     st.markdown(html, unsafe_allow_html=True)
 
 
+def _rotulo_yyyymm_cdsfn(valor) -> str:
+    texto = str(valor)
+    meses = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+    if len(texto) == 6 and texto.isdigit() and 1 <= int(texto[4:]) <= 12:
+        return f"{meses[int(texto[4:]) - 1]}/{texto[2:4]}"
+    return texto
+
+
 def render_tab_cdsfn() -> None:
     st.markdown("### Balanço, DRE e DMPL (Ind.)")
-    render_module_help("Balanço, DRE e DMPL (Ind.)")
-    with st.expander("Mini-glossário", expanded=False):
-        st.dataframe(
-            pd.DataFrame(
-                [
-                    {
-                        "Item": "Fonte",
-                        "Descrição": "Consulta ao vivo do documento 9011 em JSON no Banco Central, por instituição e competência.",
-                    },
-                    {
-                        "Item": "Blocos exibidos",
-                        "Descrição": "BP: balanço; DRE: resultado; DRA: resultado abrangente; DFC: fluxo de caixa; DMPL: mutações do patrimônio líquido. A aba exibe os blocos presentes no documento.",
-                    },
-                    {
-                        "Item": "Ref. Info Contábil",
-                        "Descrição": "A = acumulado; S = semestre. São referências internas do documento. Na DRE, S06 cobre janeiro a junho e S12 cobre julho a dezembro; confira a janela antes de comparar.",
-                    },
-                    {
-                        "Item": "Períodos comparados",
-                        "Descrição": "A comparação usa até duas competências 9011 e preserva lacunas quando um bloco ou referência não existe em um dos documentos.",
-                    },
-                    {
-                        "Item": "Exportação",
-                        "Descrição": "O Excel reúne as demonstrações disponíveis em planilhas editáveis, preservando a unidade informada pela instituição e as lacunas do documento.",
-                    },
-                ]
-            ),
-            hide_index=True,
-            use_container_width=True,
-        )
-        st.caption("Como a fonte é ao vivo, a aba não depende de cache local para carregar os documentos 9011.")
+    # O que antes ficava num "Mini-glossário" solto no topo agora vive no (i) do cabeçalho.
+    render_module_help(
+        "Balanço, DRE e DMPL (Ind.)",
+        note=(
+            "**Como ler.** O BC devolve o documento 9011 da instituição na data-base escolhida, sem cache local. "
+            "Aparecem os blocos que a instituição publicou: BP (balanço), DRE (resultado), DRA (resultado abrangente), "
+            "DFC (fluxo de caixa) e DMPL (mutações do patrimônio).\n\n"
+            "**Referências.** A = acumulado; S = semestre. Na DRE, S06 cobre janeiro a junho e S12, julho a dezembro; "
+            "confira a janela antes de comparar.\n\n"
+            "**Comparação.** Até duas datas-base lado a lado; bloco ou referência ausente fica em branco. "
+            "O Excel traz as demonstrações em planilhas editáveis, na unidade informada pela instituição."
+        ),
+    )
 
     try:
         df_instituicoes = load_instituicoes_csv_cdsfn(Path("JSON_Lista_Completa.csv"))
@@ -2672,16 +2664,18 @@ def render_tab_cdsfn() -> None:
     with col_periodo1:
         idx_periodo_principal_default = _indice_periodo_mais_recente(opcoes_periodo_documento)
         periodo_documento_principal = st.selectbox(
-            "Período (YYYYMM)",
+            "Data-base",
             options=opcoes_periodo_documento,
+            format_func=_rotulo_yyyymm_cdsfn,
             index=idx_periodo_principal_default,
             key="cdsfn_live_periodo_documento_principal",
             help="Data-base do documento 9011 individual. As demonstrações e referências internas dependem do que a instituição publicou.",
         )
     with col_periodo2:
         periodo_documento_comparativo = st.selectbox(
-            "Período Anterior",
+            "Comparar com",
             options=["(nenhum)"] + opcoes_periodo_documento,
+            format_func=lambda v: "Nenhuma" if v == "(nenhum)" else _rotulo_yyyymm_cdsfn(v),
             index=0,
             key="cdsfn_live_periodo_documento_comparativo",
             help="Documento individual adicional para comparar as demonstrações lado a lado. Confira unidades e janelas de mesma duração; blocos ausentes permanecem como lacunas.",
@@ -2699,13 +2693,13 @@ def render_tab_cdsfn() -> None:
         return
 
     assinatura = (str(inst_row.get("cnpj") or ""), tuple(sorted(periodos_documento_sel)), "9011")
-    botao_baixar = st.button("Carregar infos", key="cdsfn_live_download")
+    botao_baixar = st.button("Carregar demonstrações", key="cdsfn_live_download", type="primary")
 
     if botao_baixar:
         try:
             payloads_carregados: dict[str, dict] = {}
             urls_documento: dict[str, str] = {}
-            with st.spinner("Carregando infos..."):
+            with st.spinner("Consultando o Banco Central…"):
                 for periodo_doc in periodos_documento_sel:
                     payload, url_documento = fetch_documento_cdsfn(inst_row.get("cnpj", ""), periodo_doc, "9011")
                     validate_json_cdsfn(payload)
@@ -2727,7 +2721,7 @@ def render_tab_cdsfn() -> None:
             return
 
     if st.session_state.get("cdsfn_live_signature") != assinatura:
-        st.info("Seleção pronta. Clique em **Carregar infos** para consultar os JSONs.")
+        st.caption("Escolha a instituição e a data-base e clique em **Carregar demonstrações**.")
         return
 
     payloads_por_periodo = st.session_state.get("cdsfn_live_payloads")
@@ -6071,7 +6065,7 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
         st.caption(f"{len(df_top)} instituições · {', '.join(period_label(p) for p in periodos_referencia)} · {modo_display[modo_fgc_label]} · Valores em R$ milhões")
     tab_graph, tab_table = st.tabs(["Gráfico", "Tabela"])
     with tab_graph:
-        st.caption("Barras e ranking por valor absoluto. A tabela preserva os sinais dos saldos.")
+        st.caption("Barras em valor absoluto; a tabela mantém o sinal dos saldos.")
         if len(df_top) <= 50:
             if comparando_periodos:
                 ordem_inst = df_top.sort_values(col_abs_atual, ascending=True)["Instituição"].tolist()
@@ -6115,22 +6109,33 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
         if comparando_periodos:
             st.caption(f"Variação: {period_label(periodo_atual)} em relação a {period_label(periodo_anterior)}. Percentual sobre o módulo do saldo anterior; base zero = N/D.")
         st.caption("Participação sobre a soma dos valores absolutos das instituições exibidas.")
-    with st.expander("Memória de cálculo", expanded=False):
-        st.caption("O Excel inclui os saldos em reais, valores absolutos e todos os componentes abaixo.")
-        for periodo_ref in periodos_referencia:
-            st.caption(f"{period_label(periodo_ref)} · {formulas_por_ref[periodo_ref]}")
-        st.dataframe(df_show, hide_index=True, width="stretch")
-        if faltas:
-            st.markdown("**Instituições sem base suficiente**")
-            st.dataframe(pd.DataFrame(faltas), hide_index=True, width="stretch")
-    with st.expander("Fonte e critérios", expanded=False):
-        st.markdown("[Banco Central — balancetes e balanços COSIF](https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais)")
-        st.caption(f"{base_labels[documento_bloprudencial]}. Arquivos oficiais consultados pelo site; nenhuma importação de arquivo é necessária. Meses usados: {', '.join(period_label(p) for p in periodos_necessarios)}.")
-        st.caption("Saldo: valor publicado. Contas de resultado: acumulado do semestre; acumulado no ano soma junho à referência no segundo semestre. Trimestre: junho menos março ou dezembro menos setembro; março e setembro usam o saldo publicado.")
-        st.caption("Ranking e participação usam valores absolutos. A tabela e o Excel mantêm os sinais. Ausência de um componente exclui a instituição da apuração e aparece na memória de cálculo.")
-        if not contas_divergentes.empty:
-            st.caption("Nomenclaturas diferentes entre períodos para o mesmo código:")
-            st.dataframe(contas_divergentes[["CONTA", "VARIANTES_NOME"]], hide_index=True, width="stretch")
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
+        _aba_mem_cosif, _aba_crit_cosif = st.tabs(["Memória de cálculo", "Critérios e fonte"])
+        with _aba_mem_cosif:
+            for periodo_ref in periodos_referencia:
+                st.caption(f"{period_label(periodo_ref)}: {formulas_por_ref[periodo_ref]}")
+            st.dataframe(df_show, hide_index=True, width="stretch")
+            if faltas:
+                st.markdown("**Instituições sem base suficiente**")
+                st.dataframe(pd.DataFrame(faltas), hide_index=True, width="stretch")
+            st.caption("O Excel traz os saldos em reais, os valores absolutos e todos os componentes.")
+        with _aba_crit_cosif:
+            st.markdown(
+                f"**Fonte.** [Balancetes e balanços COSIF do Banco Central](https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais), "
+                f"{base_labels[documento_bloprudencial]}. Meses usados: {', '.join(period_label(p) for p in periodos_necessarios)}."
+            )
+            st.markdown(
+                "**Apuração.** Contas de saldo usam o valor publicado. Contas de resultado vêm acumuladas no semestre; "
+                "o acumulado no ano soma junho ao mês de referência no segundo semestre. O trimestre é junho menos março "
+                "ou dezembro menos setembro; março e setembro usam o saldo publicado."
+            )
+            st.markdown(
+                "**Sinais.** Ranking e participação usam valores absolutos; tabela e Excel mantêm o sinal. "
+                "Sem um dos componentes, a instituição sai da apuração e aparece na memória de cálculo."
+            )
+            if not contas_divergentes.empty:
+                st.markdown("**Mesmo código, nomes diferentes entre períodos**")
+                st.dataframe(contas_divergentes[["CONTA", "VARIANTES_NOME"]], hide_index=True, width="stretch")
     if individual_4010:
         with st.expander("FGC — AR, VR e cobertura de todas as instituições", expanded=False):
             from utils.ifdata_cache.cosif_4010 import FGC_CR_NOTE, SOURCE_PAGE
@@ -6160,7 +6165,7 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
                 "[FGC · Res. 5.114](?menu=FGC%20%C2%B7%20Res.%205.114), com o ranking e a memória de cálculo."
             )
 
-    with export_slot:
+    def _excel_cosif() -> bytes:
         buffer_excel = BytesIO()
         with pd.ExcelWriter(buffer_excel, engine='xlsxwriter') as writer:
             sheet_name = "cosif_comparacao" if comparando_periodos else "cosif_ranking"
@@ -6194,16 +6199,21 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
 
             worksheet.freeze_panes(1, 0)
             worksheet.autofilter(0, 0, len(df_show), len(df_show.columns) - 1)
-        buffer_excel.seek(0)
-        sufixo_periodos = "_".join(periodos_referencia)
-        st.download_button(
-            label="Baixar Excel",
-            data=buffer_excel,
-            file_name=f"cosif_{documento_bloprudencial}_{conta_cosif}_{modo_fgc}_{sufixo_periodos}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="exportar_fgc_excel",
-            use_container_width=True,
-        )
+        return buffer_excel.getvalue()
+
+    with export_slot:
+        with st.container(horizontal=True, key="cosif_exportar"):
+            st.space("stretch")
+            with st.popover("Exportar", icon=":material/download:", type="tertiary"):
+                st.download_button(
+                    "Excel, tabela e memória",
+                    data=_excel_cosif,
+                    file_name=f"cosif_{documento_bloprudencial}_{conta_cosif}_{modo_fgc}_{'_'.join(periodos_referencia)}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    key="exportar_fgc_excel",
+                    on_click="ignore",
+                    width="stretch",
+                )
 
 
 def _parte_periodo_para_trimestre_idx(valor) -> Optional[int]:
@@ -11461,7 +11471,7 @@ def pagina_snapshot():
             ],
         },
         {
-            "section": "Qualidade de Carteira",
+            "section": "Qualidade da carteira",
             "rows": [
                 {"label": "Inadimplência >90 dias", "subtitle": "Arrasto · % da carteira", "format_key": "Inadimplência / Carteira Total",
                  "higher_is_better": False, "favorable_direction": "down", "is_pct": True, "comparison_basis": "trimestral", "serie": npl90_map,
@@ -11500,12 +11510,12 @@ def pagina_snapshot():
 
     section_sparklines = {
         "Funding": [spark_credito_capt, spark_desp_capt],
-        "Qualidade de Carteira": [spark_npl90, spark_coverage90, spark_perda_est3, spark_perda_carteira],
+        "Qualidade da carteira": [spark_npl90, spark_coverage90, spark_perda_est3, spark_perda_carteira],
         "Capital": [spark_cet1],
     }
     section_spark_types = {
         "Funding": "line",
-        "Qualidade de Carteira": "line",
+        "Qualidade da carteira": "line",
         "Capital": "bars",
     }
 
@@ -11525,8 +11535,8 @@ def pagina_snapshot():
         st.markdown(_render_snap_grid(cards, "snap-grid--supporting"), unsafe_allow_html=True)
 
     if any(str(cfg.get("status_marker") or "").strip() for cfg in (hero_metrics + profit_metrics + [row for sec in supporting_sections for row in sec["rows"]])):
-        st.caption("† = indicador indisponível com causa identificada. Toque ou clique no ícone `i` do card para ver a limitação e a fonte.")
-    st.caption("Verde: direção usualmente favorável; vermelho: atenção; cinza: contextual.")
+        st.caption("† indicador indisponível; o (i) do card explica a causa.")
+    st.caption("Verde indica direção usualmente favorável; vermelho, atenção.")
 
     todas_metricas_snapshot = hero_metrics + profit_metrics + [row for sec in supporting_sections for row in sec["rows"]]
     from utils.snapshot_export_data import snapshot_payload, export_snapshot_package
@@ -11592,27 +11602,32 @@ def pagina_snapshot():
         periodo_anterior_qoq,
         periodo_yoy_existente,
     )
-    with st.expander("Memória de cálculo — Snapshot", expanded=False):
-        metricas_snapshot_disponiveis = [cfg["label"] for cfg in todas_metricas_snapshot]
-        metrica_snapshot_sel = st.selectbox(
-            "Métrica",
-            metricas_snapshot_disponiveis,
-            key="snapshot_memoria_metrica",
-        )
-        df_memoria_snapshot = _build_memoria_calculo_snapshot(
-            cache_snapshot,
-            banco,
-            metrica_snapshot_sel,
-            periodo_atual,
-            periodo_anterior_qoq,
-            periodo_yoy_existente,
-            metric_cfg=next(cfg for cfg in todas_metricas_snapshot if cfg["label"] == metrica_snapshot_sel),
-            base=base,
-        )
-        if df_memoria_snapshot.empty:
-            st.info("memória de cálculo indisponível para os filtros atuais.")
-        else:
-            st.dataframe(df_memoria_snapshot, width='stretch', hide_index=True)
+    # Metodologia única: memória de cálculo e origem dos dados no mesmo lugar.
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
+        _aba_memoria, _aba_origem = st.tabs(["Memória de cálculo", "Origem dos dados"])
+        with _aba_origem:
+            st.markdown(_build_provenance_html(todas_metricas_snapshot), unsafe_allow_html=True)
+        with _aba_memoria:
+            metricas_snapshot_disponiveis = [cfg["label"] for cfg in todas_metricas_snapshot]
+            metrica_snapshot_sel = st.selectbox(
+                "Métrica",
+                metricas_snapshot_disponiveis,
+                key="snapshot_memoria_metrica",
+            )
+            df_memoria_snapshot = _build_memoria_calculo_snapshot(
+                cache_snapshot,
+                banco,
+                metrica_snapshot_sel,
+                periodo_atual,
+                periodo_anterior_qoq,
+                periodo_yoy_existente,
+                metric_cfg=next(cfg for cfg in todas_metricas_snapshot if cfg["label"] == metrica_snapshot_sel),
+                base=base,
+            )
+            if df_memoria_snapshot.empty:
+                st.info("memória de cálculo indisponível para os filtros atuais.")
+            else:
+                st.dataframe(df_memoria_snapshot, width='stretch', hide_index=True)
 
     try:
         debug_mode = bool(st.secrets.get("debug_mode", False))
@@ -11625,11 +11640,6 @@ def pagina_snapshot():
             else:
                 st.dataframe(pd.DataFrame(anomalias_delta_snapshot), width='stretch', hide_index=True)
 
-    # ===================================================================
-    # Origem dos dados
-    # ===================================================================
-    with st.expander("Origem dos dados e critérios de cálculo", expanded=False):
-        st.markdown(_build_provenance_html(todas_metricas_snapshot), unsafe_allow_html=True)
 
     if diagnostico_snapshot:
         dependencias_txt = ", ".join(sorted(dependencias_snapshot_incompletas))
@@ -12741,6 +12751,20 @@ def _plotly_fig_to_png_bytes(fig, width: int = 1600, height: int = 900, scale: i
         return pio.to_image(fig, format="png", width=width, height=height, scale=scale)
     except Exception:
         return None
+
+
+
+def _popover_exportar(chave: str, arquivos: list[tuple[str, Callable[[], bytes], str, str]]) -> None:
+    """Popover "Exportar" alinhado à direita; cada arquivo é gerado só no clique.
+
+    arquivos: (rótulo, gerador, nome do arquivo, mime).
+    """
+    with st.container(horizontal=True, key=f"{chave}_exportar"):
+        st.space("stretch")
+        with st.popover("Exportar", icon=":material/download:", type="tertiary"):
+            for i, (rotulo, gerador, nome, mime) in enumerate(arquivos):
+                st.download_button(rotulo, data=gerador, file_name=nome, mime=mime,
+                                   key=f"{chave}_dl_{i}", on_click="ignore", width="stretch")
 
 
 @revision_cache_data(ttl=900, show_spinner=False)
@@ -14876,14 +14900,15 @@ def _garantir_dados_principais(menu_nome: str) -> bool:
     if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
         return True
 
-    with st.status("carregando dados do banco central...", expanded=True) as _status:
-        st.write("lendo cache local (parquet)...")
+    # O aviso de carregamento some quando termina: "dados carregados" ficava na tela sem dizer nada.
+    _aviso = st.empty()
+    with _aviso.status("Carregando dados do Banco Central…", expanded=False) as _status:
         carregar_dados_periodos()
         ok = bool(st.session_state.get('dados_periodos'))
-        if ok:
-            _status.update(label="dados carregados", state="complete", expanded=False)
-        else:
-            _status.update(label="falha ao carregar dados", state="error", expanded=True)
+        if not ok:
+            _status.update(label="Falha ao carregar os dados", state="error", expanded=True)
+    if ok:
+        _aviso.empty()
     return ok
 
 def _nav_para_menu(dest: str):
@@ -14945,6 +14970,8 @@ st.session_state['_menu_prev_rendered'] = menu
 if menu != "Sobre":
     from utils.ui_polish import WORKSPACE_CSS
     st.html(WORKSPACE_CSS)
+from utils.tc_design import DESIGN_CSS as _DESIGN_CSS
+st.html(_DESIGN_CSS)
 
 CACHE_DEPENDENCIAS_POR_ABA = {
     "Snapshot": ["critical_screens"],
@@ -15790,6 +15817,14 @@ if st.session_state.get("dre_consolidada_tipo_visualizacao") not in DRE_VISUALIZ
 dre_consolidada_tipo = st.session_state["dre_consolidada_tipo_visualizacao"]
 if menu == "DRE (Ind. e Congl.)":
     st.markdown("### Análise financeira")
+    _dre_sources = {
+        "Balanço, DRE e Carteira (Congl.)": "Nesta visão: BCB COSIF mensal e IF.data trimestral, conglomerado prudencial.",
+        "Balanço e DRE (Ind.)": "Nesta visão: BCB COSIF 4010, fins de trimestre, instituição individual.",
+        "DRE Gerencial": "Nesta visão: BCB IF.data trimestral, acumulado no semestre, perímetro selecionável.",
+        "Conglomerado Prudencial": "Nesta visão: BCB IF.data trimestral, acumulado no ano, conglomerado prudencial.",
+        "DRE Individual": "Nesta visão: BCB IF.data trimestral, acumulado no ano, instituição individual.",
+    }
+    render_module_help("DRE (Ind. e Congl.)", note=_dre_sources.get(dre_consolidada_tipo, ""))
     # Discreet, on a single line: narrow screens scroll the four views instead of wrapping them.
     with st.container(key="tc_fin_views"):
         st.markdown(
@@ -15816,19 +15851,11 @@ if menu == "DRE (Ind. e Congl.)":
         )
     # A second click on the active segment deselects it in Streamlit.
     dre_consolidada_tipo = dre_consolidada_tipo or DRE_VISUALIZACOES[0]
-    _dre_sources = {
-        "Balanço, DRE e Carteira (Congl.)": "BCB COSIF · Mensal  |  IF.data · Trimestral  |  Conglomerado prudencial",
-        "Balanço e DRE (Ind.)": "BCB COSIF 4010 · Fins de trimestre  |  Instituição individual",
-        "DRE Gerencial": "BCB IF.data · Trimestral · Acumulado no semestre · Perímetro selecionável",
-        "Conglomerado Prudencial": "BCB IF.data · Trimestral · Acumulado no ano · Conglomerado prudencial",
-        "DRE Individual": "BCB IF.data · Trimestral · Acumulado no ano · Instituição individual",
-    }
-    st.caption(_dre_sources[dre_consolidada_tipo])
 
 CARTEIRA_4966_VISOES = ["Carteiras C1 a C5", "Estágios (4060)"]
 carteira_4966_visao = CARTEIRA_4966_VISOES[0]
 if menu == "Carteira 4.966":
-    st.markdown(f"### {CARTEIRA_4966_TITLE}")
+    st.markdown("### Carteira 4.966")
     render_module_help("Carteira 4.966")
     with st.container(key="tc_carteira_views"):
         st.html(
@@ -15967,7 +15994,7 @@ elif menu == "Conselho e Diretoria":
             inst_obj = next((x for x in instituicoes if x["label"] == inst_sel), None)
 
             if inst_obj:
-                st.markdown(f"### Conselho e Diretoria - {inst_obj['nome']}")
+                st.markdown(f"#### {inst_obj['nome']}")
 
                 aliases_df = obter_aliases_orgaos()
                 cor_linha = "#F4F1EA"
@@ -16047,10 +16074,6 @@ elif menu == "Conselho e Diretoria":
                             if df_filtrado.empty:
                                 st.info(f"Sem registros para '{orgao_sel}' nesta instituição.")
                             else:
-                                st.caption(
-                                    f"Órgãos retornados pela fonte primária: {len(orgaos_disponiveis)} | "
-                                    + ", ".join(op for op in mapa_opcoes.keys())
-                                )
                                 st.markdown(
                                     _render_orgaos_tabela_html(df_filtrado[["Nome", "Cargo"]], cor_linha=cor_linha),
                                     unsafe_allow_html=True,
@@ -16073,15 +16096,12 @@ elif menu == "Conselho e Diretoria":
                 except Exception as exc:
                     st.error(f"Erro ao consultar API de pessoas jurídicas: {exc}")
 
-                st.caption(
-                    f"Dados extraídos em {_agora_brasilia().strftime('%d/%m/%Y às %H:%M')} (GMT-3). "
-                    "Fonte: Banco Central do Brasil via API /informes/rest/pessoasJuridicas (horário exibido em GMT-3)"
-                )
+                st.caption(f"Consulta ao cadastro do BC em {_agora_brasilia().strftime('%d/%m/%Y, %H:%M')}.")
 
 elif menu == "Evolução":
     if _garantir_dados_principais("Evolução"):
         st.markdown("### Evolução")
-        render_module_help("Evolução")
+        render_module_help("Evolução", note=AVISO_CARTEIRA_REFERENCIA)
 
         # Diagnóstico raiz: CET1 na Evolução vinha vazio quando `dados_capital`
         # ainda não estava carregado nesta aba.
@@ -16217,7 +16237,6 @@ elif menu == "Evolução":
         )
         for _aviso in _avisos_evolucao:
             st.caption(_aviso)
-        st.caption(AVISO_CARTEIRA_REFERENCIA)
         periodos_capital_evolucao = tuple(
             df_ano.get("Período", pd.Series(dtype="object")).dropna().astype(str).unique().tolist()
         )
@@ -16253,10 +16272,10 @@ elif menu == "Evolução":
             revision=f"evolucao:{instituicao}:{periodo_inicio}:{periodo_final}",
         )
         st.plotly_chart(fig_ev, key="evolucao_chart", width="stretch", config={"displaylogo": False})
-        label_note = " Rótulos nos últimos dados; histórico completo no hover." if len(ano_labels) > 8 else ""
+        label_note = " Rótulos só nos últimos pontos; os demais aparecem ao passar o cursor." if len(ano_labels) > 8 else ""
         _escala_y, _escala_y2 = axis_scale(df_graph, "y")[1], axis_scale(df_graph, "y2")[1]
-        _escala = _escala_y if _escala_y == _escala_y2 else f"{_escala_y} (Lucro e PL) e {_escala_y2} (Carteira e Core Funding)"
-        st.caption(f"Valores em {_escala} · Lucro acumulado no ano · Fonte: BCB IFData." + label_note)
+        _escala = _escala_y if _escala_y == _escala_y2 else f"{_escala_y} (lucro e PL) e {_escala_y2} (carteira e core funding)"
+        st.caption(f"Valores em {_escala}; lucro acumulado no ano.{label_note}")
 
         evolucao_glossario = {label: get_help_text(label) for label in (
             "ROE Ac. Anualizado (%)",
@@ -16282,21 +16301,17 @@ elif menu == "Evolução":
         if evol_marker_presence.get("fallback") or evol_marker_presence.get("unavailable"):
             notas_status = []
             if evol_marker_presence.get("fallback"):
-                notas_status.append("* = fallback analítico explícito")
+                notas_status.append("* valor por regra alternativa")
             if evol_marker_presence.get("unavailable"):
-                notas_status.append("† = indisponibilidade com causa identificada")
-            st.caption(" | ".join(notas_status) + ". Passe o mouse sobre a célula para ver a origem/limitação.")
+                notas_status.append("† indisponível, com causa identificada")
+            st.caption("; ".join(notas_status) + ". A origem aparece ao passar o cursor sobre a célula.")
 
-        # [CHANGE] Data: 2026-04-05 | Aba: Evolução | Prioridade: P1
-        # Motivo: exportações Excel/PNG eram geradas em todo rerender e inflavam o tempo de troca de IF.
-        # Solução: geração lazy sob demanda com invalidação por seleção + tokens dos caches relevantes.
-        # Impacto: apenas no fluxo de exportação da aba Evolução; dados exibidos e memória de cálculo preservados.
-        # Testado em: render da aba Evolução via AppTest e py_compile do app.
-        st.markdown("#### Exportar")
-        # Same selected values as the screen, generated only on download.
+        # Exportação sob demanda: cada arquivo é gerado só no clique, com os mesmos valores da tela.
         from utils.evolucao_pptx_export import export_evolucao_powerpoint
 
-        instituicao_arquivo_pptx = re.sub(r"[^\w\-.]+", "_", str(instituicao), flags=re.UNICODE).strip("_") or "instituicao"
+        _arq_ev = re.sub(r"[^\w\-.]+", "_", str(instituicao), flags=re.UNICODE).strip("_") or "instituicao"
+        _sufixo_ev = f"{_arq_ev}_{periodo_inicio.replace('/', '-')}_{periodo_final.replace('/', '-')}"
+        _xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
         def _download_evolucao_powerpoint():
             return export_evolucao_powerpoint(
@@ -16313,243 +16328,186 @@ elif menu == "Evolução":
                 ),
             )
 
-        st.download_button(
-            "PowerPoint · gráfico e tabela",
-            data=_download_evolucao_powerpoint,
-            file_name=f"evolucao_{instituicao_arquivo_pptx}_{periodo_inicio.replace('/', '-')}_{periodo_final.replace('/', '-')}.pptx",
-            mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-            key="evolucao_powerpoint",
-            on_click="ignore",
-            width="stretch",
-        )
-        export_signature_key = "evolucao_export_signature"
-        export_payload_key = "evolucao_export_payload"
-        selection_signature = (
-            instituicao,
-            periodo_inicio,
-            periodo_final,
-            tuple(periodos_cols),
-            "evolucao-visual-v2-codinst",
-            _cache_version_token("principal"),
-            _cache_version_token("ativo"),
-            _cache_version_token("passivo"),
-            _cache_version_token("capital"),
-        )
-        if st.session_state.get(export_signature_key) != selection_signature:
-            st.session_state.pop(export_payload_key, None)
-            st.session_state[export_signature_key] = selection_signature
+        def _download_evolucao_excel_tabela():
+            return _gerar_excel_evolucao_tabela_visual(
+                df_show=df_show_visual,
+                periodos_cols=periodos_cols,
+                instituicao=instituicao,
+                periodo_inicio=periodo_inicio,
+                periodo_final=periodo_final,
+                df_ano=df_ano,
+                core_funding_trace_map=core_funding_trace_map,
+                carteira_trace_map=carteira_trace_map,
+                marker_presence=evol_marker_presence,
+            ).getvalue()
 
-        if st.button("Preparar arquivos de exportação", key="evolucao_prepare_exports", width="stretch"):
-            with st.spinner("Preparando Excel e imagens..."):
-                buffer_excel_visual = _gerar_excel_evolucao_tabela_visual(
-                    df_show=df_show_visual,
-                    periodos_cols=periodos_cols,
-                    instituicao=instituicao,
-                    periodo_inicio=periodo_inicio,
-                    periodo_final=periodo_final,
-                    df_ano=df_ano,
-                    core_funding_trace_map=core_funding_trace_map,
-                    carteira_trace_map=carteira_trace_map,
-                    marker_presence=evol_marker_presence,
-                )
-                buffer_excel = _gerar_excel_evolucao_dados_puros(
-                    instituicao=instituicao,
-                    df_graph=df_graph,
-                    df_metric=df_metric,
-                    df_ano=df_ano,
-                    core_funding_trace_map=core_funding_trace_map,
-                    carteira_trace_map=carteira_trace_map,
-                )
+        def _download_evolucao_excel_dados():
+            return _gerar_excel_evolucao_dados_puros(
+                instituicao=instituicao,
+                df_graph=df_graph,
+                df_metric=df_metric,
+                df_ano=df_ano,
+                core_funding_trace_map=core_funding_trace_map,
+                carteira_trace_map=carteira_trace_map,
+            ).getvalue()
 
-                st.session_state[export_payload_key] = {
-                    "excel_visual": buffer_excel_visual.getvalue(),
-                    "excel_raw": buffer_excel.getvalue(),
-                    "grafico_png": _plotly_fig_to_png_bytes(fig_ev),
-                    "tabela_png": _gerar_png_tabela_evolucao(df_show_visual, periodos_cols, marker_presence=evol_marker_presence),
-                }
-            st.rerun()
+        def _download_evolucao_tabela_png():
+            return _gerar_png_tabela_evolucao(df_show_visual, periodos_cols, marker_presence=evol_marker_presence) or b""
 
-        exports_payload = st.session_state.get(export_payload_key)
-        if exports_payload:
-            col_export1, col_export2, col_export3, col_export4 = st.columns(4)
-            instituicao_arquivo = re.sub(r"[^\w\-.]+", "_", str(instituicao), flags=re.UNICODE).strip("_") or "instituicao"
-
-            with col_export1:
+        with st.container(horizontal=True, key="evolucao_exportar"):
+            st.space("stretch")
+            with st.popover("Exportar", icon=":material/download:", type="tertiary"):
                 st.download_button(
-                    label="Download Excel",
-                    data=exports_payload["excel_visual"],
-                    file_name=f"evolucao_tabela_visual_{instituicao_arquivo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    key="evolucao_excel_visual",
-                    width="stretch",
-                    on_click="ignore",
+                    "PowerPoint, gráfico e tabela", data=_download_evolucao_powerpoint,
+                    file_name=f"evolucao_{_sufixo_ev}.pptx",
+                    mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    key="evolucao_powerpoint", on_click="ignore", width="stretch",
                 )
-
-            with col_export2:
                 st.download_button(
-                    label="Download Dados Puros",
-                    data=exports_payload["excel_raw"],
-                    file_name=f"evolucao_{instituicao_arquivo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    key="evolucao_excel",
-                    width="stretch",
-                    on_click="ignore",
+                    "Excel, tabela formatada", data=_download_evolucao_excel_tabela,
+                    file_name=f"evolucao_tabela_{_sufixo_ev}.xlsx", mime=_xlsx,
+                    key="evolucao_excel_visual", on_click="ignore", width="stretch",
                 )
+                st.download_button(
+                    "Excel, dados", data=_download_evolucao_excel_dados,
+                    file_name=f"evolucao_dados_{_sufixo_ev}.xlsx", mime=_xlsx,
+                    key="evolucao_excel", on_click="ignore", width="stretch",
+                )
+                st.download_button(
+                    "Imagem da tabela", data=_download_evolucao_tabela_png,
+                    file_name=f"evolucao_tabela_{_sufixo_ev}.png", mime="image/png",
+                    key="evolucao_tabela_png", on_click="ignore", width="stretch",
+                )
+                st.caption("O gráfico pode ser salvo como imagem pelo ícone de câmera ao passar o cursor sobre ele.")
 
-            with col_export3:
-                png_bytes = exports_payload.get("grafico_png")
-                if png_bytes:
-                    st.download_button(
-                        label="exportar gráfico PNG",
-                        data=png_bytes,
-                        file_name=f"evolucao_grafico_{instituicao_arquivo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png",
-                        mime="image/png",
-                        key="evolucao_grafico_png",
-                        width="stretch",
-                        on_click="ignore",
-                    )
+        # Memória de cálculo e glossário num só lugar, fechado por padrão.
+        with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
+            _aba_memoria_ev, _aba_glossario_ev = st.tabs(["Memória de cálculo", "Glossário"])
+            with _aba_memoria_ev:
+                memoria_rows = []
+                capital_base = _construir_componentes_capital_instituicao_slice(
+                    _cache_version_token("capital"),
+                    _alias_signature_cache_key(),
+                    tuple(periodos_capital_evolucao),
+                    instituicao,
+                )
+                if not capital_base.empty and "Instituição" in capital_base.columns:
+                    capital_base = capital_base[capital_base["Instituição"] == instituicao].copy()
+                for _, row in df_ano.iterrows():
+                    periodo_ref = row.get("Período")
+                    label_periodo = row.get("LabelPeriodo", periodo_ref)
+                    tri_key_ref = None
+                    _parsed_ref = _parse_periodo(periodo_ref) if periodo_ref else None
+                    if _parsed_ref:
+                        _parte_ref, _ano_ref, _ = _parsed_ref
+                        _tri_ref = _parte_periodo_para_trimestre_idx(_parte_ref)
+                        if _tri_ref is not None:
+                            tri_key_ref = f"{_tri_ref}/{_ano_ref}"
+                    ll = pd.to_numeric(pd.Series([row.get("Lucro Líquido Acumulado YTD")]), errors="coerce").iloc[0]
+                    pl = pd.to_numeric(pd.Series([row.get("Patrimônio Líquido")]), errors="coerce").iloc[0]
+                    cart = pd.to_numeric(pd.Series([row.get("Carteira de Crédito Bruta")]), errors="coerce").iloc[0]
+                    core = pd.to_numeric(pd.Series([row.get("Core Funding")]), errors="coerce").iloc[0]
+                    roe = pd.to_numeric(pd.Series([row.get("ROE Ac. Anualizado (%)")]), errors="coerce").iloc[0]
+                    cart_pl = pd.to_numeric(pd.Series([row.get("Carteira de Crédito Bruta / PL")]), errors="coerce").iloc[0]
+                    comp_cart = carteira_memoria_map.get(str(tri_key_ref), {}) if tri_key_ref else {}
+                    comp_core = core_funding_memoria_map.get(periodo_ref, {})
+                    cart_memoria = _fmt_mm_plot(cart)
+                    cart_status = str(comp_cart.get("status") or "").strip()
+                    cart_source = str(comp_cart.get("source") or "").strip()
+                    if cart_status == "fallback_net_components":
+                        cart_memoria = (
+                            f"{_fmt_mm_plot(comp_cart.get('net_e'))} + {_fmt_mm_plot(comp_cart.get('net_f'))} + "
+                            f"{_fmt_mm_plot(comp_cart.get('net_g'))} + {_fmt_mm_plot(comp_cart.get('net_h'))} = {_fmt_mm_plot(cart)}"
+                        )
+                        if cart_source:
+                            cart_memoria += f" (fallback explícito: {cart_source})"
+                    elif cart_status == "missing_required_component":
+                        cart_memoria = "N/D (faltou ao menos um componente obrigatório do Rel. 2 para a regra canônica do período)"
+                    elif comp_cart and row.get("Ano", 0) >= 2025:
+                        cart_memoria = (
+                            f"{_fmt_mm_plot(comp_cart.get('e1'))} + {_fmt_mm_plot(comp_cart.get('f1'))} + "
+                            f"{_fmt_mm_plot(comp_cart.get('g1'))} + {_fmt_mm_plot(comp_cart.get('h1'))} = {_fmt_mm_plot(cart)}"
+                        )
+                    elif comp_cart:
+                        cart_memoria = (
+                            f"{_fmt_mm_plot(comp_cart.get('d1'))} + {_fmt_mm_plot(comp_cart.get('e1_alt'))} + "
+                            f"{_fmt_mm_plot(comp_cart.get('f_outros'))} = {_fmt_mm_plot(cart)}"
+                        )
+                    core_trace = core_funding_trace_map.get(str(periodo_ref), {}) or {}
+                    core_status = str(core_trace.get("status") or "").strip()
+                    core_note = str(core_trace.get("note") or "").strip()
+                    core_memoria = _fmt_mm_plot(core)
+                    if core_status == "official_components" and comp_core:
+                        core_memoria = (
+                            f"{_fmt_mm_plot(comp_core.get('captacoes'))} + {_fmt_mm_plot(comp_core.get('instr_capital'))} = {_fmt_mm_plot(core)}"
+                        )
+                    elif core_status == "official_captacoes" and comp_core:
+                        core_memoria = f"{_fmt_mm_plot(comp_core.get('captacoes'))} = {_fmt_mm_plot(core)}"
+                    elif core_status == "fallback_capitacoes_view":
+                        core_memoria = f"{_fmt_mm_plot(core)} (fallback explícito para Captações)"
+                        if core_note:
+                            core_memoria += f" — {core_note}"
+                    elif core_status == "missing_required_component":
+                        core_memoria = "N/D (em 2025+, faltou um dos componentes obrigatórios do Rel. 3)"
+                    elif core_status == "missing":
+                        core_memoria = "N/D (sem insumo suficiente no Rel. 3)"
+                    elif core_note:
+                        base_memoria = core_memoria or "N/D"
+                        core_memoria = f"{base_memoria} ({core_note})"
 
-            with col_export4:
-                tabela_png = exports_payload.get("tabela_png")
-                if tabela_png:
-                    st.download_button(
-                        label="exportar tabela PNG",
-                        data=tabela_png,
-                        file_name=f"evolucao_tabela_{instituicao_arquivo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png",
-                        mime="image/png",
-                        key="evolucao_tabela_png",
-                        width="stretch",
-                        on_click="ignore",
-                    )
-        else:
-            st.caption("Exports são gerados sob demanda e não entram no tempo principal de renderização da aba.")
-
-        # Memória de cálculo: componentes de cada variável exibida na Evolução (por período/IF selecionados).
-        with st.expander("Memória de cálculo — Evolução", expanded=False):
-            memoria_rows = []
-            capital_base = _construir_componentes_capital_instituicao_slice(
-                _cache_version_token("capital"),
-                _alias_signature_cache_key(),
-                tuple(periodos_capital_evolucao),
-                instituicao,
-            )
-            if not capital_base.empty and "Instituição" in capital_base.columns:
-                capital_base = capital_base[capital_base["Instituição"] == instituicao].copy()
-            for _, row in df_ano.iterrows():
-                periodo_ref = row.get("Período")
-                label_periodo = row.get("LabelPeriodo", periodo_ref)
-                tri_key_ref = None
-                _parsed_ref = _parse_periodo(periodo_ref) if periodo_ref else None
-                if _parsed_ref:
-                    _parte_ref, _ano_ref, _ = _parsed_ref
-                    _tri_ref = _parte_periodo_para_trimestre_idx(_parte_ref)
-                    if _tri_ref is not None:
-                        tri_key_ref = f"{_tri_ref}/{_ano_ref}"
-                ll = pd.to_numeric(pd.Series([row.get("Lucro Líquido Acumulado YTD")]), errors="coerce").iloc[0]
-                pl = pd.to_numeric(pd.Series([row.get("Patrimônio Líquido")]), errors="coerce").iloc[0]
-                cart = pd.to_numeric(pd.Series([row.get("Carteira de Crédito Bruta")]), errors="coerce").iloc[0]
-                core = pd.to_numeric(pd.Series([row.get("Core Funding")]), errors="coerce").iloc[0]
-                roe = pd.to_numeric(pd.Series([row.get("ROE Ac. Anualizado (%)")]), errors="coerce").iloc[0]
-                cart_pl = pd.to_numeric(pd.Series([row.get("Carteira de Crédito Bruta / PL")]), errors="coerce").iloc[0]
-                comp_cart = carteira_memoria_map.get(str(tri_key_ref), {}) if tri_key_ref else {}
-                comp_core = core_funding_memoria_map.get(periodo_ref, {})
-                cart_memoria = _fmt_mm_plot(cart)
-                cart_status = str(comp_cart.get("status") or "").strip()
-                cart_source = str(comp_cart.get("source") or "").strip()
-                if cart_status == "fallback_net_components":
-                    cart_memoria = (
-                        f"{_fmt_mm_plot(comp_cart.get('net_e'))} + {_fmt_mm_plot(comp_cart.get('net_f'))} + "
-                        f"{_fmt_mm_plot(comp_cart.get('net_g'))} + {_fmt_mm_plot(comp_cart.get('net_h'))} = {_fmt_mm_plot(cart)}"
-                    )
-                    if cart_source:
-                        cart_memoria += f" (fallback explícito: {cart_source})"
-                elif cart_status == "missing_required_component":
-                    cart_memoria = "N/D (faltou ao menos um componente obrigatório do Rel. 2 para a regra canônica do período)"
-                elif comp_cart and row.get("Ano", 0) >= 2025:
-                    cart_memoria = (
-                        f"{_fmt_mm_plot(comp_cart.get('e1'))} + {_fmt_mm_plot(comp_cart.get('f1'))} + "
-                        f"{_fmt_mm_plot(comp_cart.get('g1'))} + {_fmt_mm_plot(comp_cart.get('h1'))} = {_fmt_mm_plot(cart)}"
-                    )
-                elif comp_cart:
-                    cart_memoria = (
-                        f"{_fmt_mm_plot(comp_cart.get('d1'))} + {_fmt_mm_plot(comp_cart.get('e1_alt'))} + "
-                        f"{_fmt_mm_plot(comp_cart.get('f_outros'))} = {_fmt_mm_plot(cart)}"
-                    )
-                core_trace = core_funding_trace_map.get(str(periodo_ref), {}) or {}
-                core_status = str(core_trace.get("status") or "").strip()
-                core_note = str(core_trace.get("note") or "").strip()
-                core_memoria = _fmt_mm_plot(core)
-                if core_status == "official_components" and comp_core:
-                    core_memoria = (
-                        f"{_fmt_mm_plot(comp_core.get('captacoes'))} + {_fmt_mm_plot(comp_core.get('instr_capital'))} = {_fmt_mm_plot(core)}"
-                    )
-                elif core_status == "official_captacoes" and comp_core:
-                    core_memoria = f"{_fmt_mm_plot(comp_core.get('captacoes'))} = {_fmt_mm_plot(core)}"
-                elif core_status == "fallback_capitacoes_view":
-                    core_memoria = f"{_fmt_mm_plot(core)} (fallback explícito para Captações)"
-                    if core_note:
-                        core_memoria += f" — {core_note}"
-                elif core_status == "missing_required_component":
-                    core_memoria = "N/D (em 2025+, faltou um dos componentes obrigatórios do Rel. 3)"
-                elif core_status == "missing":
-                    core_memoria = "N/D (sem insumo suficiente no Rel. 3)"
-                elif core_note:
-                    base_memoria = core_memoria or "N/D"
-                    core_memoria = f"{base_memoria} ({core_note})"
-
-                memoria_rows.extend([
-                    {"Período": label_periodo, "Métrica": "Lucro Líquido Acumulado", "Memória de cálculo": _fmt_mm_plot(ll)},
-                    {"Período": label_periodo, "Métrica": "Patrimônio Líquido", "Memória de cálculo": _fmt_mm_plot(pl)},
-                    {"Período": label_periodo, "Métrica": "Carteira de Crédito*", "Memória de cálculo": cart_memoria},
-                    {"Período": label_periodo, "Métrica": "Core Funding*", "Memória de cálculo": core_memoria},
-                    {
-                        "Período": label_periodo,
-                        "Métrica": "Carteira de Crédito* / PL",
-                        "Memória de cálculo": (
-                            f"{_fmt_mm_plot(cart)} ÷ {_fmt_mm_plot(pl)} = {f'{cart_pl:.2f}x'.replace('.', ',') if pd.notna(cart_pl) else 'N/D'}"
-                        ),
-                    },
-                    {
-                        "Período": label_periodo,
-                        "Métrica": "ROE Ac. Anualizado (%)",
-                        "Memória de cálculo": _fmt_pct(roe) if pd.notna(roe) else "N/D",
-                    },
-                ])
-
-                if capital_base.empty or periodo_ref not in capital_base.get("Período", pd.Series(dtype="object")).astype(str).values:
                     memoria_rows.extend([
-                        {"Período": label_periodo, "Métrica": "Índice de Capital Principal (CET1)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
-                        {"Período": label_periodo, "Métrica": "Índice de Capital T1 (%)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
-                        {"Período": label_periodo, "Métrica": "Índice de Basileia Total (%)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
+                        {"Período": label_periodo, "Métrica": "Lucro Líquido Acumulado", "Memória de cálculo": _fmt_mm_plot(ll)},
+                        {"Período": label_periodo, "Métrica": "Patrimônio Líquido", "Memória de cálculo": _fmt_mm_plot(pl)},
+                        {"Período": label_periodo, "Métrica": "Carteira de Crédito*", "Memória de cálculo": cart_memoria},
+                        {"Período": label_periodo, "Métrica": "Core Funding*", "Memória de cálculo": core_memoria},
+                        {
+                            "Período": label_periodo,
+                            "Métrica": "Carteira de Crédito* / PL",
+                            "Memória de cálculo": (
+                                f"{_fmt_mm_plot(cart)} ÷ {_fmt_mm_plot(pl)} = {f'{cart_pl:.2f}x'.replace('.', ',') if pd.notna(cart_pl) else 'N/D'}"
+                            ),
+                        },
+                        {
+                            "Período": label_periodo,
+                            "Métrica": "ROE Ac. Anualizado (%)",
+                            "Memória de cálculo": _fmt_pct(roe) if pd.notna(roe) else "N/D",
+                        },
                     ])
-                    continue
 
-                cap_per = capital_base[capital_base["Período"].astype(str) == str(periodo_ref)].copy().tail(1)
-                cols_cap, _, _, _ = _mapear_colunas_capital(cap_per)
-                c_princ = pd.to_numeric(cap_per.get(cols_cap.get("Capital Principal")), errors="coerce").iloc[0] if cols_cap.get("Capital Principal") else np.nan
-                c_comp = pd.to_numeric(cap_per.get(cols_cap.get("Capital Complementar")), errors="coerce").iloc[0] if cols_cap.get("Capital Complementar") else np.nan
-                c_n2 = pd.to_numeric(cap_per.get(cols_cap.get("Capital Nível II")), errors="coerce").iloc[0] if cols_cap.get("Capital Nível II") else np.nan
-                rwa = pd.to_numeric(cap_per.get(cols_cap.get("RWA Total")), errors="coerce").iloc[0] if cols_cap.get("RWA Total") else np.nan
-                cet1 = pd.to_numeric(pd.Series([row.get("Índice de Capital Principal (CET1)")]), errors="coerce").iloc[0]
-                t1 = pd.to_numeric(pd.Series([row.get("Índice de Capital T1 (%)")]), errors="coerce").iloc[0]
-                bas = pd.to_numeric(pd.Series([row.get("Índice de Basileia Total (%)")]), errors="coerce").iloc[0]
-                memoria_rows.extend([
-                    {"Período": label_periodo, "Métrica": "Índice de Capital Principal (CET1)", "Memória de cálculo": f"{_fmt_mm_plot(c_princ)} ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(cet1) if pd.notna(cet1) else 'N/D'}"},
-                    {"Período": label_periodo, "Métrica": "Índice de Capital T1 (%)", "Memória de cálculo": f"({_fmt_mm_plot(c_princ)} + {_fmt_mm_plot(c_comp)}) ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(t1) if pd.notna(t1) else 'N/D'}"},
-                    {"Período": label_periodo, "Métrica": "Índice de Basileia Total (%)", "Memória de cálculo": f"({_fmt_mm_plot(c_princ)} + {_fmt_mm_plot(c_comp)} + {_fmt_mm_plot(c_n2)}) ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(bas) if pd.notna(bas) else 'N/D'}"},
-                ])
+                    if capital_base.empty or periodo_ref not in capital_base.get("Período", pd.Series(dtype="object")).astype(str).values:
+                        memoria_rows.extend([
+                            {"Período": label_periodo, "Métrica": "Índice de Capital Principal (CET1)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
+                            {"Período": label_periodo, "Métrica": "Índice de Capital T1 (%)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
+                            {"Período": label_periodo, "Métrica": "Índice de Basileia Total (%)", "Memória de cálculo": "N/D (sem Rel. 5 no período/IF)"},
+                        ])
+                        continue
 
-            if memoria_rows:
-                st.dataframe(pd.DataFrame(memoria_rows), width="stretch", hide_index=True)
-            else:
-                st.info("memória de cálculo indisponível para os filtros atuais.")
+                    cap_per = capital_base[capital_base["Período"].astype(str) == str(periodo_ref)].copy().tail(1)
+                    cols_cap, _, _, _ = _mapear_colunas_capital(cap_per)
+                    c_princ = pd.to_numeric(cap_per.get(cols_cap.get("Capital Principal")), errors="coerce").iloc[0] if cols_cap.get("Capital Principal") else np.nan
+                    c_comp = pd.to_numeric(cap_per.get(cols_cap.get("Capital Complementar")), errors="coerce").iloc[0] if cols_cap.get("Capital Complementar") else np.nan
+                    c_n2 = pd.to_numeric(cap_per.get(cols_cap.get("Capital Nível II")), errors="coerce").iloc[0] if cols_cap.get("Capital Nível II") else np.nan
+                    rwa = pd.to_numeric(cap_per.get(cols_cap.get("RWA Total")), errors="coerce").iloc[0] if cols_cap.get("RWA Total") else np.nan
+                    cet1 = pd.to_numeric(pd.Series([row.get("Índice de Capital Principal (CET1)")]), errors="coerce").iloc[0]
+                    t1 = pd.to_numeric(pd.Series([row.get("Índice de Capital T1 (%)")]), errors="coerce").iloc[0]
+                    bas = pd.to_numeric(pd.Series([row.get("Índice de Basileia Total (%)")]), errors="coerce").iloc[0]
+                    memoria_rows.extend([
+                        {"Período": label_periodo, "Métrica": "Índice de Capital Principal (CET1)", "Memória de cálculo": f"{_fmt_mm_plot(c_princ)} ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(cet1) if pd.notna(cet1) else 'N/D'}"},
+                        {"Período": label_periodo, "Métrica": "Índice de Capital T1 (%)", "Memória de cálculo": f"({_fmt_mm_plot(c_princ)} + {_fmt_mm_plot(c_comp)}) ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(t1) if pd.notna(t1) else 'N/D'}"},
+                        {"Período": label_periodo, "Métrica": "Índice de Basileia Total (%)", "Memória de cálculo": f"({_fmt_mm_plot(c_princ)} + {_fmt_mm_plot(c_comp)} + {_fmt_mm_plot(c_n2)}) ÷ {_fmt_mm_plot(rwa)} = {_fmt_pct(bas) if pd.notna(bas) else 'N/D'}"},
+                    ])
 
-        with st.expander("Mini-glossário", expanded=False):
-            for label in ("Core Funding*", "Carteira de Crédito*", "ROE Ac. Anualizado (%)",
-                          "Carteira de Crédito* / PL", "Índice de Basileia Total (%)",
-                          "Índice de Capital Principal (CET1)"):
-                st.markdown(f"**{label}**")
-                st.write(get_help_text(label))
+                if memoria_rows:
+                    st.dataframe(pd.DataFrame(memoria_rows), width="stretch", hide_index=True)
+                else:
+                    st.info("memória de cálculo indisponível para os filtros atuais.")
+
+            with _aba_glossario_ev:
+                for label in ("Core Funding*", "Carteira de Crédito*", "ROE Ac. Anualizado (%)",
+                              "Carteira de Crédito* / PL", "Índice de Basileia Total (%)",
+                              "Índice de Capital Principal (CET1)"):
+                    st.markdown(f"**{label}**")
+                    st.write(get_help_text(label))
         tempo_total_evolucao = time.perf_counter() - t0_evolucao
         _timer_store_elapsed("evolucao_timer_state", evolucao_signature, tempo_total_evolucao)
         _timer_render_caption("evolucao_timer_state", timer_box_evolucao, "Tempo de carregamento da aba Evolução")
@@ -16559,6 +16517,7 @@ elif menu == "Evolução":
 
 
 elif menu == "Scatter Plot":
+    st.markdown("### Scatter Plot")
     render_module_help("Scatter Plot")
     if _garantir_dados_principais("Scatter Plot"):
         t0_scatter_total = time.perf_counter()
@@ -16664,9 +16623,11 @@ elif menu == "Scatter Plot":
         _log_roe_trace(df_periodo, "scatter_df_periodo", periodo_hint=periodo_scatter)
 
         df_scatter_health = _scatter_variable_health(df_periodo, colunas_scatter, scatter_display_to_internal)
-        with st.expander("diagnóstico de variáveis do scatter", expanded=False):
-            st.caption("Use esta tabela para decidir quais variáveis remover: status e cobertura no período selecionado.")
-            st.dataframe(df_scatter_health, width='stretch', hide_index=True)
+        # Diagnóstico de cobertura: só no modo de diagnóstico, para não poluir a tela.
+        if _modo_diagnostico():
+            with st.expander("Diagnóstico de variáveis", expanded=False):
+                st.caption("Status e cobertura de cada variável no período selecionado.")
+                st.dataframe(df_scatter_health, width='stretch', hide_index=True)
 
         if bancos_selecionados:
             # Usa os bancos selecionados no multiselect
@@ -16722,7 +16683,7 @@ elif menu == "Scatter Plot":
         scatter_color_map = st.session_state[scatter_color_state_key]
         scatter_bancos_visiveis = df_scatter_plot['Instituição'].dropna().astype(str).unique().tolist()
         if scatter_bancos_visiveis:
-            with st.expander("🎨 Personalizar cores", expanded=False):
+            with st.expander("Personalizar cores", expanded=False, icon=":material/palette:"):
                 linhas_cores_scatter = 1 if len(scatter_bancos_visiveis) <= 8 else 2
                 colunas_por_linha_scatter = max(1, math.ceil(len(scatter_bancos_visiveis) / linhas_cores_scatter))
                 bancos_scatter_enumerados = list(enumerate(scatter_bancos_visiveis))
@@ -16828,7 +16789,6 @@ elif menu == "Scatter Plot":
             ))
 
         # Título dinâmico - Scatter Plot t=1
-        st.markdown("#### Scatter Plot t=1")
         if bancos_selecionados:
             titulo_scatter = f'{scatter_internal_to_display.get(var_y, var_y)} vs {scatter_internal_to_display.get(var_x, var_x)} - {periodo_scatter} ({len(df_scatter)} bancos)'
         else:
@@ -16864,7 +16824,8 @@ elif menu == "Scatter Plot":
         ]
         _scatter_footers = [footer for footer in _scatter_footers if footer]
         if _scatter_footers:
-            st.caption("Definições e fontes — " + " | ".join(_scatter_footers))
+            with st.expander("Definições", expanded=False, icon=":material/menu_book:"):
+                st.markdown("\n\n".join(_scatter_footers))
         scatter_diag_tempos["total_ate_t1_s"] = time.perf_counter() - t0_scatter_total
 
         if st.session_state.get("modo_diagnostico"):
@@ -16882,9 +16843,9 @@ elif menu == "Scatter Plot":
         # ============================================================
         # SCATTER PLOT t=2 - Comparação entre dois períodos
         # ============================================================
-        st.markdown("---")
-        st.markdown("#### Scatter Plot t=2")
-        st.caption("Visualize a movimentação dos bancos entre dois períodos")
+        st.divider()
+        st.markdown("#### Movimento entre dois períodos")
+        st.caption("Para onde cada instituição se deslocou no plano.")
         mostrar_labels_scatter_n2 = st.toggle("Rótulos", value=False, key="scatter_labels_t2")
 
         # Seletores para os dois períodos
@@ -17228,7 +17189,8 @@ elif menu == "Scatter Plot":
                 ]
                 _scatter_n2_footers = [footer for footer in _scatter_n2_footers if footer]
                 if _scatter_n2_footers:
-                    st.caption("Definições e fontes — " + " | ".join(_scatter_n2_footers))
+                    with st.expander("Definições", expanded=False, icon=":material/menu_book:"):
+                        st.markdown("\n\n".join(_scatter_n2_footers))
 
                 # Legenda explicativa
                 st.caption("○ Círculo vazio = período inicial | ● Círculo cheio = período subsequente | → Seta indica direção da movimentação")
@@ -17359,32 +17321,19 @@ elif menu == "Rankings":
                 if not periodo_resumo:
                     periodo_resumo = [periodo_default_rank] if periodo_default_rank else []
             with col_indicador:
+                _indicador_atual = st.session_state.get("indicador_resumo")
+                if _indicador_atual not in indicadores_ordenados and indicadores_ordenados:
+                    _indicador_atual = indicadores_ordenados[0]
                 indicador_label = st.selectbox(
                     "Indicador",
                     indicadores_ordenados,
-                    key="indicador_resumo"
+                    key="indicador_resumo",
+                    # A definição fica no (i) do seletor, e não numa legenda repetida abaixo dele.
+                    help=_RANKINGS_GLOSSARIO.get(_indicador_atual) or "Definição no Glossário.",
                 )
             coluna_peso_resumo = None
             tipo_media_label = "Média simples"
             modo_ordenacao = "Ordenar por valor"
-            # Evita regressão de parsing em deploy: manter ajuda inline (sem st.popover neste bloco).
-            _def = _RANKINGS_GLOSSARIO.get(indicador_label)
-            if _def:
-                st.caption(f"{indicador_label}: {_def}")
-            else:
-                st.caption("info — definição não disponível; consulte o Glossário.")
-            with st.expander("Mini-glossário", expanded=False):
-                st.markdown(
-                    "\n".join(
-                        [
-                            f"**{indicador_label}**: {_def or 'Definição não disponível.'}",
-                            "",
-                            "**Média seleção**: média aritmética simples das instituições atualmente selecionadas.",
-                            "**Média SFN**: média simples das instituições com dados na base e no período. Cada instituição tem o mesmo peso; o resultado pode diferir de uma razão calculada sobre os saldos agregados do sistema.",
-                        ]
-                    )
-                )
-
             periodo_pool_ref = periodo_resumo[0] if periodo_resumo else None
 
             # PERF: bank list from a per-period parquet slice; fallback preserves legacy session cache.
@@ -17433,7 +17382,8 @@ elif menu == "Rankings":
                     bancos_todos,
                     default=[] if pool_base != "Manual" else _default_bancos_rank,
                     key="bancos_resumo_v2",
-                    max_selections=40
+                    max_selections=40,
+                    placeholder="Escolha instituições",
                 )
                 bancos_selecionados = list(dict.fromkeys((bancos_pool or []) + (bancos_manualmente_adicionados or [])))
                 if len(bancos_selecionados) > 5 and len(periodo_resumo) > 4:
@@ -18479,36 +18429,17 @@ elif menu == "Rankings":
                                 with st.expander("Médias por período", expanded=False):
                                     st.dataframe(df_medias_capital, width="stretch", hide_index=True)
 
-                            st.markdown("#### Exportar")
-                            col_export_a, col_export_b = st.columns(2)
-                            with col_export_a:
-                                if st.button("Gerar Excel", key="rankings_basileia_gerar_excel"):
-                                    buffer_excel = _gerar_excel_rankings_capital_dados_puros(
-                                        df_export=df_export_capital,
-                                        periodos_ref=list(periodo_resumo),
-                                        bancos_referencia=list(bancos_selecionados),
-                                        df_source=df_periodo_cap,
-                                    )
-                                    st.download_button(
-                                        label="Download Excel",
-                                        data=buffer_excel,
-                                        file_name=f"indice_basileia_{periodo_resumo_base.replace('/', '-')}.xlsx",
-                                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                        key="exportar_resumo_excel_basileia",
-                                        width="content",
-                                    )
-                            with col_export_b:
-                                if st.button("Gerar PNG", key="rankings_basileia_gerar_png"):
-                                    png_bytes = _plotly_fig_to_png_bytes(fig_basileia)
-                                    if png_bytes:
-                                        st.download_button(
-                                            label="exportar gráfico PNG",
-                                            data=png_bytes,
-                                            file_name=f"indice_basileia_{periodo_resumo_base.replace('/', '-')}.png",
-                                            mime="image/png",
-                                            key="exportar_grafico_png_basileia",
-                                            width="stretch",
-                                        )
+                            _popover_exportar("rankings_basileia", [(
+                                "Excel, dados",
+                                lambda: _gerar_excel_rankings_capital_dados_puros(
+                                    df_export=df_export_capital,
+                                    periodos_ref=list(periodo_resumo),
+                                    bancos_referencia=list(bancos_selecionados),
+                                    df_source=df_periodo_cap,
+                                ).getvalue(),
+                                f"indice_basileia_{periodo_resumo_base.replace('/', '-')}.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            )])
                 else:
                     if df_selecionado.empty:
                         st.info("selecione instituições ou ajuste os filtros para visualizar o ranking.")
@@ -18640,8 +18571,14 @@ elif menu == "Rankings":
                             )
                             _renderizar_memoria_roe_rankings(df, bancos_selecionados, periodo_resumo, indicador_label)
                             _ranking_footer = get_help_text(indicador_label)
-                            if _ranking_footer:
-                                st.caption(f"Definição e fonte — {_ranking_footer}")
+                            with st.expander("Definições", expanded=False):
+                                if _ranking_footer:
+                                    st.markdown(f"**{indicador_label}.** {_ranking_footer}")
+                                st.markdown(
+                                    "**Média seleção.** Média simples das instituições selecionadas, no indicador e período exibidos.\n\n"
+                                    "**Média SFN.** Média simples de todas as instituições com dado no período, cada uma com o mesmo peso. "
+                                    "Pode diferir da razão calculada sobre os saldos somados do sistema."
+                                )
                         else:
                             df_selecionado = df_multiperiodo.copy()
                             media_display = calcular_media_ponderada(df_selecionado, 'valor_display', coluna_peso_resumo)
@@ -18739,16 +18676,12 @@ elif menu == "Rankings":
                                 x=media_display,
                                 line_dash='dash',
                                 line_color='#555555',
-                                annotation_text=f"Média selecionadas: {_formatar_valor_ranking(media_raw, indicador_col, valores_contexto_labels)}",
-                                annotation_position='top'
                             )
                             if media_sfn_display is not None and pd.notna(media_sfn_display):
                                 fig_resumo.add_vline(
                                     x=media_sfn_display,
                                     line_dash='dash',
                                     line_color='#1f77b4',
-                                    annotation_text=f"Média SFN: {_formatar_valor_ranking(media_sfn_raw, indicador_col, valores_contexto_labels)}",
-                                    annotation_position='bottom'
                                 )
 
                             media_sel_text = _formatar_valor_ranking(media_raw, indicador_col, valores_contexto_labels)
@@ -18797,13 +18730,13 @@ elif menu == "Rankings":
 
                             periodos_header = ", ".join(formatar_periodo_mm_yyyy(p) for p in periodo_resumo)
                             fig_resumo.update_layout(
-                                title=f"{indicador_label} - {periodos_header} ({len(df_selecionado)} instituições)",
-                                xaxis_title=indicador_label if orientacao_horizontal else "instituições",
-                                yaxis_title="instituições" if orientacao_horizontal else indicador_label,
+                                title=f"{indicador_label}, {periodos_header} ({len(df_selecionado)} instituições)",
+                                xaxis_title=None,
+                                yaxis_title=None,
                                 plot_bgcolor='#f8f9fa',
                                 paper_bgcolor='white',
                                 height=altura_grafico,
-                                showlegend=True,
+                                showlegend=len(fig_resumo.data) > 1,
                                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
                                 xaxis=dict(
                                     tickangle=-45 if not orientacao_horizontal else 0,
@@ -18879,84 +18812,35 @@ elif menu == "Rankings":
                             )
                             _renderizar_memoria_roe_rankings(df, bancos_selecionados, periodo_resumo, indicador_label)
                             _ranking_footer = get_help_text(indicador_label)
-                            if _ranking_footer:
-                                st.caption(f"Definição e fonte — {_ranking_footer}")
+                            with st.expander("Definições", expanded=False):
+                                if _ranking_footer:
+                                    st.markdown(f"**{indicador_label}.** {_ranking_footer}")
+                                st.markdown(
+                                    "**Média seleção.** Média simples das instituições selecionadas, no indicador e período exibidos.\n\n"
+                                    "**Média SFN.** Média simples de todas as instituições com dado no período, cada uma com o mesmo peso. "
+                                    "Pode diferir da razão calculada sobre os saldos somados do sistema."
+                                )
 
-                            st.markdown(
-                                "**Nota metodológica:**\n\n"
-                                "**Média seleção:** média aritmética simples dos valores das instituições "
-                                "atualmente selecionadas no filtro, para a variável e período exibidos.\n\n"
-                                "**Média SFN:** média simples dos valores das instituições com dados, com o mesmo peso para cada uma. Abrange as instituições "
-                                "disponíveis no dataset para a variável e período exibidos. Não considera "
-                                "ponderação por ativo total ou qualquer outro critério de escala."
-                            )
-
-                            st.markdown("#### Exportar")
-                            export_signature_key = "rankings_export_signature"
-                            export_payload_key = "rankings_export_payload"
-                            export_signature = (
-                                grafico_base,
-                                indicador_label,
-                                tuple(periodo_resumo),
-                                tuple(df_selecionado["Instituição"].astype(str).tolist()),
-                                direcao_top,
-                                bool(mostrar_data_labels),
-                                _cache_version_token("principal"),
-                                _cache_version_token("capital"),
-                            )
-                            if st.session_state.get(export_signature_key) != export_signature:
-                                st.session_state.pop(export_payload_key, None)
-                                st.session_state[export_signature_key] = export_signature
-
-                            if st.button("Preparar arquivos de exportação", key="rankings_prepare_exports", width="stretch"):
-                                _perf_start("rankings_prepare_exports")
-                                buffer_excel = _gerar_excel_rankings_dados_puros(
+                            _periodo_arq_rk = (periodo_resumo_base or "periodos").replace("/", "-")
+                            _indicador_arq_rk = re.sub(r"[^\w\-.]+", "_", str(indicador_label), flags=re.UNICODE).strip("_") or "indicador"
+                            _popover_exportar("rankings", [(
+                                "Excel, dados",
+                                lambda: _gerar_excel_rankings_dados_puros(
                                     df_export=df_export,
                                     periodo_ref=periodo_resumo_base or periodo_resumo[0],
                                     indicador_label=indicador_label,
                                     indicador_col=indicador_col,
                                     bancos_referencia=list(bancos_selecionados),
                                     df_source=df_multiperiodo_source,
-                                )
-                                st.session_state[export_payload_key] = {
-                                    "excel": buffer_excel.getvalue(),
-                                    "png": _plotly_fig_to_png_bytes(fig_resumo),
-                                }
-                                print(_perf_log("rankings_prepare_exports"))
-                                st.rerun()
-
-                            exports_payload = st.session_state.get(export_payload_key)
-                            if exports_payload:
-                                periodo_arquivo = (periodo_resumo_base or "periodos").replace("/", "-")
-                                indicador_arquivo = re.sub(r"[^\w\-.]+", "_", str(indicador_label), flags=re.UNICODE).strip("_") or "indicador"
-                                col_export_a, col_export_b = st.columns(2)
-                                with col_export_a:
-                                    st.download_button(
-                                        label="Download Excel",
-                                        data=exports_payload["excel"],
-                                        file_name=f"ranking_{indicador_arquivo}_{periodo_arquivo}.xlsx",
-                                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                        key="exportar_resumo_excel",
-                                        width="content",
-                                    )
-                                with col_export_b:
-                                    png_bytes = exports_payload.get("png")
-                                    if png_bytes:
-                                        st.download_button(
-                                            label="exportar gráfico PNG",
-                                            data=png_bytes,
-                                            file_name=f"ranking_{indicador_arquivo}_{periodo_arquivo}.png",
-                                            mime="image/png",
-                                            key="exportar_grafico_png_ranking",
-                                            width="stretch",
-                                        )
-                            else:
-                                st.caption("Exports são gerados sob demanda e não entram no tempo principal de renderização da aba.")
+                                ).getvalue(),
+                                f"ranking_{_indicador_arq_rk}_{_periodo_arq_rk}.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            )])
 
             if grafico_base == "Deltas (antes e depois)":
                 st.markdown("---")
 
-                st.markdown("### Deltas (antes e depois)")
+                st.markdown("#### Variação entre períodos")
                 variaveis_selecionadas_delta = [indicador_label]
                 delta_colunas_map = {label: col for label, col in indicadores_disponiveis.items()}
 
@@ -19228,7 +19112,7 @@ elif menu == "Rankings":
                             margin=dict(l=60, r=20, t=80, b=100)
                         )
 
-                        st.markdown(f"### {variavel}")
+                        st.markdown(f"#### {variavel}")
                         st.plotly_chart(fig_barras, width='stretch', config={'displayModeBar': 'hover', 'displaylogo': False})
                         _renderizar_memoria_delta_rankings(
                             dados_grafico,
@@ -19306,7 +19190,7 @@ elif menu == "Rankings":
                                             )
                                         ))
 
-                                st.markdown("### Evolução histórica (dados brutos)")
+                                st.markdown("#### Evolução histórica")
                                 fig_hist.update_layout(
                                     height=320,
                                     margin=dict(l=10, r=10, t=40, b=30),
@@ -19369,7 +19253,7 @@ elif menu == "Rankings":
             # =====================================================================
             if grafico_base == "Tabela":
                 st.markdown("---")
-                st.markdown("### Visão tabela (posicionamento)")
+                st.markdown("#### Posição na tabela")
 
                 # --- Controles ---
                 col_tab_periodo, col_tab_pool, col_tab_modo = st.columns([1.2, 1.0, 1.0])
@@ -19541,24 +19425,20 @@ elif menu == "Rankings":
                             if bancos_adicionados_set:
                                 st.caption("linhas em *itálico* = instituições adicionadas individualmente (fora do pool).")
 
-                            # --- Exportação ---
-                            st.markdown("#### Exportar")
-                            df_export_tab = df_display.copy()
-                            df_export_tab.insert(0, 'Período', formatar_periodo_mm_yyyy(periodo_tabela))
+                            def _excel_tabela_ranking():
+                                df_export_tab = df_display.copy()
+                                df_export_tab.insert(0, "Período", formatar_periodo_mm_yyyy(periodo_tabela))
+                                buffer_tab = BytesIO()
+                                with pd.ExcelWriter(buffer_tab, engine="xlsxwriter") as writer:
+                                    df_export_tab.to_excel(writer, index=False, sheet_name="ranking_tabela")
+                                return buffer_tab.getvalue()
 
-                            buffer_tab = BytesIO()
-                            with pd.ExcelWriter(buffer_tab, engine='xlsxwriter') as writer:
-                                df_export_tab.to_excel(writer, index=False, sheet_name='ranking_tabela')
-                            buffer_tab.seek(0)
-
-                            st.download_button(
-                                label="Download Excel",
-                                data=buffer_tab,
-                                file_name=f"ranking_tabela_{formatar_periodo_mm_yyyy(periodo_tabela).replace('/', '-')}.xlsx",
-                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                key="exportar_tabela_excel_v1",
-                                width="content",
-                            )
+                            _popover_exportar("rankings_tabela", [(
+                                "Excel, tabela",
+                                _excel_tabela_ranking,
+                                f"ranking_tabela_{formatar_periodo_mm_yyyy(periodo_tabela).replace('/', '-')}.xlsx",
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            )])
 
         if rankings_timer_signature and t0_rankings_timer is not None:
             _timer_store_elapsed(
@@ -19602,8 +19482,8 @@ elif menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Balanço e DRE (
     render_prudential_analysis(get_cache_manager(), _cache_version_token, individual=True)
 
 elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Conglomerado Prudencial"):
-    st.markdown("### Demonstração de Resultado (DRE)")
-    st.caption("Tabela DRE a partir de Mar/25, com marcadores ▲/▼ (quando há base comparável no ano anterior) em relação ao mesmo período acumulado")
+    st.markdown("#### Demonstração de resultado")
+    st.caption("Desde mar/25. ▲ e ▼ comparam com o mesmo período acumulado do ano anterior.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -20499,8 +20379,6 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
                 st.caption(f"Linhas recorte derivado: {diag_info.get('derived_slice_rows', 0)}")
                 st.caption(f"Tempo recorte derivado: {diag_info.get('derived_load_s', 0):.3f}s")
 
-        st.markdown("#### Exportar DRE (layout da tabela)")
-
         DRE_GLOSSARIO_EXPORT_ORDER = [
             "Resultado de Intermediação Financeira Bruto",
             "Rec. Aplicações Interfinanceiras Liquidez",
@@ -20724,46 +20602,14 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
             buffer_excel.seek(0)
             return buffer_excel.getvalue()
 
-        export_signature_key = "dre_export_signature"
-        export_payload_key = "dre_export_payload"
-        export_error_key = "dre_export_error"
-        dre_export_signature = (
-            instituicao_selecionada_raw,
-            int(ano_selecionado),
-            base_comparacao,
-            tuple(periodos_disponiveis),
-            dre_cache_token,
-        )
-        if st.session_state.get(export_signature_key) != dre_export_signature:
-            st.session_state.pop(export_payload_key, None)
-            st.session_state.pop(export_error_key, None)
-            st.session_state[export_signature_key] = dre_export_signature
+        _popover_exportar("dre", [(
+            "Excel, DRE e glossário",
+            _gerar_excel_dre_export,
+            f"DRE_{instituicao_selecionada.replace(' ', '_')}_{ano_selecionado}.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )])
 
-        if st.button("Preparar arquivo de exportação", key="dre_prepare_export", width="stretch"):
-            try:
-                st.session_state[export_payload_key] = _gerar_excel_dre_export()
-                st.session_state.pop(export_error_key, None)
-            except Exception as exc:
-                st.session_state.pop(export_payload_key, None)
-                st.session_state[export_error_key] = f"{type(exc).__name__}: {exc}"
-
-        dre_export_payload = st.session_state.get(export_payload_key)
-        dre_export_error = st.session_state.get(export_error_key)
-        if dre_export_payload:
-            st.download_button(
-                label="Download Excel",
-                data=dre_export_payload,
-                file_name=f"DRE_{instituicao_selecionada.replace(' ', '_')}_{ano_selecionado}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="dre_download_excel",
-                width="stretch",
-            )
-        elif dre_export_error:
-            st.error(f"Falha ao gerar exportação da DRE: {dre_export_error}")
-        else:
-            st.caption("O Excel é gerado sob demanda e não entra no tempo principal de renderização da aba.")
-
-        with st.expander("Mini-glossário", expanded=False):
+        with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
             st.markdown(
                 f"""
                 <div style="font-size: 12px; color: #666; margin-top: 6px;">
@@ -20782,8 +20628,8 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
         _timer_render_caption("dre_timer_state", timer_box_dre, "Tempo de carregamento da aba DRE")
 
 elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "DRE Individual"):
-    st.markdown("### Demonstração de Resultado (DRE Individual)")
-    st.caption("Visão por instituições individuais do IFData, com seleção direta por instituição e análise de soma das partes.")
+    st.markdown("#### Demonstração de resultado individual")
+    st.caption("Por instituição individual, com a soma das partes do grupo.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -21638,7 +21484,6 @@ elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolid
 
     render_table_like_carteira_4966(df_filtrado, entradas_com_label, periodos_disponiveis, formato_por_label, tooltip_por_label, tooltip_celula)
 
-    st.markdown("#### Exportar DRE Individual (layout da tabela)")
     DRE_GLOSSARIO_LABEL_ALIAS = {"Lucro Líquido Período Acumulado": "Lucro Líquido Período"}
     def _montar_glossario_export_rows():
         rows = []
@@ -21784,15 +21629,15 @@ elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolid
     buffer_excel.seek(0)
     nome_arquivo = re.sub(r"[^A-Za-z0-9_\-]+", "_", nome_visao)[:80]
     periodos_nome_arquivo = re.sub(r"[^A-Za-z0-9_\-]+", "_", "_".join(periodos_disponiveis))[:80] or "periodos"
-    st.download_button(
-        label="Download Excel",
-        data=buffer_excel,
-        file_name=f"DRE_Individual_{nome_arquivo}_{periodos_nome_arquivo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        key="dre_individual_download_excel"
-    )
+    _bytes_dre_individual = buffer_excel.getvalue()
+    _popover_exportar("dre_individual", [(
+        "Excel, DRE e glossário",
+        lambda: _bytes_dre_individual,
+        f"DRE_Individual_{nome_arquivo}_{periodos_nome_arquivo}.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )])
 
-    with st.expander("Mini-glossário", expanded=False):
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
         st.markdown(
             f"""
             <div style="font-size: 12px; color: #666; margin-top: 6px;">
@@ -21870,9 +21715,8 @@ elif menu == "Carteira 4.966":
             periodo_mais_antigo = ordenar_periodos(periodos_disponiveis, reverso=False)[0]
             periodo_mais_recente = ordenar_periodos(periodos_disponiveis, reverso=True)[0]
             st.caption(
-                "Carteiras C1 a C5 por tipo de instrumento e garantia, distintas dos estágios contábeis. "
-                f"Cobertura disponível: {periodo_para_exibicao(periodo_mais_antigo)} a "
-                f"{periodo_para_exibicao(periodo_mais_recente)}."
+                "C1 a C5 classificam a carteira por tipo de instrumento e garantia; não são os estágios contábeis. "
+                f"Dados de {periodo_para_exibicao(periodo_mais_antigo)} a {periodo_para_exibicao(periodo_mais_recente)}."
             )
 
             col_inst, col_periodos = st.columns([1, 2])
@@ -21968,18 +21812,21 @@ elif menu == "Carteira 4.966":
                     if modelo_4966.base_period
                     else "N/D"
                 )
-                st.caption(
-                    "Valores em R$ milhões. "
-                    f"Base comum do empilhamento: carteira total de {base_label} = 100%. "
-                    "Classificação: % da base comum; vencidos: % da carteira do mesmo período."
-                )
-                st.caption(CARTEIRA_4966_VARIATION_NOTE)
-                st.caption(CARTEIRA_4966_COLOR_NOTE)
-                st.caption(
-                    "Células com * exigem validação; consulte o diagnóstico da célula e os alertas. "
-                    "N/D preserva informações ou cálculos indisponíveis. Os limites de atenção "
-                    "são verificações de consistência do app, descritas no mini-glossário."
-                )
+                # Uma linha de unidade; as regras de leitura ficam no (i) "Como ler".
+                with st.container(horizontal=True, vertical_alignment="center", key="carteira_4966_leitura"):
+                    st.caption(f"R$ milhões. Percentuais sobre a carteira total de {base_label}.", width="content")
+                    with st.popover("Como ler", icon=":material/info:", type="tertiary"):
+                        st.markdown(
+                            f"**Base.** Carteira total de {base_label} = 100%. Classificação: % dessa base; "
+                            "vencidos: % da carteira do mesmo período.\n\n"
+                            f"**Variações.** {CARTEIRA_4966_VARIATION_NOTE}\n\n"
+                            f"**Cores.** {CARTEIRA_4966_COLOR_NOTE}\n\n"
+                            "**Marcadores.** Células com * exigem validação; o diagnóstico está na própria célula e nos "
+                            "alertas. N/D preserva informações ou cálculos indisponíveis. Os limites de atenção são "
+                            "verificações de consistência do app, descritas no mini-glossário.\n\n"
+                            "**Carteira de referência.** Total Geral do Rel. 16. A Evolução e o Peers usam a "
+                            "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
+                        )
 
                 critical_quality_issues = [
                     issue
@@ -22015,10 +21862,6 @@ elif menu == "Carteira 4.966":
                 st.markdown(
                     render_carteira_4966_html(modelo_4966),
                     unsafe_allow_html=True,
-                )
-                st.caption(
-                    "Carteira de referência desta tela: Total Geral do Rel. 16. A Evolução e o Peers usam a "
-                    "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
                 )
 
                 missing_delinquency = [
@@ -22062,8 +21905,8 @@ elif menu == "Carteira 4.966":
                     ).abs().fillna(0).gt(0.005).any()
                     if exterior_visivel:
                         st.caption(
-                            "A carteira total inclui Total Exterior. Essa abertura não aparece como linha "
-                            "porque não integra o escopo desta visão; os dados brutos permanecem disponíveis no download."
+                            "A carteira total inclui o exterior, que não tem linha própria nesta visão; "
+                            "o valor está no Excel de dados."
                         )
 
                 with st.expander("Dados para auditoria"):
@@ -22083,8 +21926,6 @@ elif menu == "Carteira 4.966":
                     st.markdown("**Variações e referências**")
                     st.dataframe(carteira_4966_variation_dataframe(modelo_4966), hide_index=True, width="stretch")
 
-                st.markdown("---")
-                col_btn1, col_btn2 = st.columns(2)
                 periodo_nome = "_".join(
                     modelo_4966.period_labels[period].replace("/", "-")
                     for period in modelo_4966.periods
@@ -22094,38 +21935,23 @@ elif menu == "Carteira 4.966":
                     "_",
                     str(instituicao_selecionada),
                 )[:45]
+                _df_inst_fontes = df_inst[df_inst[col_periodo].isin(periodos_fontes)]
+                _popover_exportar("carteira_4966", [
+                    (
+                        "Excel, classificação da carteira",
+                        lambda: build_carteira_4966_excel(modelo_4966),
+                        f"Classificacao_Carteira_4966_{instituicao_nome}_{periodo_nome}.xlsx",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    ),
+                    (
+                        "Excel, dados",
+                        lambda: build_carteira_4966_raw_excel(modelo_4966, _df_inst_fontes, df_ativo_inst),
+                        f"Carteira_4966_Dados_{instituicao_nome}_{periodo_nome}.xlsx",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    ),
+                ])
 
-                with col_btn1:
-                    st.download_button(
-                        label="Download Excel",
-                        data=build_carteira_4966_excel(modelo_4966),
-                        file_name=(
-                            f"Classificacao_Carteira_4966_{instituicao_nome}_{periodo_nome}_"
-                            f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-                        ),
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        key="download_excel_carteira_4966_v3",
-                        width="stretch",
-                    )
-
-                with col_btn2:
-                    st.download_button(
-                        label="Download Dados Puros",
-                        data=build_carteira_4966_raw_excel(
-                            modelo_4966,
-                            df_inst[df_inst[col_periodo].isin(periodos_fontes)],
-                            df_ativo_inst,
-                        ),
-                        file_name=(
-                            f"Carteira_4966_Dados_Puros_{instituicao_nome}_"
-                            f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-                        ),
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        key="download_excel_carteira_4966_raw_v3",
-                        width="stretch",
-                    )
-
-                with st.expander("Mini-glossário", expanded=False):
+                with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
                     st.dataframe(
                         pd.DataFrame(CARTEIRA_4966_GLOSSARY_ROWS),
                         hide_index=True,
@@ -23082,17 +22908,9 @@ elif menu == "Taxas de Juros por Produto":
             "source": "live_slice",
         }
 
-    st.markdown(
-        """
-        <div class="tj-page-header">
-            <h1 class="tj-page-title">Taxas de juros por produto</h1>
-            <p class="tj-page-subtitle">Compare taxas médias por instituição, produto e janela de contratação.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    render_module_help("Taxas de Juros por Produto", caption=False)
+    # Mesmo cabeçalho das demais telas: título, frase de contexto e o (i) de fontes.
+    st.markdown("### Taxas de juros por produto")
+    render_module_help("Taxas de Juros por Produto")
 
     filtros_taxas_beta = st.container(
         key="tj_product_rates_filters",
@@ -23240,16 +23058,8 @@ elif menu == "Taxas de Juros por Produto":
                 cobertura_beta = int(df_hist_beta_raw['Instituição Financeira'].nunique())
                 col_base_beta, col_sobre_base_beta = st.columns([4.2, 1.0], gap="medium")
                 with col_base_beta:
-                    st.markdown(
-                        f"""
-                        <div class="tj-base-row">
-                            <span><strong>Fonte:</strong> BCB</span>
-                            <span><strong>Base até:</strong> {_formatar_data_taxas_beta(data_mais_recente_beta)}</span>
-                            <span><strong>Cobertura:</strong> {cobertura_beta} instituições</span>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
+                    st.caption(f"Dados até {_formatar_data_taxas_beta(data_mais_recente_beta)}, "
+                               f"{cobertura_beta} instituições com taxa neste produto.")
                 with col_sobre_base_beta:
                     with st.popover(
                         "Sobre a base",
@@ -23487,7 +23297,7 @@ elif menu == "Taxas de Juros por Produto":
                         )
                         _adicionar_rotulos_finais_taxas_beta(fig_beta, df_chart_beta, tipo_taxa_beta, color_map_beta)
                         if len(bancos_sel_beta) > 6:
-                            st.caption("Os rótulos finais destacam as duas taxas extremas. Passe o cursor ou use a legenda para consultar cada instituição.")
+                            st.caption("Os rótulos destacam a maior e a menor taxa.")
                         st.plotly_chart(
                             fig_beta,
                             width="stretch",
@@ -24066,11 +23876,8 @@ elif menu == "Pagamentos":
                 spb_saved_selections[f"spb_nucleo_{periodicidade_key}"] = {
                     "ini": periodo_ini_spb, "fim": periodo_fim_spb, "instrumentos": list(instrumentos_sel_spb),
                 }
-                st.caption(
-                    f"{labels_nucleo[periodo_ini_spb]} a {labels_nucleo[periodo_fim_spb]} · "
-                    f"{len(instrumentos_sel_spb)} instrumentos. Passe o cursor para comparar os valores; "
-                    "clique na legenda para exibir ou ocultar uma série."
-                )
+                st.caption(f"{labels_nucleo[periodo_ini_spb]} a {labels_nucleo[periodo_fim_spb]}, "
+                           f"{len(instrumentos_sel_spb)} instrumentos.")
 
                 col_qtd, col_val = st.columns(2)
                 with col_qtd:
@@ -26115,8 +25922,6 @@ if timer_box_menu is not None and menu_timer_state_key and menu_timer_signature 
     _timer_store_elapsed(menu_timer_state_key, menu_timer_signature, tempo_total_menu)
     _timer_render_caption(menu_timer_state_key, timer_box_menu, f"Tempo de carregamento da aba {menu}")
 
-st.divider()
-st.caption(
-    "Uso interno, não oficial e sujeito a revisão. Os números vêm de dados públicos do Banco Central e das "
-    "fontes indicadas em cada tela; confira a fonte antes de citar."
-)
+# Rodapé único: aviso de uso, fonte e a legenda do marcador de estimativa, uma vez por página.
+from utils.tc_design import rodape_global as _rodape_global
+st.html(_rodape_global())

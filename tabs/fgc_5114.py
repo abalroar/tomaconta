@@ -1,14 +1,15 @@
-"""FGC · Res. CMN 5.114 e 5.295: ranking, gatilhos e trilha de cálculo por instituição.
+"""FGC · Res. CMN 5.114 e 5.295: quem desenquadra, quanto alocar e a trilha por instituição.
 
-O cálculo está em ``utils/fgc_5114.py``; os insumos (IF.data Passivo individual e
-AR/VR do 4010) ficam em ``data/bundled/fgc_5114/insumos.json`` e são atualizados por
-``scripts/atualizar_fgc_5114.py``.
+Tela-modelo do padrão visual de dez/26 (ver ``utils/tc_design.py``): contexto em linguagem
+simples, conceitos antes da conclusão, sub-abas para o detalhe e a metodologia numa sub-aba
+própria. O cálculo está em ``utils/fgc_5114.py``; os insumos ficam em
+``data/bundled/fgc_5114/insumos.json`` e são atualizados por ``scripts/atualizar_fgc_5114.py``.
 """
 from __future__ import annotations
 
 from html import escape
-from math import log10
 from io import BytesIO
+from math import log10
 from pathlib import Path
 
 import pandas as pd
@@ -17,11 +18,25 @@ import streamlit as st
 
 from utils import fgc_5114 as F
 from utils.sgs_credit_analytics import aplicar_estilo, formatar_numero
+from utils.tc_design import estimado, info, titulo_secao
 from utils.ui_help import render_module_help
 
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
 COR_STATUS = {"Desenquadrado": "#B3261E", "Monitorar": "#A15C00", "Enquadrado": "#5C6873"}
 COR_VR, COR_PLA, COR_CR = "#1F6FC5", "#EC7000", "#00A383"
+
+LEDE = ("A Res. CMN 5.114 limita quanto um banco pode depender de captação garantida pelo FGC. "
+        "Quem passa do limite precisa reservar o excesso em títulos públicos federais.")
+CONCEITOS = (
+    ("VR", "Valor referenciado", "Depósitos e letras que o FGC garante."),
+    ("PLA", "Patrimônio líquido ajustado", "O capital próprio do banco."),
+    ("CR", "Captação relevante", "Tudo o que o banco capta, menos o interbancário."),
+    ("MA TPF", "Montante a alocar", "A parte do excesso que precisa ficar em títulos públicos."),
+)
+REGRA = ("<b>Quando desenquadra.</b> VR acima de 6× o PLA e, ao mesmo tempo, acima de 80% do CR "
+         "(gatilho I). A Res. 5.295 soma dois gatilhos, VR acima de 10× o PLA e VR acima do AR, "
+         "que passam a pesar no valor a alocar a partir de dez/26.")
+
 METODOLOGIA = """
 **Perímetro.** Balancete individual por CNPJ base (Comunicado 36.763). Cada instituição de um
 grupo entra separada. O universo são as 35 instituições do estudo de referência das resoluções;
@@ -34,6 +49,7 @@ o leiaute muda em mar/25 (o PL era a coluna *i* e passa a ser a *j*). A partir d
 
 **VR.** Reportado no 4010 quando existe; antes de jun/26, ou quando a instituição não reporta,
 VR estimado = a4 + c1 + c2. A troca de fonte em jun/26 muda o nível do VR de várias instituições.
+Na tela, o VR estimado leva o marcador *e*.
 
 **CR e PLA.** CR = e − a3; PLA = patrimônio líquido. A partir de jun/24 vale o maior entre o trimestre
 e a média dos quatro trimestres **anteriores**. A média do CR exige os quatro; a do PLA usa os que
@@ -41,7 +57,7 @@ houver (um a quatro). A coluna (e) perde os instrumentos elegíveis a capital em
 herda essa quebra.
 
 **Gatilhos.** I: VR > 6 × PLA e VR > 80% do CR. II: VR > 10 × PLA. III: VR > AR (só com AR reportado).
-Só o gatilho I define o status.
+Só o gatilho I define o status. *Monitorar* indica gatilho I acionado sem MA a alocar.
 
 **MA TPF.** Excedente = mín(5 × (VR − 0,8 × CR), VR − 6 × PLA). A base é o excedente de dez/23,
 proxy de 30/11/2023. MA (i) = máx(excedente − f_n × base, 0) a partir de jun/24. No cenário com a
@@ -93,47 +109,63 @@ def _pct(valor) -> str:
     return "—" if valor is None or pd.isna(valor) else formatar_numero(valor * 100, 0, "%")
 
 
+def _grupo(texto: str) -> str:
+    return texto.split(" (")[0]
+
+
 def _status_html(texto: str) -> str:
-    chave = texto.split(" (")[0]
+    chave = _grupo(texto)
     if chave == "Enquadrado":
         return '<span class="fgc-status fgc-ok">Enquadrado</span>'
     return (f'<span class="fgc-status" style="--cor:{COR_STATUS[chave]}">'
             f'<span class="fgc-ponto" aria-hidden="true"></span>{chave}</span>')
 
 
-def _plural(n: int, singular: str, plural: str) -> str:
-    return f"{n} {singular if n == 1 else plural}"
+def _lista(itens: list[str]) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
+
+
+def _marca(r) -> str:
+    return estimado("VR estimado pelo IF.data") if r.vr_origem == "estimado" else ""
 
 
 # =============================================================================
-# BLOCOS
+# CABEÇALHO E CONCLUSÃO
 # =============================================================================
 
 
-def _frase(posicao: pd.DataFrame, data_base: str, cenario: str) -> str:
+def _conceitos() -> str:
+    itens = "".join(
+        f'<div class="fgc-conceito"><dt><abbr title="{escape(nome)}">{sigla}</abbr></dt>'
+        f"<dd><span>{escape(nome)}</span>{escape(texto)}</dd></div>"
+        for sigla, nome, texto in CONCEITOS
+    )
+    return f'<dl class="fgc-conceitos">{itens}</dl><p class="fgc-regra">{REGRA}</p>'
+
+
+def _conclusao(posicao: pd.DataFrame, data_base: str, cenario: str) -> str:
     st_col, ma_col = f"status_{cenario}", f"ma_{cenario}"
-    total = len(posicao)
     desenq = posicao[posicao[st_col].str.startswith("Desenquadrado")].sort_values(ma_col, ascending=False)
     monitorar = posicao[posicao[st_col].str.startswith("Monitorar")]
-    estimados = int((posicao["vr_origem"] == "estimado").sum())
-    partes = [f"Em <b>{F.rotulo(data_base)}</b>, "]
+    quando = f"Em {F.rotulo(data_base)}"
     if desenq.empty:
-        partes.append(f"nenhuma das {total} instituições está desenquadrada")
+        frase = f"{quando}, nenhuma das {len(posicao)} instituições acompanhadas está desenquadrada."
     else:
-        nomes = [f"{escape(r.nome)} ({_bi(r[ma_col])})" for _, r in desenq.iterrows()]
-        lista = nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
-        partes.append(
-            f"<b>{_plural(len(desenq), 'instituição', 'instituições')}</b> de {total} "
-            f"{'está desenquadrada' if len(desenq) == 1 else 'estão desenquadradas'}, com MA TPF de "
-            f"<b>R$ {_bi(desenq[ma_col].sum())} bi</b>: {lista}")
+        nomes = [f"<b>{escape(r.nome)}</b>{_marca(r)}" for _, r in desenq.iterrows()]
+        valores = [f"R$&nbsp;{_bi(r[ma_col])}" for _, r in desenq.iterrows()]
+        verbo = "está desenquadrada" if len(desenq) == 1 else "estão desenquadradas"
+        frase = f"{quando}, {_lista(nomes)} {verbo}, com MA TPF estimado em {_lista(valores)}&nbsp;bi"
+        frase += f" (<b>R$&nbsp;{_bi(desenq[ma_col].sum())}&nbsp;bi</b> no total)." if len(desenq) > 1 else "."
     if not monitorar.empty:
-        partes.append(f". {_plural(len(monitorar), 'outra aciona', 'outras acionam')} o gatilho I sem MA a alocar")
-    partes.append(". ")
-    if data_base >= F.INICIO_4010:
-        partes.append(f"VR do balancete 4010 para {total - estimados}; estimado pelo IF.data para {estimados}.")
-    else:
-        partes.append("Antes de jun/26 todo VR é estimado pelo IF.data (a4 + c1 + c2).")
-    return f'<p class="fgc-frase">{"".join(partes)}</p>'
+        nomes = [escape(n) for n in monitorar.nome]
+        frase += (f" {_lista(nomes)} {'aciona' if len(nomes) == 1 else 'acionam'} o gatilho I, "
+                  "mas ainda sem valor a alocar.")
+    return f'<p class="fgc-conclusao">{frase}</p>'
+
+
+# =============================================================================
+# VISÃO GERAL
+# =============================================================================
 
 
 def _ordenar(posicao: pd.DataFrame, cenario: str) -> pd.DataFrame:
@@ -142,36 +174,30 @@ def _ordenar(posicao: pd.DataFrame, cenario: str) -> pd.DataFrame:
 
 def _tabela(posicao: pd.DataFrame, cenario: str, data_base: str) -> str:
     com_ar = data_base >= F.INICIO_4010
-    cab = ["Instituição", "VR", "VR/PLA", "VR/CR"] + (["VR/AR"] if com_ar else []) + ["MA TPF", "Status"]
+    cab = [("Instituição", ""), ("VR", "Valor referenciado, R$ bi"), ("VR/PLA", "Limite: 6×"),
+           ("VR/CR", "Limite: 80%")] + ([("VR/AR", "Limite: 100% (gatilho III)")] if com_ar else []) + [
+           ("MA TPF", "Montante a alocar, R$ bi"), ("Status", "")]
     linhas = []
     for _, r in _ordenar(posicao, cenario).iterrows():
-        origem = '<sup class="fgc-estimado" title="VR estimado pelo IF.data">e</sup>' if r.vr_origem == "estimado" else ""
-        forte_pla = ' class="fgc-acima"' if r.vr_pla and r.vr_pla > 6 else ""
-        forte_cr = ' class="fgc-acima"' if r.vr_cr and r.vr_cr > .8 else ""
-        celulas = [f"<td>{_bi(r.vr)}{origem}</td>", f"<td{forte_pla}>{_vezes(r.vr_pla)}</td>",
-                   f"<td{forte_cr}>{_pct(r.vr_cr)}</td>"]
+        acima = lambda cond: ' class="fgc-acima"' if cond else ""  # noqa: E731
+        celulas = [f"<td>{_bi(r.vr)}{_marca(r)}</td>",
+                   f"<td{acima(r.vr_pla and r.vr_pla > 6)}>{_vezes(r.vr_pla)}</td>",
+                   f"<td{acima(r.vr_cr and r.vr_cr > .8)}>{_pct(r.vr_cr)}</td>"]
         if com_ar:
-            forte_ar = ' class="fgc-acima"' if r.vr_ar and r.vr_ar > 1 else ""
-            celulas.append(f"<td{forte_ar}>{_pct(r.vr_ar)}</td>")
+            celulas.append(f"<td{acima(r.vr_ar and r.vr_ar > 1)}>{_pct(r.vr_ar)}</td>")
         ma = r[f"ma_{cenario}"]
         celulas.append(f"<td>{_bi(ma) if ma > 0 else '—'}</td>")
         celulas.append(f'<td class="fgc-col-status">{_status_html(r[f"status_{cenario}"])}</td>')
         linhas.append(f'<tr><th scope="row">{escape(r.nome)}</th>{"".join(celulas)}</tr>')
-    cabecalho = "".join(f'<th scope="col">{c}</th>' for c in cab)
+    cabecalho = "".join(f'<th scope="col" title="{d}">{c}</th>' if d else f'<th scope="col">{c}</th>' for c, d in cab)
     return (
-        '<div class="fgc-rolagem"><table class="fgc-tabela fgc-ranking">'
-        f'<caption>Ranking por MA TPF · {F.rotulo(data_base)} · R$ bi</caption>'
+        '<div class="fgc-cartao"><table class="fgc-tabela fgc-ranking">'
         f"<thead><tr>{cabecalho}</tr></thead><tbody>{''.join(linhas)}</tbody></table></div>"
-        '<p class="fgc-nota"><sup>e</sup> VR estimado pelo IF.data. Em negrito, as razões acima do limite: '
-        "6× o PLA, 80% do CR e 100% do AR.</p>"
     )
 
 
-def _mostrar(fig: go.Figure, chave: str, unidade: str = "", extra: str = "") -> None:
-    """Título em HTML, na tipografia da página; o Plotly fica só com a área do gráfico."""
-    sufixo = f'<span class="fgc-unidade">{escape(unidade)}</span>' if unidade else ""
-    st.html(f'<h4 class="fgc-grafico-titulo">{escape(fig.layout.meta["chart_title"])}{sufixo}</h4>{extra}')
-    fig.update_layout(title_text=None, margin={"t": 12, "l": 56, "r": 16, "autoexpand": True},
+def _mostrar(fig: go.Figure, chave: str) -> None:
+    fig.update_layout(title_text=None, margin={"t": 12, "l": 72, "r": 16, "b": 48, "autoexpand": True},
                       hoverlabel={"bgcolor": "#FFFFFF", "bordercolor": "#D5DCE2",
                                   "font": {"family": "IBM Plex Sans, Arial, sans-serif", "size": 12,
                                            "color": "#26313B"}})
@@ -179,7 +205,7 @@ def _mostrar(fig: go.Figure, chave: str, unidade: str = "", extra: str = "") -> 
 
 
 def _legenda_status(posicao: pd.DataFrame, cenario: str) -> str:
-    grupos = posicao[f"status_{cenario}"].str.split(" (", regex=False).str[0].value_counts()
+    grupos = posicao[f"status_{cenario}"].map(_grupo).value_counts()
     itens = []
     for grupo in ("Desenquadrado", "Monitorar", "Enquadrado"):
         if grupo in grupos:
@@ -188,10 +214,10 @@ def _legenda_status(posicao: pd.DataFrame, cenario: str) -> str:
     return f'<ul class="fgc-legenda" aria-label="Legenda do gráfico">{"".join(itens)}</ul>'
 
 
-def _dispersao(posicao: pd.DataFrame, cenario: str, data_base: str) -> go.Figure:
+def _dispersao(posicao: pd.DataFrame, cenario: str) -> go.Figure:
     fig = go.Figure()
     quadro = posicao.dropna(subset=["vr_pla", "vr_cr"]).copy()
-    quadro["grupo"] = quadro[f"status_{cenario}"].str.split(" (", regex=False).str[0]
+    quadro["grupo"] = quadro[f"status_{cenario}"].map(_grupo)
     teto_y = max(1.1, float(quadro["vr_cr"].max()) * 1.08)
     teto_x = max(14.0, float(quadro["vr_pla"].max()) * 1.35)
     fig.add_shape(type="rect", x0=6, x1=teto_x, y0=.8, y1=teto_y, line_width=0,
@@ -225,50 +251,94 @@ def _dispersao(posicao: pd.DataFrame, cenario: str, data_base: str) -> go.Figure
             hovertemplate="<b>%{customdata[0]}</b><br>VR/PLA %{x:.1f}×<br>VR/CR %{y:.0%}"
                           "<br>VR R$ %{customdata[1]:,.2f} bi<extra></extra>",
         ))
-    aplicar_estilo(fig, title=f"Distância aos limites do gatilho I · {F.rotulo(data_base)}", y_title="",
-                   height=420, legenda=False)
+    aplicar_estilo(fig, title="", y_title="", height=420, legenda=False)
     fig.update_xaxes(type="log", range=[log10(.5), log10(teto_x)],
-                     title_text="VR / PLA efetivo, escala log", tickvals=[1, 2, 4, 6, 10, 20],
+                     title_text="VR em vezes o PLA (escala log)", tickvals=[1, 2, 4, 6, 10, 20],
                      ticktext=["1×", "2×", "4×", "6×", "10×", "20×"])
-    fig.update_yaxes(range=[0, teto_y], tickformat=".0%", title_text="VR / CR efetivo")
+    fig.update_yaxes(range=[0, teto_y], tickformat=".0%", title_text="VR em % do CR")
     fig.update_layout(separators=",.")
     return fig
 
 
-def _trilha(serie: pd.DataFrame, cenario: str) -> pd.DataFrame:
-    """Passo a passo do cálculo, com as data-bases nas colunas."""
-    ma = f"ma_{cenario}"
-    linhas = [
-        ("VR estimado (a4 + c1 + c2)", "vr_estimado", "bi"), ("VR reportado no 4010", "vr_reportado", "bi"),
-        ("VR usado", "vr", "bi"), ("CR do trimestre (e − a3)", "cr", "bi"),
-        ("Média do CR nos 4 trimestres anteriores", "cr_media", "bi"), ("CR efetivo", "cr_efetivo", "bi"),
-        ("PLA do trimestre", "pla", "bi"), ("Média do PLA nos trimestres anteriores", "pla_media", "bi"),
-        ("PLA efetivo", "pla_efetivo", "bi"), ("AR reportado no 4010", "ar", "bi"),
-        ("VR / PLA", "vr_pla", "x"), ("VR / CR", "vr_cr", "pct"), ("VR / AR", "vr_ar", "pct"),
-        ("Gatilho I (> 6× PLA e > 80% do CR)", "gatilho_i", "sim"), ("Gatilho II (> 10× PLA)", "gatilho_ii", "sim"),
-        ("Gatilho III (> AR)", "gatilho_iii", "sim"), ("VR excedente", "excedente", "bi"),
-        ("Base: excedente de dez/23", "base", "bi"), ("f_n", "f_n", "fator"), ("f'_n", "f_linha_n", "fator"),
-        ("MA TPF", ma, "bi"), ("Status", f"status_{cenario}", "texto"),
-    ]
-    fmt = {"bi": _bi, "x": _vezes, "pct": _pct, "texto": lambda v: v.split(" (")[0],
-           "fator": lambda v: formatar_numero(v, 3), "sim": lambda v: "—" if v is None or pd.isna(v) else ("Sim" if v else "Não")}
-    tabela = {F.rotulo(r.data_base): [fmt[tipo](r[campo]) for _, campo, tipo in linhas] for _, r in serie.iterrows()}
-    return pd.DataFrame(tabela, index=[rot for rot, _, _ in linhas])
+def _visao_geral(posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
+    st.html(titulo_secao(
+        "Posição frente ao gatilho I",
+        ajuda=("Cada ponto é uma instituição. Para a direita, mais VR por real de patrimônio; para cima, "
+               "mais VR em relação à captação. Quem cai na área sombreada, acima de 6× o PLA e de 80% do CR, "
+               "aciona o gatilho I."),
+    ) + _legenda_status(posicao, cenario))
+    _mostrar(_dispersao(posicao, cenario), "fgc_dispersao")
+    st.html(titulo_secao(
+        "Ranking por montante a alocar", unidade="R$ bi",
+        ajuda=("Ordenado pelo MA TPF e, depois, pela razão VR/CR. Em negrito, as razões acima do limite: "
+               "6× o PLA, 80% do CR e 100% do AR."),
+    ))
+    st.html(_tabela(posicao, cenario, data_base))
 
 
-def _trilha_html(trilha: pd.DataFrame) -> str:
-    destaques = {"VR usado", "CR efetivo", "PLA efetivo", "MA TPF", "Status"}
-    cab = "".join(f'<th scope="col">{c}</th>' for c in trilha.columns)
+# =============================================================================
+# POR INSTITUIÇÃO
+# =============================================================================
+
+# (rótulo, campo, formato, destaque, ajuda); campo None abre um grupo.
+TRILHA = (
+    ("Valor referenciado", None, "", False, ""),
+    ("VR estimado", "vr_estimado", "bi", False, "Depósitos a prazo + LCI + LCA do Passivo individual do IF.data (a4 + c1 + c2)."),
+    ("VR reportado", "vr_reportado", "bi", False, "VR informado no balancete 4010 (conta 9.8.2.25), a partir de jun/26."),
+    ("VR usado", "vr", "bi", True, "O reportado quando existe; senão, o estimado."),
+    ("Captação relevante", None, "", False, ""),
+    ("CR do trimestre", "cr", "bi", False, "Captações totais menos depósitos interfinanceiros (e − a3)."),
+    ("Média dos 4 trimestres anteriores", "cr_media", "bi", False, "Só existe com os quatro trimestres anteriores."),
+    ("CR efetivo", "cr_efetivo", "bi", True, "A partir de jun/24, o maior entre o trimestre e a média."),
+    ("Patrimônio", None, "", False, ""),
+    ("PLA do trimestre", "pla", "bi", False, "Patrimônio líquido do Passivo individual do IF.data."),
+    ("Média dos trimestres anteriores", "pla_media", "bi", False, "Usa de um a quatro trimestres anteriores."),
+    ("PLA efetivo", "pla_efetivo", "bi", True, "A partir de jun/24, o maior entre o trimestre e a média."),
+    ("AR reportado", "ar", "bi", False, "Ativos de referência do balancete 4010 (3.8.2.20); entram no gatilho III."),
+    ("Razões e gatilhos", None, "", False, ""),
+    ("VR / PLA", "vr_pla", "x", False, "Limite de 6× no gatilho I e de 10× no gatilho II."),
+    ("VR / CR", "vr_cr", "pct", False, "Limite de 80% no gatilho I."),
+    ("VR / AR", "vr_ar", "pct", False, "Limite de 100% no gatilho III."),
+    ("Gatilho I", "gatilho_i", "sim", False, "VR acima de 6× o PLA e de 80% do CR. Só ele define o status."),
+    ("Gatilho II", "gatilho_ii", "sim", False, "VR acima de 10× o PLA (Res. 5.295)."),
+    ("Gatilho III", "gatilho_iii", "sim", False, "VR acima do AR (Res. 5.295); só com AR reportado."),
+    ("Montante a alocar", None, "", False, ""),
+    ("VR excedente", "excedente", "bi", False, "O menor entre 5 × (VR − 80% do CR) e VR − 6× o PLA, quando o gatilho I dispara."),
+    ("Base de dez/23", "base", "bi", False, "Excedente de dez/23, proxy de 30/11/2023. A fração f_n dele é dispensada."),
+    ("f_n", "f_n", "fator", False, "Fator de transição do gatilho I: cai a cada semestre até zerar."),
+    ("f'_n", "f_linha_n", "fator", False, "Fator dos gatilhos II e III: zero até jun/26, sobe a partir de dez/26."),
+    ("MA TPF", "ma", "bi", True, "Excedente menos f_n × base, nunca negativo. No cenário 5.295 somam-se as parcelas dos gatilhos II e III."),
+    ("Desenquadrada", "status", "status", True, "Sim quando o gatilho I dispara e há MA a alocar. Monitorar: gatilho I sem valor a alocar."),
+)
+
+
+def _trilha_html(serie: pd.DataFrame, cenario: str) -> str:
+    fmt = {"bi": _bi, "x": _vezes, "pct": _pct, "fator": lambda v: formatar_numero(v, 3),
+           "status": lambda v: {"Desenquadrado": "Sim", "Monitorar": "Monitorar"}.get(_grupo(v), "Não"),
+           "sim": lambda v: "—" if v is None or pd.isna(v) else ("Sim" if v else "Não")}
+    colunas = [F.rotulo(t) for t in serie.data_base]
+    ncol = len(colunas) + 1
     corpo = []
-    for rotulo_linha, valores in trilha.iterrows():
-        classe = ' class="fgc-destaque"' if rotulo_linha in destaques else ""
-        celulas = "".join(f"<td>{escape(str(v))}</td>" for v in valores)
-        corpo.append(f'<tr{classe}><th scope="row">{escape(rotulo_linha)}</th>{celulas}</tr>')
-    return (f'<div class="fgc-rolagem"><table class="fgc-tabela fgc-trilha"><caption>Trilha do cálculo · R$ bi</caption>'
-            f'<thead><tr><th scope="col"></th>{cab}</tr></thead><tbody>{"".join(corpo)}</tbody></table></div>')
+    for rotulo, campo, tipo, destaque, ajuda in TRILHA:
+        if campo is None:
+            corpo.append(f'<tr class="fgc-grupo"><th scope="rowgroup" colspan="{ncol}">{rotulo}</th></tr>')
+            continue
+        coluna = {"ma": f"ma_{cenario}", "status": f"status_{cenario}"}.get(campo, campo)
+        valores = [escape(str(fmt[tipo](v))) for v in serie[coluna]]
+        if tipo == "status":
+            cor = {"Sim": COR_STATUS["Desenquadrado"], "Monitorar": COR_STATUS["Monitorar"]}
+            valores = [f'<span style="color:{cor[v]}">{v}</span>' if v in cor else v for v in valores]
+        celulas = "".join(f"<td>{v}</td>" for v in valores)
+        rot = escape(rotulo) + (info(ajuda, esquerda=True) if ajuda else "")
+        classe = ' class="fgc-destaque"' if destaque else ""
+        corpo.append(f'<tr{classe}><th scope="row">{rot}</th>{celulas}</tr>')
+    cab = "".join(f'<th scope="col">{c}</th>' for c in colunas)
+    return (f'<div class="fgc-rolagem fgc-rolagem-trilha"><table class="fgc-tabela fgc-trilha">'
+            f'<thead><tr><th scope="col"><span class="fgc-unidade-tab">R$ bi</span></th>{cab}</tr></thead>'
+            f'<tbody>{"".join(corpo)}</tbody></table></div>')
 
 
-def _grafico_limites(serie: pd.DataFrame, nome: str) -> go.Figure:
+def _grafico_limites(serie: pd.DataFrame) -> go.Figure:
     x = [F.rotulo(t) for t in serie.data_base]
     fig = go.Figure()
     for rotulo_serie, valores, cor, tracejado in (
@@ -279,9 +349,54 @@ def _grafico_limites(serie: pd.DataFrame, nome: str) -> go.Figure:
         fig.add_trace(go.Scatter(x=x, y=valores / 1e9, name=rotulo_serie, mode="lines+markers",
                                  line=dict(color=cor, width=2, dash=tracejado), marker=dict(size=6),
                                  hovertemplate=f"{rotulo_serie}: R$ %{{y:,.2f}} bi<extra></extra>"))
-    aplicar_estilo(fig, title=f"{nome}: VR e limites do gatilho I", y_title="", height=340, legenda=True)
+    aplicar_estilo(fig, title="", y_title="", height=320, legenda=True)
     fig.update_layout(separators=",.", hovermode="x unified")
     return fig
+
+
+def _inicio_sequencia(marcas: list[bool]) -> int:
+    """Índice onde começa a sequência final de valores verdadeiros."""
+    inicio = len(marcas) - 1
+    while inicio > 0 and marcas[inicio - 1]:
+        inicio -= 1
+    return inicio
+
+
+def _resumo_instituicao(serie: pd.DataFrame, cenario: str) -> str:
+    ultimo = serie.iloc[-1]
+    grupo = _grupo(ultimo[f"status_{cenario}"])
+    if grupo == "Enquadrado":
+        limite = max(6 * ultimo.pla_efetivo, .8 * ultimo.cr_efetivo)
+        folga = limite - ultimo.vr
+        return (f"Enquadrada. O VR de R$ {_bi(ultimo.vr)} bi{_marca(ultimo)} teria de passar de "
+                f"R$ {_bi(limite)} bi para acionar o gatilho I, uma folga de <b>R$ {_bi(folga)} bi</b>.")
+    if grupo == "Monitorar":
+        # "Desde" conta a sequência contínua do gatilho I, que pode ter começado como desenquadramento.
+        desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia(serie.gatilho_i.astype(bool).tolist())])
+        return (f"Aciona o gatilho I desde {desde}, mas o excedente ainda cabe na parte dispensada da "
+                "base de dez/23: nada a alocar.")
+    grupos = serie[f"status_{cenario}"].map(_grupo).tolist()
+    desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia([g == grupo for g in grupos])])
+    return (f"Desenquadrada desde {desde}. MA TPF de <b>R$ {_bi(ultimo[f'ma_{cenario}'])} bi</b> "
+            f"em {F.rotulo(ultimo.data_base)}.")
+
+
+def _por_instituicao(quadro: pd.DataFrame, posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
+    ordem = _ordenar(posicao, cenario).nome.tolist()
+    nome = st.selectbox("Instituição", ordem, key="fgc_instituicao", width=280)
+    serie = quadro[(quadro.nome == nome) & (quadro.data_base <= data_base)].sort_values("data_base")
+    st.html(titulo_secao(f"{nome}: VR frente aos limites do gatilho I", unidade="R$ bi",
+                         sub=_resumo_instituicao(serie, cenario)))
+    _mostrar(_grafico_limites(serie), "fgc_limites")
+    st.html(titulo_secao("Trilha do cálculo", ajuda=("Do insumo ao status, trimestre a trimestre. Passe o cursor "
+                                                     "no (i) de cada linha para ver a regra. A série completa vai no Excel.")))
+    # Oito trimestres cabem na largura; a série inteira vai para o Excel.
+    st.html(_trilha_html(serie.tail(8), cenario))
+
+
+# =============================================================================
+# EXPORTAÇÃO
+# =============================================================================
 
 
 def _planilha(quadro: pd.DataFrame, cenario: str, data_base: str) -> bytes:
@@ -314,6 +429,26 @@ def _planilha(quadro: pd.DataFrame, cenario: str, data_base: str) -> bytes:
     return buffer.getvalue()
 
 
+def _apresentacao(quadro: pd.DataFrame, cenario: str, data_base: str) -> bytes:
+    from utils.fgc_5114_pptx import gerar_apresentacao
+    return gerar_apresentacao(quadro, cenario, data_base)
+
+
+def _exportar(quadro: pd.DataFrame, cenario: str, data_base: str) -> None:
+    with st.popover("Exportar", icon=":material/download:", type="tertiary"):
+        st.download_button(
+            "Apuração em Excel", data=lambda: _planilha(quadro, cenario, data_base),
+            file_name=f"fgc_res5114_{F.anomes(data_base)}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            icon=":material/table:", on_click="ignore", key="fgc_excel", width="stretch")
+        st.download_button(
+            "Apresentação em PowerPoint", data=lambda: _apresentacao(quadro, cenario, data_base),
+            file_name=f"fgc_res5114_{F.anomes(data_base)}.pptx",
+            mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            icon=":material/slideshow:", on_click="ignore", key="fgc_pptx", width="stretch")
+        st.caption("Slides para executivos, com tabelas e gráficos editáveis.")
+
+
 # =============================================================================
 # PÁGINA
 # =============================================================================
@@ -322,42 +457,32 @@ def _planilha(quadro: pd.DataFrame, cenario: str, data_base: str) -> bytes:
 def render(get_cache_manager=None) -> None:
     st.html(Path(__file__).with_suffix(".css"))
     st.markdown("### FGC · Res. 5.114")
-    render_module_help("FGC · Res. 5.114")
+    render_module_help("FGC · Res. 5.114", lede=LEDE)
     quadro, meta = _carregar()
     if quadro.empty:
         st.warning("Os insumos do FGC estão indisponíveis.")
         return
     datas = sorted(quadro.data_base.unique(), reverse=True)
     with st.container(key="fgc_pagina"):
+        st.html(_conceitos())
         with st.container(horizontal=True, vertical_alignment="bottom", key="fgc_controles"):
             data_base = st.selectbox("Data-base", datas, format_func=F.rotulo, key="fgc_data_base", width=140)
             rotulo_cenario = st.segmented_control(
                 "Cenário", list(F.CENARIOS.values()), default=F.CENARIOS["5295"], key="fgc_cenario",
                 help="Até jun/26 os fatores da Res. 5.295 são zero e os dois cenários coincidem.")
-        cenario = next((k for k, v in F.CENARIOS.items() if v == rotulo_cenario), "5295")
+            cenario = next((k for k, v in F.CENARIOS.items() if v == rotulo_cenario), "5295")
+            st.space("stretch")
+            _exportar(quadro, cenario, data_base)
         posicao = quadro[quadro.data_base == data_base]
+        st.html(_conclusao(posicao, data_base, cenario))
 
-        st.html(_frase(posicao, data_base, cenario))
-        _mostrar(_dispersao(posicao, cenario, data_base), "fgc_dispersao",
-                 extra=_legenda_status(posicao, cenario))
-        st.html(_tabela(posicao, cenario, data_base))
-
-        st.html('<h4 class="fgc-subtitulo">Por instituição</h4>')
-        ordem = _ordenar(posicao, cenario).nome.tolist()
-        nome = st.selectbox("Instituição", ordem, key="fgc_instituicao", width=280)
-        serie = quadro[(quadro.nome == nome) & (quadro.data_base <= data_base)].sort_values("data_base")
-        _mostrar(_grafico_limites(serie, nome), "fgc_limites", "R$ bi")
-        # Oito trimestres cabem na largura; a série inteira vai para o Excel.
-        st.html(_trilha_html(_trilha(serie.tail(8), cenario)))
-
-        with st.container(horizontal=True, key="fgc_rodape"):
-            st.download_button(
-                "Apuração em Excel", data=lambda: _planilha(quadro, cenario, data_base),
-                file_name=f"fgc_res5114_{F.anomes(data_base)}.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                icon=":material/download:", on_click="ignore", key="fgc_excel")
+        geral, instituicao, metodologia = st.tabs(["Visão geral", "Por instituição", "Metodologia"])
+        with geral:
+            _visao_geral(posicao, cenario, data_base)
+        with instituicao:
+            _por_instituicao(quadro, posicao, cenario, data_base)
+        with metodologia:
+            st.markdown(METODOLOGIA)
             atualizado = F.data_coleta({"meta": meta})
             if atualizado:
-                st.caption(f"Insumos atualizados em {atualizado:%d/%m/%Y}", width="content")
-        with st.expander("Metodologia e conferência"):
-            st.markdown(METODOLOGIA)
+                st.caption(f"Insumos atualizados em {atualizado:%d/%m/%Y}.")

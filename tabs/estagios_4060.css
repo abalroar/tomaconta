@@ -11,12 +11,12 @@
 
 .est-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .est-tabela {
-    width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
-    font-size: .9rem; color: var(--est-tinta); min-width: 640px;
+    width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums;
+    font-size: .9rem; color: var(--est-tinta);
 }
 .est-tabela caption {
-    caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .78rem; font-weight: 600;
-    letter-spacing: .04em; text-transform: uppercase; color: var(--est-suave);
+    caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .95rem; font-weight: 600;
+    color: var(--est-tinta);
 }
 .est-tabela thead th {
     font-size: .76rem; font-weight: 500; color: var(--est-suave); text-align: right;

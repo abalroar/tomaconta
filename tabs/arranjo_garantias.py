@@ -122,10 +122,12 @@ def ratio_figure(series: pd.DataFrame, codes, names):
     fig = go.Figure()
     for code in codes:
         own = series[series.COD_CONGL.eq(code) & series[model.RATIO].notna()]
-        fig.add_trace(go.Scatter(x=pd.to_datetime(own.DATA_BASE, format="%Y%m"), y=own[model.RATIO], mode="lines+markers",
-                                 name=nome_legivel(names[code]), hovertemplate="%{x|%b/%y}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
+        # Rótulos de mês em português (o formato de data do Plotly sai em inglês).
+        fig.add_trace(go.Scatter(x=[period_label(str(p)) for p in own.DATA_BASE], y=own[model.RATIO], mode="lines+markers",
+                                 name=nome_legivel(names[code]), hovertemplate="%{x}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
     fig.update_layout(height=340, margin=dict(l=8, r=8, t=8, b=8), yaxis=dict(tickformat=".0%", rangemode="tozero", title=None),
-                      xaxis=dict(tickformat="%b/%y", title=None), legend=dict(orientation="h", y=-.18), hovermode="x unified",
+                      xaxis=dict(type="category", categoryorder="array", title=None,
+                                 categoryarray=[period_label(str(p)) for p in sorted(series.DATA_BASE.astype(str).unique())]), legend=dict(orientation="h", y=-.18), hovermode="x unified",
                       font=dict(family="IBM Plex Sans, sans-serif", size=12), plot_bgcolor="#fff")
     fig.update_yaxes(gridcolor="#eef0f2")
     return fig
@@ -189,14 +191,10 @@ def render(api):
                                                 key="arranjo_direcao", label_visibility="collapsed") or "Maior → menor"
     rows = sort_rows(build_rows(series, codes), order, direction == "Maior → menor")
     behind = sum(row["period"] != latest for row in rows)
-    st.markdown(f"**Data-base: {escape(period_label(latest))}** · comparada com {escape(period_label(model.shift_period(latest, 1)))} (mês)"
-                + (f" · {behind} instituição(ões) com data anterior, indicada na linha" if behind else ""))
+    st.markdown(f"**{escape(period_label(latest))}**, comparado com {escape(period_label(model.shift_period(latest, 1)))}"
+                + (f". {behind} instituição(ões) com data anterior, indicada na linha." if behind else ""))
     st.markdown(render_table(rows, latest, api["_snap_sparkline_svg"], order), unsafe_allow_html=True)
-    st.caption("Obrigações: 4.4.1.60 + 4.9.9.01 + 4.9.9.03. Garantia em títulos: 1.3.6.16"
-               + (" + 1.3.6.15" if clearing else "") + ". Garantias (controle): 3.0.9.77, publicada desde fev/2026 e fora da razão. "
-               "Balancete prudencial 4060, mensal, desde jan/2025. A razão não é calculada com obrigações abaixo de R$ 1 milhão. "
-               "Evolução: últimos 12 meses. Passe o mouse na variação para ver os 12 meses. "
-               "O balancete não identifica o beneficiário da garantia nem garantias prestadas por terceiros, como fianças.")
+    st.caption("Evolução dos últimos 12 meses. A razão não é calculada com obrigações abaixo de R$ 1 milhão.")
 
     st.markdown("#### Ao longo do tempo")
     with_ratio = [row["code"] for row in sort_rows(rows, model.OBLIGATIONS) if any(v is not None for v in row["spark"])]
@@ -206,6 +204,9 @@ def render(api):
         st.plotly_chart(ratio_figure(series, charted, names), width="stretch", config={"displayModeBar": False})
 
     st.markdown("#### Memória de cálculo")
+    st.caption("Obrigações: 4.4.1.60 + 4.9.9.01 + 4.9.9.03. Garantia em títulos: 1.3.6.16"
+               + (" + 1.3.6.15" if clearing else "") + ". Garantias (controle): 3.0.9.77, publicada desde fev/2026 e fora da razão. "
+               "O balancete não identifica o beneficiário da garantia nem garantias prestadas por terceiros, como fianças.")
     code = st.selectbox("Instituição", [row["code"] for row in rows], key="arranjo_detalhe", format_func=lambda item: nome_legivel(names[item]))
     table = model.detail_table(accounts, series, code)
     st.dataframe(detail_view(table), width="stretch")
