@@ -2,6 +2,7 @@
 
 Manuais em uso:
 
+- [arquitetura.md](arquitetura.md): como o repositório está organizado, fontes, caches e segredos (comece por aqui)
 - [armazenamento-oficial.md](armazenamento-oficial.md): onde vivem as bases oficiais e como o app as lê
 - [data_pipeline.md](data_pipeline.md): fluxo de extração, cache e publicação
 - [runbook_cache_release.md](runbook_cache_release.md): publicar e reverter uma base

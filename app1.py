@@ -22066,6 +22066,11 @@ elif menu == "Taxas de Juros por Produto":
                 color: #526071;
                 font-size: 0.84rem;
             }
+            /* Botão de atualização discreto, na mesma escala da legenda "Dados até…". */
+            .st-key-tj_atualizar_bc button {min-height: 0; padding: 0.1rem 0.25rem;}
+            .st-key-tj_atualizar_bc button p {font-size: 13.12px !important; font-weight: 400 !important; color: #1f77b4;}
+            .st-key-tj_atualizar_bc button [data-testid="stIconMaterial"] {font-size: 1rem; color: #1f77b4;}
+
             .tj-base-row,
             .tj-base-row span,
             .tj-base-row strong { font-weight: 400 !important; }
@@ -22717,7 +22722,7 @@ elif menu == "Taxas de Juros por Produto":
         return df[mask].copy()
 
     @revision_cache_data(ttl=1800, max_entries=2, show_spinner="Verificando cache histórico de taxas...")
-    def _carregar_taxas_beta_catalogo_historico():
+    def _carregar_taxas_beta_catalogo_historico(versao_recentes: str = ""):
         cache = _obter_cache_taxas_historico_beta()
         if cache is None or load_taxas_juros_historico_dimension is None:
             return pd.DataFrame(), pd.DataFrame(), {"available": False, "source": "indisponivel", "error": "helper ausente"}
@@ -22756,7 +22761,8 @@ elif menu == "Taxas de Juros por Produto":
         }
 
     @revision_cache_data(ttl=1800, max_entries=2, show_spinner="Carregando histórico do produto a partir do cache...")
-    def _buscar_taxas_beta_historico_produto_cache(codigo_segmento: str, codigo_modalidade: str):
+    def _buscar_taxas_beta_historico_produto_cache(codigo_segmento: str, codigo_modalidade: str,
+                                                   versao_recentes: str = ""):
         cache = _obter_cache_taxas_historico_beta()
         if cache is None or load_taxas_juros_historico_monthly_slice is None:
             return pd.DataFrame(), {"rows_returned": 0, "source": "indisponivel", "error": "helper ausente"}
@@ -22825,6 +22831,7 @@ elif menu == "Taxas de Juros por Produto":
         meses_referencia: int = 3,
         window_start: Optional[str] = None,
         window_end: Optional[str] = None,
+        versao_recentes: str = "",
     ):
         cache = _obter_cache_taxas_historico_beta()
         if cache is None or load_taxas_juros_historico_recent_daily_display is None:
@@ -22911,6 +22918,48 @@ elif menu == "Taxas de Juros por Produto":
             "source": "live_slice",
         }
 
+    @st.cache_data(ttl=1800, show_spinner=False)
+    def _ultima_janela_taxas_bc() -> Optional[pd.Timestamp]:
+        """Fim da janela mais recente no BC; None se o BC não responder (o botão some)."""
+        consulta = getattr(taxas_juros_historico_module, "ultima_janela_taxas_juros_bc", None)
+        if not callable(consulta):
+            return None
+        try:
+            ultima = consulta(timeout=8)
+        except Exception:
+            return None
+        return None if pd.isna(ultima) else pd.Timestamp(ultima)
+
+    def _render_atualizar_taxas_bc() -> None:
+        """Um botão só quando o BC tem janelas que o app ainda não tem."""
+        aviso = st.session_state.pop("tj_atualizacao_aviso", None)
+        if aviso:
+            st.toast(aviso, icon=":material/check_circle:")
+        atualizar = getattr(taxas_juros_historico_module, "atualizar_taxas_juros_recentes", None)
+        if not usa_cache_historico_beta or _cache_taxas_tela is None or not callable(atualizar):
+            return
+        ultima_bc = _ultima_janela_taxas_bc()
+        ultima_app = pd.to_datetime(df_datas_hist_beta.get("fim_periodo"), errors="coerce").max()
+        if ultima_bc is None or pd.isna(ultima_app) or ultima_bc <= ultima_app:
+            return
+        rotulo = f"Atualizar até {_formatar_data_taxas_beta(ultima_bc)}"
+        if not st.button(rotulo, key="tj_atualizar_bc", icon=":material/sync:", type="tertiary",
+                         help="Busca no BC só as janelas que faltam, para todos os produtos."):
+            return
+        try:
+            with st.spinner("Buscando as janelas novas no BC…"):
+                resultado = atualizar(_cache_taxas_tela)
+        except Exception as exc:
+            st.toast(f"Não foi possível atualizar: {exc}", icon=":material/error:")
+            return
+        _ultima_janela_taxas_bc.clear()
+        if resultado.get("ate") is not None:
+            # O toast vai para a próxima execução: o rerun apagaria um toast emitido aqui.
+            st.session_state["tj_atualizacao_aviso"] = (
+                f"Taxas atualizadas até {_formatar_data_taxas_beta(resultado['ate'])}."
+            )
+        st.rerun()
+
     # Mesmo cabeçalho das demais telas: título, frase de contexto e o (i) de fontes.
     st.markdown("### Taxas de juros por produto")
     render_module_help("Taxas de Juros por Produto")
@@ -22940,7 +22989,15 @@ elif menu == "Taxas de Juros por Produto":
                 width="stretch",
             )
 
-    df_param_hist_beta, df_datas_hist_beta, meta_catalogo_hist_beta = _carregar_taxas_beta_catalogo_historico()
+    # As janelas que o BC publicou depois do histórico consolidado entram pelo botão "Atualizar até…".
+    _cache_taxas_tela = _obter_cache_taxas_historico_beta()
+    _versao_recentes_fn = getattr(taxas_juros_historico_module, "versao_taxas_juros_recentes", None)
+    versao_recentes_taxas = (
+        _versao_recentes_fn(_cache_taxas_tela) if callable(_versao_recentes_fn) and _cache_taxas_tela is not None else ""
+    )
+    df_param_hist_beta, df_datas_hist_beta, meta_catalogo_hist_beta = _carregar_taxas_beta_catalogo_historico(
+        versao_recentes_taxas
+    )
     usa_cache_historico_beta = bool(meta_catalogo_hist_beta.get("available"))
     codigo_segmento_beta = ""
     produto_lookup_beta: Dict[str, str] = {}
@@ -23014,6 +23071,7 @@ elif menu == "Taxas de Juros por Produto":
                     df_hist_beta_raw, meta_hist_beta = _buscar_taxas_beta_historico_produto_cache(
                         codigo_segmento_beta,
                         str(produto_beta_valor),
+                        versao_recentes_taxas,
                     )
                 except Exception as exc:
                     df_hist_beta_raw = pd.DataFrame()
@@ -23061,8 +23119,11 @@ elif menu == "Taxas de Juros por Produto":
                 cobertura_beta = int(df_hist_beta_raw['Instituição Financeira'].nunique())
                 col_base_beta, col_sobre_base_beta = st.columns([4.2, 1.0], gap="medium")
                 with col_base_beta:
-                    st.caption(f"Dados até {_formatar_data_taxas_beta(data_mais_recente_beta)}, "
-                               f"{cobertura_beta} instituições com taxa neste produto.")
+                    with st.container(horizontal=True, vertical_alignment="center", gap="small",
+                                      key="tj_base_linha"):
+                        st.caption(f"Dados até {_formatar_data_taxas_beta(data_mais_recente_beta)}, "
+                                   f"{cobertura_beta} instituições com taxa neste produto.", width="content")
+                        _render_atualizar_taxas_bc()
                 with col_sobre_base_beta:
                     with st.popover(
                         "Sobre a base",
@@ -23075,6 +23136,10 @@ elif menu == "Taxas de Juros por Produto":
                             "A visão mensal usa a última observação disponível de cada mês, sem calcular uma média mensal adicional. Confira a janela oficial de cada ponto. "
                             "Mensal (%) e anual (%) são unidades da taxa. As condições oferecidas ao cliente dependem de cadastro, garantias e encargos. Escolha início e fim em cada série. Os padrões são os últimos 12 meses na mensal "
                             "e os últimos 60 dias na diária, até a última data disponível. Lacunas oficiais são preservadas."
+                        )
+                        st.markdown(
+                            "Quando o BC já publicou dias que o app ainda não tem, aparece ao lado da data o botão "
+                            "**Atualizar até…**. Ele busca só esses dias, para todos os produtos, e os soma ao histórico."
                         )
                         st.caption(f"Produtos disponíveis neste segmento: {len(produtos_beta)}.")
 
@@ -23469,6 +23534,7 @@ elif menu == "Taxas de Juros por Produto":
                                 tuple(sorted(label_by_key_beta.items())),
                                 window_start=str(inicio_diario_beta.date()),
                                 window_end=str(fim_diario_beta.date()),
+                                versao_recentes=versao_recentes_taxas,
                             )
                         except Exception as exc:
                             df_daily_beta = pd.DataFrame()

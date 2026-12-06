@@ -77,9 +77,9 @@ st.write("Página: " + st.session_state.menu_atual)
 def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
     assert list(grupos) == ["Sist. Financeiro Nacional", "Instituições", "Setor de Pagamentos", "Ajuda e dados"]
-    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros")
+    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros", "FGC · Res. 5.114")
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
-    assert "FGC · Res. 5.114" in grupos["Instituições"]
+    assert "FGC · Res. 5.114" not in grupos["Instituições"]
     assert set(grupos["Setor de Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}
     assert EXTERNAL_DESTINATIONS == {}
 
@@ -101,6 +101,24 @@ def test_links_antigos_continuam_abrindo():
 
 def test_subtitulos_apontam_para_os_destinos_de_cada_bloco():
     from utils.header_navigation import NAVIGATION_SUBSECTIONS
-    instituicoes = dict(NAVIGATION_GROUPS)["Instituições"]
-    assert set(NAVIGATION_SUBSECTIONS) <= set(instituicoes)
-    assert instituicoes[0] in NAVIGATION_SUBSECTIONS
+    grupos = dict(NAVIGATION_GROUPS)
+    assert set(NAVIGATION_SUBSECTIONS) <= {label for labels in grupos.values() for label in labels}
+    # Bloco com subtítulo começa por um: nenhum item fica solto acima do primeiro.
+    for labels in (grupos["Sist. Financeiro Nacional"], grupos["Instituições"]):
+        assert labels[0] in NAVIGATION_SUBSECTIONS
+    assert NAVIGATION_SUBSECTIONS["FGC · Res. 5.114"] == "Regulação"
+
+
+def test_logo_volta_para_a_home():
+    app = AppTest.from_string('''
+import streamlit as st
+from utils.header_navigation import HOME, render_header_navigation
+if "menu_atual" not in st.session_state:
+    st.session_state.menu_atual = "Snapshot"
+def navigate(destination):
+    st.session_state.menu_atual = destination
+render_header_navigation(st.session_state.menu_atual, "", navigate)
+''').run()
+    app.button(key="header_nav_home").click().run()
+    assert not app.exception
+    assert app.session_state["menu_atual"] == "Sobre"
