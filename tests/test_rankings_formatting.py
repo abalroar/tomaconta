@@ -1,16 +1,14 @@
 import ast
-from pathlib import Path
 
-
-APP_PATH = Path(__file__).resolve().parents[1] / "app1.py"
+from tests.fonte_telas import fonte_app_com_telas
 
 
 def _app_tree():
-    return ast.parse(APP_PATH.read_text(encoding="utf-8"))
+    return ast.parse(fonte_app_com_telas())
 
 
 def _app_source() -> str:
-    return APP_PATH.read_text(encoding="utf-8")
+    return fonte_app_com_telas()
 
 
 def _assigned_list_strings(tree: ast.AST, name: str) -> set[str]:

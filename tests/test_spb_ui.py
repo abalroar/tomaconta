@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import textwrap
 from io import BytesIO
 from pathlib import Path
 
@@ -8,15 +7,14 @@ import pandas as pd
 from pptx import Presentation
 from streamlit.testing.v1 import AppTest
 
+from tests.fonte_telas import corpo_tela
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _spb_app() -> AppTest:
-    source = (PROJECT_ROOT / "app1.py").read_text()
-    start = source.index('elif menu == "Pagamentos":')
-    end = source.index('\nelif menu == ', start)
-    body = textwrap.dedent(source[start:end].split("\n", 1)[1])
+    body = corpo_tela("Pagamentos")
     setup = f"""
 import sys
 sys.path.insert(0, {str(PROJECT_ROOT)!r})

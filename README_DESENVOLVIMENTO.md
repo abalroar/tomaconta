@@ -16,7 +16,7 @@ Execute o check de unicidade dos rótulos do dispatcher de menu:
 python scripts/check_menu_dispatch_uniqueness.py
 ```
 
-O comando falha (`exit 1`) quando encontrar rótulos principais duplicados nas branches de nível superior do dispatcher (incluindo `"DRE (Ind. e Congl.)"` e `"Carteira 4.966"`). Seletores auxiliares anteriores ao dispatcher não entram nessa contagem.
+O comando falha (`exit 1`) quando dois ramos do dispatcher têm a mesma condição, quando um ramo nunca roda porque um ramo anterior só com `menu == "X"` já captura a tela, ou quando `"DRE (Ind. e Congl.)"` ou `"Carteira 4.966"` ficam sem ramo. Uma tela pode ter um ramo por visão (por exemplo `menu == "Carteira 4.966" and carteira_4966_visao == "Estágios (4060)"`). Seletores auxiliares anteriores ao dispatcher não entram nessa contagem.
 
 ## Refresh completo de caches via backend (com snapshot/rollback)
 

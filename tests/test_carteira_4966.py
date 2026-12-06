@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -8,6 +7,7 @@ import app1
 from utils.ifdata_cache.base import CacheResult
 from utils.ifdata_cache.institutions import canonicalize_institution_history
 from utils.ifdata_cache.manager import CacheManager
+from tests.fonte_telas import fonte_tela
 
 
 ITAU_CATALOG = {
@@ -667,10 +667,7 @@ def test_cache_manager_canonicalizes_carteira_before_persisting(monkeypatch, tmp
 
 
 def test_carteira_route_uses_new_pdd_model_and_ativo_dependency():
-    source = Path(app1.__file__).read_text(encoding="utf-8")
-    route_start = source.index('elif menu == "Carteira 4.966":')
-    route_end = source.index('elif menu == "Taxas de Juros por Produto":', route_start)
-    route_source = source[route_start:route_end]
+    route_source = fonte_tela("Carteira 4.966")
 
     assert app1.CACHE_DEPENDENCIAS_POR_ABA["Carteira 4.966"] == [
         "carteira_instrumentos",
