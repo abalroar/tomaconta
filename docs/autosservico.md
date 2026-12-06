@@ -1,4 +1,4 @@
-# Atualização portátil das bases — etapa 2
+# Atualização portátil das bases (autosserviço)
 
 A aplicação passa a ter uma opção de armazenamento oficial versionado e um serviço de atualização independente do Streamlit. O modo atual continua sendo o padrão, com GitHub Releases e os controles existentes. Nenhuma variável de configuração nova é necessária para manter o site atual.
 
@@ -93,5 +93,3 @@ O destino deve ser novo. O pacote contém `manifest.json` e `files/`; a cópia p
 O código desta etapa não cria recursos na AWS. A equipe pode instalar inicialmente os mesmos processos em um servidor Linux com volume persistente. Para distribuir a execução por vários hosts, substituir a fila/trava local por um serviço central e implementar `ProtocolDataStore` com armazenamento de objetos e promoção condicional de versão. S3 exige esse adaptador; um bucket não deve ser tratado como um diretório POSIX. Os consumidores continuam recebendo parquet/JSON e uma revisão fixa.
 
 O login corporativo, o provedor de armazenamento, a fila central, a supervisão dos processos e a política de backup serão escolhidos na implantação institucional. A estrutura já separa esses pontos dos extratores e dos cálculos. O site público atual permanece no modo legado até existir uma instalação configurada do serviço.
-
-O aviso herdado da DRE individual está documentado em `autosservico_portatil_dre_diagnostico.md`. Esta etapa não converte ausência em zero nem altera a regra financeira.

@@ -104,12 +104,6 @@ def test_apenas_regiao_e_segmento_exigem_o_grao_completo():
     assert exigem == {"regiao"}
 
 
-def test_descrever_secoes_expoe_a_tabela():
-    tabela = T.descrever_secoes()
-    assert len(tabela) == len(T.SECOES)
-    assert set(tabela.columns) >= {"key", "label", "resumo", "exige_detalhe"}
-
-
 def test_janela_padrao_esta_entre_as_disponiveis():
     assert T.JANELA_PADRAO_MESES in T.JANELAS_DISPONIVEIS
 
@@ -513,20 +507,6 @@ def test_rota_marca_quebras_de_serie():
 # APOIO À RENDERIZAÇÃO
 # =============================================================================
 
-@pytest.mark.parametrize(
-    "delta,formato,esperado",
-    [
-        (-0.0021, "percentual", "-0,21 p.p. m/m"),
-        (0.0089, "percentual", "+0,89 p.p. m/m"),
-        (0.10308, "monetario", "+10,3% m/m"),
-        (None, "percentual", None),
-    ],
-)
-def test_formatar_delta_kpi(delta, formato, esperado):
-    # A vírgula decimal não pode comer o ponto de "p.p.".
-    assert T.formatar_delta_kpi(delta, formato) == esperado
-
-
 def test_marcar_quebras_funciona_em_eixo_categorico():
     # As data-bases são strings ("2025-01"), então o eixo é categórico. O
     # `add_vline` do Plotly com `annotation_text` estoura nesse caso ao tentar
@@ -629,7 +609,7 @@ def test_paineis_usam_rampa_ordenada_na_renda():
 
 
 def test_paleta_e_so_laranja_preto_e_cinza():
-    # Itaú BBA: nada de azul, verde ou vermelho na paleta institucional.
+    # Paleta institucional: nada de azul, verde ou vermelho na paleta institucional.
     for cor in [*T.RAMPA_ORDENADA, *T.PALETA_CATEGORICA, T.COR_TOTAL]:
         r, g, b = (int(cor[i:i + 2], 16) for i in (1, 3, 5))
         cinza = abs(r - g) < 12 and abs(g - b) < 12

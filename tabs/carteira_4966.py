@@ -137,9 +137,6 @@ class Carteira4966Model:
             if provision.get(period) is None or provision[period].primary is None
         )
 
-    def pdd_quality_issue(self, period: str) -> Optional[QualityIssue]:
-        return self.cell_quality_issue("provision_over_portfolio", period)
-
     def cell_quality_issues(self, row_key: str, period: str) -> tuple[QualityIssue, ...]:
         return tuple(
             issue

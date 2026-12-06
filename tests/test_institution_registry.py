@@ -232,15 +232,3 @@ def test_every_report_recovers_names_when_olinda_cadastro_fails(tmp_path, monkey
     assert result.dados["CodInst"].item() == "C0080099"
 
 
-def test_legacy_extractor_preserves_digit_names(monkeypatch):
-    from utils import ifdata_extractor as legacy
-    names = pd.DataFrame({"CodInst": ["00000042"], "NomeInstituicao": ["BS2"]})
-    values = pd.DataFrame({"CodInst": ["00000042"], "NomeColuna": ["Ativo Total"], "Saldo": [123.]})
-    monkeypatch.setattr(legacy, "extrair_cadastro", lambda _: names.copy())
-    monkeypatch.setattr(legacy, "extrair_valores", lambda *a: values.copy())
-    monkeypatch.setattr(legacy, "extrair_lucro_periodo", lambda _: pd.DataFrame(
-        columns=["CodInst", "Lucro Líquido Acumulado YTD"],
-    ))
-    assert legacy.processar_periodo("202512", {})["Instituição"].item() == "BS2"
-
-

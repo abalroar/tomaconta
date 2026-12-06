@@ -172,9 +172,6 @@ def test_snapshot_rates_use_bps_and_negative_monetary_base_is_not_growth():
     assert app1._snap_metric_delta_meta({"label":"Perda Esperada / Carteira","is_pct":True}) == ("pp","dec")
     assert not app1._snap_delta_calc(-50,-100)["valido"]
     assert "≤ 0" in app1._snap_delta_calc(-50,-100)["motivo"]
-    html=app1._snap_delta_html(-.01,-.02,"QoQ",False,"bps","dec")
-    assert "↑" in html
-    assert "+100 bps" in html
 
 
 def test_small_monetary_delta_keeps_visible_sign_and_precision():

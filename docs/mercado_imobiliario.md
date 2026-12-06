@@ -39,7 +39,7 @@ A fonte **Mercado Imobiliário (Olinda/BCB)** está registrada no CacheManager, 
 
 Os assets de release são `mercado_imobiliario_dados.parquet` e `mercado_imobiliario_metadata.json`. O bundle versionado permite iniciar o app sem consulta Olinda; uma revisão oficial configurada utiliza exclusivamente seus próprios arquivos.
 
-A integração preserva o modelo atual de AWS: um host com volume POSIX persistente, como EC2/EBS. Não cria recursos ou credenciais. A fila e as travas locais não fornecem coordenação distribuída; S3 como armazenamento oficial requer o adaptador previsto em `docs/aws.md` e `docs/autosservico_portatil_etapa_2.md`. Backups em S3 seguem a configuração existente.
+A integração preserva o modelo atual de AWS: um host com volume POSIX persistente, como EC2/EBS. Não cria recursos ou credenciais. A fila e as travas locais não fornecem coordenação distribuída; S3 como armazenamento oficial requer o adaptador previsto em `docs/aws.md` e `docs/autosservico.md`. Backups em S3 seguem a configuração existente.
 
 ```sh
 # Revisar a janela recente, com retomada dos checkpoints em caso de falha.

@@ -57,12 +57,12 @@ arquivadas não são tocadas.
 ## Caminho alternativo já existente
 
 `tools/update_service_cli.py` oferece API, worker e revisões imutáveis com ativação atômica, descritos em
-`docs/autosservico_portatil_etapa_2.md`. O fluxo por botões da análise financeira também grava nessas revisões quando
+`docs/autosservico.md`. O fluxo por botões da análise financeira também grava nessas revisões quando
 `TOMACONTA_OFFICIAL_STORE_DIR` está definido. Não foi validado nesta configuração de containers.
 
 ## Lista para a virada
 
-- [ ] Definir `TOMACONTA_ADMIN_PASSWORD` e trocar a senha antiga, que está no histórico do Git.
+- [ ] Definir `TOMACONTA_ADMIN_PASSWORD` nos Secrets ou no `.env`.
 - [ ] Subir o app e comparar Snapshot, Peers e Análise com o site atual.
 - [ ] Rodar `docker compose run --rm atualizacao` e conferir `peak_memory_mb`.
 - [ ] Configurar backup, HTTPS, alarme de disco e o agendador.

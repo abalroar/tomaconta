@@ -36,7 +36,7 @@ CDSFN_BLOCKS = {
 }
 
 DEFAULT_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; TomaConta/1.0; +https://github.com/matheusjprates/tomaconta)",
+    "User-Agent": "Mozilla/5.0 (compatible; TomaConta/1.0)",
     "Referer": "https://www3.bcb.gov.br/informes/",
 }
 

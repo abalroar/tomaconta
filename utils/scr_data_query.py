@@ -16,10 +16,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 import pandas as pd
-import requests
 
 from utils.ifdata_cache.scr_data import (
     ORDEM_REGIOES,
@@ -458,20 +457,6 @@ def _deslocar_data_base(data_base: str, meses: int) -> str:
 # JANELA DE CARREGAMENTO
 # =============================================================================
 
-def janela_de_data_bases(data_base_final: str, meses: int) -> tuple[str, str]:
-    """Intervalo ``(inicial, final)`` de uma janela de ``meses`` data-bases."""
-    if meses < 1:
-        raise ValueError("meses deve ser >= 1")
-    inicial = _deslocar_data_base(data_base_final, -(meses - 1))
-    return inicial, str(data_base_final)
-
-
-def anos_da_janela(data_base_final: str, meses: int) -> List[int]:
-    """Anos cujos slices precisam ser carregados para cobrir a janela."""
-    inicial, final = janela_de_data_bases(data_base_final, meses)
-    return list(range(int(inicial[:4]), int(final[:4]) + 1))
-
-
 # =============================================================================
 # FAIXAS DE RENDA EM REAIS
 # =============================================================================
@@ -479,32 +464,6 @@ def anos_da_janela(data_base_final: str, meses: int) -> List[int]:
 SGS_SALARIO_MINIMO_URL = (
     "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json"
 )
-
-
-def buscar_salario_minimo(
-    *, timeout: int = 30, session: Optional[requests.Session] = None
-) -> pd.Series:
-    """Série mensal do salário mínimo (SGS 1619), indexada por ``YYYY-MM``.
-
-    Devolve série vazia se a API falhar — a conversão das faixas para reais é
-    um enriquecimento, não pode derrubar a aba.
-    """
-    http = session or requests
-    try:
-        resposta = http.get(SGS_SALARIO_MINIMO_URL, timeout=timeout)
-        resposta.raise_for_status()
-        registros = resposta.json()
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Falha ao buscar salário mínimo (SGS 1619): %s", exc)
-        return pd.Series(dtype="float64")
-
-    df = pd.DataFrame(registros)
-    if df.empty or "data" not in df.columns:
-        return pd.Series(dtype="float64")
-    datas = pd.to_datetime(df["data"], dayfirst=True, errors="coerce")
-    valores = pd.to_numeric(df["valor"], errors="coerce")
-    serie = pd.Series(valores.values, index=datas.dt.to_period("M").astype(str))
-    return serie.dropna()
 
 
 def rotular_faixas_em_reais(
