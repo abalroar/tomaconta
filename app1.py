@@ -146,6 +146,8 @@ def _importar_atualizado(nome_modulo: str, *nomes: str):
     return [getattr(modulo, nome) for nome in nomes]
 
 
+# Recarregado antes das telas: a frase de contexto e o (i) de fontes ganharam nomes em 06/12/2026.
+(render_module_help,) = _importar_atualizado("utils.ui_help", "MODULE_SOURCES", "render_module_help")[1:]
 # Recarregado antes das telas, que importam rotulo_menu dele.
 (render_header_navigation, _) = _importar_atualizado(
     "utils.header_navigation", "render_header_navigation", "rotulo_menu"
@@ -6123,7 +6125,7 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
         if faltas:
             st.markdown("**Instituições sem base suficiente**")
             st.dataframe(pd.DataFrame(faltas), hide_index=True, width="stretch")
-    with st.expander("Fonte e critérios", expanded=False):
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
         st.markdown("[Banco Central — balancetes e balanços COSIF](https://www.bcb.gov.br/estabilidadefinanceira/balancetesbalancospatrimoniais)")
         st.caption(f"{base_labels[documento_bloprudencial]}. Arquivos oficiais consultados pelo site; nenhuma importação de arquivo é necessária. Meses usados: {', '.join(period_label(p) for p in periodos_necessarios)}.")
         st.caption("Saldo: valor publicado. Contas de resultado: acumulado do semestre; acumulado no ano soma junho à referência no segundo semestre. Trimestre: junho menos março ou dezembro menos setembro; março e setembro usam o saldo publicado.")
@@ -11525,8 +11527,8 @@ def pagina_snapshot():
         st.markdown(_render_snap_grid(cards, "snap-grid--supporting"), unsafe_allow_html=True)
 
     if any(str(cfg.get("status_marker") or "").strip() for cfg in (hero_metrics + profit_metrics + [row for sec in supporting_sections for row in sec["rows"]])):
-        st.caption("† = indicador indisponível com causa identificada. Toque ou clique no ícone `i` do card para ver a limitação e a fonte.")
-    st.caption("Verde: direção usualmente favorável; vermelho: atenção; cinza: contextual.")
+        st.caption("† indicador indisponível; o (i) do card explica a causa.")
+    st.caption("Verde indica direção usualmente favorável; vermelho, atenção.")
 
     todas_metricas_snapshot = hero_metrics + profit_metrics + [row for sec in supporting_sections for row in sec["rows"]]
     from utils.snapshot_export_data import snapshot_payload, export_snapshot_package
@@ -11592,27 +11594,32 @@ def pagina_snapshot():
         periodo_anterior_qoq,
         periodo_yoy_existente,
     )
-    with st.expander("Memória de cálculo — Snapshot", expanded=False):
-        metricas_snapshot_disponiveis = [cfg["label"] for cfg in todas_metricas_snapshot]
-        metrica_snapshot_sel = st.selectbox(
-            "Métrica",
-            metricas_snapshot_disponiveis,
-            key="snapshot_memoria_metrica",
-        )
-        df_memoria_snapshot = _build_memoria_calculo_snapshot(
-            cache_snapshot,
-            banco,
-            metrica_snapshot_sel,
-            periodo_atual,
-            periodo_anterior_qoq,
-            periodo_yoy_existente,
-            metric_cfg=next(cfg for cfg in todas_metricas_snapshot if cfg["label"] == metrica_snapshot_sel),
-            base=base,
-        )
-        if df_memoria_snapshot.empty:
-            st.info("memória de cálculo indisponível para os filtros atuais.")
-        else:
-            st.dataframe(df_memoria_snapshot, width='stretch', hide_index=True)
+    # Metodologia única: memória de cálculo e origem dos dados no mesmo lugar.
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
+        _aba_memoria, _aba_origem = st.tabs(["Memória de cálculo", "Origem dos dados"])
+        with _aba_origem:
+            st.markdown(_build_provenance_html(todas_metricas_snapshot), unsafe_allow_html=True)
+        with _aba_memoria:
+            metricas_snapshot_disponiveis = [cfg["label"] for cfg in todas_metricas_snapshot]
+            metrica_snapshot_sel = st.selectbox(
+                "Métrica",
+                metricas_snapshot_disponiveis,
+                key="snapshot_memoria_metrica",
+            )
+            df_memoria_snapshot = _build_memoria_calculo_snapshot(
+                cache_snapshot,
+                banco,
+                metrica_snapshot_sel,
+                periodo_atual,
+                periodo_anterior_qoq,
+                periodo_yoy_existente,
+                metric_cfg=next(cfg for cfg in todas_metricas_snapshot if cfg["label"] == metrica_snapshot_sel),
+                base=base,
+            )
+            if df_memoria_snapshot.empty:
+                st.info("memória de cálculo indisponível para os filtros atuais.")
+            else:
+                st.dataframe(df_memoria_snapshot, width='stretch', hide_index=True)
 
     try:
         debug_mode = bool(st.secrets.get("debug_mode", False))
@@ -11625,11 +11632,6 @@ def pagina_snapshot():
             else:
                 st.dataframe(pd.DataFrame(anomalias_delta_snapshot), width='stretch', hide_index=True)
 
-    # ===================================================================
-    # Origem dos dados
-    # ===================================================================
-    with st.expander("Origem dos dados e critérios de cálculo", expanded=False):
-        st.markdown(_build_provenance_html(todas_metricas_snapshot), unsafe_allow_html=True)
 
     if diagnostico_snapshot:
         dependencias_txt = ", ".join(sorted(dependencias_snapshot_incompletas))
@@ -14876,14 +14878,15 @@ def _garantir_dados_principais(menu_nome: str) -> bool:
     if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
         return True
 
-    with st.status("carregando dados do banco central...", expanded=True) as _status:
-        st.write("lendo cache local (parquet)...")
+    # O aviso de carregamento some quando termina: "dados carregados" ficava na tela sem dizer nada.
+    _aviso = st.empty()
+    with _aviso.status("Carregando dados do Banco Central…", expanded=False) as _status:
         carregar_dados_periodos()
         ok = bool(st.session_state.get('dados_periodos'))
-        if ok:
-            _status.update(label="dados carregados", state="complete", expanded=False)
-        else:
-            _status.update(label="falha ao carregar dados", state="error", expanded=True)
+        if not ok:
+            _status.update(label="Falha ao carregar os dados", state="error", expanded=True)
+    if ok:
+        _aviso.empty()
     return ok
 
 def _nav_para_menu(dest: str):
@@ -14945,6 +14948,8 @@ st.session_state['_menu_prev_rendered'] = menu
 if menu != "Sobre":
     from utils.ui_polish import WORKSPACE_CSS
     st.html(WORKSPACE_CSS)
+from utils.tc_design import DESIGN_CSS as _DESIGN_CSS
+st.html(_DESIGN_CSS)
 
 CACHE_DEPENDENCIAS_POR_ABA = {
     "Snapshot": ["critical_screens"],
@@ -15790,6 +15795,14 @@ if st.session_state.get("dre_consolidada_tipo_visualizacao") not in DRE_VISUALIZ
 dre_consolidada_tipo = st.session_state["dre_consolidada_tipo_visualizacao"]
 if menu == "DRE (Ind. e Congl.)":
     st.markdown("### Análise financeira")
+    _dre_sources = {
+        "Balanço, DRE e Carteira (Congl.)": "Nesta visão: BCB COSIF mensal e IF.data trimestral, conglomerado prudencial.",
+        "Balanço e DRE (Ind.)": "Nesta visão: BCB COSIF 4010, fins de trimestre, instituição individual.",
+        "DRE Gerencial": "Nesta visão: BCB IF.data trimestral, acumulado no semestre, perímetro selecionável.",
+        "Conglomerado Prudencial": "Nesta visão: BCB IF.data trimestral, acumulado no ano, conglomerado prudencial.",
+        "DRE Individual": "Nesta visão: BCB IF.data trimestral, acumulado no ano, instituição individual.",
+    }
+    render_module_help("DRE (Ind. e Congl.)", note=_dre_sources.get(dre_consolidada_tipo, ""))
     # Discreet, on a single line: narrow screens scroll the four views instead of wrapping them.
     with st.container(key="tc_fin_views"):
         st.markdown(
@@ -15816,19 +15829,11 @@ if menu == "DRE (Ind. e Congl.)":
         )
     # A second click on the active segment deselects it in Streamlit.
     dre_consolidada_tipo = dre_consolidada_tipo or DRE_VISUALIZACOES[0]
-    _dre_sources = {
-        "Balanço, DRE e Carteira (Congl.)": "BCB COSIF · Mensal  |  IF.data · Trimestral  |  Conglomerado prudencial",
-        "Balanço e DRE (Ind.)": "BCB COSIF 4010 · Fins de trimestre  |  Instituição individual",
-        "DRE Gerencial": "BCB IF.data · Trimestral · Acumulado no semestre · Perímetro selecionável",
-        "Conglomerado Prudencial": "BCB IF.data · Trimestral · Acumulado no ano · Conglomerado prudencial",
-        "DRE Individual": "BCB IF.data · Trimestral · Acumulado no ano · Instituição individual",
-    }
-    st.caption(_dre_sources[dre_consolidada_tipo])
 
 CARTEIRA_4966_VISOES = ["Carteiras C1 a C5", "Estágios (4060)"]
 carteira_4966_visao = CARTEIRA_4966_VISOES[0]
 if menu == "Carteira 4.966":
-    st.markdown(f"### {CARTEIRA_4966_TITLE}")
+    st.markdown("### Carteira 4.966")
     render_module_help("Carteira 4.966")
     with st.container(key="tc_carteira_views"):
         st.html(
@@ -15967,7 +15972,7 @@ elif menu == "Conselho e Diretoria":
             inst_obj = next((x for x in instituicoes if x["label"] == inst_sel), None)
 
             if inst_obj:
-                st.markdown(f"### Conselho e Diretoria - {inst_obj['nome']}")
+                st.markdown(f"#### {inst_obj['nome']}")
 
                 aliases_df = obter_aliases_orgaos()
                 cor_linha = "#F4F1EA"
@@ -16047,10 +16052,6 @@ elif menu == "Conselho e Diretoria":
                             if df_filtrado.empty:
                                 st.info(f"Sem registros para '{orgao_sel}' nesta instituição.")
                             else:
-                                st.caption(
-                                    f"Órgãos retornados pela fonte primária: {len(orgaos_disponiveis)} | "
-                                    + ", ".join(op for op in mapa_opcoes.keys())
-                                )
                                 st.markdown(
                                     _render_orgaos_tabela_html(df_filtrado[["Nome", "Cargo"]], cor_linha=cor_linha),
                                     unsafe_allow_html=True,
@@ -16073,15 +16074,12 @@ elif menu == "Conselho e Diretoria":
                 except Exception as exc:
                     st.error(f"Erro ao consultar API de pessoas jurídicas: {exc}")
 
-                st.caption(
-                    f"Dados extraídos em {_agora_brasilia().strftime('%d/%m/%Y às %H:%M')} (GMT-3). "
-                    "Fonte: Banco Central do Brasil via API /informes/rest/pessoasJuridicas (horário exibido em GMT-3)"
-                )
+                st.caption(f"Consulta ao cadastro do BC em {_agora_brasilia().strftime('%d/%m/%Y, %H:%M')}.")
 
 elif menu == "Evolução":
     if _garantir_dados_principais("Evolução"):
         st.markdown("### Evolução")
-        render_module_help("Evolução")
+        render_module_help("Evolução", note=AVISO_CARTEIRA_REFERENCIA)
 
         # Diagnóstico raiz: CET1 na Evolução vinha vazio quando `dados_capital`
         # ainda não estava carregado nesta aba.
@@ -16217,7 +16215,6 @@ elif menu == "Evolução":
         )
         for _aviso in _avisos_evolucao:
             st.caption(_aviso)
-        st.caption(AVISO_CARTEIRA_REFERENCIA)
         periodos_capital_evolucao = tuple(
             df_ano.get("Período", pd.Series(dtype="object")).dropna().astype(str).unique().tolist()
         )
@@ -16422,7 +16419,7 @@ elif menu == "Evolução":
                         on_click="ignore",
                     )
         else:
-            st.caption("Exports são gerados sob demanda e não entram no tempo principal de renderização da aba.")
+            pass  # Exportação sob demanda: o botão acima basta.
 
         # Memória de cálculo: componentes de cada variável exibida na Evolução (por período/IF selecionados).
         with st.expander("Memória de cálculo — Evolução", expanded=False):
@@ -16559,6 +16556,7 @@ elif menu == "Evolução":
 
 
 elif menu == "Scatter Plot":
+    st.markdown("### Scatter Plot")
     render_module_help("Scatter Plot")
     if _garantir_dados_principais("Scatter Plot"):
         t0_scatter_total = time.perf_counter()
@@ -16664,9 +16662,11 @@ elif menu == "Scatter Plot":
         _log_roe_trace(df_periodo, "scatter_df_periodo", periodo_hint=periodo_scatter)
 
         df_scatter_health = _scatter_variable_health(df_periodo, colunas_scatter, scatter_display_to_internal)
-        with st.expander("diagnóstico de variáveis do scatter", expanded=False):
-            st.caption("Use esta tabela para decidir quais variáveis remover: status e cobertura no período selecionado.")
-            st.dataframe(df_scatter_health, width='stretch', hide_index=True)
+        # Diagnóstico de cobertura: só no modo de diagnóstico, para não poluir a tela.
+        if _modo_diagnostico():
+            with st.expander("Diagnóstico de variáveis", expanded=False):
+                st.caption("Status e cobertura de cada variável no período selecionado.")
+                st.dataframe(df_scatter_health, width='stretch', hide_index=True)
 
         if bancos_selecionados:
             # Usa os bancos selecionados no multiselect
@@ -16722,7 +16722,7 @@ elif menu == "Scatter Plot":
         scatter_color_map = st.session_state[scatter_color_state_key]
         scatter_bancos_visiveis = df_scatter_plot['Instituição'].dropna().astype(str).unique().tolist()
         if scatter_bancos_visiveis:
-            with st.expander("🎨 Personalizar cores", expanded=False):
+            with st.expander("Personalizar cores", expanded=False, icon=":material/palette:"):
                 linhas_cores_scatter = 1 if len(scatter_bancos_visiveis) <= 8 else 2
                 colunas_por_linha_scatter = max(1, math.ceil(len(scatter_bancos_visiveis) / linhas_cores_scatter))
                 bancos_scatter_enumerados = list(enumerate(scatter_bancos_visiveis))
@@ -16828,7 +16828,6 @@ elif menu == "Scatter Plot":
             ))
 
         # Título dinâmico - Scatter Plot t=1
-        st.markdown("#### Scatter Plot t=1")
         if bancos_selecionados:
             titulo_scatter = f'{scatter_internal_to_display.get(var_y, var_y)} vs {scatter_internal_to_display.get(var_x, var_x)} - {periodo_scatter} ({len(df_scatter)} bancos)'
         else:
@@ -16864,7 +16863,8 @@ elif menu == "Scatter Plot":
         ]
         _scatter_footers = [footer for footer in _scatter_footers if footer]
         if _scatter_footers:
-            st.caption("Definições e fontes — " + " | ".join(_scatter_footers))
+            with st.expander("Definições", expanded=False, icon=":material/menu_book:"):
+                st.markdown("\n\n".join(_scatter_footers))
         scatter_diag_tempos["total_ate_t1_s"] = time.perf_counter() - t0_scatter_total
 
         if st.session_state.get("modo_diagnostico"):
@@ -16882,9 +16882,9 @@ elif menu == "Scatter Plot":
         # ============================================================
         # SCATTER PLOT t=2 - Comparação entre dois períodos
         # ============================================================
-        st.markdown("---")
-        st.markdown("#### Scatter Plot t=2")
-        st.caption("Visualize a movimentação dos bancos entre dois períodos")
+        st.divider()
+        st.markdown("#### Movimento entre dois períodos")
+        st.caption("Para onde cada instituição se deslocou no plano.")
         mostrar_labels_scatter_n2 = st.toggle("Rótulos", value=False, key="scatter_labels_t2")
 
         # Seletores para os dois períodos
@@ -17228,7 +17228,8 @@ elif menu == "Scatter Plot":
                 ]
                 _scatter_n2_footers = [footer for footer in _scatter_n2_footers if footer]
                 if _scatter_n2_footers:
-                    st.caption("Definições e fontes — " + " | ".join(_scatter_n2_footers))
+                    with st.expander("Definições", expanded=False, icon=":material/menu_book:"):
+                        st.markdown("\n\n".join(_scatter_n2_footers))
 
                 # Legenda explicativa
                 st.caption("○ Círculo vazio = período inicial | ● Círculo cheio = período subsequente | → Seta indica direção da movimentação")
@@ -17359,20 +17360,21 @@ elif menu == "Rankings":
                 if not periodo_resumo:
                     periodo_resumo = [periodo_default_rank] if periodo_default_rank else []
             with col_indicador:
+                _indicador_atual = st.session_state.get("indicador_resumo")
+                if _indicador_atual not in indicadores_ordenados and indicadores_ordenados:
+                    _indicador_atual = indicadores_ordenados[0]
                 indicador_label = st.selectbox(
                     "Indicador",
                     indicadores_ordenados,
-                    key="indicador_resumo"
+                    key="indicador_resumo",
+                    # A definição fica no (i) do seletor, e não numa legenda repetida abaixo dele.
+                    help=_RANKINGS_GLOSSARIO.get(_indicador_atual) or "Definição no Glossário.",
                 )
             coluna_peso_resumo = None
             tipo_media_label = "Média simples"
             modo_ordenacao = "Ordenar por valor"
             # Evita regressão de parsing em deploy: manter ajuda inline (sem st.popover neste bloco).
             _def = _RANKINGS_GLOSSARIO.get(indicador_label)
-            if _def:
-                st.caption(f"{indicador_label}: {_def}")
-            else:
-                st.caption("info — definição não disponível; consulte o Glossário.")
             with st.expander("Mini-glossário", expanded=False):
                 st.markdown(
                     "\n".join(
@@ -18951,12 +18953,12 @@ elif menu == "Rankings":
                                             width="stretch",
                                         )
                             else:
-                                st.caption("Exports são gerados sob demanda e não entram no tempo principal de renderização da aba.")
+                                pass  # Exportação sob demanda: o botão acima basta.
 
             if grafico_base == "Deltas (antes e depois)":
                 st.markdown("---")
 
-                st.markdown("### Deltas (antes e depois)")
+                st.markdown("#### Variação entre períodos")
                 variaveis_selecionadas_delta = [indicador_label]
                 delta_colunas_map = {label: col for label, col in indicadores_disponiveis.items()}
 
@@ -19228,7 +19230,7 @@ elif menu == "Rankings":
                             margin=dict(l=60, r=20, t=80, b=100)
                         )
 
-                        st.markdown(f"### {variavel}")
+                        st.markdown(f"#### {variavel}")
                         st.plotly_chart(fig_barras, width='stretch', config={'displayModeBar': 'hover', 'displaylogo': False})
                         _renderizar_memoria_delta_rankings(
                             dados_grafico,
@@ -19306,7 +19308,7 @@ elif menu == "Rankings":
                                             )
                                         ))
 
-                                st.markdown("### Evolução histórica (dados brutos)")
+                                st.markdown("#### Evolução histórica")
                                 fig_hist.update_layout(
                                     height=320,
                                     margin=dict(l=10, r=10, t=40, b=30),
@@ -19369,7 +19371,7 @@ elif menu == "Rankings":
             # =====================================================================
             if grafico_base == "Tabela":
                 st.markdown("---")
-                st.markdown("### Visão tabela (posicionamento)")
+                st.markdown("#### Posição na tabela")
 
                 # --- Controles ---
                 col_tab_periodo, col_tab_pool, col_tab_modo = st.columns([1.2, 1.0, 1.0])
@@ -19602,8 +19604,8 @@ elif menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Balanço e DRE (
     render_prudential_analysis(get_cache_manager(), _cache_version_token, individual=True)
 
 elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "Conglomerado Prudencial"):
-    st.markdown("### Demonstração de Resultado (DRE)")
-    st.caption("Tabela DRE a partir de Mar/25, com marcadores ▲/▼ (quando há base comparável no ano anterior) em relação ao mesmo período acumulado")
+    st.markdown("#### Demonstração de resultado")
+    st.caption("Desde mar/25. ▲ e ▼ comparam com o mesmo período acumulado do ano anterior.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -20782,8 +20784,8 @@ elif menu == "DRE" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo ==
         _timer_render_caption("dre_timer_state", timer_box_dre, "Tempo de carregamento da aba DRE")
 
 elif menu == "DRE Individual" or (menu == "DRE (Ind. e Congl.)" and dre_consolidada_tipo == "DRE Individual"):
-    st.markdown("### Demonstração de Resultado (DRE Individual)")
-    st.caption("Visão por instituições individuais do IFData, com seleção direta por instituição e análise de soma das partes.")
+    st.markdown("#### Demonstração de resultado individual")
+    st.caption("Por instituição individual, com a soma das partes do grupo.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -21870,9 +21872,8 @@ elif menu == "Carteira 4.966":
             periodo_mais_antigo = ordenar_periodos(periodos_disponiveis, reverso=False)[0]
             periodo_mais_recente = ordenar_periodos(periodos_disponiveis, reverso=True)[0]
             st.caption(
-                "Carteiras C1 a C5 por tipo de instrumento e garantia, distintas dos estágios contábeis. "
-                f"Cobertura disponível: {periodo_para_exibicao(periodo_mais_antigo)} a "
-                f"{periodo_para_exibicao(periodo_mais_recente)}."
+                "C1 a C5 classificam a carteira por tipo de instrumento e garantia; não são os estágios contábeis. "
+                f"Dados de {periodo_para_exibicao(periodo_mais_antigo)} a {periodo_para_exibicao(periodo_mais_recente)}."
             )
 
             col_inst, col_periodos = st.columns([1, 2])
@@ -21968,18 +21969,21 @@ elif menu == "Carteira 4.966":
                     if modelo_4966.base_period
                     else "N/D"
                 )
-                st.caption(
-                    "Valores em R$ milhões. "
-                    f"Base comum do empilhamento: carteira total de {base_label} = 100%. "
-                    "Classificação: % da base comum; vencidos: % da carteira do mesmo período."
-                )
-                st.caption(CARTEIRA_4966_VARIATION_NOTE)
-                st.caption(CARTEIRA_4966_COLOR_NOTE)
-                st.caption(
-                    "Células com * exigem validação; consulte o diagnóstico da célula e os alertas. "
-                    "N/D preserva informações ou cálculos indisponíveis. Os limites de atenção "
-                    "são verificações de consistência do app, descritas no mini-glossário."
-                )
+                # Uma linha de unidade; as regras de leitura ficam no (i) "Como ler".
+                with st.container(horizontal=True, vertical_alignment="center", key="carteira_4966_leitura"):
+                    st.caption(f"R$ milhões. Percentuais sobre a carteira total de {base_label}.", width="content")
+                    with st.popover("Como ler", icon=":material/info:", type="tertiary"):
+                        st.markdown(
+                            f"**Base.** Carteira total de {base_label} = 100%. Classificação: % dessa base; "
+                            "vencidos: % da carteira do mesmo período.\n\n"
+                            f"**Variações.** {CARTEIRA_4966_VARIATION_NOTE}\n\n"
+                            f"**Cores.** {CARTEIRA_4966_COLOR_NOTE}\n\n"
+                            "**Marcadores.** Células com * exigem validação; o diagnóstico está na própria célula e nos "
+                            "alertas. N/D preserva informações ou cálculos indisponíveis. Os limites de atenção são "
+                            "verificações de consistência do app, descritas no mini-glossário.\n\n"
+                            "**Carteira de referência.** Total Geral do Rel. 16. A Evolução e o Peers usam a "
+                            "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
+                        )
 
                 critical_quality_issues = [
                     issue
@@ -22015,10 +22019,6 @@ elif menu == "Carteira 4.966":
                 st.markdown(
                     render_carteira_4966_html(modelo_4966),
                     unsafe_allow_html=True,
-                )
-                st.caption(
-                    "Carteira de referência desta tela: Total Geral do Rel. 16. A Evolução e o Peers usam a "
-                    "Carteira de Crédito Bruta do Rel. 2 (Ativo), que tem outro total; compare sempre pela mesma."
                 )
 
                 missing_delinquency = [
@@ -23082,17 +23082,9 @@ elif menu == "Taxas de Juros por Produto":
             "source": "live_slice",
         }
 
-    st.markdown(
-        """
-        <div class="tj-page-header">
-            <h1 class="tj-page-title">Taxas de juros por produto</h1>
-            <p class="tj-page-subtitle">Compare taxas médias por instituição, produto e janela de contratação.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    render_module_help("Taxas de Juros por Produto", caption=False)
+    # Mesmo cabeçalho das demais telas: título, frase de contexto e o (i) de fontes.
+    st.markdown("### Taxas de juros por produto")
+    render_module_help("Taxas de Juros por Produto")
 
     filtros_taxas_beta = st.container(
         key="tj_product_rates_filters",
@@ -23240,16 +23232,8 @@ elif menu == "Taxas de Juros por Produto":
                 cobertura_beta = int(df_hist_beta_raw['Instituição Financeira'].nunique())
                 col_base_beta, col_sobre_base_beta = st.columns([4.2, 1.0], gap="medium")
                 with col_base_beta:
-                    st.markdown(
-                        f"""
-                        <div class="tj-base-row">
-                            <span><strong>Fonte:</strong> BCB</span>
-                            <span><strong>Base até:</strong> {_formatar_data_taxas_beta(data_mais_recente_beta)}</span>
-                            <span><strong>Cobertura:</strong> {cobertura_beta} instituições</span>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
+                    st.caption(f"Dados até {_formatar_data_taxas_beta(data_mais_recente_beta)}, "
+                               f"{cobertura_beta} instituições com taxa neste produto.")
                 with col_sobre_base_beta:
                     with st.popover(
                         "Sobre a base",
@@ -23487,7 +23471,7 @@ elif menu == "Taxas de Juros por Produto":
                         )
                         _adicionar_rotulos_finais_taxas_beta(fig_beta, df_chart_beta, tipo_taxa_beta, color_map_beta)
                         if len(bancos_sel_beta) > 6:
-                            st.caption("Os rótulos finais destacam as duas taxas extremas. Passe o cursor ou use a legenda para consultar cada instituição.")
+                            st.caption("Os rótulos destacam a maior e a menor taxa.")
                         st.plotly_chart(
                             fig_beta,
                             width="stretch",
@@ -24066,11 +24050,8 @@ elif menu == "Pagamentos":
                 spb_saved_selections[f"spb_nucleo_{periodicidade_key}"] = {
                     "ini": periodo_ini_spb, "fim": periodo_fim_spb, "instrumentos": list(instrumentos_sel_spb),
                 }
-                st.caption(
-                    f"{labels_nucleo[periodo_ini_spb]} a {labels_nucleo[periodo_fim_spb]} · "
-                    f"{len(instrumentos_sel_spb)} instrumentos. Passe o cursor para comparar os valores; "
-                    "clique na legenda para exibir ou ocultar uma série."
-                )
+                st.caption(f"{labels_nucleo[periodo_ini_spb]} a {labels_nucleo[periodo_fim_spb]}, "
+                           f"{len(instrumentos_sel_spb)} instrumentos.")
 
                 col_qtd, col_val = st.columns(2)
                 with col_qtd:
@@ -26115,8 +26096,6 @@ if timer_box_menu is not None and menu_timer_state_key and menu_timer_signature 
     _timer_store_elapsed(menu_timer_state_key, menu_timer_signature, tempo_total_menu)
     _timer_render_caption(menu_timer_state_key, timer_box_menu, f"Tempo de carregamento da aba {menu}")
 
-st.divider()
-st.caption(
-    "Uso interno, não oficial e sujeito a revisão. Os números vêm de dados públicos do Banco Central e das "
-    "fontes indicadas em cada tela; confira a fonte antes de citar."
-)
+# Rodapé único: aviso de uso, fonte e a legenda do marcador de estimativa, uma vez por página.
+from utils.tc_design import rodape_global as _rodape_global
+st.html(_rodape_global())

@@ -315,9 +315,9 @@ def _groups_editor(api, base, banks, identities, shared, shared_sha, remote_erro
 def render(api):
     st.markdown("### Tabela de Peers")
     from utils.ui_help import PEERS_COMPARISON_HELP, PERIOD_HELP, PERIMETER_HELP, render_module_help
+    render_module_help("Tabela de Peers", base=st.session_state.get("peers_new_base") or "Consolidada / Prudencial")
     base = st.segmented_control("Base das demonstrações", ["Consolidada / Prudencial", "Individual"], default="Consolidada / Prudencial", key="peers_new_base", help=PERIMETER_HELP) or "Consolidada / Prudencial"
     individual = base == "Individual"
-    render_module_help("Tabela de Peers", base=base)
     context, identities = _load_context(api, individual)
     available = list(context.get("bancos_todos", ()))
     available_periods = sorted(context.get("periodos_disponiveis", ()), key=period_sort, reverse=True)
@@ -405,8 +405,10 @@ def render(api):
     selected = st.session_state.get("peers_new_selected_metric")
     if selected not in metrics:
         selected = None
+    # Regras de leitura (comparação, cores, unidades e lacunas) ficam juntas na Metodologia, abaixo.
+    leitura = []
     if mode != "none":
-        st.caption(f"{comparison_label(mode)}: cada competência é comparada com {'o trimestre imediatamente anterior' if mode == 'quarter' else 'o mesmo trimestre do ano anterior'}. A referência aparece no cabeçalho de cada coluna. Deltas usam os valores sem arredondamento.")
+        leitura.append(f"**Comparação.** {comparison_label(mode)}: cada competência é comparada com {'o trimestre imediatamente anterior' if mode == 'quarter' else 'o mesmo trimestre do ano anterior'}. A referência aparece no cabeçalho de cada coluna. Deltas usam os valores sem arredondamento.")
     result = _component()(data={"html": table_html(query, selected), "selected": selected}, default={"metric": None}, on_metric_change=lambda: None, key="peers_new_grid")
     clicked = getattr(result, "metric", None)
     if clicked in metrics:
@@ -418,13 +420,14 @@ def render(api):
         st.rerun()
     if footnote := table_footnote(query):
         st.caption("\\" + footnote)
-    st.caption(f"{len(banks)} instituições; {', '.join(period_label(p) for p in periods)}; {base}. " + COLOR_NOTE)
-    st.caption(VARIATION_NOTE)
+    leitura += [f"**Cores.** {COLOR_NOTE}", f"**Unidades.** {VARIATION_NOTE}"]
     if not individual:
-        st.caption("Vencidos >90 dias usam o saldo integral por arrasto e o Total Geral do Rel. 16. PDD: perdas esperadas e2 + f2 + g2 + h2 do Rel. 2; aproximação de cobertura, pois a provisão abrange outros ativos. Dados desde mar/2025.")
+        leitura.append("**Vencidos e PDD.** Vencidos >90 dias usam o saldo integral por arrasto e o Total Geral do Rel. 16. PDD: perdas esperadas e2 + f2 + g2 + h2 do Rel. 2; aproximação de cobertura, pois a provisão abrange outros ativos. Dados desde mar/2025.")
+    leitura.append("**N/D** preserva a ausência de fonte, componente ou denominador válido.")
+    notas = ["Clique no indicador para ver a definição e o cálculo."]
     if any(c["status"] in {"warning", "critical"} for c in query["cells"]):
-        st.caption("† Alerta de qualidade: consulte a célula e a memória de cálculo para conhecer a ressalva.")
-    st.caption("Clique no indicador para consultar a definição e o cálculo. N/D preserva a ausência de fonte, componente ou denominador válido.")
+        notas.append("† alerta de qualidade, explicado na memória de cálculo.")
+    st.caption(" ".join(notas))
     if selected:
         metric = get_metric(selected, query["base"])
         with st.expander("Cálculo: " + metric.label, expanded=True):
@@ -442,7 +445,9 @@ def render(api):
             with st.expander("Componentes e fonte", expanded=False):
                 st.caption("Fonte dos componentes: " + metric.source + ".")
                 st.dataframe(memo[memo["Campo"] != "Resultado na tabela"], hide_index=True, width="stretch")
-    with st.expander("Metodologia e cobertura", expanded=False):
+    with st.expander("Metodologia", expanded=False, icon=":material/menu_book:"):
+        st.markdown("\n\n".join(leitura))
+        st.caption(f"{len(banks)} instituições; {', '.join(period_label(p) for p in periods)}; {base}.")
         st.dataframe(pd.DataFrame(methodology_rows(query)), hide_index=True, width="stretch")
         coverage = [{"Indicador": get_metric(key, base).label, "Competência": period_label(p), "Disponíveis": sum(c["value"] is not None for c in query["cells"] if c["metric"] == key and c["period"] == p), "Selecionadas": len(banks)} for key in metrics for p in periods]
         st.dataframe(pd.DataFrame(coverage), hide_index=True, width="stretch")

@@ -51,12 +51,12 @@
 /* Tabela no padrão de prospecto: réguas horizontais, números alinhados à direita. */
 .porte-tabela-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .porte-tabela {
-    width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
-    font-size: .9rem; color: var(--porte-tinta); min-width: 640px;
+    width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums;
+    font-size: .9rem; color: var(--porte-tinta);
 }
 .porte-tabela caption {
     caption-side: top; text-align: left; padding: 0 0 .5rem;
-    font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--porte-suave);
+    font-size: .95rem; font-weight: 600; color: var(--porte-tinta);
 }
 .porte-tabela thead th {
     font-size: .76rem; font-weight: 500; color: var(--porte-suave); text-align: right;

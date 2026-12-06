@@ -1,57 +1,82 @@
-/* FGC · Res. 5.114: mesma família tipográfica de Crédito por porte; réguas finas, sem cartões. */
+/* FGC · Res. 5.114: tela-modelo do padrão de dez/26. Réguas finas, sem caixa-alta, números à direita. */
 .st-key-fgc_pagina {
-    container-type: inline-size; container-name: fgc; gap: 1rem;
-    --fgc-tinta: #26313B; --fgc-suave: #5C6873; --fgc-regua: #E3E8EC;
+    container-type: inline-size; container-name: fgc; gap: 1.1rem;
+    --fgc-tinta: #1D2733; --fgc-texto: #3A4651; --fgc-suave: #66737F; --fgc-regua: #E6EAEE;
 }
-.st-key-fgc_controles { column-gap: 1.5rem; row-gap: .5rem; flex-wrap: wrap; }
+.st-key-fgc_controles { column-gap: 1.5rem; row-gap: .5rem; flex-wrap: wrap; align-items: flex-end; }
 
-.fgc-frase {
-    max-width: 62rem; margin: .2rem 0 0; font-size: 1.02rem; line-height: 1.6; color: #3A4651;
-    font-variant-numeric: tabular-nums; text-wrap: pretty;
+/* Conceitos: quatro definições curtas e a regra de desenquadramento. */
+.stMain .fgc-conceitos {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: .2rem 0 0; padding: 0 !important;
+    border-top: 1px solid var(--fgc-regua); border-bottom: 1px solid var(--fgc-regua);
 }
-.fgc-frase b { font-weight: 600; color: var(--fgc-tinta); }
+.fgc-conceito { padding: .85rem 1.1rem .9rem 0; }
+.fgc-conceito + .fgc-conceito { padding-left: 1.1rem; border-left: 1px solid var(--fgc-regua); }
+.fgc-conceitos dt { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--fgc-tinta); letter-spacing: -.01em; }
+.fgc-conceitos dt abbr { text-decoration: none; cursor: help; }
+.fgc-conceitos dd { margin: .2rem 0 0; font-size: .86rem; line-height: 1.45; color: var(--fgc-texto); }
+.fgc-conceitos dd span { display: block; font-size: .78rem; color: var(--fgc-suave); margin-bottom: .1rem; }
+.fgc-regra { margin: .7rem 0 0; max-width: 52rem; font-size: .88rem; line-height: 1.55; color: var(--fgc-texto); }
+.fgc-regra b { font-weight: 600; color: var(--fgc-tinta); }
 
-.fgc-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Conclusão: o dado principal da tela. */
+.fgc-conclusao {
+    max-width: 50rem; margin: .4rem 0 .2rem; font-size: 1.18rem; line-height: 1.5; color: var(--fgc-texto);
+    font-variant-numeric: tabular-nums; text-wrap: pretty; letter-spacing: -.005em;
+}
+.fgc-conclusao b { font-weight: 600; color: var(--fgc-tinta); }
+
+/* Tabelas: largura do conteúdo, texto à esquerda e números à direita. */
 .fgc-tabela {
-    width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
-    font-size: .9rem; color: var(--fgc-tinta); min-width: 620px;
-}
-.fgc-tabela caption {
-    caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .78rem; font-weight: 600;
-    letter-spacing: .04em; text-transform: uppercase; color: var(--fgc-suave);
+    width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums;
+    font-size: .88rem; color: var(--fgc-tinta);
 }
 .fgc-tabela thead th {
-    font-size: .76rem; font-weight: 500; color: var(--fgc-suave); text-align: right;
-    padding: .3rem .6rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom;
+    font-size: .76rem; font-weight: 500; color: var(--fgc-suave); text-align: right; background: #fff;
+    padding: .45rem .9rem .4rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom; white-space: nowrap;
 }
-.fgc-tabela tbody th { font-weight: 500; white-space: nowrap; }
-.fgc-tabela td, .fgc-tabela tbody th { padding: .42rem .6rem; border: 0; border-bottom: 1px solid #EEF1F4; }
+.fgc-tabela tbody th { font-weight: 500; white-space: nowrap; text-align: left; }
+.fgc-tabela td, .fgc-tabela tbody th { padding: .38rem .9rem; border: 0; border-bottom: 1px solid #F0F2F4; }
 .fgc-tabela thead th:first-child, .fgc-tabela tbody th { text-align: left; padding-left: 0; }
 .fgc-tabela td { text-align: right; white-space: nowrap; }
 .fgc-tabela td.fgc-acima { font-weight: 650; }
-.fgc-tabela .fgc-col-status, .fgc-ranking thead th:last-child { text-align: left; }
-.fgc-estimado { color: var(--fgc-suave); font-size: .7em; margin-left: .15em; }
+.fgc-tabela .fgc-col-status, .fgc-ranking thead th:last-child { text-align: left; padding-right: 0; }
+.fgc-tabela thead th[title] { cursor: help; }
+
+/* Ranking num cartão com altura fixa: a página não vira uma rolagem interminável. */
+.fgc-cartao {
+    width: fit-content; max-width: 100%; max-height: 26rem; overflow: auto; overscroll-behavior: contain;
+    padding: 0 1.1rem .2rem; border: 1px solid var(--fgc-regua); border-radius: 12px; background: #fff;
+}
+.fgc-cartao thead th { position: sticky; top: 0; z-index: 1; padding-top: .8rem; }
+.fgc-cartao tbody tr:last-child th, .fgc-cartao tbody tr:last-child td { border-bottom: 0; }
 
 .fgc-status { display: inline-flex; align-items: center; gap: .4rem; color: var(--cor); font-weight: 500; }
 .fgc-ponto { width: .5rem; height: .5rem; border-radius: 50%; background: var(--cor); flex: none; }
 .fgc-status.fgc-ok { color: var(--fgc-suave); font-weight: 400; }
-.fgc-nota { font-size: .8rem; color: var(--fgc-suave); margin: .35rem 0 0; }
 
-.stMain h4.fgc-subtitulo {
-    font-size: 1rem; font-weight: 600; margin: .8rem 0 0; padding: .9rem 0 0;
-    border-top: 1px solid var(--fgc-regua); color: var(--fgc-tinta);
+/* Trilha: grupos com régua e as linhas-chave em negrito. Sem rolagem no desktop, para a ajuda (i) não ser cortada. */
+.fgc-rolagem-trilha { overflow: visible; }
+@container fgc (max-width: 900px) { .fgc-rolagem-trilha { overflow-x: auto; -webkit-overflow-scrolling: touch; } }
+.fgc-trilha { font-size: .84rem; }
+.fgc-trilha tbody th { font-weight: 400; color: var(--fgc-texto); padding-right: 1.6rem; }
+.fgc-trilha tr.fgc-grupo th {
+    padding: .95rem 0 .3rem; font-size: .78rem; font-weight: 600; color: var(--fgc-suave);
+    border-bottom: 1px solid var(--fgc-regua);
 }
-.fgc-trilha { min-width: 760px; font-size: .84rem; }
-.fgc-trilha tbody th { font-weight: 400; color: #3A4651; }
 .fgc-trilha tr.fgc-destaque th, .fgc-trilha tr.fgc-destaque td { font-weight: 600; color: var(--fgc-tinta); }
-.fgc-trilha tr.fgc-destaque td, .fgc-trilha tr.fgc-destaque th { border-bottom-color: #C9D1D8; }
-.st-key-fgc_rodape { align-items: center; column-gap: 1rem; }
-@container fgc (max-width: 720px) { .fgc-frase { font-size: .96rem; } }
+.fgc-unidade-tab { font-weight: 400; }
+
+.stMain .st-key-fgc_pagina [data-testid="stTabs"] { margin-top: .4rem; }
 .fgc-legenda {
-    display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: .4rem 0 -.6rem; padding: 0;
-    font-size: .84rem; color: #3A4651;
+    display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; list-style: none; margin: .5rem 0 -.6rem; padding: 0;
+    font-size: .84rem; color: var(--fgc-texto);
 }
 .fgc-legenda li { display: flex; align-items: center; gap: .45rem; margin: 0; }
-.stMain h4.fgc-grafico-titulo { font-size: .92rem; font-weight: 600; line-height: 1.35; margin: 0; padding: 0; color: var(--fgc-tinta); }
-.fgc-unidade { font-weight: 400; color: var(--fgc-suave); margin-left: .35rem; }
-.fgc-unidade::before { content: "· "; }
+
+@container fgc (max-width: 760px) {
+    .stMain .fgc-conceitos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fgc-conceito:nth-child(3) { padding-left: 0; border-left: 0; }
+    .fgc-conceito:nth-child(n+3) { border-top: 1px solid var(--fgc-regua); }
+    .fgc-conclusao { font-size: 1.05rem; }
+}

@@ -200,7 +200,9 @@ def _chart(fig: go.Figure, key: str) -> None:
                             st.caption(spec.note)
                 else:
                     st.caption("Indicador derivado das séries exibidas no card.")
-            st.caption("O rodapé informa a última competência deste gráfico. Consulte o conceito da série antes de cruzá-la com IFData ou SCR.data.")
+            if meta.get("source_footer") and meta.get("source_provider") != "BC/TabelasCredito":
+                st.caption(f"Fonte: {meta['source_footer']}")
+            st.caption("Consulte o conceito da série antes de cruzá-la com IFData ou SCR.data.")
     if not fig.data:
         st.info("Séries deste card ainda não estão disponíveis no cache.")
         return
@@ -217,10 +219,8 @@ def _chart(fig: go.Figure, key: str) -> None:
     # jun/26 e jul/26 sem nada dizer isso.
     competencia = _competencia_do_card(fig)
     if competencia is not None:
-        rodape = f"dados até {formatar_competencia(competencia)}"
-        if meta.get("source_footer"):
-            rodape += f" · {meta['source_footer']}"
-        st.caption(rodape)
+        # A fonte fica no (i) do card; o rodapé diz só até quando vai a série.
+        st.caption(f"Dados até {formatar_competencia(competencia)}")
 
 
 def _leitura(
@@ -977,7 +977,7 @@ def _diagnostico_html(tabela: pd.DataFrame, desde: str) -> str:
         "<style>"
         ".ciclo-rolagem{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:.5rem}"
         ".ciclo-tabela{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.86rem;color:#26313B;min-width:860px}"
-        ".ciclo-tabela caption{caption-side:top;text-align:left;padding:0 0 .5rem;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#5C6873}"
+        ".ciclo-tabela caption{caption-side:top;text-align:left;padding:0 0 .5rem;font-size:.95rem;font-weight:600;color:#26313B}"
         ".ciclo-tabela thead th{font-size:.76rem;font-weight:500;color:#5C6873;text-align:right;padding:.3rem .5rem;border:0;border-bottom:1px solid #C9D1D8;vertical-align:bottom}"
         ".ciclo-tabela td,.ciclo-tabela tbody th{padding:.4rem .5rem;border:0;border-bottom:1px solid #EEF1F4}"
         ".ciclo-tabela thead th:first-child,.ciclo-tabela tbody th{text-align:left;padding-left:0;font-weight:500;white-space:nowrap}"
@@ -2006,9 +2006,9 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
     mostrar_competencias_credito = selected not in ("Mercado Imobiliário", "Liquidez e solvência") and not porte
     if competencias and mostrar_competencias_credito:
         st.caption(
-            "Competência no cache · "
-            + " · ".join(
-                f"{rotulo}: **{formatar_competencia(data)}**"
+            "Dados até "
+            + "; ".join(
+                f"**{formatar_competencia(data)}** ({rotulo})"
                 for rotulo, data in competencias.items()
             )
         )

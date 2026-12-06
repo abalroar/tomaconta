@@ -187,11 +187,11 @@ def test_taxas_replaces_operational_cards_with_compact_base_context():
         for call in _calls(widget_name)
     }
 
-    assert "Compare taxas médias por instituição, produto e janela de contratação." in source
-    assert "Fonte" in source
-    assert "BCB" in source
-    assert "Base até" in source
-    assert "Cobertura" in source
+    # Padrão de dez/26: frase de contexto e fontes no (i) comum; na tela, só a data e a cobertura.
+    assert 'render_module_help("Taxas de Juros por Produto")' in source
+    assert "Fonte: BCB" in source
+    assert "Dados até" in source
+    assert "instituições com taxa neste produto" in source
     assert "Sobre a base" in secondary_panel_labels
     assert "Mini-glossário" not in secondary_panel_labels
 

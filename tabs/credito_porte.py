@@ -749,7 +749,7 @@ def _render_consulta(dados: pd.DataFrame, metadata: Mapping, export_slot=None, r
         else:
             abas, contexto_visao, mes = _matriz(escopo, filtros, registrar)
 
-        with st.expander("Fonte e critérios"):
+        with st.expander("Metodologia", icon=":material/menu_book:"):
             st.markdown(FONTE)
             st.write(f"{dados['mes'].nunique()} competências válidas entre "
                      f"{formatar_competencia(dados['mes'].min())} e {formatar_competencia(dados['mes'].max())}.")

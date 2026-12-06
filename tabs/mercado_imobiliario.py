@@ -61,7 +61,7 @@ def render(get_cache_manager):
         return None
     ends = {label: frame.loc[frame["grafico"].str.startswith(prefix), "data"].max()
             for label, prefix in (("Contratação e Estoque", ("contratacao_", "estoque_")), ("Imóveis", "imoveis_"))}
-    st.caption("Competência no cache · " + " · ".join(f"{label}: **{value:%m/%Y}**" for label, value in ends.items() if pd.notna(value)))
+    st.caption("Dados até " + "; ".join(f"**{value:%m/%Y}** ({label.lower()})" for label, value in ends.items() if pd.notna(value)))
     selected = st.segmented_control("Visão do Mercado Imobiliário", SECTIONS, default=SECTIONS[0], key="imob_section")
     left, right = st.columns(2)
     with left:

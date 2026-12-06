@@ -174,6 +174,8 @@ def _read_portfolios(_store_object, kind):
 
 def render(api):
     st.markdown(f"### {rotulo_menu('Cockpit')}")
+    from utils.ui_help import render_module_help
+    render_module_help("Cockpit")
     if not api["_garantir_cache_telas_criticas"]("Cockpit"):
         return
     token = api["_cache_version_token"]("critical_screens")
@@ -264,9 +266,14 @@ def render(api):
     show = api["periodo_para_exibicao"]
     comparisons = " e ".join(filter(None, (f"{show(reference['previous'])} (trimestre)" if reference["previous"] else "", f"{show(reference['year_ago'])} (12 meses)" if reference["year_ago"] else "")))
     behind = sum(row["period"] != latest for row in rows)
-    st.markdown(f"**Data-base: {escape(show(latest))}**" + (f" · comparada com {escape(comparisons)}" if comparisons else "")
-                + (f" · {behind} instituição(ões) com data anterior, indicada na linha" if behind else ""))
+    st.markdown(f"**{escape(show(latest))}**" + (f", comparado com {escape(comparisons)}" if comparisons else "")
+                + (f". {behind} instituição(ões) com data anterior, indicada na linha." if behind else ""))
     st.markdown(render_table(rows, latest, api, order if is_metric else None, labels[spark_label]), unsafe_allow_html=True)
-    st.caption("Evolução: últimos 8 trimestres da métrica escolhida em Ordenar por. Variação do trimestre; no lucro e no ROE, contra os mesmos meses do ano anterior. Passe o mouse para ver os 12 meses. "
-               "Tendência: saldo de sinais em 12 meses de CET1, Basileia, PL, ROE, Over 90 e cobertura. Só contam movimentos de ao menos 25 bps, 5 p.p. ou 2%. Saldo de dois ou mais define melhorando ou piorando. "
-               "É uma regra de leitura, não uma avaliação de crédito.")
+    with st.container(horizontal=True, vertical_alignment="center", key="cockpit_leitura"):
+        st.caption("Tendência é uma regra de leitura, não uma avaliação de crédito.", width="content")
+        with st.popover("Como ler", icon=":material/info:", type="tertiary"):
+            st.markdown(
+                "**Evolução.** Últimos 8 trimestres da métrica escolhida em Ordenar por. Variação do trimestre; no lucro e no ROE, "
+                "contra os mesmos meses do ano anterior. Passe o mouse para ver os 12 meses.\n\n"
+                "**Tendência.** Saldo de sinais em 12 meses de CET1, Basileia, PL, ROE, Over 90 e cobertura. Só contam movimentos de "
+                "ao menos 25 bps, 5 p.p. ou 2%. Saldo de dois ou mais define melhorando ou piorando.")
