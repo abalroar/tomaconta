@@ -261,19 +261,23 @@ def _dispersao(posicao: pd.DataFrame, cenario: str) -> go.Figure:
 
 
 def _visao_geral(posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
-    st.html(titulo_secao(
-        "Posição frente ao gatilho I",
-        ajuda=("Cada ponto é uma instituição. Para a direita, mais VR por real de patrimônio; para cima, "
-               "mais VR em relação à captação. Quem cai na área sombreada, acima de 6× o PLA e de 80% do CR, "
-               "aciona o gatilho I."),
-    ) + _legenda_status(posicao, cenario))
-    _mostrar(_dispersao(posicao, cenario), "fgc_dispersao")
-    st.html(titulo_secao(
-        "Ranking por montante a alocar", unidade="R$ bi",
-        ajuda=("Ordenado pelo MA TPF e, depois, pela razão VR/CR. Em negrito, as razões acima do limite: "
-               "6× o PLA, 80% do CR e 100% do AR."),
-    ))
-    st.html(_tabela(posicao, cenario, data_base))
+    # Gráfico e ranking lado a lado, na mesma altura; em tela estreita o ranking desce para baixo do gráfico.
+    with st.container(horizontal=True, gap="large", key="fgc_lado_a_lado"):
+        with st.container(key="fgc_lado_grafico"):
+            st.html(titulo_secao(
+                "Posição frente ao gatilho I",
+                ajuda=("Cada ponto é uma instituição. Para a direita, mais VR por real de patrimônio; para cima, "
+                       "mais VR em relação à captação. Quem cai na área sombreada, acima de 6× o PLA e de 80% do CR, "
+                       "aciona o gatilho I."),
+            ) + _legenda_status(posicao, cenario))
+            _mostrar(_dispersao(posicao, cenario), "fgc_dispersao")
+        with st.container(key="fgc_lado_tabela"):
+            st.html(titulo_secao(
+                "Ranking por montante a alocar", unidade="R$ bi",
+                ajuda=("Ordenado pelo MA TPF e, depois, pela razão VR/CR. Em negrito, as razões acima do limite: "
+                       "6× o PLA, 80% do CR e 100% do AR."),
+            ))
+            st.html(_tabela(posicao, cenario, data_base))
 
 
 # =============================================================================

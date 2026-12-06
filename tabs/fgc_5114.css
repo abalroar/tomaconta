@@ -51,6 +51,19 @@
 .fgc-cartao thead th { position: sticky; top: 0; z-index: 1; padding-top: .8rem; }
 .fgc-cartao tbody tr:last-child th, .fgc-cartao tbody tr:last-child td { border-bottom: 0; }
 
+/* Visão geral: gráfico e ranking lado a lado, na mesma altura. Abaixo de ~1080px o ranking desce. */
+/* O Streamlit envolve cada filho num div com flex próprio: a regra vai nesse envoltório. */
+.st-key-fgc_lado_a_lado { flex-wrap: wrap; align-items: flex-start; }
+.st-key-fgc_lado_a_lado > div:has(> .st-key-fgc_lado_grafico) { flex: 1 1 28rem; min-width: 0; }
+/* Largura do ranking = largura da tabela; o Streamlit dá width:100% ao envoltório, que viraria a base do flex. */
+.st-key-fgc_lado_a_lado > div:has(> .st-key-fgc_lado_tabela) { flex: 0 1 auto; width: auto !important; min-width: 0; max-width: 100%; }
+.st-key-fgc_lado_tabela, .st-key-fgc_lado_tabela [data-testid="stElementContainer"],
+.st-key-fgc_lado_tabela [data-testid="stHtml"] { width: fit-content !important; max-width: 100%; }
+/* Altura do cartão = legenda + gráfico, para as duas bases ficarem alinhadas. */
+.st-key-fgc_lado_tabela .fgc-cartao { max-height: 27.5rem; padding: 0 .9rem .2rem; }
+.st-key-fgc_lado_tabela .fgc-tabela td,
+.st-key-fgc_lado_tabela .fgc-tabela thead th:not(:first-child) { padding-left: .55rem; padding-right: .55rem; }
+
 .fgc-status { display: inline-flex; align-items: center; gap: .4rem; color: var(--cor); font-weight: 500; }
 .fgc-ponto { width: .5rem; height: .5rem; border-radius: 50%; background: var(--cor); flex: none; }
 .fgc-status.fgc-ok { color: var(--fgc-suave); font-weight: 400; }
