@@ -2153,30 +2153,51 @@ def _parsear_conglomerados_csv(texto: str) -> list[dict]:
 
 
 def _carregar_conglomerados_bloprudencial_fallback() -> list[dict]:
-    """Monta a lista de conglomerados a partir da base BLOPRUDENCIAL publicada (última competência)."""
-    caminho = APP_DIR / "data" / "bundled" / "bloprudencial" / "dados.parquet"
-    try:
-        import pyarrow.parquet as pq
-
-        colunas = ["DATA_BASE", "CNPJ", "NOME_INSTITUICAO", "COD_CONGL", "NOME_CONGL"]
-        datas = pq.read_table(caminho, columns=["DATA_BASE"]).column("DATA_BASE").to_pandas()
-        ultima = datas.max()
-        quadro = pq.read_table(caminho, columns=colunas, filters=[("DATA_BASE", "=", ultima)]).to_pandas()
-    except Exception:
+    """Monta lista de conglomerados a partir dos CSVs BLOPRUDENCIAL de reserva."""
+    candidatos = sorted((APP_DIR / "data" / "bundled" / "conglomerados_reserva").glob("*BLOPRUDENCIAL*.CSV"), reverse=True)
+    if not candidatos:
         return []
-    quadro = quadro.drop(columns="DATA_BASE").drop_duplicates()
+
     conglomerados = {}
-    for linha in quadro.itertuples(index=False):
-        codigo = re.sub(r"\D", "", str(linha.COD_CONGL or ""))
-        nome_congl = str(linha.NOME_CONGL or "").strip()
-        if not codigo or not nome_congl:
+    for caminho in candidatos:
+        try:
+            with caminho.open("r", encoding="latin1", errors="ignore") as fp:
+                for linha in fp:
+                    if not linha or linha.startswith("Balancete") or linha.startswith("Data de geracao") or linha.startswith("Fonte:"):
+                        continue
+                    if linha.startswith("#"):
+                        continue
+
+                    partes = [p.strip() for p in linha.split(";")]
+                    if len(partes) < 7:
+                        continue
+
+                    cnpj = re.sub(r"\D", "", partes[2]).zfill(14)
+                    nome_inst = partes[4].strip()
+                    cod_congl = partes[5].strip()
+                    nome_congl = partes[6].strip()
+                    if not cod_congl or not nome_congl:
+                        continue
+
+                    codigo = re.sub(r"\D", "", cod_congl)
+                    if not codigo:
+                        continue
+
+                    chave = codigo
+                    if chave not in conglomerados:
+                        conglomerados[chave] = {
+                            "codigo": int(codigo),
+                            "nome": nome_congl,
+                            "participacoes": [],
+                        }
+
+                    if cnpj and nome_inst:
+                        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
+                        if reg not in conglomerados[chave]["participacoes"]:
+                            conglomerados[chave]["participacoes"].append(reg)
+        except Exception:
             continue
-        item = conglomerados.setdefault(codigo, {"codigo": int(codigo), "nome": nome_congl, "participacoes": []})
-        cnpj = re.sub(r"\D", "", str(linha.CNPJ or "")).zfill(14)
-        nome_inst = str(linha.NOME_INSTITUICAO or "").strip()
-        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
-        if cnpj.strip("0") and nome_inst and reg not in item["participacoes"]:
-            item["participacoes"].append(reg)
+
     resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
     for item in resultado:
         if item.get("participacoes"):
@@ -14777,7 +14798,7 @@ MENU_PRINCIPAL = [
 
 # Lista de opções de dados e estatísticas do Banco Central
 MENU_BCB = [
-    "Estatísticas Crédito BC", "Taxas de Juros por Produto", "Pagamentos",
+    "Estatísticas Crédito BC", "Taxas de Juros por Produto", "Pagamentos", "Seguros",
 ]
 
 # Lista de opções do menu secundário (utilitários)
@@ -15949,6 +15970,10 @@ elif menu == "Cockpit":
 elif menu == "Garantias de Arranjo":
     from tabs.arranjo_garantias import render as render_arranjo_garantias
     render_arranjo_garantias(globals())
+
+elif menu == "Seguros":
+    from tabs.seguros import render as render_seguros
+    render_seguros()
 
 elif menu == "FGC · Res. 5.114":
     from tabs.fgc_5114 import render as render_fgc_5114

@@ -25,7 +25,7 @@ def test_header_groups_keep_every_existing_route_and_name_exactly_once():
     _, menus = _app_assignments()
     destinations = [label for _, labels in NAVIGATION_GROUPS for label in labels if label not in EXTERNAL_DESTINATIONS]
     existing = [label for group in menus.values() for label in group]
-    assert len(destinations) == len(set(destinations)) == 20
+    assert len(destinations) == len(set(destinations)) == 21
     assert set(destinations) == set(existing)
 
 
@@ -77,7 +77,7 @@ st.write("Página: " + st.session_state.menu_atual)
 def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
     assert list(grupos) == ["Sistema Financeiro", "Instituições", "Pagamentos", "Ajuda e dados"]
-    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC",)
+    assert grupos["Sistema Financeiro"] == ("Estatísticas Crédito BC", "Seguros")
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
     assert "FGC · Res. 5.114" in grupos["Instituições"]
     assert set(grupos["Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}

@@ -264,9 +264,10 @@ def collect_official_artifacts(manager, *, changed=(), validate_quality=True):
         if failures:
             raise ValueError("Qualidade insuficiente: " + "; ".join(failures))
     root = Path(manager.base_dir)
-    for path in [root / "conglomerados.csv", *root.glob("*BLOPRUDENCIAL*.CSV")]:
+    for path in [root / "conglomerados.csv", *root.glob("*BLOPRUDENCIAL*.CSV"),
+                 *(root / "data/bundled/conglomerados_reserva").glob("*BLOPRUDENCIAL*.CSV")]:
         if path.is_file():
-            artifacts[path.name] = path
+            artifacts[path.relative_to(root).as_posix()] = path
     # Cadastros de identidade já persistidos; nenhuma consulta durante a coleta.
     for folder in (root / "data/bundled/institution_registry", root / "data/cache/institution_registry"):
         for path in sorted(folder.glob("*.json")):

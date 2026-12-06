@@ -187,11 +187,23 @@ SOURCES = (
         "Mensal e trimestral, conforme o instrumento", "Mercado brasileiro de pagamentos; cobertura específica de cada conjunto de dados.",
         "O catálogo do BCB informa 17 dias após o mês para os instrumentos mensais "
         "e dois meses após o trimestre para os trimestrais.",
-        "A aba Meios de Pagamento separa as visões mensal e trimestral. "
+        "A tela Pagamentos separa as visões mensal e trimestral. "
         "Pix, TED, boletos, DOC, TEC e cheques têm base mensal; cartões e outras aberturas usam a base trimestral.",
         "Quantidade e valor financeiro têm unidades distintas. "
         "O conjunto de instrumentos muda entre as visões: a participação mensal e a trimestral podem ter denominadores diferentes.",
         (("Catálogo e periodicidades do SPB", "https://dadosabertos.bcb.gov.br/dataset/estatisticas-meios-pagamentos"),),
+    ),
+    SourceGuide(
+        "susep", "SES/Susep: seguros",
+        "Prêmios, sinistros, provisões e balanço das seguradoras, por companhia, ramo e mês.",
+        "Mensal", "Seguradoras, previdência aberta, capitalização e resseguradoras supervisionadas pela Susep.",
+        "A Susep atualiza a base toda semana; a competência mais recente costuma ficar cerca de dois meses atrás "
+        "e meses anteriores podem ser revistos.",
+        "A tela Seguros usa um recorte compacto gerado a partir da base completa (BaseCompleta.zip), "
+        "reconstruído por inteiro a cada atualização.",
+        "Prêmio emitido e sinistro ocorrido seguem o conceito vigente desde dez/13 e excluem VGBL. "
+        "A DRE do balanço é acumulada no ano; o lucro em 12 meses é desacumulado pelo app.",
+        (("Sistema de Estatísticas da Susep (SES)", "https://www2.susep.gov.br/menuestatistica/ses/principal.aspx"),),
     ),
     SourceGuide(
         "registry", "Cadastro e administradores das instituições",
@@ -762,6 +774,8 @@ MODULE_GUIDES = (
         ("rates",), "A visão mensal usa a última observação de cada mês. Verifique a unidade da taxa e as janelas de cada instituição."),
     ModuleGuide(PAYMENTS, "Acompanhar transações, valores, canais, cartões, tarifas e infraestrutura de pagamentos.",
         ("payments",), "Os instrumentos cobertos e os denominadores de participação mudam entre as bases mensal e trimestral."),
+    ModuleGuide("Seguros", "Acompanhar prêmios, sinistralidade, grupos econômicos e o balanço das seguradoras.",
+        ("susep",), "Os valores excluem VGBL e planos de acumulação, mostrados à parte. Sinistralidade = sinistro ocorrido / prêmio ganho."),
     ModuleGuide("Atualizar Base", "Consultar o estado das bases, extrair novas competências e publicar dados do app.",
         ("ifdata", "cosif_4010", "cosif_prudential", "scr", "scr_segmento", "sgs", "rates", "payments"),
         "A frequência da fonte, a extração local e a publicação são etapas diferentes. O diagnóstico informa o que cada base efetivamente contém."),

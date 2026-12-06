@@ -1,0 +1,190 @@
+"""FGC · Res. CMN 5.114 e 5.295: valor referenciado, gatilhos e MA TPF por instituição.
+
+Base individual (CNPJ base), como no Comunicado 36.763. Insumos:
+
+- IF.data, Passivo individual (relatório 3): a3, a4, c1, c2, e e PL;
+- Balancete 4010 individual, a partir de jun/26: AR (3822000003) e VR reportado (9822500002).
+
+Regras (conferidas contra o painel público de referência em 704/704 valores de VR,
+excedente, MA TPF, gatilhos e status; ver tests/test_fgc_5114.py):
+
+- VR = VR reportado no 4010 a partir de jun/26; senão VR estimado = a4 + c1 + c2.
+- CR = e − a3; PLA = PL. A partir de jun/24, CR e PLA efetivos = máx(trimestre, média
+  dos 4 trimestres ANTERIORES). A média do CR exige os 4; a do PLA aceita de 1 a 4.
+- Gatilho I: VR > 6·PLA e VR > 0,8·CR. II: VR > 10·PLA. III: VR > AR.
+- Excedente = mín(5·(VR − 0,8·CR), VR − 6·PLA) se gatilho I. Base = excedente de dez/23.
+- MA TPF (i) = máx(excedente − f_n·base, 0) a partir de jun/24; (ii) e (iii) com f'_n.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+ARQUIVO = Path(__file__).resolve().parents[1] / "data" / "bundled" / "fgc_5114" / "insumos.json"
+
+DATA_BASE_INICIAL = "2023-12-31"   # proxy de 30/11/2023 (base do excedente)
+INICIO_MEDIA = "2024-06-30"        # CR e PLA efetivos (art. 9º, §1º)
+INICIO_MA = "2024-06-30"           # MA TPF passa a valer
+INICIO_4010 = "2026-06-30"         # VR e AR reportados no balancete 4010
+
+CONTAS_IFDATA = {
+    # variável: (conta até dez/24, conta desde mar/25)
+    "a3": ("78284", "140224"),
+    "a4": ("78286", "140225"),
+    "c1": ("78289", "140231"),
+    "c2": ("78290", "140232"),
+    "e": ("78185", "140239"),
+    "pl": ("78186", "140246"),
+}
+CONTAS_4010 = {"ar": "3822000003", "vr": "9822500002"}
+
+# Fatores de redução por semestre de vigência; a data-base indexa o fator.
+_F_N = (("2024-12-31", 1.0), ("2025-06-30", .875), ("2025-12-31", .75), ("2026-06-30", .625),
+        ("2026-12-31", .5), ("2027-06-30", .375), ("2027-12-31", .25), ("2028-06-30", .125))
+_F_LINHA_N = (("2026-06-30", 0.0), ("2026-12-31", .05), ("2027-06-30", .15),
+              ("2027-12-31", .30), ("2028-06-30", .60))
+
+CENARIOS = {"5114": "Res. 5.114", "5295": "Res. 5.114 + 5.295"}
+
+
+def f_n(data_base: str) -> float:
+    return next((f for limite, f in _F_N if data_base <= limite), 0.0)
+
+
+def f_linha_n(data_base: str) -> float:
+    return next((f for limite, f in _F_LINHA_N if data_base <= limite), 1.0)
+
+
+def trimestres(inicio: str, fim: str) -> list[str]:
+    """Fins de trimestre entre ``inicio`` e ``fim`` (AAAA-MM-DD), inclusive."""
+    saida, ano, mes = [], int(inicio[:4]), int(inicio[5:7])
+    while True:
+        fim_mes = {3: 31, 6: 30, 9: 30, 12: 31}[mes]
+        atual = f"{ano:04d}-{mes:02d}-{fim_mes:02d}"
+        if atual > fim:
+            return saida
+        saida.append(atual)
+        mes += 3
+        if mes > 12:
+            ano, mes = ano + 1, 3
+
+
+def anomes(data_base: str) -> str:
+    return data_base[:4] + data_base[5:7]
+
+
+def data_base_de(aaaamm: str) -> str:
+    """202606 → 2026-06-30."""
+    return f"{aaaamm[:4]}-{aaaamm[4:6]}-{_FIM_MES[aaaamm[4:6]]}"
+
+
+_FIM_MES = {"03": "31", "06": "30", "09": "30", "12": "31"}
+
+
+def rotulo(data_base: str) -> str:
+    meses = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+    return f"{meses[int(data_base[5:7]) - 1]}/{data_base[2:4]}"
+
+
+def carregar_insumos(caminho: Path | str | None = None) -> dict:
+    return json.loads(Path(caminho or ARQUIVO).read_text(encoding="utf-8"))
+
+
+@dataclass(frozen=True)
+class Bruto:
+    vr_calculado: float
+    cr: float
+    pla: float
+
+
+def _bruto(passivo: dict, id_if: str, data_base: str) -> Bruto | None:
+    x = passivo.get(f"{id_if}|{anomes(data_base)}")
+    if x is None:
+        return None
+    return Bruto(x.get("a4", 0.0) + x.get("c1", 0.0) + x.get("c2", 0.0),
+                 x.get("e", 0.0) - x.get("a3", 0.0), x.get("pl", 0.0))
+
+
+def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.DataFrame:
+    """Uma linha por IF × data-base, com a trilha completa e os dois cenários.
+
+    ``presenca`` (id_if → data-bases) restringe a série a trimestres específicos; serve
+    para reproduzir um universo publicado. Sem ela, a série de cada IF vai do trimestre de
+    entrada até a última data-base com Passivo no IF.data, sem lacunas.
+    """
+    passivo, r4010 = insumos["passivo"], insumos.get("r4010", {})
+    ultima = max(data_base_de(k[-6:]) for k in passivo)
+    linhas = []
+    for inst in insumos["instituicoes"]:
+        id_if = inst["id_if"]
+        if presenca is not None:
+            serie = sorted(presenca.get(id_if, []))
+        else:
+            serie = [t for t in trimestres(inst["inicio"], ultima) if f"{id_if}|{anomes(t)}" in passivo]
+        if not serie:
+            continue
+        brutos = {t: _bruto(passivo, id_if, t) for t in serie}
+        todos = trimestres(DATA_BASE_INICIAL, ultima)
+        base_exc = None
+        for t in serie:
+            b = brutos[t]
+            if b is None:
+                continue
+            cr_ef, pla_ef = b.cr, b.pla
+            cr_media = pla_media = None
+            janela: list[str] = []
+            if t >= INICIO_MEDIA:
+                i = todos.index(t)
+                janela = [q for q in todos[max(0, i - 4):i] if q in brutos and brutos[q] is not None]
+                if len(janela) == 4:
+                    cr_media = sum(brutos[q].cr for q in janela) / 4
+                    cr_ef = max(cr_ef, cr_media)
+                if janela:
+                    pla_media = sum(brutos[q].pla for q in janela) / len(janela)
+                    pla_ef = max(pla_ef, pla_media)
+            rep = r4010.get(f"{id_if}|{anomes(t)}", {}) if t >= INICIO_4010 else {}
+            vr_rep, ar = rep.get("vr"), rep.get("ar")
+            vr = vr_rep if vr_rep is not None else b.vr_calculado
+            origem = "reportado" if vr_rep is not None else "estimado"
+            g1 = vr > 6 * pla_ef and vr > .8 * cr_ef
+            g2 = vr > 10 * pla_ef
+            g3 = None if ar is None else vr > ar
+            exc = min(5 * (vr - .8 * cr_ef), vr - 6 * pla_ef) if g1 else 0.0
+            if t == DATA_BASE_INICIAL:
+                base_exc = exc
+            base = base_exc or 0.0
+            fn, fl = f_n(t), f_linha_n(t)
+            ma_i = max(exc - fn * base, 0.0) if t >= INICIO_MA else 0.0
+            ma_ii = fl * (vr - 10 * pla_ef) if g2 else 0.0
+            ma_iii = fl * (vr - ar) if g3 else 0.0
+            ma_5295 = max(ma_i, ma_ii, ma_iii)
+            linhas.append({
+                "id_if": id_if, "nome": inst["nome"], "tipo": inst.get("tipo", ""), "data_base": t,
+                "vr": vr, "vr_origem": origem, "vr_estimado": b.vr_calculado, "vr_reportado": vr_rep, "ar": ar,
+                "cr": b.cr, "pla": b.pla, "cr_media": cr_media, "pla_media": pla_media, "janela": len(janela),
+                "cr_efetivo": cr_ef, "pla_efetivo": pla_ef,
+                "vr_pla": vr / pla_ef if pla_ef else None, "vr_cr": vr / cr_ef if cr_ef else None,
+                "vr_ar": vr / ar if ar else None,
+                "gatilho_i": g1, "gatilho_ii": g2, "gatilho_iii": g3,
+                "excedente": exc, "base": base_exc, "f_n": fn, "f_linha_n": fl,
+                "ma_i": ma_i, "ma_ii": ma_ii, "ma_iii": ma_iii, "ma_5114": ma_i, "ma_5295": ma_5295,
+                "status_5114": status(g1, ma_i, origem), "status_5295": status(g1, ma_5295, origem),
+            })
+    return pd.DataFrame(linhas)
+
+
+def status(gatilho_i: bool, ma: float, origem: str) -> str:
+    """Status do ranking: só o gatilho I e o MA definem; VR estimado ganha a ressalva."""
+    if not gatilho_i:
+        return "Enquadrado"
+    base = "Desenquadrado" if ma > 0 else "Monitorar"
+    return base + (" (VR estim.)" if origem == "estimado" else "")
+
+
+def data_coleta(insumos: dict) -> date | None:
+    valor = insumos.get("meta", {}).get("atualizado_em")
+    return date.fromisoformat(valor) if valor else None

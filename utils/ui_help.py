@@ -52,6 +52,7 @@ MODULE_CAPTIONS = {
     "Estatísticas Crédito BC": "Mercado de crédito, Mercado Imobiliário e recortes por região e perfil · SGS, SCR.data e Olinda, com conceitos e calendários próprios.",
     "Taxas de Juros por Produto": "Taxas médias por instituição, produto e janela de contratação · BCB · A visão mensal usa a última observação do mês.",
     "FGC · Res. 5.114": "Valor referenciado, captação e patrimônio de referência por instituição · COSIF 4010 e IF.data Passivo, individual · Res. CMN 5.114 e 5.295.",
+    "Seguros": "Prêmios, sinistros e balanço das seguradoras · SES/Susep · Mensal, cerca de dois meses de defasagem.",
     "Pagamentos": "Transações, cartões, canais e tarifas · BCB · Dados mensais ou trimestrais conforme o instrumento.",
     "Atualizar Base": "Competências disponíveis, extração e publicação das bases · Cada fonte tem calendário e escopo próprios.",
 }

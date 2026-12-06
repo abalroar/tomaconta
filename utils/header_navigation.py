@@ -12,7 +12,7 @@ EXTERNAL_DESTINATIONS: dict[str, str] = {}
 # separado das análises por instituição, e o que é de pagamentos fica
 # num único bloco.
 NAVIGATION_GROUPS = (
-    ("Sistema Financeiro", ("Estatísticas Crédito BC",)),
+    ("Sistema Financeiro", ("Estatísticas Crédito BC", "Seguros")),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
