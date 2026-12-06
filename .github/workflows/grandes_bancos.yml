@@ -5,6 +5,9 @@ name: Grandes bancos
 # termina em segundos, antes de instalar dependências.
 # Sob demanda (Actions > Run workflow, botão "Atualizar agora" da tela ou disparo automático quando a tela vê trimestre
 # novo nos sites): consulta todos os bancos. Pendências da conferência viram issues com o rótulo gdes-aviso.
+# O main só aceita mudança por pull request: a base nova sobe pelo ramo robo/grandes-bancos, num PR que o próprio
+# robô abre e mescla. Usa o GDES_ACTIONS_TOKEN se existir (Contents e Pull requests: read and write); sem ele, o
+# GITHUB_TOKEN, que exige Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +20,7 @@ on:
     - cron: "30 23 * * 1-5"
 permissions:
   contents: write
+  pull-requests: write
   issues: write
 concurrency:
   group: grandes-bancos
@@ -26,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: agenda
         name: Agenda (sem dependências)
         run: |
@@ -37,13 +41,13 @@ jobs:
           python3 -m grandes_bancos.gdes.agenda
           python3 -m grandes_bancos.gdes.agenda --saida >> "$GITHUB_OUTPUT"
       - if: steps.agenda.outputs.rodar == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: grandes_bancos/requirements.txt
       - if: steps.agenda.outputs.rodar == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/cache/grandes_bancos/raw
           key: gdes-raw2-${{ github.run_id }}   # trocar o prefixo quando mudar a leitura de PDF (os .txt em cache ficam velhos)
@@ -54,7 +58,7 @@ jobs:
         run: python -m grandes_bancos.gdes atualizar ${{ github.event_name == 'workflow_dispatch' && '--todos' || '' }}
       - if: steps.agenda.outputs.rodar == 'true'
         name: Painel estático (artefato da rodada, fora do git)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: grandes-bancos-painel
           path: |
@@ -63,16 +67,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       - if: steps.agenda.outputs.rodar == 'true'
-        name: Commit da base
+        name: Publicar a base (pull request)
+        env:
+          GH_TOKEN: ${{ secrets.GDES_ACTIONS_TOKEN || github.token }}
+          RAMO: robo/grandes-bancos
         run: |
+          git add data/bundled/grandes_bancos
+          if git diff --cached --quiet -- . ':!data/bundled/grandes_bancos/ultima_verificacao.txt'; then
+            echo "A base saiu igual à publicada (só a data da consulta mudaria). Nada a publicar."; exit 0
+          fi
           git config user.name "tomaconta-grandes-bancos"
           git config user.email "actions@users.noreply.github.com"
-          git add data/bundled/grandes_bancos
-          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git switch -c "$RAMO"
           git commit -m "Grandes bancos: atualiza base ($(date -u +%F))"
-          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 10; done
-          exit 1
-      - if: steps.agenda.outputs.rodar == 'true'
+          git push --force origin "$RAMO"
+          if [ -z "$(gh pr list --head "$RAMO" --base "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then
+            if ! gh pr create --base "$GITHUB_REF_NAME" --head "$RAMO" \
+                 --title "Grandes bancos: base de $(date -u +%d/%m/%Y)" \
+                 --body "Base lida dos sites de RI pelo workflow [grandes_bancos](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Só altera data/bundled/grandes_bancos."; then
+              echo "::error::O robô não conseguiu abrir o pull request. Cadastre o secret GDES_ACTIONS_TOKEN (Contents e Pull requests: read and write) ou ative Settings > Actions > General > Allow GitHub Actions to create and approve pull requests."
+              exit 1
+            fi
+          fi
+          gh pr merge "$RAMO" --squash --delete-branch || gh pr merge "$RAMO" --squash --auto
+      - if: always() && steps.agenda.outputs.rodar == 'true'
         name: Avisos (issues)
         run: python -m grandes_bancos.gdes.avisos github
         env: {GH_TOKEN: "${{ github.token }}"}

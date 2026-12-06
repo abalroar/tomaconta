@@ -217,7 +217,7 @@ def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True) -> None:
     meta = f"Dados até {D.ult}"
     verif = ultima_verificacao()
     if verif:
-        meta += f"; sites de RI consultados em {verif:%d/%m/%Y}"
+        meta += f"; base lida dos sites de RI em {verif:%d/%m/%Y}"
     novos = novidades({b: D.ultimo(b) for b in D.bancos})
     aviso = ""
     if novos:
