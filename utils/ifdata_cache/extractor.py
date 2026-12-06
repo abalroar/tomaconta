@@ -22,7 +22,7 @@ IMPORTANTE: Este extrator produz dados no formato exato que os gráficos esperam
 
 import logging
 import time
-from typing import Callable, Dict, List, Optional
+from typing import Dict, List, Optional
 
 import pandas as pd
 import requests
@@ -300,26 +300,6 @@ def periodo_api_para_exibicao(periodo_api: str) -> str:
     trimestre = trimestre_map.get(mes, "1")
 
     return f"{trimestre}/{ano}"
-
-
-def periodo_exibicao_para_api(periodo_exib: str) -> str:
-    """Converte período de exibição (T/YYYY) para formato da API (YYYYMM).
-
-    Args:
-        periodo_exib: "4/2023"
-
-    Returns:
-        "202312"
-    """
-    partes = periodo_exib.split("/")
-    trimestre = partes[0]
-    ano = partes[1]
-
-    # Mapear trimestre para mês
-    mes_map = {"1": "03", "2": "06", "3": "09", "4": "12"}
-    mes = mes_map.get(trimestre, "03")
-
-    return f"{ano}{mes}"
 
 
 # =============================================================================
@@ -678,80 +658,6 @@ def extrair_periodo(
     else:
         _ = dict_aliases
         return extrair_relatorio_completo(periodo, relatorio)
-
-
-def extrair_multiplos_periodos(
-    periodos: List[str],
-    relatorio: int,
-    dict_aliases: Optional[Dict[str, str]] = None,
-    callback_progresso: Optional[Callable[[int, int, str], None]] = None,
-    callback_salvamento: Optional[Callable[[Dict[str, pd.DataFrame], str], None]] = None,
-    intervalo_salvamento: int = 4
-) -> Dict[str, pd.DataFrame]:
-    """Extrai múltiplos períodos e retorna no formato de dicionário.
-
-    IMPORTANTE: Retorna no formato {periodo_exib: DataFrame} que o app1.py espera.
-
-    Args:
-        periodos: Lista de períodos no formato YYYYMM
-        relatorio: Número do relatório
-        dict_aliases: Dicionário de aliases
-        callback_progresso: Função(i, total, periodo) chamada a cada período
-        callback_salvamento: Função(dados, info) para salvamento parcial
-        intervalo_salvamento: Salvar a cada N períodos
-
-    Returns:
-        Dicionário {periodo_exibicao: DataFrame}
-    """
-    logger.info(f"Iniciando extração de {len(periodos)} períodos, relatório {relatorio}")
-
-    dados = {}
-    periodos_desde_save = 0
-
-    for i, periodo_api in enumerate(periodos):
-        if callback_progresso:
-            callback_progresso(i, len(periodos), periodo_api)
-
-        try:
-            _ = dict_aliases
-            df = extrair_periodo(periodo_api, relatorio)
-
-            if df is not None and not df.empty:
-                # Usar período de exibição como chave (formato "1/2024")
-                periodo_exib = periodo_api_para_exibicao(periodo_api)
-                dados[periodo_exib] = df
-                periodos_desde_save += 1
-
-                # Salvamento parcial
-                if callback_salvamento and periodos_desde_save >= intervalo_salvamento:
-                    info = f"Parcial até {periodo_exib}"
-                    callback_salvamento(dados, info)
-                    periodos_desde_save = 0
-                    logger.info(f"Salvamento parcial: {len(dados)} períodos")
-            else:
-                logger.warning(f"Sem dados para {periodo_api}")
-
-        except Exception as e:
-            logger.error(f"Erro em {periodo_api}: {e}")
-
-            # Salvamento de emergência
-            if callback_salvamento and dados:
-                try:
-                    callback_salvamento(dados, f"Emergência após erro em {periodo_api}")
-                except Exception:
-                    pass
-
-        # Rate limiting
-        time.sleep(RATE_LIMIT_DELAY)
-
-    # Salvamento final
-    if callback_salvamento and periodos_desde_save > 0:
-        periodo_ini = periodo_api_para_exibicao(periodos[0])
-        periodo_fim = periodo_api_para_exibicao(periodos[-1])
-        callback_salvamento(dados, f"Final: {periodo_ini} até {periodo_fim}")
-
-    logger.info(f"Extração concluída: {len(dados)}/{len(periodos)} períodos")
-    return dados
 
 
 # =============================================================================

@@ -536,11 +536,6 @@ DATASET_CONTRACTS: Dict[str, DatasetContract] = {
 }
 
 
-def get_metric_registry() -> Dict[str, MetricDefinition]:
-    """Retorna cópia do registro de métricas."""
-    return dict(METRIC_REGISTRY)
-
-
 def get_metric_definition(metric_key: str) -> Optional[MetricDefinition]:
     """Retorna definição de uma métrica por chave."""
     return METRIC_REGISTRY.get(metric_key)
@@ -639,16 +634,6 @@ def get_metric_glossary_row(label: str) -> Dict[str, str]:
         "Limitação": metric.limitation or metric.null_policy,
         "Periodicidade": metric.periodicity,
     }
-
-
-def list_metrics_by_domain(domain: str) -> List[MetricDefinition]:
-    """Lista métricas de um domínio."""
-    return [m for m in METRIC_REGISTRY.values() if m.domain == domain]
-
-
-def get_dataset_contracts() -> Dict[str, DatasetContract]:
-    """Retorna cópia dos contratos de datasets."""
-    return dict(DATASET_CONTRACTS)
 
 
 def validate_dataset_contract(df: Optional[DataFrameLike], contract: DatasetContract) -> List[str]:

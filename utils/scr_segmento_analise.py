@@ -205,11 +205,6 @@ def recortar_periodo(series: Mapping[str, pd.DataFrame], inicio, fim) -> Dict[st
     return {nome: quadro.loc[pd.Timestamp(inicio):pd.Timestamp(fim)] for nome, quadro in series.items()}
 
 
-def ultimo_mes_valido(quadro: pd.DataFrame) -> Optional[pd.Timestamp]:
-    validos = quadro.dropna(how="all")
-    return validos.index.max() if not validos.empty else None
-
-
 def destaques_por_produto(dados: pd.DataFrame, mes: pd.Timestamp, n: int = 4) -> Dict[str, pd.Series]:
     """Os três rankings de "Destaques do mês", por produto no recorte."""
     series = series_por_dimensao(dados, "Produto", [])
