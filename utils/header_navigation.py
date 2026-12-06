@@ -50,6 +50,7 @@ HEADER_NAVIGATION_CSS = """
     height: 44px;
     white-space: nowrap;
 }
+.tc-nav-brand img {width: 38px; height: 38px; object-fit: contain;}
 .tc-nav-brand span {
     font-family: 'IBM Plex Sans', sans-serif;
     font-size: 1.35rem;
@@ -178,7 +179,7 @@ def _render_destinations(prefix: str, labels: tuple[str, ...], current: str,
         )
 
 
-def render_header_navigation(current: str,
+def render_header_navigation(current: str, logo_base64: str,
                              on_navigate: Callable[[str], None], revision: int = 0) -> None:
     """Remonta só o cabeçalho após selecionar uma aba, fechando o popover."""
     st.html(HEADER_NAVIGATION_CSS)
@@ -189,8 +190,10 @@ def render_header_navigation(current: str,
     with st.container(key="header_navigation_instance"):
         with st.container(key="header_navigation", horizontal=True,
                           vertical_alignment="center", gap="small"):
+            logo = (f'<img src="data:image/png;base64,{escape(logo_base64, quote=True)}" '
+                    'alt="" aria-hidden="true" />') if logo_base64 else ""
             with st.container(key="header_nav_brand", width="content"):
-                st.html('<div class="tc-nav-brand"><span>toma.conta</span></div>',
+                st.html(f'<div class="tc-nav-brand">{logo}<span>toma.conta</span></div>',
                         width="content")
             with st.container(key="header_nav_desktop", width="content", horizontal=True,
                               vertical_alignment="center", gap="small"):

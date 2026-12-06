@@ -142,5 +142,6 @@ def render(api):
                     st.button(rotulo, key=f"home_atalho_{rotulo}", on_click=_abrir, args=(api, nome))
         st.html(html_bases(ultimas_bases()))
         with st.container(horizontal=True, key="home_rodape"):
+            st.markdown("Matheus Prates, CFA", width="content")
             if st.button("Sobre o projeto", key="home_sobre"):
                 _sobre(api)
