@@ -1,0 +1,10 @@
+/* Estatísticas do sistema de pagamentos: mesmo desenho de Estat. Mensais de Crédito e do FGC. */
+.st-key-spb_pagina { gap: 1rem; }
+.st-key-spb_controles { column-gap: 1.5rem; row-gap: .5rem; flex-wrap: wrap; align-items: flex-end; }
+.st-key-spb_datas { column-gap: .75rem; margin-top: -.4rem; }
+.stMain .spb-conclusao {
+    max-width: 50rem; margin: .1rem 0 .3rem; font-size: 1.12rem; line-height: 1.5; color: #3A4651;
+    font-variant-numeric: tabular-nums; text-wrap: pretty; letter-spacing: -.005em;
+}
+.stMain .spb-conclusao b { font-weight: 600; color: #1D2733; }
+.st-key-spb_metodologia { max-width: 52rem; }
