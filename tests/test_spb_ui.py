@@ -1,109 +1,175 @@
+"""Tela de pagamentos: séries, construtores dos gráficos, exportação e a página no AppTest."""
 from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from pptx import Presentation
 from streamlit.testing.v1 import AppTest
 
-from tests.fonte_telas import corpo_tela
+from tabs import pagamentos as T
+from utils import spb_painel as P
+
+RAIZ = Path(__file__).resolve().parents[1]
+BUNDLED = RAIZ / "data" / "bundled" / "spb_meios_pagamento"
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+# ---------------------------------------------------------------------------
+# Séries
+# ---------------------------------------------------------------------------
 
 
-def _spb_app() -> AppTest:
-    body = corpo_tela("Pagamentos")
-    setup = f"""
+def test_zeros_nas_pontas_viram_lacuna_e_zero_no_meio_fica():
+    datas = pd.date_range("2020-03-01", periods=5, freq="3MS")
+    wide = pd.DataFrame({"Pix": [0, 0, 5, 6, 7], "DOC": [3, 0, 2, 0, 0]}, index=datas)
+    limpo = P.sem_zeros_nas_pontas(wide)
+    assert limpo["Pix"].isna().tolist() == [True, True, False, False, False]
+    # O zero entre dois valores é dado; os do fim, extinção da série.
+    assert limpo["DOC"].tolist()[:3] == [3, 0, 2]
+    assert limpo["DOC"].iloc[3:].isna().all()
+
+
+def test_nucleo_converte_unidades_agrupa_e_trimestre_vira_ultimo_mes():
+    df = pd.DataFrame({
+        "trimestre": ["2026-03-31", "2026-06-30"],
+        "quantidade_pix": [20e6, 22e6], "valor_pix": [10e6, 11e6],
+        "quantidade_cartao_credito": [5e6, 6e6], "quantidade_cartao_debito": [4e6, 4e6],
+        "valor_cartao_credito": [0.8e6, 0.9e6], "valor_cartao_debito": [0.2e6, 0.2e6],
+    })
+    largo = P.nucleo_largo(df, mensal=False)
+    assert list(largo["quantidade"].index) == [pd.Timestamp("2026-03-01"), pd.Timestamp("2026-06-01")]
+    grupos = P.nucleo_por_grupo(largo["quantidade"])
+    assert grupos.loc["2026-06-01", "Pix"] == 22.0  # bilhões
+    assert grupos.loc["2026-06-01", "Cartões"] == 10.0
+    assert P.participacao(grupos).sum(axis=1).round(6).eq(100).all()
+    assert P.rotulo_trimestre(pd.Timestamp("2026-06-01")) == "2T26"
+
+
+def test_janela_nomeada():
+    datas = pd.date_range("2015-03-01", "2026-09-01", freq="3MS")
+    assert P.inicio_da_janela(datas, "Desde 2019") == pd.Timestamp("2019-03-01")
+    assert P.inicio_da_janela(datas, "10A") == pd.Timestamp("2016-12-01")
+    assert P.inicio_da_janela(datas, "Máx.") == pd.Timestamp("2015-03-01")
+
+
+# ---------------------------------------------------------------------------
+# Construtores, com a base publicada no repositório
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def series():
+    bases = {chave: pd.read_parquet(BUNDLED / f"{chave}.parquet") for chave in T.DATASETS
+             if (BUNDLED / f"{chave}.parquet").exists()}
+    return T.montar_series(bases)
+
+
+def test_visao_geral_por_grupo_tem_quatro_graficos_com_as_mesmas_series(series):
+    cards = T.cards_visao_geral(series, T.Opcoes())
+    assert [c.chave for c in cards] == ["visao_quantidade", "visao_valor",
+                                        "visao_part_quantidade", "visao_part_valor"]
+    nomes = [[t.name for t in c.fig.data] for c in cards]
+    assert all(n == nomes[0] for n in nomes)
+    assert nomes[0][0] == "Pix"
+    # Nenhuma linha começa em 1T05: a janela padrão vai de 2019 em diante.
+    assert min(pd.Timestamp(x) for t in cards[0].fig.data for x in t.x) >= pd.Timestamp("2019-01-01")
+
+
+def test_visao_geral_mensal_e_por_instrumento(series):
+    mensal = T.cards_visao_geral(series, T.Opcoes(frequencia="Mensal"))
+    assert {t.name for t in mensal[0].fig.data} <= {"Pix", "TED", "Boleto", "Cheque"}
+    escolha = ("Pix", "TED")
+    detalhe = T.cards_visao_geral(series, T.Opcoes(abertura="Por instrumento", instrumentos=escolha))
+    assert [t.name for t in detalhe[0].fig.data] == list(escolha)
+
+
+def test_cartoes_mdr_e_intercambio_dividem_a_mesma_escala(series):
+    cards = {c.chave: c for c in T.cards_cartoes(series, T.Opcoes())}
+    assert {"mdr", "intercambio", "mdr_menos_intercambio", "cartoes_valor",
+            "cartoes_ativos", "cartoes_emitidos"} <= set(cards)
+    assert list(cards["mdr"].fig.layout.yaxis.range) == list(cards["intercambio"].fig.layout.yaxis.range)
+
+
+def test_canais_poe_so_a_serie_fora_de_escala_no_eixo_da_direita(series):
+    cards = {c.chave: c for c in T.cards_canais(series, T.Opcoes())}
+    quantidade = cards["operacoes_quantidade"].fig
+    direita = [t.meta["rotulo_limpo"] for t in quantidade.data if t.meta.get("eixo") == "secundario"]
+    assert direita == [P.OPERACAO_EIXO_DIREITO]
+    assert any("(dir.)" in a.text for a in quantidade.layout.annotations)
+    assert not any(t.meta.get("eixo") == "secundario" for t in cards["operacoes_valor"].fig.data)
+    # A participação dos canais é a resposta ao problema de escala: soma 100 em cada trimestre.
+    soma = pd.DataFrame({t.name: pd.Series(t.y, index=t.x) for t in cards["canais_quantidade"].fig.data}).sum(axis=1)
+    assert soma.round(6).eq(100).all()
+
+
+def test_janela_por_datas(series):
+    op = T.Opcoes(janela="Datas", de=pd.Timestamp("2023-03-01"), ate=pd.Timestamp("2024-12-01"))
+    datas = {pd.Timestamp(x) for t in T.cards_cartoes(series, op)[0].fig.data for x in t.x}
+    assert min(datas) == pd.Timestamp("2023-03-01") and max(datas) == pd.Timestamp("2024-12-01")
+
+
+def test_exportacao_pptx_nativo_e_excel_com_periodos_nas_colunas(series):
+    cards = T.cards_canais(series, T.Opcoes())
+    apresentacao = Presentation(BytesIO(T.pptx(cards, "Teste")))
+    graficos = [s.chart for slide in apresentacao.slides for s in slide.shapes if s.has_chart]
+    assert graficos
+    planilhas = pd.read_excel(BytesIO(T.excel(cards)), sheet_name=None)
+    assert len(planilhas) == len(cards)
+    primeira = next(iter(planilhas.values()))
+    assert primeira.columns[-1] == "2T26" or primeira.columns[-1][0].isdigit()
+
+
+# ---------------------------------------------------------------------------
+# Página
+# ---------------------------------------------------------------------------
+
+
+def _app() -> AppTest:
+    script = f"""
 import sys
-sys.path.insert(0, {str(PROJECT_ROOT)!r})
-import pandas as pd
-import plotly.express as px
-import streamlit as _streamlit
-from utils.ifdata_cache.revision_cache import revision_cache_data
+sys.path.insert(0, {str(RAIZ)!r})
 from types import SimpleNamespace
-# AppTest's ButtonGroup cannot serialize single-selection segmented controls in this
-# Streamlit version. Radio uses the same single-value widget/session-state contract.
-class _SpbTestStreamlit:
-    def __getattr__(self, name):
-        return getattr(_streamlit, name)
-    def segmented_control(self, label, options, default, key, **kwargs):
-        return _streamlit.radio(label, options, index=options.index(default), key=key, **kwargs)
-st = _SpbTestStreamlit()
-from utils.ui_help import PAYMENT_FREQUENCY_HELP, render_module_help
-from utils.spb_meios_pagamento_viz import *
-from utils.spb_meios_pagamento_viz import (
-    ITAU_BBA_PALETTE as SPB_ITAU_BBA_PALETTE,
-    MONTHLY_DEFAULT_INSTRUMENTS as SPB_MONTHLY_DEFAULT_INSTRUMENTS,
-    QUARTERLY_DEFAULT_INSTRUMENTS as SPB_QUARTERLY_DEFAULT_INSTRUMENTS,
-    available_instruments as spb_available_instruments,
-    build_line_figure as spb_build_line_figure,
-    build_share_figure as spb_build_share_figure,
-    default_start_index as spb_default_start_index,
-    filter_period_range as spb_filter_period_range,
-    format_ano_mes_label as spb_format_ano_mes_label,
-    format_trimestre_label as spb_format_trimestre_label,
-    latest_summary as spb_latest_summary,
-    media_ponderada_por_valor as spb_media_ponderada_por_valor,
-    period_label_map as spb_period_label_map,
-    period_options as spb_period_options,
-)
-samples = {{
-    "nucleo_mensal": pd.DataFrame({{"ano_mes": ["202501", "202502", "202503"], "quantidade_pix": [10,20,30], "quantidade_ted": [4,5,6], "valor_pix": [100,200,300], "valor_ted": [40,50,60]}}),
-    "nucleo_trimestral": pd.DataFrame({{"trimestre": ["20243", "20244", "20251", "20252"], "quantidade_pix": [10,20,30,40], "quantidade_ted": [4,5,6,7], "valor_pix": [100,200,300,400], "valor_ted": [40,50,60,70]}}),
-    "intercambio": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tarifa_intercambio_ponderada": [1.2,1.3], "valor_transacoes": [100.0, 120.0]}}),
-    "desconto": pd.DataFrame({{"trimestre": ["20251", "20252"], "funcao_cartao": ["Crédito", "Crédito"], "tx_media_desconto": [2.2,2.3], "valor_desconto": [100.0, 120.0]}}),
-    "canais_servicos": pd.DataFrame({{"trimestre": ["20251", "20252"], "operacao": ["Celular", "Celular"], "qtd_transacoes": [100,200]}}),
-    "canais_transacoes": pd.DataFrame({{"trimestre": ["20251", "20252"], "canal_acesso": ["Celular", "Celular"], "produto": ["Pix", "Pix"], "qtd_transacoes": [100,200]}}),
-    "cartoes": pd.DataFrame({{"trimestre": ["20251"] * 510 + ["20252"] * 10, "valor": list(range(520))}}),
+import pandas as pd
+import streamlit as _st
+from tabs import pagamentos as T
+from utils.ifdata_cache.revision_cache import revision_cache_data
+
+# O AppTest desta versão não serializa segmented_control de seleção única; o rádio tem o mesmo contrato.
+class _St:
+    def __getattr__(self, nome):
+        return getattr(_st, nome)
+    def segmented_control(self, label, options, default=None, key=None, **kwargs):
+        kwargs.pop("format_func", None)
+        return _st.radio(label, options, index=list(options).index(default), key=key, **kwargs)
+T.st = _St()
+
+BUNDLED = {str(BUNDLED)!r}
+def resultado(chave):
+    return SimpleNamespace(sucesso=True, dados=pd.read_parquet(f"{{BUNDLED}}/{{chave}}.parquet"))
+cache = SimpleNamespace(carregar=lambda: resultado("nucleo_trimestral"), carregar_dataset=resultado)
+api = {{
+    "get_cache_manager": lambda: SimpleNamespace(get_cache=lambda chave: cache),
+    "revision_cache_data": revision_cache_data,
+    "_cache_version_token": lambda chave: "teste",
 }}
-def result(key):
-    return SimpleNamespace(sucesso=True, dados=samples.get(key, pd.DataFrame()).copy(deep=True))
-cache = SimpleNamespace(carregar=lambda: result("nucleo_trimestral"), carregar_dataset=result)
-def get_cache_manager():
-    return SimpleNamespace(get_cache=lambda key: cache)
-def _cache_version_token(key):
-    return "fixture-publication"
+T.render(api)
 """
-    return AppTest.from_string(setup + "\n" + body, default_timeout=15).run()
+    return AppTest.from_string(script, default_timeout=60).run()
 
 
-def test_export_preserves_each_section_filter_and_persists_download():
-    app = _spb_app()
+def test_pagina_percorre_as_areas_sem_erro():
+    app = _app()
     assert not app.exception
-    app.selectbox(key="spb_nucleo_trimestral_ini").set_value(pd.Timestamp("2024-12-01"))
-    app.multiselect(key="spb_nucleo_trimestral_instrumentos").set_value(["TED"])
-    app.run()
-    app.radio(key="spb_nucleo_periodicidade").set_value("Mensal").run()
+    html = [bloco.proto.body for bloco in app.get("html")]
+    assert any("o Pix fez" in corpo for corpo in html)
+    assert sum("tc-secao" in corpo for corpo in html) == 4
+    for area in ("Cartões", "Canais", "Metodologia", "Visão geral"):
+        app.radio(key="spb_area").set_value(area).run()
+        assert not app.exception, area
+    app.radio(key="spb_frequencia").set_value("Mensal").run()
     assert not app.exception
-    app.selectbox(key="spb_nucleo_mensal_ini").set_value(pd.Timestamp("2025-02-01"))
-    app.multiselect(key="spb_nucleo_mensal_instrumentos").set_value(["Pix"])
-    app.run()
-    app.radio(key="spb_nucleo_periodicidade").set_value("Trimestral").run()
-    assert app.multiselect(key="spb_nucleo_trimestral_instrumentos").value == ["TED"]
-    app.button(key="spb_prepare_ppt").click().run()
+    app.radio(key="spb_janela").set_value("Datas").run()
     assert not app.exception
-    payload = app.session_state["spb_prepared_ppt"]["data"]
-    presentation = Presentation(BytesIO(payload))
-    charts = [shape.chart for slide in presentation.slides for shape in slide.shapes if shape.has_chart]
-    assert [series.name for series in charts[0].series] == ["Pix"]
-    assert [category.label for category in charts[0].plots[0].categories] == ["Fev/25", "Mar/25"]
-    assert [series.name for series in charts[2].series] == ["TED"]
-    assert [category.label for category in charts[2].plots[0].categories] == ["4T24", "1T25", "2T25"]
-    assert {series.name for series in charts[4].series} == {"Pix", "TED"}
-    assert len(charts[4].plots[0].categories) == 4
-    app.selectbox(key="spb_outros_cartoes_pagina").set_value(2).run()
-    assert not app.exception
-    assert app.session_state["spb_prepared_ppt"]["data"] == payload
-    assert len(app.get("download_button")) == 1
-    other_table = next(frame.value for frame in app.dataframe if "valor" in frame.value.columns)
-    assert other_table["valor"].tolist() == list(range(500, 520))
-    app.selectbox(key="spb_outros_cartoes_periodo").set_value("20252").run()
-    assert not app.exception
-    other_table = next(frame.value for frame in app.dataframe if "valor" in frame.value.columns)
-    assert other_table["valor"].tolist() == list(range(510, 520))
-    app.multiselect(key="spb_participacao_instrumentos").set_value(["Pix"]).run()
-    assert not app.exception
-    assert len(app.get("download_button")) == 0
-    assert any("Prepare o PPTX novamente" in info.value for info in app.info)
+    assert app.selectbox(key="spb_de_Visão geral_Mensal").value is not None
