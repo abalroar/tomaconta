@@ -63,8 +63,10 @@ render_header_navigation(st.session_state.menu_atual, "", navigate,
 st.write("Página: " + st.session_state.menu_atual)
 ''').run()
     assert not app.exception
-    # Nenhum destino externo: tudo abre dentro do app.
-    assert not app.get("link_button")
+    # Único destino externo: o estudo da indústria de FIDCs, no desktop e no celular.
+    links = app.get("link_button")
+    assert len(links) == 2
+    assert {link.proto.url for link in links} == {"https://tomaconta-fidcs.streamlit.app/?section=industria"}
     app.button(key="header_nav_desktop_1_10").click().run()
     assert not app.exception
     assert app.session_state["menu_atual"] == "Carteira 4.966"
@@ -77,12 +79,14 @@ st.write("Página: " + st.session_state.menu_atual)
 def test_blocos_separam_sistema_instituicoes_e_pagamentos():
     grupos = dict(NAVIGATION_GROUPS)
     assert list(grupos) == ["Sist. Financeiro Nacional", "Instituições", "Setor de Pagamentos", "Ajuda e dados"]
-    assert grupos["Sist. Financeiro Nacional"] == ("Estatísticas Crédito BC", "Seguros", "Grandes Bancos", "FGC · Res. 5.114")
+    assert grupos["Sist. Financeiro Nacional"] == (
+        "Estatísticas Crédito BC", "Seguros", "Dados da Indústria de FIDCs", "Grandes Bancos", "FGC · Res. 5.114")
     assert "Grandes Bancos" not in grupos["Instituições"]
     assert "Taxas de Juros por Produto" in grupos["Instituições"]
     assert "FGC · Res. 5.114" not in grupos["Instituições"]
     assert set(grupos["Setor de Pagamentos"]) == {"Pagamentos", "Peer Adquirentes", "Garantias de Arranjo"}
-    assert EXTERNAL_DESTINATIONS == {}
+    assert EXTERNAL_DESTINATIONS == {
+        "Dados da Indústria de FIDCs": "https://tomaconta-fidcs.streamlit.app/?section=industria"}
 
 
 def test_links_antigos_continuam_abrindo():

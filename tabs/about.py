@@ -169,7 +169,7 @@ def render(api):
     except Exception:  # cache curado ausente: a home continua de pé, só sem a busca
         bancos = []
     with st.container(key="home"):
-        st.html('<h1 class="home-pergunta">Qual instituição você quer analisar?</h1>')
+        st.html('<h1 class="home-pergunta">Qual instituição financeira você quer analisar?</h1>')
         with st.container(key="home_campo"):
             st.selectbox("Instituição", bancos, index=None, key="home_busca",
                          placeholder="Nome, sigla ou apelido", label_visibility="collapsed",

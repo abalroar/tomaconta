@@ -5,15 +5,19 @@ from html import escape
 
 import streamlit as st
 
-# Destinos fora do app. Ficou vazio em 05/12/2026: o painel externo da Res. 5.114
-# virou tela própria e os atalhos para sites de terceiros saíram do menu.
-EXTERNAL_DESTINATIONS: dict[str, str] = {}
+# Destinos fora do app, abertos em nova aba. Em 05/12/2026 o painel externo da Res. 5.114 virou tela própria;
+# em 06/12/2026 entrou o estudo da indústria de FIDCs, que mora no app de FIDCs (seção aberta por ?section=).
+EXTERNAL_DESTINATIONS: dict[str, str] = {
+    "Dados da Indústria de FIDCs": "https://tomaconta-fidcs.streamlit.app/?section=industria",
+}
 
 # Blocos temáticos definidos em 04/12/2026: o agregado do sistema fica
 # separado das análises por instituição, e o que é de pagamentos fica
 # num único bloco. Em 06/12/2026 a Regulação (FGC) e o comparativo dos grandes bancos passaram para o bloco do sistema.
 NAVIGATION_GROUPS = (
-    ("Sist. Financeiro Nacional", ("Estatísticas Crédito BC", "Seguros", "Grandes Bancos", "FGC · Res. 5.114")),
+    ("Sist. Financeiro Nacional", (
+        "Estatísticas Crédito BC", "Seguros", "Dados da Indústria de FIDCs", "Grandes Bancos", "FGC · Res. 5.114",
+    )),
     ("Instituições", (
         "Cockpit", "Snapshot", "Rankings", "Tabela de Peers", "Evolução", "Scatter Plot",
         "Conselho e Diretoria", "Taxas de Juros por Produto",
@@ -92,7 +96,7 @@ HEADER_NAVIGATION_CSS = """
     background-color: transparent;
     background-repeat: no-repeat;
     background-position: 2px center;
-    background-size: contain;
+    background-size: auto 36px;
     white-space: nowrap;
 }
 .st-key-header_nav_home button p {
