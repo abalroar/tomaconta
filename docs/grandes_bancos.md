@@ -3,7 +3,8 @@
 Tela que compara os maiores bancos pelo que cada um divulga no próprio site de relações com
 investidores (RI): máscara de resultado, rentabilidade, capital, inadimplência, cobertura, custo de
 crédito, carteira e guidance. Cobre Itaú, Bradesco, Santander, Banco do Brasil, Caixa, Nubank e BTG
-Pactual, do 4T25 em diante (o BTG e o Nubank trazem histórico mais longo na própria planilha).
+Pactual, do 4T25 em diante (o BTG e o Nubank trazem histórico mais longo na própria planilha). Para o
+painel de crédito, os quatro maiores têm também o acervo de 3T22 a 3T25.
 
 Até dez/26 isto era um repositório à parte (`abalroar/gdes-bancos`). Veio para cá para morar no
 mesmo repositório, na mesma ferramenta e no mesmo esquema de pastas das bases do BC, mas como
@@ -22,7 +23,7 @@ depois, sem mexer no resto.
 | `data/cache/grandes_bancos/raw/` | PDFs e planilhas baixados (cerca de 200 MB por ano), fora do Git; no Actions, ficam no cache do runner |
 | `tabs/grandes_bancos.py` | A tela. Única ponte entre o TomaConta e o motor |
 | `.github/workflows/grandes_bancos.yml` | O robô agendado |
-| `tests/grandes_bancos/` | Regressão sobre os arquivos baixados, âncora, identidades, agenda, abertura de todas as vistas e fronteira do módulo |
+| `tests/grandes_bancos/` | Regressão sobre os arquivos baixados, âncora, identidades, agenda, abertura de todas as vistas, fronteira do módulo e conferência do painel de crédito com o slide de referência |
 
 ## Como o dado chega à tela
 
@@ -95,6 +96,45 @@ O motor é determinístico: nenhum número passa por modelo de linguagem.
   saltos fora do padrão e erro de escala (×1.000). O que não fecha vai para `situacao.json` (tela
   Fontes e atualização) e para `avisos.json`, que o workflow transforma em issues com o rótulo
   `gdes-aviso`, abertas e fechadas sozinhas.
+
+## Painel de crédito e o histórico antes da Res. CMN 4.966
+
+Vista **Crédito → Painel de crédito**: quatro quadros (carteira renegociada em barras empilhadas, NPL acima
+de 90 dias de PF e de PMEs, custo de crédito sobre o produto bancário e cobertura do NPL acima de 90 dias)
+para os bancos escolhidos, com banco em foco (padrão Bradesco), trimestre final (padrão o mais novo da base),
+janela de 8 a 20 trimestres (padrão 12) e números revisados ou como divulgados. A tabela embaixo traz os
+valores brutos; `N/D` onde o banco não divulga. Excel com os quatro gráficos nativos e uma aba larga por
+métrica; PowerPoint com um slide 2×2.
+
+- **Metadados num lugar só** (`gdes/painel.py`, `METRICAS`): unidade, casas, tipo de variação (% ou p.p.),
+  definição em uma frase, eixo de referência e de onde sai o número de cada banco. A tela, o Excel e o
+  PowerPoint usam a mesma escala de eixo (`painel.escala`).
+- **Custo de crédito / PB** é o `cc_pb` da máscara de resultado: numerador e denominador da base, a conta
+  feita na hora.
+- **Dois critérios.** Até 4T24 os bancos publicavam pelo critério anterior à 4.966; a partir de 1T25, pelo
+  novo, e as planilhas passaram a trazer o histórico antigo em abas "descontinuadas". Esses números entram na
+  base com o sufixo `_ant` (por exemplo `custo_credito_ant`), valem só até `CORTE_4966` (4T24, em
+  `extrair.py`) e o painel junta as duas séries com uma linha tracejada entre 4T24 e 1T25.
+- **Acervo.** `config/fontes.yaml`, bloco `acervo`, diz desde quando (`inicio: 3T22`), quais bancos e quais
+  tipos de arquivo (planilha e relatório) entram para trás do `inicio` geral. Em cada `bancos/<banco>.yaml`,
+  `acervo.itens` traz as regras dos arquivos antigos (`principal` = a mesma regra do item principal;
+  `safras: [...]` restringe uma regra a alguns trimestres) e `acervo.depois_do_corte` lista os itens que os
+  arquivos de 1T25 a 3T25 trazem pelo critério novo. Falha de leitura no acervo não para a rodada: conta
+  como lacuna.
+- **O acervo não é baixado de novo.** As rodadas normais baixam do 4T25 em diante; os números do acervo
+  seguem da base publicada quando os arquivos não estão no disco. `python -m grandes_bancos.gdes acervo`
+  (ou a opção *acervo* do Run workflow) baixa os arquivos antigos e relê tudo, só necessário depois de mudar
+  uma regra do acervo (cerca de 400 MB a mais no cache).
+- **Conferência.** `tests/grandes_bancos/slide_painel.yaml` guarda os rótulos do slide de referência
+  (3T22–2T25) e a tabela de divergências documentadas; `test_painel.py` exige que só essas divergências
+  existam, sem ajustar o dado.
+
+**Quando sair o 4T26.** A agenda marca o banco como devido 20 dias depois do fim do trimestre e a tela
+dispara o robô quando vê o arquivo no site. O robô baixa os arquivos do 4T26 e as mesmas regras leem tudo,
+inclusive a carteira renegociada (gráfico do relatório no Bradesco e no Itaú, planilha no Santander, tabela do
+relatório no BB) e a frase de MPME do BB. O acervo vem da base publicada. O PR da base é mesclado sozinho e
+o painel passa a terminar no 4T26, com a janela de 12 trimestres andando um trimestre. Nada é manual,
+a menos que um banco mude o leiaute: aí a âncora tenta achar o número e o aviso chega como issue.
 
 ## Como a base chega ao main
 

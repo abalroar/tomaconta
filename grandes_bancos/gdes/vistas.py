@@ -346,7 +346,7 @@ NOTA_CARTEIRA = ("Fonte: séries históricas e relatórios de resultado; n.a. qu
                  "comercial PF em Outro, PJ comercial e infraestrutura em Grandes.")
 NOTA_CREDITO = ("Fonte: séries históricas (Itaú e BB), rótulos do gráfico de inadimplência do release (Bradesco e Santander) e tabela de "
                 "principais números (Caixa, em que PF e PJ são recursos livres). Critério de atraso de cada banco. No Santander, MPME é PMEs e "
-                "Grandes empresas é Atacado.")
+                "Grandes empresas é Atacado. MPME do BB: frase do relatório de análise do desempenho, a partir de 2T25.")
 _FORA_CARTEIRA = {"estagio3_carteira", "cobertura_estagio3"}
 
 

@@ -42,6 +42,9 @@ itens:
   cart_grandes:       {fonte: series, aba: "^carteira_nova segm", linha: "^grandes empresas"}
   cart_exterior:      {fonte: series, aba: "^carteira_nova segm", linha: "^america latina"}
   cart_avais:         {fonte: series, aba: "^carteira_nova segm", apos: "^saldo garantias financeiras prestadas", linha: "^grandes empresas"}
+  # --- painel de crédito ---
+  # crédito renegociado total (inclui reestruturada; a partir do 3T25 o Itaú só divulga incluindo TVM)
+  renegociada:        {fonte: release, grafico: "^credito renegociado( |$)", quadro: 1, posicao: 1, unidade: bi}
 receita:
   servicos_outras_seguros: servicos + seguros
   custo_operacional: outras_desp_operacionais + sinistros
@@ -59,3 +62,17 @@ receita:
   cm_avais: cart_avais                   # garantias financeiras prestadas a grandes empresas
   cm_exterior: cart_exterior
   cm_reportado: carteira_ampliada
+# Acervo do painel de crédito (arquivos de 3T22 a 3T25; ver config/fontes.yaml). Arquivo até 4T24 vira critério anterior.
+# NPL por segmento do Brasil (a série com TVM só começa no 4T24); o resto, consolidado.
+acervo:
+  itens:
+    margem_financeira: principal
+    servicos: principal
+    seguros: principal
+    custo_credito: principal
+    npl90_pf:        {fonte: series, aba: "^npl_nova segmentacao", linha: "^npl 90 dias - pessoas fisicas - brasil", unidade: frac}
+    npl90_mpme:      {fonte: series, aba: "^npl_nova segmentacao", linha: "^npl 90 dias - micro, pequenas e medias empresas - brasil", unidade: frac}
+    cobertura_npl90: {fonte: series, aba: "^cobertura_pro forma", linha: "^indice de cobertura \\| 90 dias", unidade: frac}
+    renegociada:     {fonte: series, aba: "^creditos renegociados$", linha: "^creditos renegociados totais"}
+  # arquivos de 1T25 a 3T25: os itens do painel com a regra de hoje (números como divulgados na época)
+  depois_do_corte: [margem_financeira, servicos, seguros, custo_credito, npl90_pf, npl90_mpme, saldo_pdd, saldo_npl90, renegociada]

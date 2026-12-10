@@ -1,0 +1,60 @@
+# Rótulos do slide de referência do painel de crédito (2T25), transcritos da foto enviada em 10/12/2026.
+# Janela 3T22–2T25 em "como divulgado" (painel.montar(..., fim="2T25", modo="original")).
+# Percentuais em pontos (5.1 = 5,1%). Rótulo inteiro no slide = int aqui (tolerância ±0,5); com uma casa = float (±0,05).
+# null = ponto sem rótulo no slide (o banco em foco é rotulado em todo ponto; os demais, só no último).
+fim: 2T25
+periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24, 2T24, 3T24, 4T24, 1T25, 2T25]
+
+valores:
+  renegociada:                       # R$ bi
+    bradesco:  [33, 34, 36, 38, 39, 39, 39, 38, 37, 35, 32, 30]
+    itau:      [33, 35, 36, 37, 37, 36, 35, 37, 36, 35, 34, 33]
+    santander: [35, 37, 37, 36, 34, 33, 32, 30, 30, 29, 49, 45]
+    bb:        [31, 33, 31, 34, 36, 38, 40, 43, 44, 47, 72, 74]
+    total:     [132.3, 138.8, 140.5, 145.1, 146.9, 145.7, 145.6, 148.3, 146.2, 145.4, 186.5, 182.3]
+  npl90_pf:
+    bradesco:  [5.1, 5.5, 6.3, 6.7, 6.6, 5.9, 5.5, 5.2, 5.1, 5.1, 5.1, 5.1]
+    itau:      [null, null, null, null, null, null, null, null, null, null, null, 3.6]
+    bb:        [null, null, null, null, null, null, null, null, null, null, null, 5.6]
+  npl90_mpme:
+    bradesco:  [4.5, 5.3, 6.2, 7, 7.2, 6.8, 6.4, 5.4, 5.2, 4.4, 4.3, 4.3]
+    itau:      [null, null, null, null, null, null, null, null, null, null, null, 1.8]
+  cc_pb:
+    bradesco:  [25, 49, 33, 34, 31, 35, 28, 25, 23, 23, 24, 24]
+    itau:      [null, null, null, null, null, null, null, null, null, null, null, 20]
+    bb:        [null, null, null, null, null, null, null, null, null, null, null, 43]
+  cobertura_npl90:
+    bradesco:  [201, 204, 182, 164, 155, 165, 164, 170, 169, 169, 183, 178]
+    itau:      [null, null, null, null, null, null, null, null, null, null, null, 169]
+
+# Pontos em que a base não reproduz o slide. O dado não é ajustado: o teste só exige que a lista continue a mesma
+# (um ponto que passe a bater, ou um novo que deixe de bater, quebra o teste e pede revisão desta tabela).
+divergencias:
+  - metrica: renegociada
+    banco: itau
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24]
+    motivo: >-
+      A base usa "créditos renegociados totais" da planilha de séries (consolidado: 36,0 37,3 39,8 40,9 40,9 39,0 37,6);
+      o slide traz 33 35 36 37 37 36 35, provavelmente só Brasil. De 2T24 a 2T25 os dois batem.
+  - metrica: renegociada
+    banco: total
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24]
+    motivo: Consequência da linha do Itaú acima.
+  - metrica: renegociada
+    banco: total
+    periodos: [2T24, 3T24, 4T24, 1T25]
+    motivo: >-
+      Arredondamento: diferença de 0,05 a 0,09 (148,35 × 148,3; 146,15 × 146,2; 145,46 × 145,4; 186,41 × 186,5),
+      acima da tolerância de ±0,05 para rótulo com uma casa. Cada banco bate.
+  - metrica: npl90_mpme
+    banco: itau
+    periodos: [2T25]
+    motivo: >-
+      A base traz 1,6% (MPME Brasil, aba com TVM, como divulgado hoje); o slide traz 1,8%, provavelmente da visão sem TVM
+      da época. Sem fonte na base para 1,8.
+  - metrica: cobertura_npl90
+    banco: itau
+    periodos: [2T25]
+    motivo: >-
+      A base traz 237% (índice de cobertura 90 dias, consolidado); o slide traz 169%. Nenhum documento baixado dá 169%
+      para o Itaú no 2T25.

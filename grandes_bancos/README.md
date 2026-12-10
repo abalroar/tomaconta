@@ -9,6 +9,8 @@ pip install -r grandes_bancos/requirements.txt
 python -m grandes_bancos.gdes agenda             # quais bancos seriam consultados hoje e por quê
 python -m grandes_bancos.gdes atualizar --todos  # baixa o que for novo, extrai, confere e publica
 python -m grandes_bancos.gdes extrair            # relê os arquivos já baixados
+python -m grandes_bancos.gdes acervo             # baixa o acervo do painel de crédito (3T22–3T25) e refaz a base
+python -m grandes_bancos.gdes.painel --fim 2T25 --original   # painel de crédito no terminal
 python -m pytest tests/grandes_bancos
 ```
 

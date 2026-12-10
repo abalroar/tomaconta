@@ -51,6 +51,18 @@ itens:
   cart_externa:       {fonte: series, aba: "^carteira de credito$", linha: "^externa"}
   # garantias financeiras prestadas: nota explicativa das DFs dentro do PDF (R$ mil, BB Banco Múltiplo)
   cart_avais:         {fonte: release, texto: "^garantias prestadas\\s+(?=\\d{2}\\.\\d{3}\\.\\d{3})", colunas: [0], unidade: mil}
+  # --- painel de crédito ---
+  # carteira de créditos renegociados e reestruturados (tabela do relatório; cresce um trimestre por vez desde o 1T25)
+  renegociada:        {fonte: release, texto: "^saldo final", apos: "^tabela \\d+\\. carteira de creditos? renegociad.*r\\$ milhoes$", colunas: direita, inteiros: true}
+  # MPME (faturamento até R$ 200 mi): só numa frase do relatório, do trimestre corrente
+  npl90_mpme:         {fonte: release, texto: "apenas o segmento mpme, a inadimplencia", seguintes: 1, unidade: pct}
+  # critério anterior à Res. 4.966 (sufixo _ant): DRE com realocações (Res. 4.720), aba descontinuada, até 4T24
+  margem_financeira_ant: {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^margem financeira bruta", unidade: reais}
+  custo_credito_ant:  {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^pcld ampliada", unidade: reais}
+  servicos_ant:       {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^receitas de prestacao de servicos", unidade: reais}
+  coligadas_ant:      {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^resultado de participacoes em coligadas", unidade: reais}
+  previ_plano_ant:    {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^previ - plano de beneficios", unidade: reais}
+  previ_fundo_ant:    {fonte: series, aba: "^dre com realocacoes \\(res", linha: "^previ - atualizacao de fundo", unidade: reais}
 receita:
   # Receita inferida a partir do print (bate com 4T25 e FY25); ajuste aqui se a equipe usar outro critério.
   servicos_outras_seguros: servicos + coligadas + previ_plano + previ_fundo
@@ -73,3 +85,11 @@ receita:
   cm_exterior: cart_externa
   cm_gdes: carteira_ampliada - cm_pf - cm_mpme - cart_tvm_garantias - cart_externa
   cm_reportado: carteira_ampliada
+# Acervo do painel de crédito (arquivos de 3T22 a 3T25; ver config/fontes.yaml). Arquivo até 4T24 vira critério anterior.
+# Renegociada e MPME de 2025 só existem nos relatórios de 1T25 a 3T25 (a tabela e a frase trazem poucos trimestres).
+acervo:
+  itens:
+    renegociada: principal
+    npl90_mpme: principal
+  # arquivos de 1T25 a 3T25: os itens do painel com a regra de hoje (números como divulgados na época)
+  depois_do_corte: [margem_financeira, custo_credito, servicos, coligadas, previ_plano, previ_fundo, npl90_pf, cobertura_npl90, renegociada, npl90_mpme]
