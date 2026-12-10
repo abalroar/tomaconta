@@ -23,6 +23,7 @@ import streamlit as st
 
 from grandes_bancos.gdes import carteira as CART
 from grandes_bancos.gdes import conferir, exportar, extrair, fetch, quadros, saida_excel
+from grandes_bancos.gdes import painel as PN
 from grandes_bancos.gdes import saida_html as H
 from grandes_bancos.gdes import vistas as V
 from grandes_bancos.gdes.periodo import deslocar, ordem
@@ -40,7 +41,7 @@ INTERVALO_DISPARO = 6 * 3600          # o mesmo trimestre novo não dispara o ro
 SECOES = {
     "Visão geral": (),
     "Resultado": ("Máscara de resultado", "Rentabilidade e eficiência", "Capital e alavancagem"),
-    "Crédito": ("Inadimplência", "Cobertura e estágio 3", "Custo de crédito"),
+    "Crédito": ("Inadimplência", "Cobertura e estágio 3", "Custo de crédito", "Painel de crédito"),
     "Carteira": ("Comparativo entre bancos", "Por banco", "Evolução"),
     "Guidance": (),
     "Fontes e atualização": (),
@@ -217,8 +218,9 @@ def ultima_rodada() -> dict | None:
 
 
 # ---------------------------------------------------------------- peças da tela
-def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True) -> None:
-    """Título da vista com data-base e a última consulta aos sites, e os botões de exportação à direita."""
+def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True, excel=None, pptx=None) -> None:
+    """Título da vista com data-base e a última consulta aos sites, e os botões de exportação à direita.
+    `excel`/`pptx`: geradores próprios da vista (o painel de crédito); sem eles, a exportação padrão da Vista."""
     meta = f"Dados até {D.ult}"
     verif = ultima_verificacao()
     if verif:
@@ -236,14 +238,15 @@ def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True) -> None:
         if exportar_ok:
             with st.container(horizontal=True, horizontal_alignment="right", width="content", gap="small", key="gb_exportar"):
                 nome = f"{v.chave}-{D.ult}"
-                st.download_button("Excel", lambda: exportar.para_excel(v, "linha"), f"{nome}.xlsx", type="tertiary",
+                st.download_button("Excel", excel or (lambda: exportar.para_excel(v, "linha")), f"{nome}.xlsx", type="tertiary",
                                    on_click="ignore", icon=":material/download:", width="content",
                                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                    help="Tabela e gráficos nativos do Excel, dispostos como slide")
-                st.download_button("PowerPoint", lambda: exportar.para_pptx(v, "linha"), f"{nome}.pptx", type="tertiary",
+                st.download_button("PowerPoint", pptx or (lambda: exportar.para_pptx(v, "linha")), f"{nome}.pptx", type="tertiary",
                                    on_click="ignore", icon=":material/download:", width="content",
                                    mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                                   help="Um slide com a tabela e outro com os gráficos, editáveis")
+                                   help="Os quadros em gráficos nativos, editáveis" if pptx else
+                                   "Um slide com a tabela e outro com os gráficos, editáveis")
     st.write("")
 
 
@@ -545,6 +548,228 @@ def fontes(D: V.Dados, mtime: float) -> None:
         html('<p class="sec">Regras sem resultado</p>' + "".join(f'<p class="txt">{H.e(x)}</p>' for x in erros(mtime)))
 
 
+# ---------------------------------------------------------------- painel de crédito (2×2)
+# Eixo x numérico (0..n-1, rótulo = trimestre) para a linha tracejada da Res. 4.966 cair entre 4T24 e 1T25.
+_CAIXA = "M-1.4,-0.56H1.4V0.56H-1.4Z"       # caixa do rótulo: com size=_TAM fica ~38×15 px
+_TAM = 730
+_DX = 26                                       # caixas dos outros bancos: px à direita do último ponto
+
+
+def _x(p: PN.Painel, folga_dir: float = 0.0) -> alt.X:
+    n = len(p.tris)
+    rot = "[" + ",".join(f"'{t}'" for t in p.tris) + "][datum.value]"
+    return alt.X("i:Q", title=None, scale=alt.Scale(domain=[-0.6, n - 0.4 + folga_dir], nice=False, zero=False),
+                 axis=alt.Axis(values=list(range(n)), labelExpr=rot, labelAngle=0 if n <= 12 else -45, domain=False,
+                               ticks=False, labelPadding=8, grid=False, labelOverlap=False))
+
+
+def _dominio(m: PN.Metrica, vals: list[float]) -> list[float]:
+    """Domínio do eixo y: o mesmo das exportações (painel.escala)."""
+    lo, hi, _ = PN.escala(m, vals)
+    return [lo, hi]
+
+
+def _marcas(m: PN.Metrica, dom: list[float]) -> list[float] | None:
+    """Marcas do eixo y em múltiplos do passo da métrica (as mesmas do Excel e do PowerPoint)."""
+    _, _, d = PN.escala(m, dom)
+    if not d:
+        return None
+    n0, n1 = int(round(dom[0] / d)), int(dom[1] / d + 1e-9)
+    return [round(i * d, 10) for i in range(n0, n1 + 1)]
+
+
+def _linhas_df(p: PN.Painel, m: PN.Metrica) -> pd.DataFrame:
+    linhas = []
+    for b, vals in p.series(m.chave):
+        for i, v in enumerate(vals):
+            if v is None:
+                continue
+            tt, aa, cruza = p.variacoes(m.chave, b, i)
+            linhas.append({"i": i, "Trimestre": p.tris[i], "b": b, "Banco": quadros.NOMES[b], "valor": v,
+                           "Valor": V.texto(V.Cel(v, m.formato)), "rot": PN.rotulo(m, v), "Critério": p.criterio(i),
+                           "Δ t/t": PN.fmt_delta(m, tt), "Δ a/a": PN.fmt_delta(m, aa) + (" (muda o critério)" if cruza and aa is not None else ""),
+                           "ordem": quadros.ORDEM_GRAFICO.index(b) if b in quadros.ORDEM_GRAFICO else 99})
+    return pd.DataFrame(linhas)
+
+
+def _quebra(p: PN.Painel, dominio: list[float], tinta: dict, com_texto: bool = True):
+    if p.quebra is None:
+        return None
+    d = pd.DataFrame([{"i": p.quebra - 0.5, "y": dominio[1], "t": PN.NOTA_QUEBRA}])
+    regra = alt.Chart(d).mark_rule(strokeDash=[4, 3], color=tinta["muted"], strokeWidth=1).encode(x=alt.X("i:Q"))
+    if not com_texto:
+        return regra
+    return regra + alt.Chart(d).mark_text(align="left", baseline="top", dx=4, dy=2, fontSize=10, color=tinta["muted"]).encode(
+        x="i:Q", y=alt.Y("y:Q"), text="t")
+
+
+def _cor(p: PN.Painel, ser: list, cores: dict, legenda: bool) -> alt.Color:
+    nomes = [quadros.NOMES[b] for b, _ in ser]
+    leg = alt.Legend(orient="bottom", direction="horizontal", title=None, symbolType="square", labelFontSize=11) if legenda else None
+    return alt.Color("Banco:N", scale=alt.Scale(domain=nomes, range=[cores[b] for b, _ in ser]), legend=leg,
+                     sort=nomes)
+
+
+def _tooltip(m: PN.Metrica) -> list:
+    return ["Banco", "Trimestre", alt.Tooltip("Valor", title=f"Valor ({m.unidade})"), "Δ t/t", "Δ a/a", "Critério"]
+
+
+def _barras(p: PN.Painel, m: PN.Metrica, cores: dict, tinta: dict, altura: int) -> alt.Chart | None:
+    """Barras empilhadas (ordem das legendas, de baixo para cima), número de cada banco dentro e total em cima."""
+    df = _linhas_df(p, m)
+    if df.empty:
+        return None
+    ser = p.series(m.chave)
+    df = df.sort_values(["i", "ordem"])
+    df["y1"] = df.groupby("i")["valor"].cumsum()
+    df["y0"] = df["y1"] - df["valor"]
+    df["meio"] = (df["y0"] + df["y1"]) / 2
+    tot = pd.DataFrame([{"i": i, "total": t, "rot": PN.rotulo(m, t, 1)} for i, t in enumerate(p.total(m.chave)) if t is not None])
+    dom = _dominio(m, list(df["y1"]) + list(tot["total"] if not tot.empty else []))
+    x, n = _x(p), len(p.tris)
+    y = alt.Y("y0:Q", title=None, scale=alt.Scale(domain=dom, nice=False),
+              axis=alt.Axis(format=",.0f", values=_marcas(m, dom), domain=False, ticks=False, labelPadding=6))
+    cor = _cor(p, ser, cores, True)
+    barras = alt.Chart(df).mark_bar(size=max(8, int(360 / n))).encode(x=x, y=y, y2="y1:Q", color=cor, tooltip=_tooltip(m))
+    alto = (dom[1] - dom[0]) * 0.045           # segmento baixo demais não leva número
+    dentro = alt.Chart(df[df["valor"] >= alto]).mark_text(color="white", fontSize=10, fontWeight="bold").encode(
+        x=x, y=alt.Y("meio:Q"), text="rot")
+    camadas = [barras, dentro]
+    if not tot.empty:
+        camadas.append(alt.Chart(tot).mark_text(baseline="bottom", dy=-3, fontSize=11, fontWeight="bold", color=tinta["fg"]).encode(
+            x=x, y=alt.Y("total:Q"), text="rot"))
+    q = _quebra(p, dom, tinta)
+    if q is not None:
+        camadas.append(q)
+    return alt.layer(*camadas).properties(height=altura)
+
+
+def _linhas(p: PN.Painel, m: PN.Metrica, cores: dict, tinta: dict, altura: int, legenda: bool = True,
+            titulo: str | None = None) -> alt.Chart | None:
+    """Linha por banco. Banco em foco: traço mais grosso e caixa com o número em todo ponto; os outros, só no último."""
+    df = _linhas_df(p, m)
+    if df.empty:
+        return None
+    ser = p.series(m.chave)
+    n = len(p.tris)
+    x = _x(p)
+    pct = m.unidade == "%"
+    fim = df.sort_values("i").groupby("b").tail(1)
+    outros = fim[fim["b"] != p.foco].sort_values("valor")
+    dom = _dominio(m, list(df["valor"]))
+    util = max(altura - 30 - (22 if titulo else 0) - (34 if legenda else 0), 40)   # altura da área de plotagem (px)
+    dom[1] += (dom[1] - dom[0]) * 18 / util     # espaço para a caixa do banco em foco no ponto mais alto
+    folga = (dom[1] - dom[0]) * 16 / util       # altura de uma caixa, em unidades do eixo
+    ys: list[float] = []
+    for v in outros["valor"]:                   # caixas dos outros bancos à direita do último ponto, sem se sobrepor
+        ys.append(v if not ys else max(v, ys[-1] + folga))
+    outros = outros.assign(y=ys)
+    dom = [dom[0], max(dom[1], max(ys, default=dom[1]) + folga / 2)]
+    y = alt.Y("valor:Q", title=None, scale=alt.Scale(domain=dom, nice=False),
+              axis=alt.Axis(format=(".0%" if pct else ",.0f"), values=_marcas(m, dom), domain=False, ticks=False, labelPadding=6))
+    cor = _cor(p, ser, cores, legenda)
+    foco = df[df["b"] == p.foco]
+    camadas = [
+        alt.Chart(df[df["b"] != p.foco]).mark_line(strokeWidth=1.5).encode(x=x, y=y, color=cor),
+        alt.Chart(df).mark_point(size=160, opacity=0).encode(x=x, y=y, tooltip=_tooltip(m)),
+        alt.Chart(fim[fim["b"] != p.foco]).mark_point(size=22, filled=True, opacity=1).encode(x=x, y="valor:Q", color=cor),
+    ]
+    if not outros.empty:
+        caixa = alt.Chart(outros)
+        camadas += [caixa.mark_point(shape=_CAIXA, size=_TAM, filled=True, opacity=1, xOffset=_DX).encode(
+                        x=x, y=alt.Y("y:Q"), color=cor),
+                    caixa.mark_text(color="white", fontSize=10, fontWeight="bold", xOffset=_DX).encode(x=x, y="y:Q", text="rot")]
+    if not foco.empty:
+        cf = alt.Chart(foco)
+        camadas += [cf.mark_line(strokeWidth=2.6).encode(x=x, y=y, color=cor),
+                    cf.mark_point(size=26, filled=True, opacity=1).encode(x=x, y="valor:Q", color=cor),
+                    cf.mark_point(shape=_CAIXA, size=_TAM, filled=True, opacity=1, yOffset=-15).encode(x=x, y="valor:Q", color=cor),
+                    cf.mark_text(color="white", fontSize=10, fontWeight="bold", yOffset=-15).encode(x=x, y="valor:Q", text="rot")]
+    q = _quebra(p, dom, tinta, com_texto=titulo is None or titulo == "Pessoas físicas")
+    if q is not None:
+        camadas.append(q)
+    ch = alt.layer(*camadas).properties(height=altura, padding={"left": 4, "top": 6, "right": _DX + 24, "bottom": 4})
+    return ch.properties(title=alt.TitleParams(titulo, fontSize=12, fontWeight="normal", color=tinta["fg2"], anchor="start")) if titulo else ch
+
+
+def _configurar(ch, tinta: dict):
+    return (ch.configure(background="transparent",
+                         locale=alt.Locale(number=alt.NumberLocale(decimal=",", thousands=".", grouping=[3], currency=["R$ ", ""])))
+            .configure_view(strokeWidth=0)
+            .configure_axis(gridColor=tinta["line"], labelColor=tinta["muted"], labelFontSize=11)
+            .configure_legend(labelColor=tinta["fg2"]))
+
+
+def _quadro(p: PN.Painel, m: PN.Metrica, defs: dict, conteudo) -> None:
+    html(f'<p class="gt">{H.e(PN.titulo_quadro(m))} {H.info(H.e(defs[m.chave]), "Definição e fontes")}</p>')
+    if conteudo is None:
+        html(H.nota("N/D para os bancos escolhidos."))
+        return
+    st.altair_chart(conteudo, width="stretch")
+
+
+def painel_credito(D: V.Dados, mtime: float) -> None:
+    """Quatro quadros (renegociada, NPL PF e PMEs, custo/PB, cobertura) com a troca de critério marcada e a tabela embaixo."""
+    acervo = extrair.fontes_cfg().get("acervo") or {}
+    ini = deslocar(acervo.get("inicio", D.tris[0]), 3)
+    fins = [t for t in (deslocar(D.ult, -k) for k in range(0, 40)) if ordem(t) >= ordem(ini)]
+    _lembrar("gb_pc_fim", D.ult)
+    if st.session_state["gb_pc_fim"] not in fins:
+        st.session_state["gb_pc_fim"] = D.ult
+    _lembrar("gb_pc_n", PN.JANELA_PADRAO)
+    _lembrar("gb_pc_modo", "Revisada")
+    DS = bancos_sel(D)
+    nomes = {quadros.CURTO[b]: b for b in DS.bancos}
+    _lembrar("gb_pc_foco", quadros.CURTO.get(PN.FOCO_PADRAO))
+    if st.session_state["gb_pc_foco"] not in nomes:
+        st.session_state["gb_pc_foco"] = quadros.CURTO[PN.FOCO_PADRAO] if PN.FOCO_PADRAO in DS.bancos else next(iter(nomes), None)
+    modo = "original" if st.session_state.get("gb_pc_modo") == "Como divulgado" else "revisada"
+    p = PN.montar(D.base, DS.bancos, nomes.get(st.session_state["gb_pc_foco"], PN.FOCO_PADRAO), st.session_state["gb_pc_fim"],
+                  int(st.session_state["gb_pc_n"] or PN.JANELA_PADRAO), modo, idx=D.idx)
+    v = PN.vista(p)
+    cabecalho(D, v, excel=lambda: exportar.painel_excel(p), pptx=lambda: exportar.painel_pptx(p))
+    escolher_bancos(D)
+    with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+        st.selectbox("Banco em foco", list(nomes), key="gb_pc_foco", format_func=lambda x: f"Foco: {x}",
+                     label_visibility="collapsed", on_change=_guardar, args=("gb_pc_foco",), width=170)
+        st.selectbox("Trimestre final", fins, format_func=lambda t: f"Até {t}", key="gb_pc_fim", label_visibility="collapsed",
+                     on_change=_guardar, args=("gb_pc_fim",), width=130)
+        st.segmented_control("Trimestres", list(PN.JANELAS), key="gb_pc_n", format_func=lambda k: f"{k} tri",
+                             label_visibility="collapsed", on_change=_guardar, args=("gb_pc_n",), width="content")
+        st.segmented_control("Números", ["Revisada", "Como divulgado"], key="gb_pc_modo", label_visibility="collapsed",
+                             on_change=_guardar, args=("gb_pc_modo",), width="content")
+        html(H.info("<b>Revisada:</b> cada trimestre pelo arquivo mais recente que o traz.<br><b>Como divulgado:</b> cada "
+                    "trimestre como estava nos arquivos até o trimestre final (o que se sabia naquela data).<br>Até 4T24, os "
+                    "números são do critério anterior à Res. CMN 4.966; a partir de 1T25, do critério novo.",
+                    "O que muda entre as opções"))
+    st.write("")
+    cores, tinta = _tema()
+    defs = PN.definicoes(p)
+    m = PN.POR_CHAVE
+    with st.container(key="gb_grade"):
+        c1, c2 = st.columns(2, gap="large")
+        with c1:
+            _quadro(p, m["renegociada"], defs, (lambda ch: _configurar(ch, tinta) if ch is not None else None)(
+                _barras(p, m["renegociada"], cores, tinta, 300)))
+        with c2:
+            pf = _linhas(p, m["npl90_pf"], cores, tinta, 170, legenda=False, titulo="Pessoas físicas")
+            pme = _linhas(p, m["npl90_mpme"], cores, tinta, 205, titulo="PMEs")
+            html(f'<p class="gt">NPL acima de 90 dias (%) {H.info(H.e(defs["npl90_pf"] + " " + defs["npl90_mpme"]), "Definição e fontes")}</p>')
+            if pf is None and pme is None:
+                html(H.nota("N/D para os bancos escolhidos."))
+            for ch in (pf, pme):                  # um gráfico embaixo do outro, cada um com a largura da coluna
+                if ch is not None:
+                    st.altair_chart(_configurar(ch, tinta), width="stretch")
+        c3, c4 = st.columns(2, gap="large")
+        for c, k in ((c3, "cc_pb"), (c4, "cobertura_npl90")):
+            with c:
+                ch = _linhas(p, m[k], cores, tinta, 280)
+                _quadro(p, m[k], defs, _configurar(ch, tinta) if ch is not None else None)
+    st.write("")
+    tabela(v, "cheia")
+    nota(mtime, v, DS.bancos)
+
+
 VISTAS = {
     "Visão geral": visao_geral,
     "Máscara de resultado": resultado,
@@ -562,6 +787,7 @@ VISTAS = {
     "Cobertura e estágio 3": lambda D, m: pagina_indicadores(
         D, m, "cobertura", "Cobertura e estágio 3", V.COBERTURA, ["cobertura_npl90", "estagio3_carteira"],
         "Fonte: séries históricas e relatórios de resultado. Estágio 3 conforme a Resolução CMN 4.966."),
+    "Painel de crédito": painel_credito,
     "Custo de crédito": lambda D, m: pagina_indicadores(
         D, m, "custo", "Custo de crédito", V.CUSTO, ["cc_pb", "cc_carteira"],
         "Fonte: séries históricas e relatórios de resultado. Custo de crédito com sinal positivo; sobre a carteira, "

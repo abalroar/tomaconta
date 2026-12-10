@@ -50,6 +50,15 @@ itens:
   cart_pf_expandida:  {fonte: series, aba: "^13- carteira expandida", linha: "^pessoas fisicas"}
   cart_avais:         {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^avais e fiancas"}
   cart_titulos:       {fonte: series, aba: "^12- carteira segreg modalidade", linha: "^outros produtos com caracteristica de credito"}
+  # --- painel de crédito ---
+  # carteira reestruturada (Res. 4.966), gráfico do relatório: o maior rótulo da coluna é o saldo total
+  renegociada:        {fonte: release, grafico: "^evolucao da carteira reestruturada", posicao: 1, unidade: bi}
+  # critério anterior à Res. 4.966 (sufixo _ant): abas descontinuadas da planilha atual, só trimestres até 4T24
+  margem_financeira_ant: {fonte: series, aba: "^dre recorrente", linha: "^margem financeira$"}
+  custo_credito_ant:  {fonte: series, aba: "^dre recorrente", linha: "^pdd expandida"}
+  seguros_ant:        {fonte: series, aba: "^dre recorrente", linha: "^resultado das operacoes de seguros"}
+  servicos_ant:       {fonte: series, aba: "^dre recorrente", linha: "^receitas de prestacao de servicos"}
+  cobertura_npl90_ant: {fonte: series, aba: "^carteira credito - indicadores", linha: "^indice de cobertura - provisao total / operacoes vencidas acima de 90", unidade: pct100}
 receita:
   servicos_outras_seguros: servicos + seguros
   custo_operacional: desp_operacionais + desp_tributarias
@@ -68,3 +77,13 @@ receita:
   cm_avais: cart_avais
   cm_titulos: cart_titulos
   cm_reportado: carteira_ampliada
+# Acervo do painel de crédito (arquivos de 3T22 a 3T25; ver config/fontes.yaml). Arquivo até 4T24 vira critério anterior.
+acervo:
+  itens:
+    # NPL > 90 dias por segmento: gráfico da direita (o da esquerda é 15 a 90 dias); PF em destaque, MPME em cor neutra
+    npl90_pf:   {fonte: release, grafico: "^(de 15 a 90 dias - % )?acima de 90 dias( - %)?$", quadro: 2, cor: destaque, posicao: 1, series: 4, unidade: pct100}
+    npl90_mpme: {fonte: release, grafico: "^(de 15 a 90 dias - % )?acima de 90 dias( - %)?$", quadro: 2, cor: neutra, posicao: 1, series: 4, unidade: pct100}
+    # carteira renegociada (antes da 4.966): o maior rótulo é o saldo total (origem carteira ativa + write-off)
+    renegociada: {fonte: release, grafico: "^evolucao do saldo da carteira", posicao: 1, series: 3, unidade: bi}
+  # arquivos de 1T25 a 3T25: os itens do painel com a regra de hoje (números como divulgados na época)
+  depois_do_corte: [margem_financeira, custo_credito, seguros, servicos, cobertura_npl90, npl90_pf, npl90_mpme, renegociada]

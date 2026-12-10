@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-06T20:54",
+ "gerado_em": "2026-12-10T17:11",
  "bancos": {
   "santander": {
    "trimestre": "3T26",
@@ -56,8 +56,7 @@
      "republicado": false
     }
    ],
-   "lidos": 45,
-   "agenda": "consulta manual"
+   "lidos": 45
   },
   "bradesco": {
    "trimestre": "3T26",
@@ -120,8 +119,7 @@
      "republicado": false
     }
    ],
-   "lidos": 40,
-   "agenda": "consulta manual"
+   "lidos": 41
   },
   "itau": {
    "trimestre": "3T26",
@@ -178,8 +176,7 @@
      "republicado": false
     }
    ],
-   "lidos": 36,
-   "agenda": "consulta manual"
+   "lidos": 37
   },
   "bb": {
    "trimestre": "3T26",
@@ -240,8 +237,7 @@
      "republicado": false
     }
    ],
-   "lidos": 73,
-   "agenda": "consulta manual"
+   "lidos": 75
   },
   "cef": {
    "trimestre": "3T26",
@@ -278,8 +274,7 @@
      "republicado": false
     }
    ],
-   "lidos": 27,
-   "agenda": "consulta manual"
+   "lidos": 27
   },
   "nubank": {
    "trimestre": "3T26",
@@ -340,8 +335,7 @@
      "republicado": false
     }
    ],
-   "lidos": 26,
-   "agenda": "consulta manual"
+   "lidos": 26
   },
   "btg": {
    "trimestre": "3T26",
@@ -400,8 +394,7 @@
      "republicado": false
     }
    ],
-   "lidos": 23,
-   "agenda": "consulta manual"
+   "lidos": 23
   }
  }
 }

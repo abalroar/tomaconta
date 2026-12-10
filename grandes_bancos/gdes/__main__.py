@@ -1,7 +1,10 @@
-"""python -m grandes_bancos.gdes [atualizar|extrair|saidas|agenda]
+"""python -m grandes_bancos.gdes [atualizar|acervo|extrair|saidas|agenda]
 
-atualizar [--todos]  agenda decide quais bancos consultar hoje (--todos ignora a agenda); baixa o que for novo ou
+atualizar [--todos] [--acervo]
+                     agenda decide quais bancos consultar hoje (--todos ignora a agenda); baixa o que for novo ou
                      republicado, extrai, confere e regenera as saídas. Sem nada novo, não escreve nada.
+                     --acervo também baixa os arquivos antigos do painel de crédito (config/fontes.yaml, `acervo`)
+acervo               baixa só o acervo (planilha e relatório desde acervo.inicio) e refaz a base
 extrair              relê os arquivos já baixados em data/cache/grandes_bancos/raw, confere e regenera as saídas
 saidas               só regenera Excel e painel a partir de data/bundled/grandes_bancos/base.csv
 agenda               mostra quais bancos seriam consultados hoje e por quê
@@ -19,17 +22,24 @@ from . import agenda, conferir, extrair, fetch, guidance, saida_excel, saida_htm
 from .periodo import ordem
 
 
-def baixar_novos(bancos: list[str]) -> tuple[int, dict]:
+def baixar_novos(bancos: list[str], acervo: bool = False) -> tuple[int, dict]:
     """Baixa o que é novo ou foi republicado, do trimestre `inicio` (config/fontes.yaml) até hoje.
+    Com `acervo`, os bancos de `acervo.bancos` começam em `acervo.inicio`, só com os tipos de `acervo.tipos`.
     Um banco com site fora do ar não para os outros: a falha vai para a situação do banco."""
-    inicio = yaml.safe_load((extrair.CFG / "fontes.yaml").read_text()).get("inicio", "4T25")
+    cfg = yaml.safe_load((extrair.CFG / "fontes.yaml").read_text())
+    inicio, ac = cfg.get("inicio", "4T25"), cfg.get("acervo") or {}
     n, falhas = 0, {}
     for banco in bancos:
+        desde = ac.get("inicio", inicio) if acervo and banco in (ac.get("bancos") or []) else inicio
         try:
-            for ano in range(ordem(inicio)[0], dt.date.today().year + 1):
+            for ano in range(ordem(desde)[0], dt.date.today().year + 1):
                 for d in fetch.listar(banco, ano):
+                    if ordem(d["periodo"]) < ordem(desde):
+                        continue
+                    if ordem(d["periodo"]) < ordem(inicio) and d["tipo"] not in (ac.get("tipos") or []):
+                        continue
                     motivo = fetch.precisa_baixar(d)
-                    if ordem(d["periodo"]) < ordem(inicio) or motivo is None:
+                    if motivo is None:
                         continue
                     print(f"  {motivo}: {banco} {d['periodo']} {d['tipo']} ({d['data']})")
                     fetch.baixar(d, forcar=True)
@@ -75,6 +85,11 @@ def main() -> None:
     acao = sys.argv[1] if len(sys.argv) > 1 else "extrair"
     if acao == "agenda":
         agenda.main()
+    elif acao == "acervo":
+        cfg = yaml.safe_load((extrair.CFG / "fontes.yaml").read_text()).get("acervo") or {}
+        n, falhas = baixar_novos([b for b in cfg.get("bancos") or [] if b in fetch.fontes()], acervo=True)
+        print(f"{n} arquivo(s) do acervo baixado(s)")
+        processar({b: "acervo do painel de crédito" for b in cfg.get("bancos") or []}, falhas)
     elif acao == "atualizar":
         plano = {b: "consulta manual" for b in fetch.fontes()} if "--todos" in sys.argv else agenda.plano()
         plano |= faltando_no_disco(plano)
@@ -83,7 +98,7 @@ def main() -> None:
             return
         for b, motivo in plano.items():
             print(f"{b:10} {motivo}")
-        n, falhas = baixar_novos([b for b in plano if b in fetch.fontes()])
+        n, falhas = baixar_novos([b for b in plano if b in fetch.fontes()], acervo="--acervo" in sys.argv)
         extrair.OUT.mkdir(parents=True, exist_ok=True)   # o app mostra essa data; o commit mantém o agendamento vivo
         (extrair.OUT / "ultima_verificacao.txt").write_text(dt.date.today().isoformat() + "\n")
         print(f"{n} arquivo(s) novo(s) ou republicado(s)")

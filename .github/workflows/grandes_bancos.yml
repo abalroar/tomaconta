@@ -5,6 +5,8 @@ name: Grandes bancos
 # termina em segundos, antes de instalar dependências.
 # Sob demanda (Actions > Run workflow, botão "Atualizar agora" da tela ou disparo automático quando a tela vê trimestre
 # novo nos sites): consulta todos os bancos. Pendências da conferência viram issues com o rótulo gdes-aviso.
+# O acervo antigo do painel de crédito (3T22–3T25) não é baixado nas rodadas normais: os números dele seguem da base
+# publicada. A opção "acervo" do Run workflow baixa e relê esses arquivos.
 # O main só aceita mudança por pull request: a base nova sobe pelo ramo robo/grandes-bancos, num PR que o próprio
 # robô abre e mescla. Usa o GDES_ACTIONS_TOKEN se existir (Contents e Pull requests: read and write); sem ele, o
 # GITHUB_TOKEN, que exige Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
@@ -15,6 +17,11 @@ on:
         description: "Por que rodar (aparece no log)"
         required: false
         default: "manual"
+      acervo:
+        description: "Baixar e reler também o acervo do painel de crédito (3T22–3T25). Lento; só depois de mudar uma regra do acervo"
+        type: boolean
+        required: false
+        default: false
   schedule:
     - cron: "0 11 * * 1-5"
     - cron: "30 23 * * 1-5"
@@ -55,7 +62,7 @@ jobs:
       - if: steps.agenda.outputs.rodar == 'true'
         run: pip install -r grandes_bancos/requirements.txt
       - if: steps.agenda.outputs.rodar == 'true'
-        run: python -m grandes_bancos.gdes atualizar ${{ github.event_name == 'workflow_dispatch' && '--todos' || '' }}
+        run: python -m grandes_bancos.gdes atualizar ${{ github.event_name == 'workflow_dispatch' && '--todos' || '' }} ${{ github.event.inputs.acervo == 'true' && '--acervo' || '' }}
       - if: steps.agenda.outputs.rodar == 'true'
         name: Painel estático (artefato da rodada, fora do git)
         uses: actions/upload-artifact@v7

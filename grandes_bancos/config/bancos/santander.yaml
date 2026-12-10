@@ -49,6 +49,24 @@ itens:
   consumo_pf:         {fonte: release, apos: "^credito pessoal/outros \\d", texto: "^pessoa fisica\\s", colunas: [0, -1, null, -4]}
   consumo_pj:         {fonte: release, apos: "^credito pessoal/outros \\d", texto: "^pessoa juridica\\s", colunas: [0, -1, null, -4]}
   veiculos_pf_total:  {fonte: release, apos: "carteira total de veiculos para pessoa fisica", texto: "r\\$\\s*(?=\\d{2,3}\\.\\d{3})", colunas: [0]}
+  # --- painel de crédito: critério anterior à Res. 4.966 (abas descontinuadas da planilha atual, só até 4T24) ---
+  # as DREs descontinuadas estão em R$ mil; a de renegociação, em R$ milhões
+  renegociada_ant:    {fonte: series, aba: "^renegociacao ate", linha: "^credito renegociados"}
+  npl90_pf_ant:
+    juntar:
+      - {fonte: series, aba: "^indicadores ger. 2023", apos: "^pessoa fisica$", linha: "^npl 90$", unidade: frac}
+      - {fonte: series, aba: "^indicadores ger. ate 2022", apos: "^pessoa fisica$", linha: "^npl 90$", unidade: frac}
+  cobertura_npl90_ant:
+    juntar:
+      - {fonte: series, aba: "^indicadores ger. 2023", linha: "^cobertura over 90", unidade: frac}
+      - {fonte: series, aba: "^indicadores ger. ate 2022", linha: "^cobertura over 90", unidade: frac}
+  margem_financeira_ant: {fonte: series, aba: "^dre gerencial 2023", linha: "^margem financeira$", unidade: mil}
+  comissoes_ant:      {fonte: series, aba: "^dre gerencial 2023", linha: "^comissoes", unidade: mil}
+  custo_credito_ant:  {fonte: series, aba: "^dre gerencial 2023", linha: "^resultado de pdd", unidade: mil}
+  coligadas_ant:
+    juntar:
+      - {fonte: series, aba: "^dre gerencial 2023", linha: "^resultado de participacoes em coligadas", unidade: mil}
+      - {fonte: series, aba: "^dre_gerencial 2019", linha: "^resultados? de participacoes em coligadas", unidade: mil}
 receita:
   servicos_outras_seguros: comissoes + coligadas   # não operacional fica fora (bate com o FY2025 do print)
   custo_operacional: desp_gerais + desp_tributarias + outras_operacionais
@@ -66,3 +84,14 @@ receita:
   cm_gdes: cart_grandes          # avais e títulos não têm abertura por porte: ficam dentro de PMEs e Grandes
   cm_outros: consumo_pj
   cm_reportado: carteira_ampliada
+# Acervo do painel de crédito (arquivos de 3T22 a 3T25; ver config/fontes.yaml). Arquivo até 4T24 vira critério anterior.
+# A planilha antiga é .xls (o robô não lê): só o relatório entra. A DRE gerencial de 2022 não está na planilha atual:
+# sai da tabela do relatório do 4T22 (2022, 2021, var., 4T22, 3T22); o leiaute dos outros trimestres é outro.
+acervo:
+  itens:
+    npl90_mpme: principal
+    margem_financeira: {fonte: release, texto: "^margem financeira bruta", colunas: [null, null, null, 0, -1], safras: [4T22]}
+    comissoes:         {fonte: release, texto: "^receitas de prestacao de servicos e tarifas bancarias", colunas: [null, null, null, 0, -1], safras: [4T22]}
+    custo_credito:     {fonte: release, texto: "^resultado de creditos de liquidacao duvidosa", colunas: [null, null, null, 0, -1], sinal: -1, safras: [4T22]}
+  # arquivos de 1T25 a 3T25: os itens do painel com a regra de hoje (números como divulgados na época)
+  depois_do_corte: [margem_financeira, comissoes, coligadas, custo_credito, npl90_pf, npl90_mpme, renegociada]

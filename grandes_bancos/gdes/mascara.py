@@ -122,7 +122,9 @@ def montar(base, colunas: list[str], modo: str = "revisada") -> dict:
 
     out: dict = {}
     for banco in extrair.bancos():
-        sfs = sorted({r.safra for r in base if r.banco == banco and eh_trimestre(r.safra)}, key=ordem)
+        # safras do acervo (arquivos antigos do painel de crédito) não contam: o modo original começa no `inicio`
+        sfs = sorted({r.safra for r in base if r.banco == banco and eh_trimestre(r.safra) and not extrair.historica(r.safra)},
+                     key=ordem)
         primeira = sfs[0] if sfs else None   # pela base, não por data/cache/grandes_bancos/raw: o app roda sem os arquivos brutos
         for c in colunas:
             if modo == "revisada":

@@ -375,3 +375,376 @@ def _graficos_pptx(slide, v: Vista, tipo: str, area: tuple) -> None:
             tf.text = mascara.fmt(vals[i], g.formato)
             tf.paragraphs[0].font.size, tf.paragraphs[0].font.bold = Pt(8 if pequeno else 9), True
             tf.paragraphs[0].font.color.rgb = cor
+
+
+# ================================================================ painel de crédito (2×2)
+# Os quatro quadros do painel (painel.py) em gráficos nativos: barras empilhadas com o total em cima, linhas com o banco
+# em foco rotulado em todo ponto (caixa na cor do banco, número em branco) e os demais só no último trimestre.
+# A troca de critério (Res. CMN 4.966) é a linha tracejada no PowerPoint e o asterisco no 1º trimestre do critério novo.
+
+def _cats_painel(p) -> list[str]:
+    return [t + ("*" if p.quebra is not None and i == p.quebra else "") for i, t in enumerate(p.tris)]
+
+
+def _fmt_rotulo(m, casas: int | None = None) -> str:
+    c = m.casas if casas is None else casas
+    return ("0" if c == 0 else "0." + "0" * c) + ("%" if m.unidade == "%" else "")
+
+
+def _nota_painel(p) -> str:
+    from .painel import CORTE, nota
+    extra = f" * Primeiro trimestre do critério da Res. 4.966 (a partir dele; até {CORTE}, critério anterior)." if p.quebra is not None else ""
+    return nota(p) + extra
+
+
+def painel_excel(p) -> bytes:
+    """Aba 'Painel' com os quatro quadros e uma aba larga por métrica (banco na linha, trimestre na coluna, vazio = sem dado)."""
+    from openpyxl import Workbook
+    from openpyxl.chart import BarChart, LineChart, Reference
+    from openpyxl.chart.label import DataLabel, DataLabelList
+    from openpyxl.chart.layout import Layout, ManualLayout
+    from openpyxl.chart.shapes import GraphicalProperties
+    from openpyxl.chart.text import RichText
+    from openpyxl.drawing.line import LineProperties
+    from openpyxl.drawing.spreadsheet_drawing import AbsoluteAnchor
+    from openpyxl.drawing.text import CharacterProperties, Paragraph, ParagraphProperties
+    from openpyxl.drawing.xdr import XDRPoint2D, XDRPositiveSize2D
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    from .painel import METRICAS, POR_CHAVE, definicoes, escala, titulo_quadro
+
+    def fonte(tam: int, negrito: bool = False, cor: str = "16181D") -> RichText:
+        cp = CharacterProperties(sz=tam * 100, b=negrito, solidFill=cor)
+        return RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=cp), endParaRPr=cp)])
+
+    wb = Workbook()
+    wp = wb.active
+    wp.title = "Painel"
+    wp.sheet_view.showGridLines = False
+    titulo = f"Painel de crédito – {p.tris[0]} a {p.tris[-1]}"
+    wp.cell(1, 1, titulo).font = Font(bold=True, size=13)
+    branco, cinza = Font(color="FFFFFF", bold=True), PatternFill("solid", fgColor="3F4350")
+    defs = definicoes(p)
+    cats = _cats_painel(p)
+    abas = {}
+    for m in METRICAS:                                   # uma aba por métrica, larga
+        ws = wb.create_sheet(m.titulo.replace("/", "-").replace("–", "-")[:31])
+        abas[m.chave] = ws
+        ws.sheet_view.showGridLines = False
+        ws.cell(1, 1, titulo_quadro(m)).font = Font(bold=True, size=12)
+        ws.cell(3, 1, "Critério").font = Font(italic=True, color="5B616E")
+        for j, t in enumerate(cats):
+            c = ws.cell(3, 2 + j, p.criterio(j))
+            c.font, c.alignment = Font(italic=True, color="5B616E", size=9), Alignment(horizontal="center", wrap_text=True)
+            c = ws.cell(4, 2 + j, t)
+            c.fill, c.font, c.alignment = cinza, branco, Alignment(horizontal="center")
+        c = ws.cell(4, 1, "Banco")
+        c.fill, c.font = cinza, branco
+        lin = 5
+        for b, vals in p.valores[m.chave].items():
+            ws.cell(lin, 1, quadros.NOMES[b])
+            for j, v in enumerate(vals):
+                x = ws.cell(lin, 2 + j, v)                # None fica vazio: ausência não vira zero
+                x.number_format, x.alignment = FMT_XL[m.formato], Alignment(horizontal="center")
+            lin += 1
+        if m.tipo == "empilhada":
+            ws.cell(lin, 1, "Total").font = Font(bold=True)
+            for j, v in enumerate(p.total(m.chave)):
+                x = ws.cell(lin, 2 + j, v)
+                x.number_format, x.font, x.alignment = FMT_XL[m.formato], Font(bold=True), Alignment(horizontal="center")
+            lin += 1
+        ws.row_dimensions[3].height = 26
+        ws.column_dimensions["A"].width = 20
+        for j in range(len(cats)):
+            ws.column_dimensions[get_column_letter(2 + j)].width = 10.5
+        for k, txt in enumerate([m.definicao] + [f"{quadros.NOMES[b]}: {m.composicao[b]}" for b in p.bancos if b in m.composicao]):
+            c = ws.cell(lin + 1 + k, 1, txt)
+            c.font = Font(italic=True, color="6C717B", size=9)
+        ws.freeze_panes = "B5"
+
+    def eixo_y(ch, m, vals):
+        ch.y_axis.number_format = "0%" if m.unidade == "%" else "#,##0"
+        lo, hi, d = escala(m, vals)
+        ch.y_axis.scaling.min, ch.y_axis.scaling.max = lo, hi
+        if d:
+            ch.y_axis.majorUnit = d
+
+    def estilo(ch, titulo_txt, legenda=True):
+        ch.title, ch.style, ch.dispBlanksAs = titulo_txt, 2, "gap"
+        ch.title.tx.rich.p[0].pPr = ParagraphProperties(defRPr=CharacterProperties(sz=1100, b=True, solidFill="16181D"))
+        ch.title.overlay = False
+        if legenda:
+            ch.legend.position, ch.legend.txPr = "b", fonte(9, cor="5B616E")
+        else:
+            ch.legend = None
+        ch.x_axis.delete = ch.y_axis.delete = False
+        ch.x_axis.txPr = ch.y_axis.txPr = fonte(8, cor="6C717B")
+        ch.x_axis.graphicalProperties = GraphicalProperties(ln=LineProperties(solidFill="E3E5E9"))
+        ch.y_axis.graphicalProperties = GraphicalProperties(ln=LineProperties(noFill=True))
+        ch.y_axis.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill="E3E5E9", w=6350))
+        ch.layout = Layout(manualLayout=ManualLayout(x=0.02, y=0.13, w=0.86, h=0.66 if legenda else 0.74, xMode="edge", yMode="edge"))
+
+    def caixa_rotulo(cor, m, casas=None, idx=None, pos="t"):
+        kw = dict(showVal=True, showSerName=False, showCatName=False, showLegendKey=False, showPercent=False,
+                  numFmt=_fmt_rotulo(m, casas), spPr=GraphicalProperties(solidFill=cor), txPr=fonte(8, True, "FFFFFF"))
+        return DataLabel(idx=idx, dLblPos=pos, **kw) if idx is not None else DataLabelList(dLblPos=pos, **kw)
+
+    def ancorar(ch, x, y, w, h):
+        ch.anchor = AbsoluteAnchor(pos=XDRPoint2D(int(x * CM), int(y * CM)), ext=XDRPositiveSize2D(int(w * CM), int(h * CM)))
+        ch.width, ch.height = w, h
+        wp.add_chart(ch)
+
+    def linhas(m, x, y, w, h, titulo_txt, legenda=True):
+        ws, ser = abas[m.chave], p.valores[m.chave]
+        bancos = list(ser)
+        ch = LineChart()
+        for k, b in enumerate(bancos):
+            vals = ser[b]
+            if all(v is None for v in vals):
+                continue
+            ch.add_data(Reference(ws, min_col=1, max_col=1 + len(cats), min_row=5 + k, max_row=5 + k), from_rows=True, titles_from_data=True)
+            s = ch.series[-1]
+            cor = LINHA[b].lstrip("#")
+            s.smooth = False
+            s.graphicalProperties.line.solidFill = cor
+            s.graphicalProperties.line.width = 34925 if b == p.foco else 19050
+            s.marker.symbol, s.marker.size = "circle", 4
+            s.marker.graphicalProperties = GraphicalProperties(solidFill=cor, ln=LineProperties(solidFill=cor))
+            if b == p.foco:
+                s.dLbls = caixa_rotulo(cor, m)
+            else:
+                ult = max(i for i, v in enumerate(vals) if v is not None)
+                s.dLbls = DataLabelList(dLbl=[caixa_rotulo(cor, m, idx=ult, pos="r")], showVal=False, showSerName=False,
+                                        showCatName=False, showLegendKey=False, showPercent=False)
+        ch.set_categories(Reference(ws, min_col=2, max_col=1 + len(cats), min_row=4, max_row=4))
+        estilo(ch, titulo_txt, legenda)
+        eixo_y(ch, m, [v for vs in ser.values() for v in vs if v is not None])
+        ancorar(ch, x, y, w, h)
+
+    q = caixas(4, 0.3, 1.2, SLIDE_W, SLIDE_H - 1.2)
+    # 1) carteira renegociada: barras empilhadas + total
+    m = POR_CHAVE["renegociada"]
+    ws, ser = abas["renegociada"], p.valores["renegociada"]
+    bar = BarChart()
+    bar.type, bar.grouping, bar.overlap, bar.gapWidth = "col", "stacked", 100, 55
+    linhas_banco = list(ser)
+    for k, b in enumerate(linhas_banco):
+        if all(v is None for v in ser[b]):
+            continue
+        bar.add_data(Reference(ws, min_col=1, max_col=1 + len(cats), min_row=5 + k, max_row=5 + k), from_rows=True, titles_from_data=True)
+        s = bar.series[-1]
+        s.graphicalProperties.solidFill = LINHA[b].lstrip("#")
+        s.graphicalProperties.line.noFill = True
+        s.dLbls = DataLabelList(showVal=True, showSerName=False, showCatName=False, showLegendKey=False, showPercent=False,
+                                dLblPos="ctr", numFmt="0", txPr=fonte(8, True, "FFFFFF"))
+    bar.set_categories(Reference(ws, min_col=2, max_col=1 + len(cats), min_row=4, max_row=4))
+    if len(p.series("renegociada")) > 1:
+        tot = LineChart()                                # total sem linha, só o rótulo em cima da barra
+        tot.add_data(Reference(ws, min_col=1, max_col=1 + len(cats), min_row=5 + len(linhas_banco), max_row=5 + len(linhas_banco)),
+                     from_rows=True, titles_from_data=True)
+        st = tot.series[0]
+        st.graphicalProperties.line.noFill = True
+        st.marker.symbol = "none"
+        st.dLbls = DataLabelList(showVal=True, showSerName=False, showCatName=False, showLegendKey=False, showPercent=False,
+                                 dLblPos="t", numFmt="0.0", txPr=fonte(9, True, "16181D"))
+        tot.y_axis.axId = bar.y_axis.axId               # mesmo eixo das barras (sem eixo secundário)
+        bar += tot
+    estilo(bar, titulo_quadro(m))
+    eixo_y(bar, m, [v for v in p.total("renegociada") if v is not None] or [0])
+    ancorar(bar, *q[0])
+    # 2) NPL: PF em cima, PMEs embaixo
+    x, y, w, h = q[1]
+    linhas(POR_CHAVE["npl90_pf"], x, y, w, h / 2 - 0.1, "NPL acima de 90 dias – PF (%)", legenda=False)
+    linhas(POR_CHAVE["npl90_mpme"], x, y + h / 2 + 0.1, w, h / 2 - 0.1, "NPL acima de 90 dias – PMEs (%)")
+    # 3) e 4)
+    linhas(POR_CHAVE["cc_pb"], *q[2], titulo_quadro(POR_CHAVE["cc_pb"]))
+    linhas(POR_CHAVE["cobertura_npl90"], *q[3], titulo_quadro(POR_CHAVE["cobertura_npl90"]))
+    c = wp.cell(40, 1, _nota_painel(p))
+    c.font, c.alignment = Font(italic=True, color="6C717B", size=9), Alignment(wrap_text=True, vertical="top")
+    wp.merge_cells(start_row=40, start_column=1, end_row=40, end_column=22)
+    wp.row_dimensions[40].height = 90
+    saida = io.BytesIO()
+    wb.save(saida)
+    return saida.getvalue()
+
+
+def painel_pptx(p) -> bytes:
+    """Um slide 16:9 com os quatro quadros em gráficos nativos e a linha tracejada da troca de critério."""
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.chart.data import CategoryChartData
+    from pptx.dml.color import RGBColor
+    from pptx.dml.fill import FillFormat
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION
+    from pptx.enum.dml import MSO_LINE_DASH_STYLE
+    from pptx.enum.shapes import MSO_CONNECTOR
+    from pptx.oxml.ns import qn
+    from pptx.util import Cm, Pt
+
+    from .painel import NOTA_QUEBRA, POR_CHAVE, escala, rotulo, titulo_quadro
+
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Cm(SLIDE_W), Cm(SLIDE_H)
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    margem, topo, base = 0.9, 1.9, 1.7
+    tinta, cinza, fio = RGBColor(0x16, 0x18, 0x1D), RGBColor(0x6C, 0x71, 0x7B), RGBColor(0xE3, 0xE5, 0xE9)
+    branco = RGBColor(0xFF, 0xFF, 0xFF)
+    tb = s.shapes.add_textbox(Cm(margem), Cm(0.5), Cm(SLIDE_W - 2 * margem), Cm(1.1))
+    tp = tb.text_frame.paragraphs[0]
+    tp.text = f"Painel de crédito – {p.tris[0]} a {p.tris[-1]}"
+    tp.font.size, tp.font.bold, tp.font.color.rgb = Pt(18), True, tinta
+    nb = s.shapes.add_textbox(Cm(margem), Cm(SLIDE_H - base + 0.1), Cm(SLIDE_W - 2 * margem), Cm(base - 0.2))
+    nb.text_frame.word_wrap = True
+    nq = nb.text_frame.paragraphs[0]
+    nq.text = _nota_painel(p)
+    nq.font.size, nq.font.italic, nq.font.color.rgb = Pt(6.5), True, cinza
+    X0, Y0, LW, LH = 0.08, 0.16, 0.84, 0.62          # área interna do gráfico (fração), fixa para achar a posição da linha tracejada
+
+    def layout_manual(ch, h_frac=LH):
+        pa = ch._chartSpace.chart.plotArea
+        for velho in pa.findall(qn("c:layout")):
+            pa.remove(velho)
+        lay = etree.SubElement(pa, qn("c:layout"))
+        pa.insert(0, lay)
+        ml = etree.SubElement(lay, qn("c:manualLayout"))
+        for tag, val in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"), ("x", X0), ("y", Y0), ("w", LW), ("h", h_frac)):
+            etree.SubElement(ml, qn(f"c:{tag}")).set("val", str(val))
+        for cb in ch._chartSpace.findall(".//" + qn("c:crossBetween")):
+            cb.set("val", "between")
+
+    def caixa(dl, cor):
+        sp = dl._get_or_add_dLbl().get_or_add_spPr()
+        f = FillFormat.from_fill_parent(sp)
+        f.solid()
+        f.fore_color.rgb = cor
+
+    def quebra(x, y, w, h, h_frac=LH, texto=True):
+        if p.quebra is None:
+            return
+        n = len(p.tris)
+        xq = x + w * (X0 + LW * p.quebra / n)
+        y1, y2 = y + h * Y0, y + h * (Y0 + h_frac)
+        ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Cm(xq), Cm(y1), Cm(xq), Cm(y2))
+        ln.line.color.rgb, ln.line.width, ln.line.dash_style = cinza, Pt(0.75), MSO_LINE_DASH_STYLE.DASH
+        if texto:
+            t = s.shapes.add_textbox(Cm(xq + 0.05), Cm(y1 - 0.05), Cm(3), Cm(0.5))
+            r = t.text_frame.paragraphs[0]
+            r.text = NOTA_QUEBRA
+            r.font.size, r.font.color.rgb = Pt(7), cinza
+
+    def base_grafico(tipo, dados, x, y, w, h, titulo_txt, legenda=True):
+        ch = s.shapes.add_chart(tipo, Cm(x), Cm(y), Cm(w), Cm(h), dados).chart
+        ch.font.size = Pt(8)
+        ch.has_title = True
+        ch.chart_title.text_frame.text = titulo_txt
+        t = ch.chart_title.text_frame.paragraphs[0]
+        t.font.size, t.font.bold = Pt(11), True
+        ch.chart_title.include_in_layout = False
+        ch.has_legend = legenda
+        if legenda:
+            ch.legend.position, ch.legend.include_in_layout = XL_LEGEND_POSITION.BOTTOM, False
+            ch.legend.font.size, ch.legend.font.color.rgb = Pt(8), cinza
+        ev, ec = ch.value_axis, ch.category_axis
+        ev.has_major_gridlines = True
+        ev.major_gridlines.format.line.color.rgb, ev.major_gridlines.format.line.width = fio, Pt(0.5)
+        ev.format.line.fill.background()
+        ev.tick_labels.font.size, ev.tick_labels.font.color.rgb = Pt(7), cinza
+        ec.format.line.color.rgb = fio
+        ec.tick_labels.font.size, ec.tick_labels.font.color.rgb = Pt(7), cinza
+        ec.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+        return ch
+
+    def eixo(ch, m, vals):
+        ev = ch.value_axis
+        ev.tick_labels.number_format, ev.tick_labels.number_format_is_linked = ("0%" if m.unidade == "%" else "#,##0"), False
+        lo, hi, d = escala(m, vals)
+        ev.minimum_scale, ev.maximum_scale = lo, hi
+        if d:
+            ev.major_unit = d
+
+    def linhas(m, x, y, w, h, titulo_txt, legenda=True, h_frac=LH, texto_quebra=True):
+        ser = [(b, vs) for b, vs in p.series(m.chave)]
+        if not ser:
+            return
+        dados = CategoryChartData(number_format=FMT_XL[m.formato])
+        dados.categories = _cats_painel(p)
+        for b, vs in ser:
+            dados.add_series(quadros.NOMES[b], vs)
+        ch = base_grafico(XL_CHART_TYPE.LINE_MARKERS, dados, x, y, w, h, titulo_txt, legenda)
+        eixo(ch, m, [v for _, vs in ser for v in vs if v is not None])
+        for sr, (b, vs) in zip(ch.plots[0].series, ser):
+            cor = RGBColor.from_string(LINHA[b].lstrip("#"))
+            sr.smooth = False
+            sr.format.line.color.rgb, sr.format.line.width = cor, Pt(2.5 if b == p.foco else 1.5)
+            sr.marker.style, sr.marker.size = XL_MARKER_STYLE.CIRCLE, 4
+            sr.marker.format.fill.solid()
+            sr.marker.format.fill.fore_color.rgb = cor
+            sr.marker.format.line.color.rgb = cor
+            idxs = [i for i, v in enumerate(vs) if v is not None]
+            for i in (idxs if b == p.foco else idxs[-1:]):
+                dl = sr.points[i].data_label
+                dl.position = XL_LABEL_POSITION.ABOVE if b == p.foco else XL_LABEL_POSITION.RIGHT
+                dl.text_frame.text = rotulo(m, vs[i])
+                f = dl.text_frame.paragraphs[0].font
+                f.size, f.bold, f.color.rgb = Pt(7), True, branco
+                caixa(dl, cor)
+        layout_manual(ch, h_frac)
+        quebra(x, y, w, h, h_frac, texto_quebra)
+
+    area = (margem, topo, SLIDE_W - 2 * margem, SLIDE_H - topo - base)
+    q = caixas(4, *area, vao=0.5)
+    # 1) carteira renegociada
+    m = POR_CHAVE["renegociada"]
+    ser = p.series("renegociada")
+    if ser:
+        dados = CategoryChartData(number_format="#,##0.0")
+        dados.categories = _cats_painel(p)
+        for b, vs in ser:
+            dados.add_series(quadros.NOMES[b], vs)
+        tot = p.total("renegociada")
+        com_total = len(ser) > 1
+        if com_total:
+            dados.add_series("Total", [0 if t is not None else None for t in tot])
+        x, y, w, h = q[0]
+        ch = base_grafico(XL_CHART_TYPE.COLUMN_STACKED, dados, x, y, w, h, titulo_quadro(m))
+        eixo(ch, m, [t for t in tot if t is not None] or [v for _, vs in ser for v in vs if v is not None])
+        plot = ch.plots[0]
+        plot.gap_width, plot.overlap = 55, 100
+        for sr, (b, vs) in zip(plot.series, ser):
+            cor = RGBColor.from_string(LINHA[b].lstrip("#"))
+            sr.format.fill.solid()
+            sr.format.fill.fore_color.rgb = cor
+            dl = sr.data_labels
+            dl.show_value, dl.number_format, dl.number_format_is_linked = True, "0", False
+            dl.position = XL_LABEL_POSITION.CENTER
+            dl.font.size, dl.font.bold, dl.font.color.rgb = Pt(7), True, branco
+        if com_total:                                   # série vazia no topo da pilha: o rótulo dela é o total
+            st = plot.series[len(ser)]
+            st.format.fill.background()
+            for i, t in enumerate(tot):
+                if t is None:
+                    continue
+                dl = st.points[i].data_label
+                dl.position = XL_LABEL_POSITION.INSIDE_BASE
+                dl.text_frame.text = rotulo(m, t, 1)
+                f = dl.text_frame.paragraphs[0].font
+                f.size, f.bold, f.color.rgb = Pt(8), True, tinta
+            leg = ch.legend._element                     # tira "Total" da legenda
+            le = etree.SubElement(leg, qn("c:legendEntry"))
+            etree.SubElement(le, qn("c:idx")).set("val", str(len(ser)))
+            etree.SubElement(le, qn("c:delete")).set("val", "1")
+            leg.remove(le)
+            leg.insert(1, le)
+        layout_manual(ch)
+        quebra(x, y, w, h)
+    # 2) NPL: PF em cima, PMEs embaixo, no mesmo quadro
+    x, y, w, h = q[1]
+    linhas(POR_CHAVE["npl90_pf"], x, y, w, h / 2, "NPL acima de 90 dias – PF (%)", legenda=False, h_frac=0.66)
+    linhas(POR_CHAVE["npl90_mpme"], x, y + h / 2, w, h / 2, "NPL acima de 90 dias – PMEs (%)", h_frac=0.5, texto_quebra=False)
+    # 3) e 4)
+    linhas(POR_CHAVE["cc_pb"], *q[2], titulo_quadro(POR_CHAVE["cc_pb"]))
+    linhas(POR_CHAVE["cobertura_npl90"], *q[3], titulo_quadro(POR_CHAVE["cobertura_npl90"]))
+    saida = io.BytesIO()
+    prs.save(saida)
+    return saida.getvalue()

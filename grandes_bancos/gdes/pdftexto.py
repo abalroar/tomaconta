@@ -64,6 +64,7 @@ def _colar_kerning(s: str) -> str:
 class Numero:
     valor: float
     pct: bool
+    inteiro: bool = True   # sem vírgula decimal (saldo em R$ milhões, não variação % de tabela)
 
 
 def numeros(trecho: str, kerning: bool = True) -> list[Numero]:
@@ -71,7 +72,7 @@ def numeros(trecho: str, kerning: bool = True) -> list[Numero]:
     for tok in _NUM.findall(_colar_kerning(trecho) if kerning else trecho):
         pct, neg = tok.endswith("%"), tok.startswith("(") or "-" in tok
         v = float(tok.strip("()%-").replace(".", "").replace(",", "."))
-        out.append(Numero(-v if neg else v, pct))
+        out.append(Numero(-v if neg else v, pct, "," not in tok and not pct))
     return out
 
 
@@ -88,10 +89,12 @@ def _linhas(pdf: str) -> list[tuple[int, str, str]]:
 
 
 def buscar(pdf: Path, rx: str, apos: str | None = None, ocorrencia: int = 1,
-           so_pct: bool = False, min_numeros: int = 1, kerning: bool = True) -> AchadoPdf | None:
+           so_pct: bool = False, min_numeros: int = 1, kerning: bool = True, seguintes: int = 0) -> AchadoPdf | None:
+    """`seguintes`: quantas linhas depois da achada entram no trecho (frase que quebra antes do número)."""
     alvo, ancora = padrao(rx), padrao(apos) if apos else None
     liberado, vistos = ancora is None, 0
-    for pag, bruta, limpa in _linhas(str(pdf)):
+    linhas = _linhas(str(pdf))
+    for i, (pag, bruta, limpa) in enumerate(linhas):
         if not liberado:
             liberado = bool(ancora.search(limpa))
             if not liberado:
@@ -99,7 +102,8 @@ def buscar(pdf: Path, rx: str, apos: str | None = None, ocorrencia: int = 1,
         m = alvo.search(limpa)
         if not m:
             continue
-        nums = numeros(limpa[m.end():], kerning)
+        resto = " ".join([limpa[m.end():]] + [l[2] for l in linhas[i + 1:i + 1 + seguintes]])
+        nums = numeros(resto, kerning)
         if so_pct:
             nums = [n for n in nums if n.pct]
         if len(nums) < min_numeros:

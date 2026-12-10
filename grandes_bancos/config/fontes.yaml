@@ -3,6 +3,13 @@
 #             solutions_ir = Solutions IR, listagem por GET https://api.solutions-ir.com/v2/files/<empresa_id>?categories=...&date=<ano>-12-01
 # "categorias" mapeiam o tipo de arquivo do robô (series, release...) para o nome interno da categoria no site.
 inicio: 4T25   # primeiro trimestre que o robô baixa (a base guarda as safras a partir daqui)
+# Acervo do painel de crédito: arquivos antigos (só planilha e relatório) para cobrir 3T22 em diante nos quatro grandes.
+# Baixado uma vez (python -m grandes_bancos.gdes acervo, ou o workflow com "acervo" marcado); dele só saem os itens de
+# `acervo.itens` do YAML de cada banco. Sem esses arquivos no disco, a base mantém o que já tinha lido deles.
+acervo:
+  inicio: 3T22
+  tipos: [series, release]
+  bancos: [itau, bradesco, santander, bb]
 bancos:
   itau:
     nome: Itaú Unibanco

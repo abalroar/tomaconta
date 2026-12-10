@@ -21,6 +21,12 @@ from .periodo import deslocar, eh_trimestre, ordem
 from .caminhos import CFG, OUT, RAW
 ESCALA = {"reais": 1e-9, "mil": 1e-6, "milhoes": 1e-3, "bi": 1.0, "un": 1.0, "frac": 1.0, "pct100": 0.01}
 
+# Res. CMN 4.966/21: os quatro grandes passaram a divulgar pelo critério novo em 1º/1/2025, sem reapresentar o passado
+# (o Itaú reapresentou só 2024, pro forma). Trimestre até o CORTE é do critério anterior; o número desse critério leva o
+# sufixo ANT no nome do item (ex.: cobertura_npl90_ant), para conviver com o do critério novo sem sobrescrever nada.
+CORTE_4966 = "4T24"
+ANT = "_ant"
+
 
 @dataclass
 class Registro:
@@ -40,6 +46,56 @@ def _escalar(v: float, unidade: str) -> float:
 
 def config(banco: str) -> dict:
     return yaml.safe_load((CFG / "bancos" / f"{banco}.yaml").read_text())
+
+
+def fontes_cfg() -> dict:
+    return yaml.safe_load((CFG / "fontes.yaml").read_text())
+
+
+def inicio() -> str:
+    """Primeiro trimestre que o robô acompanha com todas as regras (as safras de antes são o acervo)."""
+    return fontes_cfg().get("inicio", "4T25")
+
+
+def historica(safra: str) -> bool:
+    """Safra do acervo: arquivo anterior ao `inicio`, baixado só para o painel de crédito (config/fontes.yaml, `acervo`)."""
+    return ordem(safra) < ordem(inicio())
+
+
+def antes_da_4966(periodo: str) -> bool:
+    return ordem(periodo) <= ordem(CORTE_4966)
+
+
+def itens_da_safra(cfg: dict, safra: str) -> dict:
+    """Regras que valem para a safra. Safra do acervo até o corte lê só os itens de `acervo.itens` do YAML do banco (o
+    leiaute antigo costuma ser outro; 'principal' reaproveita a regra de `itens`); safra do acervo depois do corte lê os
+    itens de `acervo.depois_do_corte` com a regra de `itens` (é o que o modo 'como divulgado' do painel usa)."""
+    if not historica(safra):
+        return cfg["itens"]
+    ac = cfg.get("acervo") or {}
+    if not antes_da_4966(safra):   # arquivo de 2025 do acervo: só os itens do painel, com a regra de hoje
+        return {n: cfg["itens"][n] for n in ac.get("depois_do_corte") or [] if n in cfg["itens"]}
+    out = {}
+    for nome, regra in ((cfg.get("acervo") or {}).get("itens") or {}).items():
+        if isinstance(regra, dict) and "safras" in regra and safra not in regra["safras"]:
+            continue   # regra de leiaute que só um arquivo antigo tem (ex.: a DRE gerencial de 2022 no relatório do 4T22)
+        out[nome] = cfg["itens"][nome] if regra == "principal" else regra
+    return out
+
+
+def _criterio(r: "Registro", acervo_cfg: dict | None) -> "Registro | None":
+    """Põe o número no critério contábil certo.
+    Item ANT (série descontinuada da planilha atual) só vale até o corte. Do acervo: arquivo até o corte é todo do
+    critério anterior (vira item ANT); arquivo de 2025 em diante só contribui com os itens de `acervo.depois_do_corte`,
+    nos trimestres do critério novo (o que o banco só divulga no trimestre corrente, como a frase de MPME do BB)."""
+    if r.item.endswith(ANT):
+        return r if antes_da_4966(r.periodo) else None
+    if acervo_cfg is None:
+        return r
+    if antes_da_4966(r.safra):
+        r.item += ANT
+        return r
+    return r if r.item in (acervo_cfg.get("depois_do_corte") or []) and not antes_da_4966(r.periodo) else None
 
 
 @lru_cache(maxsize=None)
@@ -81,6 +137,8 @@ def extrair_item(banco: str, safra: str, nome: str, regra, conhecidos: dict[str,
 
 def _pela_ancora(banco: str, safra: str, nome: str, regra, conhecidos: dict[str, float]) -> list[Registro]:
     for r in (regra if isinstance(regra, list) else [regra]):
+        if "juntar" in r or r.get("colunas") == "direita" or r.get("seguintes"):   # leiaute variável: âncora não ajuda
+            continue
         arq = _arquivo(banco, safra, r["fonte"])
         if arq is None or "grafico" in r:
             continue
@@ -103,7 +161,20 @@ def _pela_ancora(banco: str, safra: str, nome: str, regra, conhecidos: dict[str,
 
 
 def _pela_regra(banco: str, safra: str, nome: str, regra) -> tuple[list[Registro], str | None]:
-    """`regra` pode ser uma lista de alternativas: vale a primeira que encontrar."""
+    """`regra` pode ser uma lista de alternativas: vale a primeira que encontrar.
+    {juntar: [...]} soma os períodos de várias regras (série partida em duas abas, como as descontinuadas do Santander):
+    cada uma tem de achar, salvo a marcada `opcional`; no período repetido vale a primeira."""
+    if isinstance(regra, dict) and "juntar" in regra:
+        regs, vistos = [], set()
+        for alt in regra["juntar"]:
+            rs, erro = _pela_regra(banco, safra, nome, alt)
+            if erro and not alt.get("opcional"):
+                return [], erro
+            for r in rs:
+                if r.periodo not in vistos:
+                    vistos.add(r.periodo)
+                    regs.append(r)
+        return (regs, None) if regs else ([], f"nenhuma das regras de {nome} achou")
     if isinstance(regra, list):
         erros = []
         for alt in regra:
@@ -126,27 +197,36 @@ def _pela_regra(banco: str, safra: str, nome: str, regra) -> tuple[list[Registro
         qual = f"{abs(pos)}º {'maior' if pos > 0 else 'menor'}" + (f" entre os rótulos de cor {cor}" if cor else "")
         origem = f"{arq.name} › p.{g.pagina} › gráfico “{g.titulo[:60]}” › {qual} da coluna"
         regs, n = [], len(g.colunas)
-        for k, col in enumerate(g.colunas):   # última coluna = trimestre do arquivo; as anteriores recuam um a um
+        pers = pdfgrafico.periodos(g.eixo)     # trimestre de cada coluna pelo eixo; sem eixo legível, a última é o do arquivo
+        if not pers or len(pers) != n:
+            if historica(safra):                # no acervo o leiaute muda muito: sem eixo legível, não arrisca
+                return [], f"gráfico /{regra['grafico']}/ em {arq.name}: eixo sem trimestres legíveis"
+            pers = [deslocar(safra, k - (n - 1)) for k in range(n)]
+        for k, col in enumerate(g.colunas):
             sel = [v for v, neutra in col if cor is None or neutra == (cor == "neutra")]
             if (esperadas and len(col) != esperadas) or len(sel) < abs(pos):
                 continue
             v = sel[pos - 1] if pos > 0 else sel[pos]
-            regs.append(Registro(banco, nome, deslocar(safra, k - (n - 1)), sinal * _escalar(v, un), safra, origem))
-        if not regs or regs[-1].periodo != safra:
+            regs.append(Registro(banco, nome, pers[k], sinal * _escalar(v, un), safra, origem))
+        if not regs or (regs[-1].periodo != safra and not historica(safra)):
             return [], f"gráfico /{regra['grafico']}/ em {arq.name}: coluna do {safra} sem os rótulos esperados"
         return regs, None
     if arq.suffix == ".pdf":
         a = pdftexto.buscar(arq, regra["texto"], regra.get("apos"), regra.get("ocorrencia", 1),
                             so_pct=(un == "pct"), min_numeros=regra.get("min_numeros", 1),
-                            kerning=regra.get("kerning", _kerning(banco)))
+                            kerning=regra.get("kerning", _kerning(banco)), seguintes=regra.get("seguintes", 0))
         if a is None:
             return [], f"texto /{regra['texto']}/ não encontrado em {arq.name}"
         origem = f"{arq.name} › p.{a.pagina} › “{a.linha[:90]}”"
+        nums = [n for n in a.numeros if n.inteiro] if regra.get("inteiros") else a.numeros
+        colunas = regra.get("colunas", [0])
+        if colunas == "direita":   # tabela que cresce um trimestre por vez: a última coluna é a do arquivo
+            colunas = list(range(-(len(nums) - 1), 1))
         regs = []
-        for i, desloc in enumerate(regra.get("colunas", [0])):
-            if desloc is None or i >= len(a.numeros):
+        for i, desloc in enumerate(colunas):
+            if desloc is None or i >= len(nums):
                 continue
-            v = a.numeros[i].valor
+            v = nums[i].valor
             v = v / 100 if un == "pct" else _escalar(v, un)
             regs.append(Registro(banco, nome, deslocar(safra, desloc), sinal * v, safra, origem))
         return regs, None
@@ -206,32 +286,63 @@ def calcular(expr: str, nomes: dict[str, float]) -> float | None:
     return ev(ast.parse(str(expr), mode="eval").body)
 
 
+def _acervo_publicado() -> dict[tuple[str, str], list[Registro]]:
+    """Registros das safras do acervo que a base publicada já tem, por (banco, safra). Quando o arquivo antigo não está no
+    disco (cache do Actions novo, volume novo na AWS), a base mantém o que já tinha lido dele em vez de perder o histórico."""
+    if not (OUT / "base.csv").exists():
+        return {}
+    out: dict = {}
+    for r in ler():
+        if eh_trimestre(r.safra) and historica(r.safra) and not r.origem.startswith("manual:"):
+            out.setdefault((r.banco, r.safra), []).append(r)
+    return out
+
+
 def montar_base(verboso: bool = True) -> tuple[list[Registro], list[str]]:
     """Lê todas as safras em ordem. Guarda a 1ª aparição de cada número e cada revisão posterior
     (uma linha nova só quando o valor muda), então a base carrega o 'original' e o 'revisado'.
-    Quando a regra de um item falha, a âncora procura o número pelo histórico que a base já tem (ver ancora.py)."""
+    Quando a regra de um item falha, a âncora procura o número pelo histórico que a base já tem (ver ancora.py).
+    Safras do acervo (antes do `inicio`) leem só os itens do painel de crédito; sem o arquivo no disco, ficam como estavam."""
     base: list[Registro] = []
     erros: list[str] = []
+    lacunas: list[str] = []   # regra do acervo que não achou num arquivo antigo: aviso, não erro (o teste do painel cobre)
+    publicado = _acervo_publicado()
     for banco in bancos():
         cfg = config(banco)
         ultimo: dict[tuple, float] = {}
-        for safra in safras(banco):
-            for nome, regra in cfg["itens"].items():
-                conhecidos = {p: v for (it, p), v in ultimo.items() if it == nome}
+        no_disco = safras(banco)
+        guardadas = {s for (b, s) in publicado if b == banco and s not in no_disco}
+
+        def guardar(r: Registro) -> None:
+            k = (r.item, r.periodo)
+            ant = ultimo.get(k)
+            if ant is None or abs(ant - r.valor) > max(5e-5, 1e-9 * abs(ant)):
+                base.append(r)
+                ultimo[k] = r.valor
+
+        for safra in sorted(set(no_disco) | guardadas, key=ordem):
+            if safra not in no_disco:
+                for r in publicado[(banco, safra)]:
+                    guardar(r)
+                continue
+            acervo_cfg = (cfg.get("acervo") or {}) if historica(safra) else None
+            for nome, regra in itens_da_safra(cfg, safra).items():
+                conhecidos = {p: v for (it, p), v in ultimo.items() if it in (nome, nome + ANT)}
                 regs, erro = extrair_item(banco, safra, nome, regra, conhecidos)
                 if erro and isinstance(regra, dict) and regra.get("opcional"):   # linha que só existe em parte da série
+                    continue
+                if erro and acervo_cfg is not None:   # acervo: o leiaute muda de ano para ano e o trimestre vem de outro arquivo
+                    lacunas.append(f"{banco} {safra} {nome}: {erro}")
                     continue
                 if erro:
                     erros.append(f"{banco} {safra} {nome}: {erro}")
                     continue
                 for r in regs:
-                    k = (r.item, r.periodo)
                     if ordem(r.periodo) > ordem(safra):
                         continue
-                    ant = ultimo.get(k)
-                    if ant is None or abs(ant - r.valor) > max(5e-5, 1e-9 * abs(ant)):
-                        base.append(r)
-                        ultimo[k] = r.valor
+                    r = _criterio(r, acervo_cfg)
+                    if r is not None:
+                        guardar(r)
     # config/manual.yaml: último recurso para o que nenhum Ctrl+F acha (entra por cima, com a fonte anotada)
     manual = CFG / "manual.yaml"
     if manual.exists():
@@ -240,6 +351,8 @@ def montar_base(verboso: bool = True) -> tuple[list[Registro], list[str]]:
     if verboso:
         for e in erros:
             print("  ! ", e)
+        if lacunas:
+            print(f"  · acervo: {len(lacunas)} regra(s) sem achado em arquivo antigo (normal quando o trimestre vem de outro arquivo)")
     return base, erros
 
 
@@ -253,13 +366,15 @@ def visao(base: list[Registro], ate_safra: str | None = None) -> dict:
             idx.setdefault(r.banco, {}).setdefault(r.item, {})[r.periodo] = r.valor
     for banco, itens in idx.items():
         receita = config(banco).get("receita") or {}
-        for p in {p for v in itens.values() for p in v}:
-            nomes = {k: v[p] for k, v in itens.items() if p in v}
-            for metrica, expr in receita.items():
-                v = calcular(expr, nomes)
-                if v is not None:
-                    itens.setdefault(metrica, {})[p] = v
-                    nomes[metrica] = v
+        anteriores = {k[: -len(ANT)]: v for k, v in itens.items() if k.endswith(ANT)}
+        for sufixo, fonte in (("", dict(itens)), (ANT, anteriores)):   # a mesma receita vale para o critério anterior
+            for p in {p for v in fonte.values() for p in v}:
+                nomes = {k: v[p] for k, v in fonte.items() if p in v}
+                for metrica, expr in receita.items():
+                    v = calcular(expr, nomes)
+                    if v is not None:
+                        itens.setdefault(metrica + sufixo, {})[p] = v
+                        nomes[metrica] = v
     return idx
 
 
