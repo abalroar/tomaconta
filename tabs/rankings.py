@@ -13,8 +13,17 @@ import re
 import streamlit as st
 import time
 
+from utils.formatting import formatar_delta_br
+from utils.snapshot_delta import compute_delta
+
 
 REFERENCIA_BASILEIA = 0.105
+
+
+def delta_taxa(atual, anterior):
+    """Taxas em decimal, diferença e rótulo em pontos percentuais."""
+    valor = compute_delta(atual, anterior, "pp", "dec")
+    return valor, formatar_delta_br(valor, "p.p.", casas=2)
 
 
 def excel_tabela(tabela, periodo):
@@ -147,8 +156,6 @@ def render(api):
     _timer_store_elapsed = api["_timer_store_elapsed"]
     calcular_media_ponderada = api["calcular_media_ponderada"]
     carregar_dados_capital = api["carregar_dados_capital"]
-    compute_delta = api["compute_delta"]
-    formatar_delta_br = api["formatar_delta_br"]
     formatar_monetario_br_auto_reais = api["formatar_monetario_br_auto_reais"]
     formatar_numero_br = api["formatar_numero_br"]
     formatar_percentual_br = api["formatar_percentual_br"]
@@ -488,7 +495,7 @@ def render(api):
 
             def _usar_escala_dinamica_memoria(indicador_ref: str | None, coluna_ref: str | None = None) -> bool:
                 texto = " ".join([str(indicador_ref or ""), str(coluna_ref or "")]).lower()
-                if not texto:
+                if not texto or _is_variavel_percentual(coluna_ref):
                     return False
                 alvos = (
                     "ativo total",
@@ -833,6 +840,9 @@ def render(api):
                                     {"Passo": "Δ %", "Valor": linha.get("variacao_texto")},
                                 ]
                             )
+                            if _is_variavel_percentual(_col_ref):
+                                mem_df = mem_df.iloc[:3].copy()
+                                mem_df.loc[2, "Passo"] = "Δ (p.p.)"
                             usar_escala_dinamica = _usar_escala_dinamica_memoria(indicador_atual, _col_ref)
                             mem_df["Valor"] = mem_df["Valor"].apply(
                                 lambda v: (
@@ -1747,7 +1757,7 @@ def render(api):
 
                 with col_tipo_var:
                     delta_coluna = delta_colunas_map.get(indicador_label, indicador_label)
-                    delta_opcoes = ["Δ (bps)"] if _is_variavel_percentual(delta_coluna) else ["Δ absoluto", "Δ %"]
+                    delta_opcoes = ["Δ (p.p.)"] if _is_variavel_percentual(delta_coluna) else ["Δ absoluto", "Δ %"]
                     if st.session_state.get("tipo_variacao_delta") not in delta_opcoes:
                         st.session_state.pop("tipo_variacao_delta", None)
                     tipo_variacao = st.radio(
@@ -1758,8 +1768,7 @@ def render(api):
                         horizontal=True,
                         format_func=lambda v: "Δ relativo (%)" if v == "Δ %" else v,
                     )
-                    if tipo_variacao == "Δ (bps)":
-                        tipo_variacao = "Δ %"
+                    ordenar_variacao = tipo_variacao != "Δ absoluto"
                 if periodo_subsequente_delta and periodo_inicial_delta:
                     periodo_inicial_delta_fmt = formatar_periodo_mm_yyyy(periodo_inicial_delta)
                     periodo_subsequente_delta_fmt = formatar_periodo_mm_yyyy(periodo_subsequente_delta)
@@ -1802,33 +1811,23 @@ def render(api):
                                 continue
 
                             if _is_variavel_percentual(coluna_variavel):
-                                delta_texto = formatar_delta_br(delta_absoluto * 10_000, "bps", casas=0)
-                            elif coluna_variavel in VARS_MOEDAS:
-                                delta_texto = f"R$ {delta_absoluto/1e6:+,.0f}MM".replace(",", ".")
-                            else:
-                                delta_texto = f"{delta_absoluto:+.2f}"
-
-                            # Taxas: subtração em bps. Montantes: crescimento sobre base positiva.
-                            if _is_variavel_percentual(coluna_variavel):
-                                variacao_pct = delta_absoluto * 10_000
+                                variacao_pct, delta_texto = delta_taxa(v_sub, v_ini)
                                 variacao_texto = delta_texto
+                                detalhes = f"Δ: {delta_texto}"
                             else:
+                                if coluna_variavel in VARS_MOEDAS:
+                                    delta_texto = f"R$ {delta_absoluto/1e6:+,.0f}MM".replace(",", ".")
+                                else:
+                                    delta_texto = _formatar_br(delta_absoluto, 2, incluir_sinal=True)
                                 variacao_pct = compute_delta(v_sub, v_ini, "pct")
                                 variacao_texto = "N/D: base ≤ 0" if variacao_pct is None else formatar_numero_br(variacao_pct, casas=1, sufixo="%", com_sinal=True) + (" (inversão de sinal)" if v_sub < 0 else "")
+                                detalhes = f"Δ abs: {delta_texto}<br>Δ %: {variacao_texto}"
 
-                            if _is_variavel_percentual(coluna_variavel):
-                                memoria_calculo = (
-                                    f"{periodo_subsequente_delta}: {v_sub * 100:.2f}%\n"
-                                    f"{periodo_inicial_delta}: {v_ini * 100:.2f}%\n"
-                                    f"Δ: {delta_texto}\n"
-                                ).replace(".", ",")
-                            else:
-                                memoria_calculo = (
-                                    f"{periodo_subsequente_delta}: R$ {v_sub/1e6:,.1f}MM\n"
-                                    f"{periodo_inicial_delta}: R$ {v_ini/1e6:,.1f}MM\n"
-                                    f"Δ abs: {delta_texto}\n"
-                                    f"Δ %: {variacao_texto}"
-                                ).replace(',', '.')
+                            memoria_calculo = (
+                                f"{periodo_subsequente_delta}: {_formatar_valor_ranking(v_sub, coluna_variavel)}<br>"
+                                f"{periodo_inicial_delta}: {_formatar_valor_ranking(v_ini, coluna_variavel)}<br>"
+                                f"{detalhes}"
+                            )
 
                             dados_grafico.append({
                                 'instituicao': instituicao,
@@ -1845,7 +1844,7 @@ def render(api):
                             st.info(f"sem dados disponíveis para '{variavel}' nos períodos selecionados")
                             continue
 
-                        if tipo_variacao == "Δ %":
+                        if ordenar_variacao:
                             sem_base = sum(d['variacao_pct'] is None for d in dados_grafico)
                             if sem_base:
                                 st.caption(f"{sem_base} instituições sem crescimento relativo calculável (base ≤ 0). A diferença em valor está disponível em Δ absoluto.")
@@ -1859,25 +1858,20 @@ def render(api):
 
                         valores_finitos = []
                         for dado in dados_grafico:
-                            if tipo_variacao == "Δ %":
+                            if ordenar_variacao:
                                 if np.isfinite(dado['variacao_pct']):
                                     valores_finitos.append(abs(dado['variacao_pct']))
 
                         cap_visual = (max(valores_finitos) * 1.2) if valores_finitos else 1
 
                         for dado in dados_grafico:
-                            if tipo_variacao == "Δ %":
+                            if ordenar_variacao:
                                 if np.isfinite(dado['variacao_pct']):
                                     dado['valor_plot'] = dado['variacao_pct']
                                 else:
                                     dado['valor_plot'] = cap_visual if dado['variacao_pct'] > 0 else -cap_visual
                             else:
-                                # Os insumos já foram normalizados antes da subtração.
-                                delta_plot = dado['delta']
-                                if _is_variavel_percentual(coluna_variavel):
-                                    dado['valor_plot'] = delta_plot * 10_000
-                                else:
-                                    dado['valor_plot'] = delta_plot * format_info['multiplicador']
+                                dado['valor_plot'] = dado['delta'] * format_info['multiplicador']
 
                         n_bancos = len(dados_grafico)
                         orientacao_horizontal = n_bancos > 15
@@ -1886,25 +1880,21 @@ def render(api):
                         valores_plot = [d['valor_plot'] for d in dados_grafico]
                         cores_barras = ['#2E7D32' if d['delta'] > 0 else '#7B1E3A' for d in dados_grafico]
 
-                        if tipo_variacao == "Δ %" and _is_variavel_percentual(coluna_variavel):
-                            eixo_tickformat = '.0f'
-                            eixo_ticksuffix = ' bps'
-                            eixo_titulo = "Δ (bps)"
-                        elif tipo_variacao == "Δ %":
+                        if _is_variavel_percentual(coluna_variavel):
+                            eixo_tickformat = '.2f'
+                            eixo_ticksuffix = ' p.p.'
+                            eixo_titulo = "Δ (p.p.)"
+                        elif ordenar_variacao:
                             eixo_tickformat = '.1f'
                             eixo_ticksuffix = '%'
                             eixo_titulo = "Δ %"
-                        elif _is_variavel_percentual(coluna_variavel):
-                            eixo_tickformat = '.0f'
-                            eixo_ticksuffix = ' bps'
-                            eixo_titulo = "Δ absoluto (bps)"
                         else:
                             eixo_tickformat = format_info['tickformat']
                             eixo_ticksuffix = format_info['ticksuffix']
                             eixo_titulo = "Δ absoluto"
 
                         labels_barras_delta = [
-                            d['variacao_texto'] if tipo_variacao == "Δ %" else d['delta_texto']
+                            d['variacao_texto'] if ordenar_variacao else d['delta_texto']
                             for d in dados_grafico
                         ]
 
@@ -1918,14 +1908,10 @@ def render(api):
                             textposition='outside' if mostrar_data_labels else 'none',
                             textfont=dict(size=12, color='#1A1A1A'),
                             cliponaxis=False,
-                            customdata=np.stack([
-                                [d['delta_texto'] for d in dados_grafico],
-                                [d['variacao_texto'] for d in dados_grafico],
-                                [d['memoria_calculo'] for d in dados_grafico],
-                            ], axis=-1),
+                            customdata=[d['memoria_calculo'] for d in dados_grafico],
                             hovertemplate=(
                                 "<b>%{y}</b><br>" if orientacao_horizontal else "<b>%{x}</b><br>"
-                            ) + "Δ: %{customdata[0]}<br>Variação: %{customdata[1]}<br>%{customdata[2]}<extra></extra>"
+                            ) + "%{customdata}<extra></extra>"
                         ))
 
                         fig_barras.update_layout(
@@ -2077,14 +2063,18 @@ def render(api):
                             'valor_ini': periodo_inicial_delta,
                             'valor_sub': periodo_subsequente_delta,
                             'delta_texto': 'Delta',
-                            'variacao_texto': 'Variação (bps)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
+                            'variacao_texto': 'Variação (p.p.)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
                         })
-                        variacao_coluna = 'Variação (bps)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
-                        df_resumo = df_resumo[['Instituição', periodo_inicial_delta, periodo_subsequente_delta, 'Delta', variacao_coluna]]
+                        variacao_coluna = 'Variação (p.p.)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
+                        colunas = ['Instituição', periodo_inicial_delta, periodo_subsequente_delta]
+                        if not _is_variavel_percentual(coluna_variavel):
+                            colunas.append('Delta')
+                        df_resumo = df_resumo[colunas + [variacao_coluna]]
                         df_resumo_exibicao = df_resumo.copy()
                         for col_periodo in [periodo_inicial_delta, periodo_subsequente_delta]:
                             df_resumo_exibicao[col_periodo] = df_resumo_exibicao[col_periodo].apply(
-                                lambda v: _formatar_br(v, 2)
+                                lambda v: (_formatar_valor_ranking(v, coluna_variavel)
+                                           if _is_variavel_percentual(coluna_variavel) else _formatar_br(v, 2))
                             )
                         with st.expander("Tabela de dados brutos (delta)", expanded=False):
                             st.dataframe(df_resumo_exibicao, width="stretch")
