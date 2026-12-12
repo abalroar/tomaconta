@@ -115,7 +115,7 @@ def ensure_published_individual_statements(cache, info: Mapping, release_base_ur
 
 
 def ensure_individual_release_cache(cache, info: Mapping, release_base_url: str) -> Path:
-    """Retorna a fonte cuja assinatura corresponde ao manifesto do release.
+    """Valida a publicação ou a correção local que substitui aquela assinatura.
 
     Quantidade de linhas e última competência iguais não comprovam que o cache
     contém a revisão publicada. A comparação usa SHA-256 dos bytes do parquet.
@@ -132,7 +132,16 @@ def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_u
         raise ValueError("Manifesto do cache individual ausente.")
     asset, expected, expected_size = _release_descriptor(cache, info)
     current = Path(cache.read_data_file)
-    if _file_sha256(current) == expected:
+    digest = _file_sha256(current)
+    if cache.config.nome in INDIVIDUAL_CACHES and current == cache.bundled_dir / cache.config.arquivo_dados:
+        # Uma revisão embarcada pode corrigir a mesma competência da release.
+        # A exceção vale só para os bytes substituídos, nunca para a próxima revisão.
+        publication = cache._publication_metadata()
+        if publication.get("supersedes_sha256") == expected:
+            if not digest or digest != publication.get("sha256"):
+                raise ValueError(f"{cache.config.nome}: SHA-256 da revisão local diverge do publicado.")
+            return current
+    if digest == expected:
         return current
 
     url = add_release_cache_buster(f"{str(release_base_url).rstrip('/')}/{asset}", expected)

@@ -219,3 +219,30 @@ def test_missing_hash_or_wrong_cache_identity_blocks_before_network(cache, monke
         ensure_individual_release_cache(cache, {"cache": "principal", "sha256": sha256(original[0]).hexdigest()}, RELEASE)
     get.assert_not_called()
     assert_unchanged(cache, original)
+
+
+def test_revisao_embutida_substitui_so_a_assinatura_anterior(cache, monkeypatch):
+    anterior = released_bytes(frame_for(cache, 1.0))
+    revisao = released_bytes(frame_for(cache, 2.0))
+    futura = released_bytes(frame_for(cache, 3.0))
+    cache.bundled_dir.mkdir(parents=True, exist_ok=True)
+    arquivo = cache.bundled_dir / cache.config.arquivo_dados
+    arquivo.write_bytes(revisao)
+    (cache.bundled_dir / cache.config.arquivo_metadata).write_text(json.dumps({
+        "publication_id": "auditoria", "periodos": ["2/2026"],
+        "supersedes_sha256": sha256(anterior).hexdigest(),
+        "sha256": sha256(revisao).hexdigest(),
+    }))
+    get = mocked_download(monkeypatch, anterior)
+    assert ensure_individual_release_cache(cache, manifest(cache, anterior), RELEASE) == arquivo
+    get.assert_not_called()
+
+    arquivo.write_bytes(b"corrompido")
+    with pytest.raises(ValueError, match="SHA-256"):
+        ensure_individual_release_cache(cache, manifest(cache, anterior), RELEASE)
+    get.assert_not_called()
+
+    arquivo.write_bytes(revisao)
+    get = mocked_download(monkeypatch, futura)
+    assert ensure_individual_release_cache(cache, manifest(cache, futura), RELEASE).read_bytes() == futura
+    get.assert_called_once()
