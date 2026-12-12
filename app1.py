@@ -7316,14 +7316,8 @@ def _preparar_metricas_extra_peers(
             if col_data_base:
                 base_txt = df_blop[col_data_base].map(referencia)
                 df_blop["Período"] = (base_txt.str[4:6] + "/" + base_txt.str[:4]).where(base_txt.ne(""))
-        if col_blop_documento:
-            docs_num = pd.to_numeric(df_blop[col_blop_documento], errors="coerce")
-            mask_4060 = docs_num == 4060
-            # Jun/Dez podem vir com 4060 e 4066 no mesmo arquivo mensal; para contas
-            # prudenciais usadas em Peers/Snapshot (PDD + estágios) manter apenas Cadoc 4060
-            # evita duplicação exata (~2x) ao agregar por instituição/conta.
-            if mask_4060.any():
-                df_blop = df_blop.loc[mask_4060].copy()
+        from utils.ifdata_cache.critical_screens import filtrar_4060
+        df_blop = filtrar_4060(df_blop, col_blop_documento).copy()
         if col_blop_nome_inst:
             df_blop["_inst_norm"] = df_blop[col_blop_nome_inst].map(_bloprud_norm_name)
         else:

@@ -775,6 +775,14 @@ def resolve_carteira_credito_bruta_value(
     }
 
 
+def filtrar_4060(df, documento):
+    """PDD e estágios das telas críticas usam o balancete 4060."""
+    if not documento:
+        return df
+    docs = pd.to_numeric(df[documento], errors="coerce")
+    return df.loc[docs.eq(4060)]
+
+
 def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> Dict[str, Dict[str, bool]]:
     if df_bloprudencial is None or df_bloprudencial.empty:
         return {}
@@ -785,23 +793,17 @@ def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> 
     if not col_data_base or not col_conta:
         return {}
 
-    df_work = df_bloprudencial.copy()
-    if col_documento:
-        docs = pd.to_numeric(df_work[col_documento], errors="coerce")
-        mask_4060 = docs == 4060
-        if mask_4060.any():
-            df_work = df_work.loc[mask_4060].copy()
-
+    df_work = filtrar_4060(df_bloprudencial, col_documento).copy()
     if df_work.empty:
         return {}
 
-    df_work["_yyyymm"] = df_work[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+    df_work["_yyyymm"] = df_work[col_data_base].map(display_period_to_api)
     df_work["_conta"] = df_work[col_conta].astype(str).str.replace(r"\D", "", regex=True)
     grouped = df_work.groupby("_yyyymm", dropna=False)["_conta"].agg(lambda values: set(values.dropna().tolist()))
 
     out: Dict[str, Dict[str, bool]] = {}
     for yyyymm, contas in grouped.items():
-        if not yyyymm or str(yyyymm) == "None":
+        if pd.isna(yyyymm) or not yyyymm or str(yyyymm) == "None":
             continue
         contas_set = {str(conta) for conta in contas}
         out[str(yyyymm)] = {
@@ -1217,15 +1219,12 @@ def _build_bloprud_lookup(df_bloprudencial: Optional[pd.DataFrame], catalog_map:
     if not col_conta or not col_saldo or (not col_nome_inst and not col_nome_congl):
         return {}
 
-    if col_documento:
-        docs = pd.to_numeric(df[col_documento], errors="coerce")
-        mask_4060 = docs == 4060
-        if mask_4060.any():
-            df = df.loc[mask_4060].copy()
-
+    df = filtrar_4060(df, col_documento).copy()
+    if df.empty:
+        return {}
     col_data_base = _pick_col(df, ["DATA_BASE", "Data_Base", "data_base"])
     if col_data_base:
-        df["PeríodoApi"] = df[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+        df["PeríodoApi"] = df[col_data_base].map(display_period_to_api)
     else:
         df["PeríodoApi"] = df["Período"].map(display_period_to_api)
 
@@ -1256,7 +1255,7 @@ def _build_bloprud_lookup(df_bloprudencial: Optional[pd.DataFrame], catalog_map:
     }
     df["_instituicao_canonica"] = nomes_canonicos.map(mapa_canonico).fillna(nomes_canonicos)
     df["InstituiçãoKey"] = df["_instituicao_canonica"].map(normalize_institution_name)
-    df = df[df["InstituiçãoKey"].astype(bool)].copy()
+    df = df[df["InstituiçãoKey"].astype(bool) & df["PeríodoApi"].notna()].copy()
     if df.empty:
         return {}
 
