@@ -217,7 +217,7 @@ _official_revision_id = _official_read_snapshot.revision_id if _official_read_sn
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
         "dados_periodos", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
-        "dados_capital", "capital_cache_fonte", "_dados_capital_mesclados",
+        "dados_capital", "dados_capital_erro", "_capital_falha", "capital_cache_fonte", "_dados_capital_mesclados",
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
         "bloprudencial_yyyymm", "bloprudencial_yyyymm_list", "cache_manager",
@@ -13080,7 +13080,7 @@ def _carregar_dados_periodos_preparados(cache_token: str, alias_sig: tuple):
     return dados_cache
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(show_spinner=False, ttl=60)
 def _carregar_dados_capital_preparados(cache_token: str, alias_sig: tuple):
     """Carrega e prepara cache de capital com memoização entre sessões."""
     cache_manager = get_cache_manager()
@@ -13693,18 +13693,27 @@ def _anexar_metricas_derivadas_rankings(
 def carregar_dados_capital():
     if 'dados_capital' in st.session_state and st.session_state['dados_capital']:
         return
-    _perf_start("init_dados_capital")
-
     cache_token = _cache_version_token("capital")
+    falha = st.session_state.get("_capital_falha")
+    if falha and falha[0] == cache_token and time.monotonic() - falha[1] < 60:
+        return
+    _perf_start("init_dados_capital")
     alias_sig = _alias_signature_cache_key()
-
-    _perf_start("capital_preparado_cache")
-    dados_capital = _carregar_dados_capital_preparados(cache_token, alias_sig)
-    print(_perf_log("capital_preparado_cache"))
-
+    try:
+        dados_capital = _carregar_dados_capital_preparados(cache_token, alias_sig)
+        motivo = "Relatório 5 sem dados de capital."
+    except (OSError, ValueError) as exc:
+        dados_capital = None
+        motivo = f"Falha ao carregar dados de capital: {exc}"
     if dados_capital:
-        st.session_state['dados_capital'] = dados_capital
-        st.session_state['capital_cache_fonte'] = 'local (cache preparado)'
+        st.session_state["dados_capital"] = dados_capital
+        st.session_state["capital_cache_fonte"] = "local (cache preparado)"
+        st.session_state.pop("_capital_falha", None)
+        st.session_state.pop("dados_capital_erro", None)
+    else:
+        st.session_state["_capital_falha"] = (cache_token, time.monotonic())
+        st.session_state["dados_capital_erro"] = motivo
+        st.warning(motivo)
     print(_perf_log("init_dados_capital"))
 
 
