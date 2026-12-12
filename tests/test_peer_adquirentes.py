@@ -210,3 +210,14 @@ def test_lacunas_em_adquirentes_ficam_indisponiveis_e_vazias_no_excel():
     ws = load_workbook(io.BytesIO(exportar.para_excel(vista))).active
     assert ws["B4"].value is None
     assert ws["C4"].value == 0 and "%" in ws["C4"].number_format
+
+
+def test_duplicatas_divergentes_na_mesma_safra_nao_decidem_por_ordem():
+    linha = {"CodInst": C.INSTITUICOES["sumup"]["cod"], "AnoMes": "202603", "NumeroRelatorio": "5",
+             "Conta": "79664", "NomeColuna": "Índice de Basileia", "Saldo": .26}
+    for valores in [(.26, .261), (.261, .26), (.26, None)]:
+        quadro, alertas = ifdata._normalizar([dict(linha, Saldo=v) for v in valores])
+        assert len(quadro) == 1 and pd.isna(quadro.valor.iloc[0])
+        assert alertas[0]["valores"] == list(valores)
+    quadro, alertas = ifdata._normalizar([linha, linha])
+    assert quadro.valor.tolist() == [.26] and not alertas

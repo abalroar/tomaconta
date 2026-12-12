@@ -119,7 +119,7 @@ def publicado(periodo: str) -> bool | None:
 
 def _normalizar(linhas: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
     """Uma linha por (instituição, período, relatório, conta). Duplicatas idênticas (a API repete linhas em
-    set/25) caem; duplicatas com valores diferentes ficam na primeira ocorrência e são devolvidas como alerta."""
+    set/25) caem. Divergências na mesma safra ficam indisponíveis e geram alerta com os dois valores."""
     reg, alertas, vistos = [], [], {}
     for x in linhas:
         cod = x.get("CodInst")
@@ -127,15 +127,18 @@ def _normalizar(linhas: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
             continue
         chave = (cod, x["AnoMes"], str(x["NumeroRelatorio"]), str(x["Conta"]))
         v = x.get("Saldo")
+        v = None if pd.isna(v) else float(v)
         if chave in vistos:
-            if (vistos[chave] is None) != (v is None) or (v is not None and abs(vistos[chave] - v) > _tolerancia(chave[3])):
+            posicao, anterior = vistos[chave]
+            if (anterior is None) != (v is None) or (v is not None and abs(anterior - v) > _tolerancia(chave[3])):
+                reg[posicao]["valor"] = None
                 alertas.append({"tipo": "duplicata divergente", "cod": cod, "periodo": x["AnoMes"],
-                                "relatorio": chave[2], "conta": chave[3], "valores": [vistos[chave], v]})
+                                "relatorio": chave[2], "conta": chave[3], "valores": [anterior, v]})
             continue
-        vistos[chave] = v
+        vistos[chave] = (len(reg), v)
         reg.append({"chave": C.POR_COD[cod], "cod": cod, "periodo": x["AnoMes"], "relatorio": chave[2],
                     "conta": chave[3], "nome": " ".join(str(x.get("NomeColuna") or "").split()), "valor": v})
-    return pd.DataFrame(reg, columns=COLUNAS[:-1]), alertas
+    return pd.DataFrame(reg, columns=COLUNAS[:-1]).astype({"valor": "float64"}), alertas
 
 
 # ---------------------------------------------------------------- base
