@@ -36,15 +36,17 @@ CONFERENCIA_CR1_JUN26 = (
 
 def carregar(caminho: Path | None = None) -> pd.DataFrame:
     """Uma linha por conglomerado × mês, com as seis contas em colunas."""
-    bruto = pd.read_parquet(caminho or ARQUIVO, columns=["DATA_BASE", "DOCUMENTO", "NOME_CONGL", "CONTA", "SALDO"],
+    bruto = pd.read_parquet(caminho or ARQUIVO, columns=["DATA_BASE", "DOCUMENTO", "COD_CONGL", "NOME_CONGL", "CONTA", "SALDO"],
                             filters=[("CONTA", "in", list(CONTAS))])
-    # Em jun e dez o semestral (4066) repete o mensal (4060): fica o 4060, e o 4066 só onde ele faltar.
-    bruto = (bruto.sort_values("DOCUMENTO")
-             .drop_duplicates(["NOME_CONGL", "DATA_BASE", "CONTA"], keep="first"))
+    # A escolha vale para o documento inteiro, inclusive onde só uma das rubricas falta.
+    chave = ["COD_CONGL", "DATA_BASE"]
+    bruto = bruto[bruto.DOCUMENTO.astype(str).isin(["4060", "4066"])]
+    bruto = bruto[bruto.DOCUMENTO.eq(bruto.groupby(chave).DOCUMENTO.transform("min"))]
     quadro = (bruto.assign(conta=bruto.CONTA.map(CONTAS))
-              .pivot_table(index=["NOME_CONGL", "DATA_BASE"], columns="conta", values="SALDO", aggfunc="sum")
-              .reindex(columns=list(CONTAS.values())).fillna(0.0).reset_index())
-    quadro = quadro[quadro.total > 0].rename(columns={"NOME_CONGL": "conglomerado", "DATA_BASE": "mes"})
+              .pivot(index=[*chave, "DOCUMENTO", "NOME_CONGL"], columns="conta", values="SALDO")
+              .reindex(columns=list(CONTAS.values())).reset_index())
+    quadro = quadro[quadro.total > 0].rename(columns={"NOME_CONGL": "conglomerado", "DATA_BASE": "mes",
+                                                       "COD_CONGL": "codigo", "DOCUMENTO": "documento"})
     return derivar(quadro)
 
 
@@ -55,28 +57,34 @@ def derivar(quadro: pd.DataFrame) -> pd.DataFrame:
     saida["metodologia"] = "Completa"
     saida.loc[(completa == 0) & (simplificada > 0), "metodologia"] = "Simplificada"
     saida.loc[(completa > 0) & (simplificada > 0), "metodologia"] = "Mista"
-    saida["problematicos"] = saida.e3 + saida.simpl_problematicos
+    # Se as parcelas publicadas fecham o total, o residual das demais é zero.
+    # Atribuímos esse efeito só à soma derivada e conservamos as contas ausentes.
+    fecha = (completa + simplificada - saida.total).abs() <= 0.01
+    saida.loc[~fecha, "metodologia"] = "N/D"
+    saida["problematicos"] = saida[["e3", "simpl_problematicos"]].sum(axis=1).where(fecha)
     saida["indice_problematicos"] = saida.problematicos / saida.total
     # Estágio 2 só existe na metodologia completa: o índice usa a parcela completa como base.
-    saida["indice_e2"] = (saida.e2 / completa).where(completa > 0)
+    saida["indice_e2"] = (saida.e2 / completa).where(fecha & (completa > 0))
     return saida
 
 
 def posicao(quadro: pd.DataFrame, mes: str) -> pd.DataFrame:
     """Posição no mês, com a variação em 12 meses do índice de problemáticos (p.p.)."""
-    atual = quadro[quadro.mes == mes].set_index("conglomerado")
+    chave = "codigo" if "codigo" in quadro else "conglomerado"
+    atual = quadro[quadro.mes == mes].copy()
     anterior_mes = f"{int(mes[:4]) - 1}{mes[4:]}"
-    anterior = quadro[quadro.mes == anterior_mes].set_index("conglomerado")["indice_problematicos"]
-    atual = atual.assign(var_12m=atual.indice_problematicos - anterior.reindex(atual.index))
-    return atual.sort_values("total", ascending=False)
+    anterior = quadro[quadro.mes == anterior_mes].set_index(chave)["indice_problematicos"]
+    atual["var_12m"] = atual.indice_problematicos - atual[chave].map(anterior)
+    return atual.set_index("conglomerado").sort_values("total", ascending=False)
 
 
 def resumo(posicao_mes: pd.DataFrame) -> dict:
     total = posicao_mes.total.sum()
+    problematicos = posicao_mes.problematicos.sum(skipna=False)
     return {
         "conglomerados": len(posicao_mes), "total": total,
-        "problematicos": posicao_mes.problematicos.sum(),
-        "indice": posicao_mes.problematicos.sum() / total if total else None,
+        "problematicos": problematicos,
+        "indice": problematicos / total if total else None,
         "simplificada": int((posicao_mes.metodologia == "Simplificada").sum()),
         "mista": int((posicao_mes.metodologia == "Mista").sum()),
     }

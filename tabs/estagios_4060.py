@@ -49,7 +49,7 @@ da tabela CR1 do Pilar 3 (mesmo conglomerado prudencial) em 10 dos 11 bancos da 
 
 
 @st.cache_data(show_spinner=False)
-def _quadro(_versao: float) -> pd.DataFrame:
+def _quadro(versao: float) -> pd.DataFrame:
     return E.carregar()
 
 
@@ -66,16 +66,16 @@ def nome_curto(nome: str) -> str:
 
 
 def _bi(valor) -> str:
-    return "—" if valor is None or pd.isna(valor) else formatar_numero(valor / 1e9, 1)
+    return "N/D" if valor is None or pd.isna(valor) else formatar_numero(valor / 1e9, 1)
 
 
 def _pct(valor, casas: int = 1) -> str:
-    return "—" if valor is None or pd.isna(valor) else formatar_numero(valor * 100, casas, "%")
+    return "N/D" if valor is None or pd.isna(valor) else formatar_numero(valor * 100, casas, "%")
 
 
 def _pp(valor) -> str:
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     arredondado = round(float(valor) * 100, 1)
     if arredondado == 0:
         return "0,0"
@@ -83,6 +83,8 @@ def _pp(valor) -> str:
 
 
 def _valor_grande(valor: float) -> str:
+    if pd.isna(valor):
+        return "N/D"
     return f"R$ {formatar_numero(valor / 1e12, 1)} tri" if valor >= 1e12 else f"R$ {_bi(valor)} bi"
 
 
@@ -125,7 +127,8 @@ def _tabela(posicao: pd.DataFrame, mes: str) -> str:
 
 def _sistema(quadro: pd.DataFrame) -> pd.Series:
     soma = quadro.groupby("mes")[["problematicos", "total"]].sum()
-    return soma.problematicos / soma.total
+    incompleto = quadro.problematicos.isna().groupby(quadro.mes).any()
+    return (soma.problematicos / soma.total).mask(incompleto)
 
 
 def _grafico(serie: pd.DataFrame, sistema: pd.Series, nome: str) -> go.Figure:
@@ -167,8 +170,7 @@ def _historico(serie: pd.DataFrame) -> pd.DataFrame:
         ("Total em estágios", "total", "bi"), ("Problemáticos", "problematicos", "bi"),
         ("% problemáticos", "indice_problematicos", "pct"), ("Estágio 2 (% da completa)", "indice_e2", "pct"),
     ]
-    # Linhas sempre zeradas (a metodologia que o conglomerado não usa) só poluem a tabela.
-    linhas = [ln for ln in linhas if ln[2] == "pct" or serie[ln[1]].abs().sum() > 0]
+    linhas = [ln for ln in linhas if ln[2] == "pct" or serie[ln[1]].notna().any()]
     fmt = {"bi": _bi, "pct": _pct}
     dados = {rotulo_mes(r.mes): [fmt[tipo](r[campo]) for _, campo, tipo in linhas] for _, r in serie.iterrows()}
     return pd.DataFrame(dados, index=[rot for rot, _, _ in linhas])

@@ -69,3 +69,21 @@ def test_variacao_em_pp_nao_mostra_menos_zero():
     assert T._pp(-0.00001) == "0,0"
     assert T._pp(0.0123) == "+1,2"
     assert T._pp(-0.0123) == "-1,2"
+
+
+def test_documento_unico_por_competencia_preserva_ausencia_e_fechamento(tmp_path):
+    arquivo = tmp_path / "balanco.parquet"
+    contas = list(E.CONTAS)
+    linhas = [("A", "4060", 0, 100), ("A", "4060", 1, 90), ("A", "4066", 3, 10),
+              ("B", "4060", 0, 100), ("B", "4060", 1, 100), ("B", "4060", 3, 0),
+              ("C", "4066", 0, 100), ("C", "4066", 4, 95), ("C", "4066", 5, 5)]
+    pd.DataFrame([dict(DATA_BASE="202506", NOME_CONGL=nome, COD_CONGL=nome, DOCUMENTO=doc,
+                       CONTA=contas[i], SALDO=valor) for nome, doc, i, valor in linhas]).to_parquet(arquivo)
+    q = E.carregar(arquivo).set_index("conglomerado")
+    assert pd.isna(q.loc["A", "e3"])
+    assert pd.isna(q.loc["A", "indice_problematicos"])
+    assert q.loc["B", "e3"] == q.loc["B", "indice_problematicos"] == 0
+    assert pd.isna(q.loc["B", "e2"])
+    assert q.loc["C", "documento"] == "4066"
+    assert q.loc["C", "indice_problematicos"] == pytest.approx(.05)
+    assert pd.isna(E.resumo(q)["indice"])
