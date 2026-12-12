@@ -25,3 +25,15 @@ def test_hover_capital_mostra_ausencia_sem_converter_zero_em_lacuna():
                             "T2 (%)": [None], "Índice de Basileia Total (%)": [26.387]})
     hover = rankings.hover_capital(capital, lambda p: "03/2026")
     assert hover.tolist() == [["03/2026", "0,00%", "N/D", "N/D", "26,39%"]]
+
+
+def test_comparacao_aceita_selecao_inteira_sem_valor_no_periodo_base():
+    df = pd.DataFrame({"Período": ["1/2026", "2/2026", "2/2026"],
+                       "Instituição": ["A", "A", "B"], "ROE": [.25, None, .10]})
+    periodos = ["2/2026", "1/2026"]
+    fonte, validos = rankings.recorte_indicador(df, periodos, ["A"], "ROE")
+    assert len(fonte) == 2
+    assert validos["ROE"].tolist() == [.25]
+    tab = rankings.tabela_indicador(validos, "ROE", periodos)
+    assert pd.isna(tab.loc["A", "2/2026"]) and tab.loc["A", "1/2026"] == .25
+    assert rankings.recorte_indicador(df, periodos, ["A"], "Ausente")[1].empty

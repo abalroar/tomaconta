@@ -65,6 +65,15 @@ def ordenar_comparacao(dados, periodo_base, indicador, crescente):
     return dados.assign(Instituição=categorias).sort_values(["Instituição", "Período"])
 
 
+def recorte_indicador(dados, periodos, bancos, indicador):
+    """O período-base ordena. A disponibilidade considera todas as posições selecionadas."""
+    fonte = dados[dados["Período"].isin(periodos) & dados["Instituição"].isin(bancos)].copy()
+    if indicador not in fonte:
+        return fonte, fonte.iloc[:0].copy()
+    fonte[indicador] = pd.to_numeric(fonte[indicador], errors="coerce")
+    return fonte, fonte.dropna(subset=[indicador]).copy()
+
+
 def tabela_indicador(dados, indicador, periodos):
     """O gráfico e a tabela partem da mesma série numérica em unidade de origem."""
     ordem = dados["Instituição"].dropna().unique()
@@ -929,16 +938,6 @@ def render(api):
                 trace.textposition = "outside"
                 trace.textfont = dict(size=12, color="#185FA5")
 
-            if bancos_selecionados:
-                df_selecionado = df_periodo[df_periodo['Instituição'].isin(bancos_selecionados)].copy()
-            else:
-                df_selecionado = pd.DataFrame()
-
-            if indicador_col in df_selecionado.columns:
-                df_selecionado = df_selecionado.dropna(subset=[indicador_col])
-            else:
-                df_selecionado = pd.DataFrame()
-
             if grafico_base == "Ranking":
                 if indicador_label == "Índice de Basileia Total (%)":
                     periodos_capital = periodo_resumo if len(periodo_resumo) > 1 else [periodo_resumo_base]
@@ -1319,27 +1318,15 @@ def render(api):
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             )])
                 else:
-                    if df_selecionado.empty:
+                    df_multiperiodo_source, df_multiperiodo = recorte_indicador(
+                        df, periodo_resumo, bancos_selecionados, indicador_col)
+                    if df_multiperiodo.empty:
                         st.info("selecione instituições ou ajuste os filtros para visualizar o ranking.")
                     else:
-                        df_multiperiodo = df[
-                            (df["Período"].isin(periodo_resumo))
-                            & (df["Instituição"].isin(bancos_selecionados))
-                        ].copy()
-                        df_multiperiodo_source = df_multiperiodo.copy()
-                        if indicador_col in df_multiperiodo.columns:
-                            bancos_com_dado_rankings = set(
-                                df_multiperiodo.loc[
-                                    pd.to_numeric(df_multiperiodo[indicador_col], errors='coerce').notna(),
-                                    "Instituição",
-                                ].dropna().astype(str).tolist()
-                            )
-                        else:
-                            bancos_com_dado_rankings = set()
+                        bancos_com_dado_rankings = set(df_multiperiodo["Instituição"].dropna().astype(str))
                         bancos_sem_dado_rankings = [
                             banco for banco in bancos_selecionados if str(banco) not in bancos_com_dado_rankings
                         ]
-                        df_multiperiodo = df_multiperiodo.dropna(subset=[indicador_col])
                         if bancos_sem_dado_rankings:
                             bancos_sem_dado_txt = ", ".join(bancos_sem_dado_rankings[:8])
                             if len(bancos_sem_dado_rankings) > 8:
