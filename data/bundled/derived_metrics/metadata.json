@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:39:19.122671",
+  "timestamp_salvamento": "2026-12-12T20:00:47.625763",
   "fonte": "derivado",
   "total_registros": 317015,
   "colunas": [
@@ -119,9 +119,11 @@
     "cache_origem_dre": "dre",
     "cache_origem_principal": "principal",
     "cache_origem_ativo": "ativo",
-    "carteira_fonte": "relatorio_2_carteira_credito_bruta"
+    "carteira_fonte": "relatorio_2_carteira_credito_bruta",
+    "custo_credito": "−f3 dividido por base positiva"
   },
-  "publication_id": "tomaconta-jun26-20260911-v1",
   "release_tag": "v1.1-cache",
-  "sha256": "9159d83ecb6ff62711164cc7abed3e817ef5f20cfa16834e009f22d0272bc785"
+  "sha256": "506aa844b39a005a116cbcb0614db886ef87e6db694ba86d2cce723478e8296c",
+  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }

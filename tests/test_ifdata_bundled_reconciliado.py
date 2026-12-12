@@ -1,0 +1,63 @@
+"""Confere o parquet consumido pelo aplicativo com as referências da auditoria."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+
+BUNDLED = Path(__file__).resolve().parents[1] / "data" / "bundled"
+
+
+def _registro(periodo, instituicao, colunas):
+    dados = pd.read_parquet(
+        BUNDLED / "critical_screens" / "dados.parquet",
+        filters=[("Período", "=", periodo), ("Instituição", "=", instituicao)],
+        columns=colunas,
+    )
+    assert len(dados) == 1
+    return dados.iloc[0]
+
+
+def test_curado_usa_pr_e_rwa_da_cred_morlan():
+    coluna = "Índice de Basileia Total (%)"
+    dados = pd.read_parquet(
+        BUNDLED / "critical_screens" / "dados.parquet",
+        filters=[("Período", "=", "2/2026")],
+        columns=["Instituição", coluna],
+    )
+    morlan = dados[dados["Instituição"].str.endswith("CRED MORLAN")]
+    assert morlan[coluna].item() == pytest.approx(8920599.59 / 7464553.46)
+
+
+def test_vox_sem_junho_preserva_lucro_do_segundo_semestre_sem_imputar_anual():
+    anual, semestre = "Lucro Líquido Acumulado YTD", "Trace::Lucro Líquido Semestral"
+    row = _registro("4/2025", "VOX IP - PRUDENCIAL", [anual, semestre])
+    assert pd.isna(row[anual])
+    assert row[semestre] == pytest.approx(3665370.40, abs=.01)
+
+
+def test_itau_sem_tvm_isolado_nao_publica_liquidez_parcial():
+    coluna = "Ativos Líquidos"
+    assert pd.isna(_registro("4/2024", "ITAU - PRUDENCIAL", [coluna])[coluna])
+    assert pd.notna(_registro("1/2025", "ITAU - PRUDENCIAL", [coluna])[coluna])
+
+
+@pytest.mark.parametrize("perimetro, instituicao, custo, receita", [
+    ("derived_metrics", "ORIGINAL - PRUDENCIAL", -.0153142676, -.1499573593),
+    ("derived_metrics_individual", "BANCO ORIGINAL S.A.", -.017951, -.153463),
+])
+def test_original_reversao_reduz_custos_em_cada_perimetro(perimetro, instituicao, custo, receita):
+    carteira = "Custo de Crédito (%)"
+    renda = "Custo de Crédito / Receita de Crédito (%)"
+    dados = pd.read_parquet(
+        BUNDLED / perimetro / "dados.parquet",
+        filters=[("Período", "=", "2/2026"), ("Instituição", "=", instituicao)],
+        columns=["Métrica", "Valor"],
+    ).set_index("Métrica")["Valor"]
+    assert dados[carteira] == pytest.approx(custo, abs=5e-7)
+    assert dados[renda] == pytest.approx(receita, abs=5e-7)
+    if perimetro == "derived_metrics":
+        row = _registro("2/2026", instituicao, [carteira, renda])
+        assert row[carteira] == pytest.approx(dados[carteira])
+        assert row[renda] == pytest.approx(dados[renda])

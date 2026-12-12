@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:51:05.973167",
+  "timestamp_salvamento": "2026-12-12T20:00:39.749980",
   "fonte": "materialized",
   "total_registros": 63379,
   "colunas": [
@@ -112,7 +112,9 @@
     "Trace::Custo de Crédito::Receita de Crédito YTD",
     "CapitalDisponivel",
     "BloprudencialDisponivel",
-    "QualidadeCarteiraDisponivel"
+    "QualidadeCarteiraDisponivel",
+    "Trace::Lucro Líquido Semestral",
+    "Trace::Capital::Patrimônio de Referência"
   ],
   "formato": "parquet",
   "periodos": [
@@ -275,6 +277,7 @@
       "InstituiçãoRaw",
       "Trace::PL Dez Ano Anterior",
       "Trace::Fator Anualização",
+      "Trace::Lucro Líquido Semestral",
       "Trace::Ativos Líquidos::Disponibilidades (a)",
       "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)",
       "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)",
@@ -324,6 +327,7 @@
       "Trace::Capital::Capital Principal",
       "Trace::Capital::Capital Complementar",
       "Trace::Capital::Capital Nível II",
+      "Trace::Capital::Patrimônio de Referência",
       "Trace::Capital::RWA Total",
       "Trace::Capital::Índice CET1 Publicado",
       "Trace::Capital::Índice Basileia Publicado",
@@ -337,13 +341,13 @@
     "schema_version": 5,
     "source_fingerprints": {
       "principal": {
-        "timestamp_salvamento": "2026-09-10T22:25:56.059101",
+        "timestamp_salvamento": "2026-12-12T19:53:53.199370",
         "total_registros": 63459,
         "total_periodos": 46,
         "fonte": "ifdata_web"
       },
       "capital": {
-        "timestamp_salvamento": "2026-09-10T22:25:59.457678",
+        "timestamp_salvamento": "2026-12-12T19:53:53.088698",
         "total_registros": 61653,
         "total_periodos": 46,
         "fonte": "ifdata_web"
@@ -9545,10 +9549,38 @@
       "1/2026",
       "2/2026"
     ],
-    "historico_anterior_preservado": true
+    "historico_anterior_preservado": true,
+    "reconciliacao": {
+      "periodos": 46,
+      "colunas_reprocessadas": [
+        "Lucro Líquido Acumulado YTD",
+        "Lucro Líquido Trimestral",
+        "ROE Ac. Anualizado (%)",
+        "ROE trimestral anualizado (%)",
+        "ROE Ac. YTD an. (%)",
+        "Ativos Líquidos",
+        "Custo de Crédito (%)",
+        "Custo de Crédito / Receita de Crédito (%)",
+        "Índice de Capital Principal (CET1)",
+        "Índice de Basileia Total (%)",
+        "Trace::Lucro Líquido Semestral",
+        "Trace::Ativos Líquidos::Disponibilidades (a)",
+        "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)",
+        "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)",
+        "Trace::Capital::Capital Principal",
+        "Trace::Capital::Capital Complementar",
+        "Trace::Capital::Capital Nível II",
+        "Trace::Capital::Patrimônio de Referência",
+        "Trace::Capital::RWA Total",
+        "Trace::Capital::Índice CET1 Publicado",
+        "Trace::Capital::Índice Basileia Publicado"
+      ],
+      "total_ativos_liquidos_com_tres_rubricas": 8296,
+      "linhas_prudenciais": 63379
+    }
   },
   "baseline_publication_id": "tomaconta-jun26-20260911-v1",
-  "publication_id": "tomaconta-jun26-20260911-v1",
   "release_tag": "v1.1-cache",
-  "sha256": "e702aca3bf2d537be00cb45a2e48c93e3d82faa1587dd220a6a5b10b23b1f419"
+  "sha256": "c351c04e7135f2c62d4b7f9b987482875ec57be90f1b9f46a042b7615ba516bd",
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }

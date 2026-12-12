@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-10-10T20:26:16.191169+00:00",
+  "timestamp_salvamento": "2026-12-12T20:00:48.103973",
   "fonte": "derivado",
   "total_registros": 140315,
   "colunas": [
@@ -36,7 +36,7 @@
     "denominador_zero_ou_nan": {
       "Desp PDD / Resultado Intermediação Fin. Bruto": 18767,
       "Desp Captação / Captação": 8162,
-      "Custo de Crédito (%)": 21171,
+      "Custo de Crédito (%)": 21174,
       "Custo de Crédito / Receita de Crédito (%)": 21370,
       "Ativos Problemáticos / Carteira Total": 28063
     },
@@ -90,9 +90,11 @@
       "individual_identity": "CodInst",
       "individual_scope": "Rel. 1 + Rel. 4; sem Rel. 2/16 prudencial"
     },
-    "cache_origem_carteira_instrumentos": ""
+    "cache_origem_carteira_instrumentos": "",
+    "custo_credito": "−f3 dividido por base positiva"
   },
-  "publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
   "release_tag": "v1.1-cache",
-  "sha256": "9200c89260d552f52cb52133bbd8ff51b572ae4a8119d9ee6cf4ecd82b1b8591"
+  "sha256": "b66abc65e424d1c9d392ef9b43dd105b7285288f6a194a6c4bf29c1af1769ab5",
+  "baseline_publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }
