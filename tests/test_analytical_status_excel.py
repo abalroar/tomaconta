@@ -105,3 +105,17 @@ def test_analytical_status_writer_skips_empty_rows_without_creating_sheet():
     workbook = _build_status_workbook([])
 
     assert workbook.sheetnames == ["base"]
+
+
+def test_status_respeita_precisao_e_tipo_explicitos_antes_do_predicado_generico():
+    from utils.analytical_status_excel import write_analytical_status_sheet
+
+    output = BytesIO()
+    with xlsxwriter.Workbook(output, {"in_memory": True}) as workbook:
+        write_analytical_status_sheet(
+            workbook,
+            rows=[{"Format key": kind, "Valor": 0.25} for kind in ["sem_casas", "milésimo", "percent_1", "multiple"]],
+            coerce_numeric=float, is_percentage=lambda _: True, percent_decimals={"sem_casas": 0, "milésimo": 3},
+        )
+    aba = load_workbook(BytesIO(output.getvalue())).active
+    assert [aba.cell(i, 4).number_format for i in range(2, 6)] == ["0%", "0.000%", "0.0%", "0.00x"]

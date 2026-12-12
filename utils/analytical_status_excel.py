@@ -26,8 +26,13 @@ def write_analytical_status_sheet(
     )
     text_fmt = workbook.add_format({"align": "left", "valign": "top", "text_wrap": True, **border})
     num_fmt = workbook.add_format({"align": "right", "valign": "top", "num_format": "#,##0.00", **border})
-    pct1_fmt = workbook.add_format({"align": "right", "valign": "top", "num_format": "0.0%", **border})
-    pct2_fmt = workbook.add_format({"align": "right", "valign": "top", "num_format": "0.00%", **border})
+    precisions = {"percent": 1, "percent_1": 1, "percent_2": 2, **percent_decimals}
+    percent_formats = {}
+    for decimals in set(precisions.values()) | {2}:
+        mask = "0." + "0" * decimals + "%" if decimals else "0%"
+        percent_formats[decimals] = workbook.add_format(
+            {"align": "right", "valign": "top", "num_format": mask, **border}
+        )
     mult_fmt = workbook.add_format({"align": "right", "valign": "top", "num_format": "0.00x", **border})
 
     status_ws = workbook.add_worksheet(sheet_name)
@@ -60,17 +65,12 @@ def write_analytical_status_sheet(
         format_key = str(row.get("Format key") or "")
         if valor_num is None or pd.isna(valor_num):
             status_ws.write_blank(row_idx, 3, None, text_fmt)
-        elif format_key in percent_decimals:
-            dec = percent_decimals[format_key]
-            status_ws.write_number(row_idx, 3, float(valor_num), pct1_fmt if dec == 1 else pct2_fmt)
-        elif is_percentage(format_key):
-            status_ws.write_number(row_idx, 3, float(valor_num), pct2_fmt)
-        elif format_key in {"percent", "percent_1"}:
-            status_ws.write_number(row_idx, 3, float(valor_num), pct1_fmt)
-        elif format_key == "percent_2":
-            status_ws.write_number(row_idx, 3, float(valor_num), pct2_fmt)
+        elif format_key in precisions:
+            status_ws.write_number(row_idx, 3, float(valor_num), percent_formats[precisions[format_key]])
         elif format_key in {"Ativo/PL", "Crédito/PL (%)", "Carteira de Crédito Bruta / PL", "multiple"}:
             status_ws.write_number(row_idx, 3, float(valor_num), mult_fmt)
+        elif is_percentage(format_key):
+            status_ws.write_number(row_idx, 3, float(valor_num), percent_formats[2])
         else:
             status_ws.write_number(row_idx, 3, float(valor_num), num_fmt)
 
