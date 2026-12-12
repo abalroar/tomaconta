@@ -11475,6 +11475,12 @@ def _gerar_excel_rankings_capital_dados_puros(
     output = BytesIO()
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df_export.to_excel(writer, index=False, sheet_name="indice_basileia")
+        percentual = writer.book.add_format({"num_format": "0.00%"})
+        pontos = writer.book.add_format({"num_format": '0.00" p.p."'})
+        for indice, nome in enumerate(df_export.columns):
+            if nome.endswith(("(%)", "(p.p.)")):
+                formato = percentual if nome.endswith("(%)") else pontos
+                writer.sheets["indice_basileia"].set_column(indice, indice, 20, formato)
         nota_df = pd.DataFrame(
             {
                 "nota": [

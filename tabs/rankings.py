@@ -14,6 +14,19 @@ import streamlit as st
 import time
 
 
+REFERENCIA_BASILEIA = 0.105
+
+
+def dados_capital_excel(quadro):
+    """As coordenadas do gráfico estão em pontos percentuais."""
+    saida = quadro.rename(columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
+    for coluna in saida:
+        if coluna.endswith("(%)"):
+            saida[coluna] = saida[coluna] / 100
+    saida["Referência comparativa (%)"] = REFERENCIA_BASILEIA
+    return saida
+
+
 def tabela_indicador(dados, indicador, periodos):
     """O gráfico e a tabela partem da mesma série numérica em unidade de origem."""
     ordem = dados["Instituição"].dropna().unique()
@@ -1141,7 +1154,7 @@ def render(api):
                                                 "Total: %{customdata[4]:.2f}%<extra></extra>"
                                             )
                                         )
-                                        if mostrar_data_labels:
+                                        if mostrar_data_labels and exibir_composicao:
                                             _configurar_labels_basileia_comparativo(
                                                 bar_trace,
                                                 df_comp,
@@ -1180,7 +1193,7 @@ def render(api):
                                         )
                                     ))
 
-                            MINIMO_REGULATORIO = 10.5
+                            referencia_display = REFERENCIA_BASILEIA * 100
 
                             fig_basileia.update_layout(
                                 title=(
@@ -1238,11 +1251,11 @@ def render(api):
                                     annotation_position='right',
                                 )
                             fig_basileia.add_hline(
-                                y=MINIMO_REGULATORIO,
+                                y=referencia_display,
                                 line_dash='solid',
                                 line_color='#E24B4A',
                                 line_width=1,
-                                annotation_text=f"Mín. reg.: {_formatar_br(MINIMO_REGULATORIO, 1, '%')}",
+                                annotation_text=f"Referência comparativa {_formatar_br(referencia_display, 1, '%')}",
                                 annotation_position='right',
                             )
 
@@ -1274,22 +1287,21 @@ def render(api):
                                 df_export_capital['Média AT1 (%)'] = media_at1
                                 df_export_capital['Média T2 (%)'] = media_t2
                                 df_export_capital['Média Basileia (%)'] = media_basileia
-                            df_export_capital['Mínimo Regulatório (%)'] = MINIMO_REGULATORIO
-
-                            for col in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)']:
-                                df_export_capital[col] = df_export_capital[col].apply(
-                                    lambda x: round(x, 2) if pd.notna(x) else None
-                                )
+                            df_export_capital['Referência comparativa (%)'] = referencia_display
 
                             with st.expander("Tabela dos dados do gráfico", expanded=False):
                                 df_tabela_capital = df_export_capital.copy()
                                 if "Período" in df_tabela_capital.columns:
                                     df_tabela_capital["Período"] = df_tabela_capital["Período"].apply(formatar_periodo_mm_yyyy)
-                                for col_fmt in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)', 'Média CET1 (%)', 'Média AT1 (%)', 'Média T2 (%)', 'Média Basileia (%)', 'Mínimo Regulatório (%)']:
+                                for col_fmt in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)', 'Média CET1 (%)', 'Média AT1 (%)', 'Média T2 (%)', 'Média Basileia (%)', 'Referência comparativa (%)']:
                                     if col_fmt in df_tabela_capital.columns:
                                         df_tabela_capital[col_fmt] = df_tabela_capital[col_fmt].apply(
                                             lambda v: _formatar_br(v, 2, "%") if pd.notna(v) else "N/D"
                                         )
+                                df_tabela_capital = df_tabela_capital.rename(
+                                    columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
+                                df_tabela_capital["Diferença vs Média (p.p.)"] = df_export_capital["Diferença vs Média (%)"].map(
+                                    lambda v: _formatar_br(v, 2, " p.p.") if pd.notna(v) else "N/D")
                                 st.dataframe(df_tabela_capital, width="stretch", hide_index=True)
                             if medias_capital_periodo:
                                 df_medias_capital = pd.DataFrame(medias_capital_periodo)
@@ -1305,7 +1317,7 @@ def render(api):
                             _popover_exportar("rankings_basileia", [(
                                 "Excel, dados",
                                 lambda: _gerar_excel_rankings_capital_dados_puros(
-                                    df_export=df_export_capital,
+                                    df_export=dados_capital_excel(df_export_capital),
                                     periodos_ref=list(periodo_resumo),
                                     bancos_referencia=list(bancos_selecionados),
                                     df_source=df_periodo_cap,
