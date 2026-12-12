@@ -6205,90 +6205,44 @@ def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
+    """Alinha o PL de abertura por instituição e exercício, inclusive com anos faltantes."""
+    datas = extrair_ano_mes_periodo(df["Período"])
+    base = df[["Instituição", "Período"]].copy()
+    base["Ano"] = datas.ano
+    base["Tri"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
+    base["pl_db"] = pd.to_numeric(df["Patrimônio Líquido"], errors="coerce")
+    dezembro = base.loc[base.Tri.eq(4)].drop_duplicates(["Instituição", "Ano"], keep="last")
+    abertura = dezembro.set_index(["Instituição", "Ano"])["pl_db"]
+    chaves = pd.MultiIndex.from_arrays([base["Instituição"], base.Ano - 1])
+    base["pl_dez_ant"] = abertura.reindex(chaves).to_numpy()
+    return base
+
+
 def _recalcular_roe_anualizado_df(df: pd.DataFrame) -> pd.DataFrame:
-    """Recalcula ROE anualizado no dataframe consolidado (multi-períodos).
-
-    Pré-condição recomendada: LL já normalizado para YTD consistente
-    via ``_normalizar_lucro_liquido``.
-    """
-    if df is None or df.empty:
+    colunas = {"Instituição", "Período", "Lucro Líquido Acumulado YTD", "Patrimônio Líquido"}
+    if df is None or df.empty or not colunas.issubset(df):
         return df
-    if not {"Instituição", "Período", "Lucro Líquido Acumulado YTD", "Patrimônio Líquido"}.issubset(df.columns):
-        return df
-
     out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    tri = pd.to_numeric(periodo_split[0], errors="coerce")
-    ano = pd.to_numeric(periodo_split[1], errors="coerce")
-
-    out["_tri_tmp"] = tri
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = ano
-    out["_mes_tmp"] = out["_tri_idx_tmp"].map({1: 3, 2: 6, 3: 9, 4: 12}).fillna(12)
-
-    pl_num = pd.to_numeric(out["Patrimônio Líquido"], errors="coerce")
-    ll_num = pd.to_numeric(out["Lucro Líquido Acumulado YTD"], errors="coerce")
-
-    # PL de dezembro do ano anterior por instituição/ano.
-    pl_dez = (
-        out[out["_tri_idx_tmp"] == 4]
-        .dropna(subset=["_ano_tmp"])
-        .sort_values(["Instituição", "_ano_tmp", "Período"])
-        .drop_duplicates(subset=["Instituição", "_ano_tmp"], keep="last")
-        .set_index(["Instituição", "_ano_tmp"])["Patrimônio Líquido"]
-    )
-
-    idx_prev = pd.MultiIndex.from_arrays(
-        [out["Instituição"].values, (out["_ano_tmp"] - 1).values],
-        names=["Instituição", "_ano_tmp"],
-    )
-    pl_dez_prev = pd.to_numeric(pl_dez.reindex(idx_prev).to_numpy(), errors="coerce")
-
-    roe = _calcular_roe_anualizado(ll_num, pl_num, pl_dez_prev, out["_mes_tmp"])
+    base = _base_roe(df)
+    lucro = pd.to_numeric(df["Lucro Líquido Acumulado YTD"], errors="coerce")
+    roe = _calcular_roe_anualizado(lucro, base.pl_db, base.pl_dez_ant, base.Tri * 3)
     out["ROE Ac. Anualizado (%)"] = roe
     out["ROE Ac. YTD an. (%)"] = roe
-
-    return out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp", "_mes_tmp"], errors="ignore")
+    return out
 
 
 def _recalcular_roe_trimestral_df(df: pd.DataFrame) -> pd.DataFrame:
-    """Calcula ROE trimestral anualizado com PL médio (Dez ano anterior vs período)."""
-    if df is None or df.empty:
+    colunas = {"Instituição", "Período", "Lucro Líquido Trimestral", "Patrimônio Líquido"}
+    if df is None or df.empty or not colunas.issubset(df):
         return df
-    cols_obrig = {"Instituição", "Período", "Lucro Líquido Trimestral", "Patrimônio Líquido"}
-    if not cols_obrig.issubset(df.columns):
-        return df
-
     out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce")
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
-
-    out["ROE trimestral anualizado (%)"] = np.nan
-
-    for instituicao, idx in out.groupby("Instituição", dropna=False, observed=False).groups.items():
-        _ = instituicao
-        g = out.loc[idx].copy().sort_values(["_ano_tmp", "_tri_idx_tmp", "Período"])
-        pl_atual = pd.to_numeric(g["Patrimônio Líquido"], errors="coerce")
-
-        pl_dez_por_ano = (
-            g[g["_tri_idx_tmp"] == 4]
-            .dropna(subset=["_ano_tmp"])
-            .sort_values(["_ano_tmp", "Período"])
-            .drop_duplicates(subset=["_ano_tmp"], keep="last")
-            .set_index("_ano_tmp")["Patrimônio Líquido"]
-        )
-        idx_prev_ano = (g["_ano_tmp"] - 1).values
-        pl_dez_anterior = pd.to_numeric(pl_dez_por_ano.reindex(idx_prev_ano).to_numpy(), errors="coerce")
-
-        ll_trimestral = pd.to_numeric(g["Lucro Líquido Trimestral"], errors="coerce")
-        pl_medio = (pl_atual + pl_dez_anterior) / 2
-        ll_anualizado = ll_trimestral * 4
-        roe_tri = ll_anualizado / pl_medio.where(pl_medio > 0, np.nan) * 100
-        out.loc[g.index, "ROE trimestral anualizado (%)"] = roe_tri.to_numpy()
-
-    return out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp"], errors="ignore")
+    base = _base_roe(df)
+    lucro = pd.to_numeric(df["Lucro Líquido Trimestral"], errors="coerce")
+    out["ROE trimestral anualizado (%)"] = _calcular_roe_anualizado(
+        lucro, base.pl_db, base.pl_dez_ant, 3
+    ).where(base.Tri.notna())
+    return out
 
 
 def _formatar_ptbr_memoria_roe(valor, tipo: str = "monetario") -> str:
@@ -6301,7 +6255,7 @@ def _formatar_ptbr_memoria_roe(valor, tipo: str = "monetario") -> str:
         return "—"
 
     if tipo == "percentual":
-        base = f"{valor_f:,.2f}%"
+        base = f"{valor_f * 100:,.2f}%"
         return base.replace(",", "X").replace(".", ",").replace("X", ".")
 
     return _formatar_monetario_br_inteligente(valor_f, decimais=2, usar_sufixo_mm_maiusculo=True)
@@ -6316,60 +6270,11 @@ def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: lis
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[
-        (df_base["Instituição"].isin(instituicoes))
-        & (df_base["Período"].isin(periodos))
-    ].copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["_tri_idx"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte["_ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte = recorte.dropna(subset=["_tri_idx", "_ano"]).copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    recorte["_tri_idx"] = recorte["_tri_idx"].astype(int)
-    recorte["_ano"] = recorte["_ano"].astype(int)
-    recorte["ll_reportado"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    recorte["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce") if "Lucro Líquido Trimestral" in recorte.columns else np.nan
-    recorte["pl_db"] = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    idx_last = recorte.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_last].copy()
-
-    lookup = recorte.set_index(["Instituição", "_ano", "_tri_idx"])
-
-    # --- Lookup auxiliar: incluir períodos de dezembro do ano anterior, buscando de
-    # df_base (sem filtro de período) para que pl_dez_ant não fique NaN.
-    periodos_auxiliares: set[str] = set()
-    for _per in periodos:
-        per_dez = _periodo_dez_ano_anterior(_per)
-        if per_dez:
-            periodos_auxiliares.add(per_dez)
-    periodos_auxiliares -= set(periodos)
-
-    if periodos_auxiliares:
-        _aux = df_base[
-            df_base["Instituição"].isin(instituicoes)
-            & df_base["Período"].isin(periodos_auxiliares)
-        ].copy()
-        if not _aux.empty:
-            _ps = _aux["Período"].astype(str).str.split("/", expand=True)
-            _aux["_tri_idx"] = pd.to_numeric(_ps[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-            _aux["_ano"] = pd.to_numeric(_ps[1], errors="coerce")
-            _aux = _aux.dropna(subset=["_tri_idx", "_ano"]).copy()
-            _aux["_tri_idx"] = _aux["_tri_idx"].astype(int)
-            _aux["_ano"] = _aux["_ano"].astype(int)
-            _aux["ll_reportado"] = pd.to_numeric(_aux.get("Lucro Líquido Acumulado YTD"), errors="coerce")
-            _aux["ll_trimestral"] = pd.to_numeric(_aux.get("Lucro Líquido Trimestral"), errors="coerce") if "Lucro Líquido Trimestral" in _aux.columns else np.nan
-            _aux["pl_db"] = pd.to_numeric(_aux["Patrimônio Líquido"], errors="coerce")
-            _idx_last_aux = _aux.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-            _aux = _aux.loc[_idx_last_aux].copy()
-            _lookup_aux = _aux.set_index(["Instituição", "_ano", "_tri_idx"])
-            lookup = pd.concat([_lookup_aux, lookup])
-            lookup = lookup[~lookup.index.duplicated(keep="last")]
+    recorte = df_base[df_base["Instituição"].isin(instituicoes)]
+    base = _base_roe(recorte)
+    base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
+    base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
+    lookup = base.drop_duplicates(["Instituição", "Período"], keep="last").set_index(["Instituição", "Período"])
 
     componentes_ordem = [
         "LL acumulado YTD (R$)",
@@ -6383,31 +6288,19 @@ def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: lis
     rows = []
     for instituicao in instituicoes:
         for periodo in periodos:
-            partes = str(periodo).split("/")
-            if len(partes) != 2:
+            _, mes = ano_mes(periodo)
+            if (instituicao, periodo) not in lookup.index:
                 continue
-            tri = _parte_periodo_para_trimestre_idx(partes[0])
-            ano = pd.to_numeric(partes[1], errors="coerce")
-            if tri is None or pd.isna(ano):
-                continue
-            ano = int(ano)
-
-            if (instituicao, ano, tri) in lookup.index:
-                base = lookup.loc[(instituicao, ano, tri)]
-                ll_reportado = pd.to_numeric(base.get("ll_reportado"), errors="coerce")
-                ll_tri = pd.to_numeric(base.get("ll_trimestral"), errors="coerce") if "ll_trimestral" in lookup.columns else np.nan
-                pl_db = pd.to_numeric(base.get("pl_db"), errors="coerce")
-            else:
-                ll_reportado = np.nan
-                ll_tri = np.nan
-                pl_db = np.nan
-
+            registro = lookup.loc[(instituicao, periodo)]
+            pl_dez_ant = registro["pl_dez_ant"]
+            pl_db = registro["pl_db"]
+            ll_reportado = registro["ll_ytd"]
+            ll_tri = registro["ll_trimestral"]
             ll_x4 = ll_tri * 4 if pd.notna(ll_tri) else np.nan
-            pl_dez_ant = pd.to_numeric(lookup["pl_db"].get((instituicao, ano - 1, 4), np.nan), errors="coerce")
             pl_medio = (pl_dez_ant + pl_db) / 2 if pd.notna(pl_dez_ant) and pd.notna(pl_db) else np.nan
             roe_formula = np.nan
             if pd.notna(pl_medio) and pl_medio > 0 and pd.notna(ll_x4):
-                roe_formula = (ll_x4 / pl_medio) * 100
+                roe_formula = ll_x4 / pl_medio
 
             valores = [
                 ll_reportado,
@@ -6459,7 +6352,7 @@ def _build_memoria_calculo_cet1_rankings(
         per = row["Período"]
         cp = pd.to_numeric(row.get("Capital Principal"), errors="coerce")
         rwa = pd.to_numeric(row.get("RWA Total"), errors="coerce")
-        cet1 = (cp / rwa * 100) if pd.notna(cp) and pd.notna(rwa) and rwa > 0 else np.nan
+        cet1 = (cp / rwa) if pd.notna(cp) and pd.notna(rwa) and rwa > 0 else np.nan
         valores = [cp, rwa, cet1]
         for ordem, (comp, val) in enumerate(zip(componentes_ordem, valores), start=1):
             rows.append({"Instituição": inst, "Período": per, "componente": comp, "valor": val, "ordem": ordem})
@@ -6505,7 +6398,7 @@ def _build_memoria_calculo_basileia_rankings(
         if pd.isna(n2):
             n2 = 0.0
         pr = (cp + cc + n2) if pd.notna(cp) else np.nan
-        basileia = (pr / rwa * 100) if pd.notna(pr) and pd.notna(rwa) and rwa > 0 else np.nan
+        basileia = (pr / rwa) if pd.notna(pr) and pd.notna(rwa) and rwa > 0 else np.nan
         valores = [cp, cc, n2, pr, rwa, basileia]
         for ordem, (comp, val) in enumerate(zip(componentes_ordem, valores), start=1):
             rows.append({"Instituição": inst, "Período": per, "componente": comp, "valor": val, "ordem": ordem})
@@ -6522,56 +6415,12 @@ def _build_memoria_calculo_roe_ac_rankings(
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[
-        (df_base["Instituição"].isin(instituicoes)) & (df_base["Período"].isin(periodos))
-    ].copy()
-    if recorte.empty:
-        return pd.DataFrame()
+    recorte = df_base[df_base["Instituição"].isin(instituicoes)]
+    base = _base_roe(recorte)
+    base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
+    base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
+    lookup = base.drop_duplicates(["Instituição", "Período"], keep="last").set_index(["Instituição", "Período"])
 
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["_tri_idx"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte["_ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte = recorte.dropna(subset=["_tri_idx", "_ano"]).copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    recorte["_tri_idx"] = recorte["_tri_idx"].astype(int)
-    recorte["_ano"] = recorte["_ano"].astype(int)
-    recorte["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    recorte["pl_db"] = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    idx_last = recorte.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_last].copy()
-    lookup = recorte.set_index(["Instituição", "_ano", "_tri_idx"])
-
-    # Lookup auxiliar: incluir dezembro do ano anterior
-    periodos_auxiliares: set[str] = set()
-    for _per in periodos:
-        per_dez = _periodo_dez_ano_anterior(_per)
-        if per_dez:
-            periodos_auxiliares.add(per_dez)
-    periodos_auxiliares -= set(periodos)
-
-    if periodos_auxiliares:
-        _aux = df_base[
-            df_base["Instituição"].isin(instituicoes) & df_base["Período"].isin(periodos_auxiliares)
-        ].copy()
-        if not _aux.empty:
-            _ps = _aux["Período"].astype(str).str.split("/", expand=True)
-            _aux["_tri_idx"] = pd.to_numeric(_ps[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-            _aux["_ano"] = pd.to_numeric(_ps[1], errors="coerce")
-            _aux = _aux.dropna(subset=["_tri_idx", "_ano"]).copy()
-            _aux["_tri_idx"] = _aux["_tri_idx"].astype(int)
-            _aux["_ano"] = _aux["_ano"].astype(int)
-            _aux["ll_ytd"] = pd.to_numeric(_aux.get("Lucro Líquido Acumulado YTD"), errors="coerce")
-            _aux["pl_db"] = pd.to_numeric(_aux["Patrimônio Líquido"], errors="coerce")
-            _idx_last_aux = _aux.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-            _aux = _aux.loc[_idx_last_aux].copy()
-            _lookup_aux = _aux.set_index(["Instituição", "_ano", "_tri_idx"])
-            lookup = pd.concat([_lookup_aux, lookup])
-            lookup = lookup[~lookup.index.duplicated(keep="last")]
-
-    _mes_map = {1: 3, 2: 6, 3: 9, 4: 12}
     componentes_ordem = [
         "LL acumulado YTD (R$)",
         "Fator de anualização",
@@ -6584,31 +6433,19 @@ def _build_memoria_calculo_roe_ac_rankings(
     rows = []
     for instituicao in instituicoes:
         for periodo in periodos:
-            partes = str(periodo).split("/")
-            if len(partes) != 2:
+            _, mes = ano_mes(periodo)
+            if (instituicao, periodo) not in lookup.index:
                 continue
-            tri = _parte_periodo_para_trimestre_idx(partes[0])
-            ano = pd.to_numeric(partes[1], errors="coerce")
-            if tri is None or pd.isna(ano):
-                continue
-            ano = int(ano)
-            mes = _mes_map.get(tri, 12)
-
-            if (instituicao, ano, tri) in lookup.index:
-                base = lookup.loc[(instituicao, ano, tri)]
-                ll_ytd = pd.to_numeric(base.get("ll_ytd"), errors="coerce")
-                pl_db = pd.to_numeric(base.get("pl_db"), errors="coerce")
-            else:
-                ll_ytd = np.nan
-                pl_db = np.nan
-
+            registro = lookup.loc[(instituicao, periodo)]
+            pl_dez_ant = registro["pl_dez_ant"]
+            pl_db = registro["pl_db"]
+            ll_ytd = registro["ll_ytd"]
             fator = _fator_anualizacao(mes)
             ll_anualizado = ll_ytd * fator if pd.notna(ll_ytd) else np.nan
-            pl_dez_ant = pd.to_numeric(lookup["pl_db"].get((instituicao, ano - 1, 4), np.nan), errors="coerce")
             pl_medio = (pl_dez_ant + pl_db) / 2 if pd.notna(pl_dez_ant) and pd.notna(pl_db) else np.nan
             roe_formula = np.nan
             if pd.notna(pl_medio) and pl_medio > 0 and pd.notna(ll_anualizado):
-                roe_formula = (ll_anualizado / pl_medio) * 100
+                roe_formula = ll_anualizado / pl_medio
 
             # Fator formatado como texto (e.g. "4× (12/3)")
             fator_val = fator
@@ -6638,39 +6475,10 @@ def _calcular_roe_alinhado_peers_para_instituicao(df_base: pd.DataFrame, institu
     if recorte.empty:
         return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
 
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["Ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte["Tri"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte = recorte.dropna(subset=["Ano", "Tri"]).copy()
-    if recorte.empty:
-        return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
-
-    recorte["Ano"] = recorte["Ano"].astype(int)
-    recorte["Tri"] = recorte["Tri"].astype(int)
-
-    idx_ult = recorte.groupby(["Ano", "Tri"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_ult].sort_values(["Ano", "Tri"]).copy()
-
-    ll = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    pl_t = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    pl_dez_prev = (
-        recorte.assign(_pl=pl_t)
-        .loc[recorte["Tri"] == 4]
-        .groupby("Ano", observed=False)["_pl"]
-        .last()
-        .shift(1)
-        .rename("_pl_dez_prev")
-    )
-    recorte = recorte.merge(pl_dez_prev, left_on="Ano", right_index=True, how="left")
-
-    mes = pd.to_numeric(recorte["Tri"], errors="coerce").map({1: 3, 2: 6, 3: 9, 4: 12})
-    recorte["ROE Ac. Anualizado (%)"] = pd.to_numeric(
-        _calcular_roe_anualizado(ll, pl_t, recorte["_pl_dez_prev"], mes),
-        errors="coerce",
-    )
-
-    return recorte[["Ano", "Tri", "ROE Ac. Anualizado (%)"]]
+    base = _base_roe(recorte)
+    base["ROE Ac. Anualizado (%)"] = _recalcular_roe_anualizado_df(recorte)["ROE Ac. Anualizado (%)"]
+    return (base.dropna(subset=["Ano", "Tri"]).drop_duplicates(["Ano", "Tri"], keep="last")
+            .sort_values(["Ano", "Tri"])[["Ano", "Tri", "ROE Ac. Anualizado (%)"]])
 
 
 def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
