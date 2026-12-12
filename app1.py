@@ -13489,7 +13489,7 @@ def _get_rankings_lucro_ytd_df(
         principal_token,
         alias_sig,
         periodos_filter,
-        ("Instituição", "Período", "Lucro Líquido Acumulado YTD", "Lucro Líquido"),
+        ("Instituição", "Período", "CodInst", "Lucro Líquido Acumulado YTD", "Lucro Líquido", "Trace::Lucro Líquido Semestral"),
     )
     if df is None or df.empty:
         return pd.DataFrame()
@@ -13500,7 +13500,6 @@ def _get_rankings_lucro_ytd_df(
     if not set(colunas_base).issubset(df.columns):
         return pd.DataFrame()
 
-    df = df[colunas_base].copy()
     df = _normalizar_lucro_liquido(df)
     return _normalizar_instituicoes_rankings_leve(df)
 
