@@ -27,7 +27,7 @@ from .derived_metrics import (
     _media_captacoes_ytd,
     _prepare_base_dre,
     _prepare_base_principal,
-    normalizar_lucro_liquido,
+    normalizar_resultado as _normalize_principal_metrics,
     custo_credito_assinado,
     componentes_carteira,
     CARTEIRA_LEGACY_COLUMNS,
@@ -909,51 +909,6 @@ def _validate_critical_screens_semantics(df: Optional[pd.DataFrame]) -> Dict[str
             issues["qualidade_available_without_perda"] = invalid_quality
 
     return issues
-
-
-def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
-    if df is None or df.empty:
-        return df
-
-    out = df.copy()
-    periodo = out["Período"].astype(str).map(ano_mes)
-    out["_ano_tmp"] = pd.to_numeric(periodo.str[0], errors="coerce")
-    meses = pd.to_numeric(periodo.str[1], errors="coerce")
-    out["_mes_tmp"] = meses.where(meses.isin([3, 6, 9, 12]))
-    out["_tri_idx_tmp"] = out["_mes_tmp"] / 3
-
-    ll_col = "Lucro Líquido Acumulado YTD"
-    pl_col = "Patrimônio Líquido"
-    if ll_col in out.columns:
-        out = normalizar_lucro_liquido(out)
-
-    if {ll_col, pl_col}.issubset(out.columns):
-        ll_num = pd.to_numeric(out[ll_col], errors="coerce")
-        pl_num = pd.to_numeric(out[pl_col], errors="coerce")
-        pl_dez = (
-            out[out["_tri_idx_tmp"] == 4]
-            .dropna(subset=["_ano_tmp"])
-            .sort_values(["InstituiçãoKey", "_ano_tmp", "Período"])
-            .drop_duplicates(subset=["InstituiçãoKey", "_ano_tmp"], keep="last")
-            .set_index(["InstituiçãoKey", "_ano_tmp"])[pl_col]
-        )
-        idx_prev = pd.MultiIndex.from_arrays(
-            [out["InstituiçãoKey"].values, (out["_ano_tmp"] - 1).values],
-            names=["InstituiçãoKey", "_ano_tmp"],
-        )
-        pl_dez_prev = pd.to_numeric(pl_dez.reindex(idx_prev).to_numpy(), errors="coerce")
-        pl_medio = (pl_num + pl_dez_prev) / 2
-        fator_anualizacao = 12 / out["_mes_tmp"]
-        roe = (fator_anualizacao * ll_num) / pl_medio.where(pl_medio > 0, np.nan)
-        out["ROE Ac. Anualizado (%)"] = roe
-        out["ROE Ac. YTD an. (%)"] = roe
-        out["Trace::PL Dez Ano Anterior"] = pl_dez_prev
-        out["Trace::Fator Anualização"] = fator_anualizacao
-        ll_trimestral = pd.to_numeric(out.get("Lucro Líquido Trimestral"), errors="coerce")
-        roe_tri = (ll_trimestral * 4.0) / pl_medio.where(pl_medio > 0, np.nan)
-        out["ROE trimestral anualizado (%)"] = roe_tri
-
-    return out.drop(columns=["_tri_idx_tmp", "_ano_tmp", "_mes_tmp"], errors="ignore")
 
 
 def _prepare_frame(

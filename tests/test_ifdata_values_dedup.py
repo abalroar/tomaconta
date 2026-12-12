@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from utils.ifdata_cache import extractor
+from utils.ifdata_cache.principal import PrincipalCache, PrincipalIndividualCache
 from utils.ifdata_cache.derived_metrics import build_individual_derived_metrics
 from utils.ifdata_cache.release_ops import DERIVED_TARGET_SPECS
 
@@ -25,7 +26,7 @@ def test_raw_api_identical_triplication_is_deduplicated_before_any_report_pivot(
     assert not result.duplicated(["CodInst", "Conta", "NomeColuna"]).any()
 
 
-def test_summary_triplication_preserves_official_value_and_decimal_ratio(monkeypatch):
+def test_summary_triplication_preserves_official_value_without_fake_ytd(monkeypatch):
     monkeypatch.setattr(extractor, "extrair_valores", lambda *args, **kwargs: pd.DataFrame(rows() * 3))
     monkeypatch.setattr(extractor, "extrair_cadastro", lambda *args: pd.DataFrame({
         "CodInst": ["60701190"], "NomeInstituicao": ["ITAÚ UNIBANCO S.A."]}))
@@ -33,7 +34,25 @@ def test_summary_triplication_preserves_official_value_and_decimal_ratio(monkeyp
     assert len(result) == 1
     assert result.iloc[0]["Ativo Total"] == rows()[0]["Saldo"]
     assert result.iloc[0]["Lucro Líquido"] == rows()[1]["Saldo"]
-    assert result.iloc[0]["ROE Ac. YTD an. (%)"] == pytest.approx(rows()[1]["Saldo"] / rows()[2]["Saldo"] * 4 / 3)
+    assert pd.isna(result.iloc[0]["Lucro Líquido Acumulado YTD"])
+    assert pd.isna(result.iloc[0]["ROE Ac. YTD an. (%)"])
+
+
+@pytest.mark.parametrize("classe,base", [(PrincipalCache, 150), (PrincipalIndividualCache, 200)])
+def test_resumo_recompoe_lucro_ao_salvar_historico_sem_alterar_publicado(tmp_path, classe, base):
+    cache = classe(tmp_path)
+    dados = pd.DataFrame({
+        "Instituição": ["Banco A"] * 3, "Período": ["4/2024", "2/2025", "3/2025"],
+        "CodInst": ["00000001"] * 3, "Patrimônio Líquido": [100, 150, 200],
+        "Lucro Líquido": [2., 50., 10.], "Lucro Líquido Acumulado YTD": [2., 50., 10.],
+        "ROE Ac. YTD an. (%)": [1., 2., 3.],
+    })
+    assert cache.salvar_local(dados).sucesso
+    valores = cache.carregar_local().dados.set_index("Período")
+    assert valores.at["3/2025", "Lucro Líquido"] == 10
+    assert valores.at["3/2025", "Lucro Líquido Acumulado YTD"] == 60
+    assert valores.at["3/2025", "ROE Ac. YTD an. (%)"] == pytest.approx((60 * 4 / 3) / base)
+    assert pd.isna(valores.at["4/2024", "Lucro Líquido Acumulado YTD"])
 
 
 def test_same_official_cell_with_conflicting_value_is_not_aggregated_or_chosen():

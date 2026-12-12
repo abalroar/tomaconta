@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-10-10T20:26:16.191169+00:00",
+  "timestamp_salvamento": "2026-12-12T20:03:45.132259",
   "fonte": "ifdata_web",
   "total_registros": 28114,
   "colunas": [
@@ -108,9 +108,12 @@
       },
       "individual_identity": "CodInst",
       "individual_scope": "Rel. 1 + Rel. 4; sem Rel. 2/16 prudencial"
-    }
+    },
+    "lucro_liquido": "Semestral em Lucro Líquido. YTD do segundo semestre requer junho da mesma instituição.",
+    "base_roe": "PL atual"
   },
-  "publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
-  "sha256": "1f46c2bca56ccde4531f09aa6235e164b152a26fa1da76e7d6aa053234868724",
-  "release_tag": "v1.1-cache"
+  "sha256": "fd8cabea03c60ec24e96badb47cd143136ca41f3643d1cfa0b186f171226317b",
+  "release_tag": "v1.1-cache",
+  "baseline_publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }

@@ -410,6 +410,52 @@ def normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def normalizar_resultado(df: pd.DataFrame, *, individual: bool = False) -> pd.DataFrame:
+    """Normaliza lucro e ROE do Resumo pelo histórico do perímetro selecionado."""
+    if df is None or df.empty or "Lucro Líquido Acumulado YTD" not in df:
+        return df
+    out = normalizar_lucro_liquido(df)
+    if "Patrimônio Líquido" not in out:
+        return out
+
+    periodo = out["Período"].astype(str).map(_parse_periodo)
+    ano = pd.to_numeric(periodo.str[0], errors="coerce")
+    mes = pd.to_numeric(periodo.str[1], errors="coerce")
+    fator = 12 / mes.where(mes.isin([3, 6, 9, 12]))
+    pl = _coerce_numeric(out["Patrimônio Líquido"])
+    if individual:
+        base = pl
+    else:
+        # O ROE prudencial exige dezembro do ano anterior e PL atual da mesma IF.
+        chave = "InstituiçãoKey" if "InstituiçãoKey" in out else "Instituição"
+        abertura = pd.DataFrame({"IF": out[chave], "Ano": ano, "PL": pl})
+        dezembro = abertura[mes.eq(12)].drop_duplicates(["IF", "Ano"], keep=False)
+        indice = pd.MultiIndex.from_arrays([out[chave], ano - 1])
+        anterior = dezembro.set_index(["IF", "Ano"])["PL"].reindex(indice).to_numpy()
+        out["Trace::PL Dez Ano Anterior"] = anterior
+        base = (pl + anterior) / 2
+    base = base.where(base > 0)
+    out["Trace::Fator Anualização"] = fator
+    out["ROE Ac. Anualizado (%)"] = out["Lucro Líquido Acumulado YTD"] * fator / base
+    out["ROE Ac. YTD an. (%)"] = out["ROE Ac. Anualizado (%)"]
+    out["ROE trimestral anualizado (%)"] = out["Lucro Líquido Trimestral"] * 4 / base
+    return out
+
+
+def atualizar_resultado_resumo(df: pd.DataFrame, *, individual: bool) -> pd.DataFrame:
+    """Recalcula só as colunas derivadas do Rel. 1, mantendo a rubrica semestral."""
+    if not isinstance(df, pd.DataFrame) or not {"Lucro Líquido", "Período", "Instituição"}.issubset(df):
+        return df
+    out = df.copy()
+    ytd = "Lucro Líquido Acumulado YTD"
+    out[ytd] = out["Lucro Líquido"]
+    calculado = normalizar_resultado(out, individual=individual)
+    out[ytd] = calculado[ytd]
+    if "Patrimônio Líquido" in out:
+        out["ROE Ac. YTD an. (%)"] = calculado["ROE Ac. YTD an. (%)"]
+    return out
+
+
 def _anualizar_serie_por_periodo(serie_valor: pd.Series, periodos: pd.Series) -> pd.Series:
     """Aplica fator 12/meses com base no período informado."""
     meses = periodos.astype(str).apply(lambda x: _parse_periodo(x)[1])

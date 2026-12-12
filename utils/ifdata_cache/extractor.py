@@ -386,7 +386,9 @@ def extrair_resumo(
     df_pivot["Período"] = periodo_api_para_exibicao(periodo)
 
     # 8. Calcular métricas derivadas
-    df_pivot = _calcular_metricas_derivadas(df_pivot, periodo)
+    df_pivot = _calcular_metricas_derivadas(
+        df_pivot, periodo, individual=tipo_instituicao == TIPO_INSTITUICAO_INDIVIDUAL,
+    )
 
     # 9. Remover CodInst quando não for necessário preservar chave estável
     if not manter_codinst and "CodInst" in df_pivot.columns:
@@ -409,32 +411,16 @@ def extrair_resumo(
 
 
 
-def _calcular_metricas_derivadas(df: pd.DataFrame, periodo: str) -> pd.DataFrame:
-    """Calcula métricas derivadas (ROE, ratios, etc.)."""
+def _calcular_metricas_derivadas(
+    df: pd.DataFrame, periodo: str, *, individual: bool = False,
+) -> pd.DataFrame:
+    """Extrai uma competência. Acumulados incompletos aguardam o histórico."""
+    from .derived_metrics import atualizar_resultado_resumo
+
     df = df.copy()
-
-    # Lucro Líquido Acumulado YTD
-    if "Lucro Líquido" in df.columns:
-        mes = periodo[4:6]
-        mes_int = int(mes) if str(mes).isdigit() else None
-        fator = 12 / mes_int if mes_int else 1
-        df["Lucro Líquido Acumulado YTD"] = df["Lucro Líquido"]
-        # Nota: o Lucro Líquido já vem acumulado do BCB
-
-    # ROE Acumulado YTD Anualizado (%)
-    if "Lucro Líquido" in df.columns and "Patrimônio Líquido" in df.columns:
-        mes = periodo[4:6]
-        mes_int = int(mes) if str(mes).isdigit() else None
-        fator = 12 / mes_int if mes_int else 1
-
-        # ROE = (Lucro / PL) * fator_anualização
-        # Armazenado como decimal (0-1), não percentual
-        df["ROE Ac. YTD an. (%)"] = df.apply(
-            lambda row: (row["Lucro Líquido"] / row["Patrimônio Líquido"] * fator)
-            if pd.notna(row["Patrimônio Líquido"]) and row["Patrimônio Líquido"] != 0
-            else None,
-            axis=1
-        )
+    if "Período" not in df:
+        df["Período"] = periodo_api_para_exibicao(periodo)
+    df = atualizar_resultado_resumo(df, individual=individual)
 
     # Crédito/Captações (%)
     if "Carteira de Crédito" in df.columns and "Captações" in df.columns:

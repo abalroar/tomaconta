@@ -1,5 +1,7 @@
 """Confere o parquet consumido pelo aplicativo com as referências da auditoria."""
 
+import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -61,3 +63,32 @@ def test_original_reversao_reduz_custos_em_cada_perimetro(perimetro, instituicao
         row = _registro("2/2026", instituicao, [carteira, renda])
         assert row[carteira] == pytest.approx(dados[carteira])
         assert row[renda] == pytest.approx(dados[renda])
+
+
+@pytest.mark.parametrize("nome, instituicao", [
+    ("principal", "ITAU - PRUDENCIAL"),
+    ("principal_individual", "ITAÚ UNIBANCO S.A."),
+])
+def test_resumo_bundled_reconcilia_semestres_e_roe_com_bases_do_perimetro(nome, instituicao):
+    df = pd.read_parquet(
+        BUNDLED / nome / "dados.parquet",
+        filters=[("Período", "in", ["4/2024", "2/2025", "4/2025"]), ("Instituição", "=", instituicao)],
+        columns=["Período", "Lucro Líquido", "Lucro Líquido Acumulado YTD", "Patrimônio Líquido", "ROE Ac. YTD an. (%)"],
+    ).set_index("Período")
+    anual = df.at["2/2025", "Lucro Líquido"] + df.at["4/2025", "Lucro Líquido"]
+    pl = df.at["4/2025", "Patrimônio Líquido"]
+    if nome == "principal":
+        pl = (pl + df.at["4/2024", "Patrimônio Líquido"]) / 2
+    assert df.at["4/2025", "Lucro Líquido Acumulado YTD"] == pytest.approx(anual, abs=.01)
+    assert df.at["4/2025", "ROE Ac. YTD an. (%)"] == pytest.approx(anual / pl)
+
+
+@pytest.mark.parametrize("nome", [
+    "capital", "principal", "principal_individual", "critical_screens",
+    "derived_metrics", "derived_metrics_individual",
+])
+def test_digest_do_pacote_identifica_o_parquet_consumido(nome):
+    pasta = BUNDLED / nome
+    metadados = json.loads((pasta / "metadata.json").read_text(encoding="utf-8"))
+    with (pasta / "dados.parquet").open("rb") as arquivo:
+        assert hashlib.file_digest(arquivo, "sha256").hexdigest() == metadados["sha256"]
