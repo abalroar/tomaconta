@@ -1318,17 +1318,7 @@ def _build_dre_ratios_lookup(
             df_dre_base, pd.to_numeric(df_dre_base[col_desp_captacao], errors="coerce")
         )
         desp_anualizada = _anualizar_serie_por_periodo(desp_ytd, periodos)
-        df_merge = df_dre_base[["Instituição", "Período"]].copy().merge(
-            df_principal_base,
-            on=["Instituição", "Período"],
-            how="left",
-            suffixes=("", "_principal"),
-        )
-        capt_media_ytd = _media_captacoes_ytd(
-            df_merge["Instituição"],
-            df_merge["Período"],
-            df_merge["Captações"],
-        )
+        capt_media_ytd = _media_captacoes_ytd(df_dre_base, df_principal_base)
         denominador_valido = capt_media_ytd.notna() & (capt_media_ytd != 0)
         ratio_capt = desp_anualizada.where(denominador_valido) / capt_media_ytd.where(denominador_valido)
     else:

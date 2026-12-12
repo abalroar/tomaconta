@@ -518,22 +518,15 @@ def _anualizar_serie_por_periodo(serie_valor: pd.Series, periodos: pd.Series) ->
     return serie_valor * fator_anualizacao
 
 
-def _media_captacoes_ytd(
-    instituicoes: pd.Series,
-    periodos: pd.Series,
-    captacoes: pd.Series,
-) -> pd.Series:
-    """Calcula média simples YTD das captações por instituição/ano."""
-    df_aux = pd.DataFrame(
-        {
-            "Instituição": instituicoes,
-            "Período": periodos.astype(str),
-            "Captações": _coerce_numeric(captacoes),
-        }
+def _media_captacoes_ytd(df_dre: pd.DataFrame, principal: pd.DataFrame) -> pd.Series:
+    """Alinha o saldo na competência e usa a identidade do fluxo para a média do ano."""
+    chaves = ["Instituição", "Período"]
+    saldos = df_dre[chaves].merge(
+        principal.drop_duplicates(chaves, keep=False), on=chaves, how="left", validate="many_to_one"
     )
-    ano_mes = df_aux["Período"].apply(_parse_periodo)
-    df_aux["Ano"] = ano_mes.str[0]
-    df_aux["Mes"] = ano_mes.str[1]
+    saldos.index = df_dre.index
+    df_aux = _base_fluxo_semestral(df_dre, saldos["Captações"]).rename(columns={"Valor": "Captações"})
+    df_aux["Período"] = df_dre["Período"].astype(str)
     df_aux["_ord"] = range(len(df_aux))
     df_aux["Captações_Média_YTD"] = pd.NA
 
@@ -606,6 +599,8 @@ def _prepare_base_dre(df_dre: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, str
             continue
         df_base[col] = _coerce_numeric(df_base[col])
 
+    if "CodInst" in df_dre:
+        df_base["CodInst"] = df_dre["CodInst"]
     return df_base, colunas
 
 
@@ -823,14 +818,6 @@ def build_derived_metrics(
     desp_captacao_ytd = _acumular_dre_ytd_por_periodo(df_base, desp_captacao)
     desp_captacao_anualizada = _anualizar_serie_por_periodo(desp_captacao_ytd, periodos)
 
-    df_merge = df_base[["Instituição", "Período"]].copy()
-    df_merge = df_merge.merge(
-        df_principal_base,
-        on=["Instituição", "Período"],
-        how="left",
-        suffixes=("", "_principal"),
-    )
-
     dados_metricas = []
 
     serie_metric_2 = _safe_ratio(
@@ -843,7 +830,7 @@ def build_derived_metrics(
 
     serie_metric_3 = _safe_ratio(
         desp_captacao_anualizada,
-        _media_captacoes_ytd(df_merge["Instituição"], df_merge["Período"], df_merge["Captações"]),
+        _media_captacoes_ytd(df_base, df_principal_base),
         METRIC_DESP_CAPT,
         denominador_counts,
     )

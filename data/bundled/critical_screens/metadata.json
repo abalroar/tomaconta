@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:30:21.731144",
+  "timestamp_salvamento": "2026-12-12T20:34:18.838103",
   "fonte": "materialized",
   "total_registros": 64767,
   "colunas": [
@@ -13929,22 +13929,30 @@
         "Trace::Lucro Líquido Semestral",
         "Trace::Capital::Patrimônio de Referência",
         "Trace::Capital::Índice CET1 Publicado",
-        "Trace::Capital::Índice Basileia Publicado"
+        "Trace::Capital::Índice Basileia Publicado",
+        "Desp Captação / Captação",
+        "Trace::Desp Captação::Despesa YTD",
+        "Trace::Desp Captação::Despesa Anualizada",
+        "Trace::Desp Captação::Captações Média YTD",
+        "Trace::Custo de Crédito::PDD Crédito YTD",
+        "Trace::Custo de Crédito::PDD Crédito Anualizada",
+        "Trace::Custo de Crédito::Receita de Crédito YTD"
       ],
       "total_ativos_liquidos_com_tres_rubricas": 9667,
       "linhas_prudenciais": 64767
     },
-    "chave_pl_dezembro": "CodInst, ou nome único nas duas competências quando um dos códigos não foi informado."
+    "chave_pl_dezembro": "CodInst, ou nome único nas duas competências quando um dos códigos não foi informado.",
+    "fluxos_dre": "Acumulação e média por CodInst e exercício quando publicado."
   },
   "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "bc01fc9025754b8f9a60962090414954",
+    "geracao": "abbd901a6a8b4eeaab92df292b364af3",
     "arquivo_dados": "dados.parquet",
-    "sha256": "d895b5791c3c6dc5bb0e368444e212be31e16e69a6a62884c31c5c71d0eeb4f4",
-    "tamanho_bytes": 18261456
+    "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3",
+    "tamanho_bytes": 18262501
   },
   "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "d895b5791c3c6dc5bb0e368444e212be31e16e69a6a62884c31c5c71d0eeb4f4"
+  "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3"
 }

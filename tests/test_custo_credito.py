@@ -354,3 +354,31 @@ def test_boot_nao_depende_de_simbolo_novo_no_pacote():
         for alias in node.names
     }
     assert "METRIC_CUSTO_CREDITO" not in importados_do_pacote
+
+
+@pytest.mark.parametrize("mesmo_codigo", [True, False])
+def test_dre_reune_saldos_por_codigo_no_ytd_e_na_media_de_captacoes(mesmo_codigo):
+    from utils.ifdata_cache.critical_screens import _build_dre_ratios_lookup
+
+    periodos = PERIODOS[:3]
+    dre = _df_dre(periodos=periodos, f3=[-1., -4., -2.])
+    principal = _df_principal(periodos=periodos)
+    ativo = _df_ativo(periodos=periodos)
+    for df in (dre, principal, ativo):
+        df["CodInst"] = ["C1234567", "C1234567", "C1234567" if mesmo_codigo else "C0000012"]
+        if mesmo_codigo:
+            df.loc[2, "Instituição"] = "Banco B"
+    principal["Captações"] = [100., 200., 300.]
+    resultado, _ = build_derived_metrics(dre, principal, df_ativo=ativo)
+    setembro = resultado[resultado["Período"] == "3/2025"].set_index("Métrica").Valor
+    memoria = next(linha for (_, periodo), linha in _build_dre_ratios_lookup(dre, principal, {}).items()
+                   if periodo == "3/2025")
+    if mesmo_codigo:
+        assert setembro[METRIC_CUSTO_CREDITO] == pytest.approx(.08)
+        assert setembro["Desp Captação / Captação"] == pytest.approx((2 * 12 / 9) / 200)
+        assert memoria["Trace::Desp Captação::Captações Média YTD"] == pytest.approx(200.)
+        assert memoria["Trace::Custo de Crédito::PDD Crédito YTD"] == pytest.approx(-6.)
+    else:
+        assert pd.isna(setembro[METRIC_CUSTO_CREDITO])
+        assert pd.isna(setembro["Desp Captação / Captação"])
+        assert memoria["Trace::Desp Captação::Captações Média YTD"] == pytest.approx(300.)
