@@ -20,6 +20,20 @@ from . import config as C
 BASE_URL = "https://olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata/"
 COLUNAS = ["chave", "cod", "periodo", "relatorio", "conta", "nome", "valor", "safra"]
 TOLERANCIA = 0.005        # R$ (meio centavo): abaixo disso não é reapresentação
+INDICES = {"79659", "79660", "79661", "79662", "79664"}
+CHAVE_CONTA = ["chave", "periodo", "relatorio", "conta"]
+
+
+def _tolerancia(conta: str) -> float:
+    # A tolerância monetária equivaleria a meio ponto percentual nas razões.
+    return 1e-12 if conta in INDICES else TOLERANCIA
+
+
+def _safra(base: pd.DataFrame, modo: str = "revisada") -> pd.DataFrame:
+    # first/last do groupby pulam nulos e podem recuperar um saldo já retirado.
+    return base.sort_values("safra", kind="stable").drop_duplicates(
+        CHAVE_CONTA, keep="last" if modo == "revisada" else "first"
+    )
 
 
 # ---------------------------------------------------------------- períodos
@@ -114,7 +128,7 @@ def _normalizar(linhas: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
         chave = (cod, x["AnoMes"], str(x["NumeroRelatorio"]), str(x["Conta"]))
         v = x.get("Saldo")
         if chave in vistos:
-            if (vistos[chave] is None) != (v is None) or (v is not None and abs(vistos[chave] - v) > TOLERANCIA):
+            if (vistos[chave] is None) != (v is None) or (v is not None and abs(vistos[chave] - v) > _tolerancia(chave[3])):
                 alertas.append({"tipo": "duplicata divergente", "cod": cod, "periodo": x["AnoMes"],
                                 "relatorio": chave[2], "conta": chave[3], "valores": [vistos[chave], v]})
             continue
@@ -140,8 +154,7 @@ def visao(base: pd.DataFrame, modo: str = "revisada") -> pd.DataFrame:
     chave = ["chave", "periodo", "conta"]
     if base.empty:
         return pd.DataFrame(columns=[*chave, "valor", "valor_resumo"])
-    b = base.sort_values(["safra"], kind="stable")
-    b = b.groupby(["chave", "periodo", "relatorio", "conta"], as_index=False).agg(valor=("valor", "last" if modo == "revisada" else "first"))
+    b = _safra(base, modo).sort_values(CHAVE_CONTA)
     duplicada = b.conta.isin(["79649", "79662", "79664"])
     resumo = b.loc[duplicada & b.relatorio.eq("1"), [*chave, "valor"]].rename(columns={"valor": "valor_resumo"})
     quadro = b.loc[~duplicada | b.relatorio.eq("5"), [*chave, "valor"]].drop_duplicates(chave)
@@ -180,13 +193,13 @@ def atualizar(hoje: dt.date | None = None, ate: str | None = None, workers: int 
     novo, alertas = _normalizar(todas)
 
     if not base.empty:
-        ult = base.sort_values("safra", kind="stable").groupby(["chave", "periodo", "relatorio", "conta"], as_index=False).last()
-        m = novo.merge(ult[["chave", "periodo", "relatorio", "conta", "valor"]], on=["chave", "periodo", "relatorio", "conta"],
+        ult = _safra(base)
+        m = novo.merge(ult[[*CHAVE_CONTA, "valor"]], on=CHAVE_CONTA,
                        how="left", suffixes=("", "_ant"), indicator=True)
         inedito = m["_merge"] == "left_only"
         mudou = (m["_merge"] == "both") & (
             (m["valor"].isna() != m["valor_ant"].isna())
-            | ((m["valor"] - m["valor_ant"]).abs() > TOLERANCIA)
+            | ((m["valor"] - m["valor_ant"]).abs() > m["conta"].map(_tolerancia))
         )
         entra = m[inedito | mudou][COLUNAS[:-1]].copy()
         n_rev = int(mudou.sum())

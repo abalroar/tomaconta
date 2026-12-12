@@ -178,3 +178,24 @@ def test_capital_usa_o_relatorio_5_e_explica_a_diferenca_para_o_resumo():
         assert grafico.series[0][1][-1] == pytest.approx(pr / rwa)
     parcial = b[~(b.relatorio.eq("5") & b.conta.eq("79664"))]
     assert V.Dados(parcial).peer.ponto("sumup", "202603")["basileia"] is None
+
+
+def test_safra_preserva_indice_retirado_e_reapresentacoes_menores_que_meio_ponto(tmp_path, monkeypatch):
+    import datetime as dt
+
+    linha = {"CodInst": C.INSTITUICOES["sumup"]["cod"], "AnoMes": "202603", "NumeroRelatorio": "5",
+             "Conta": "79664", "NomeColuna": "Índice de Basileia", "Saldo": .26}
+    monkeypatch.setattr(C, "PASTA_DADOS", tmp_path)
+    monkeypatch.setattr(C, "BASE_CSV", tmp_path / "base.csv")
+    monkeypatch.setattr(C, "PRIMEIRO_PERIODO", "202603")
+    monkeypatch.setattr(C, "RELATORIOS", ("5",))
+    monkeypatch.setattr(ifdata, "baixar", lambda *a: [linha])
+    for dia, valor, revisoes in [(1, .26, 0), (2, .261, 1), (3, None, 1), (4, None, 0)]:
+        linha["Saldo"] = valor
+        resultado = ifdata.atualizar(dt.date(2026, 5, dia), ate="202603")
+        assert resultado["reapresentadas"] == revisoes
+    base = ifdata.carregar_base()
+    assert len(base) == 3
+    assert ifdata.visao(base, "original").valor.iloc[0] == .26
+    assert pd.isna(ifdata.visao(base).valor.iloc[0])
+    assert pd.isna(ifdata.visao(base.iloc[1:].assign(safra=["2026-05-05", "2026-05-04"]), "original").valor.iloc[0])
