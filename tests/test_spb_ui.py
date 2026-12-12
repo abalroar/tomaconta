@@ -228,3 +228,15 @@ def test_carga_parcial_identifica_falha_e_preserva_bases_validas():
     assert not series["nucleo_tri_quantidade"].empty
     assert any("desconto" in f and "OSError" in f for f in falhas)
     assert any("cartoes" in f and "arquivo ausente" in f for f in falhas)
+
+
+def test_titulos_de_pagamentos_geram_abas_validas_e_unicas(series):
+    from dataclasses import replace
+    import openpyxl
+
+    original = T.cards_visao_geral(series, T.Opcoes())[0]
+    titulo = "Pix: quantidade / valor? [grupo]" * 2
+    cards = [replace(original, titulo=t) for t in (titulo, titulo.lower(), titulo)]
+    abas = openpyxl.load_workbook(BytesIO(T.excel(cards))).sheetnames
+    assert len(set(n.casefold() for n in abas)) == 3
+    assert all(len(n) <= 31 for n in abas)

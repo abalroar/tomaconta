@@ -9,6 +9,7 @@ de grandeza e o botão Exportar no canto. As séries saem de
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -464,10 +465,14 @@ def excel(cards: list[Card]) -> bytes:
                 quadro /= 100
             quadro.columns = [_rotulo_periodo(d, card.trimestral) for d in quadro.columns]
             quadro.index.name = f"{card.titulo} ({card.unidade})"
-            nome_aba = card.titulo[:31]
-            while nome_aba in usados:
-                nome_aba = nome_aba[:28] + f" {len(usados)}"
-            usados.add(nome_aba)
+            base = re.sub(r"[:\\/?*\[\]]", " ", card.titulo).strip(" '") or "Série"
+            nome_aba = base[:31].rstrip(" '")
+            numero = 1
+            while nome_aba.casefold() in usados:
+                numero += 1
+                sufixo = f" {numero}"
+                nome_aba = base[:31 - len(sufixo)] + sufixo
+            usados.add(nome_aba.casefold())
             quadro.to_excel(escritor, sheet_name=nome_aba)
             planilha = escritor.sheets[nome_aba]
             planilha.column_dimensions["A"].width = 34
