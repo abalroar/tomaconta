@@ -277,7 +277,7 @@ def carteira_comparativo(d: Dados) -> Vista:
     bases = sorted({res[b]["periodos"][0] for b in bs}, key=ordem)
     quando = data_base(bases[-1]) + "".join(f" ({quadros.NOMES[b]}: {data_base(res[b]['periodos'][0])})" for b in bs if res[b]["periodos"][0] != bases[-1])
     return Vista("carteira", f"Carteira de crédito (R$ bi) – {quando}",
-                 Tab("R$ bi", [c for b in bs for c in (res[b]["periodos"][0], "YoY", "QoQ")], linhas, [(quadros.NOMES[b], 3) for b in bs], vazio="n.a.",
+                 Tab("R$ bi", [c for b in bs for c in (res[b]["periodos"][0], "YoY", "QoQ")], linhas, [(quadros.NOMES[b], 3) for b in bs], vazio="N/D",
                      bancos=bs),
                  nota=NOTA_CARTEIRA + "".join(" " + NOTAS_BANCO[b] for b in bs if b in NOTAS_BANCO))
 
@@ -290,7 +290,7 @@ def carteira_banco(d: Dados, banco: str) -> Vista:
         linhas.append(Linha("", estilo="sep") if chave is None else
                       Linha(rotulo, [Cel(cols[t].get(chave), formato) for t in ts], "mix" if estilo == "it" else estilo))
     return Vista(f"carteira-{banco}", f"Carteira de crédito, {quadros.NOMES[banco]} (R$ bi) – {ts[-1]} a {ts[0]}",
-                 Tab("R$ bi", ts, linhas, vazio="n.a."), nota=NOTA_CARTEIRA + (" " + NOTAS_BANCO[banco] if banco in NOTAS_BANCO else ""))
+                 Tab("R$ bi", ts, linhas, vazio="N/D"), nota=NOTA_CARTEIRA + (" " + NOTAS_BANCO[banco] if banco in NOTAS_BANCO else ""))
 
 
 def guidance(d: Dados) -> Vista:
@@ -339,10 +339,11 @@ NOTAS_BANCO = {
             "del credere do FNO em serviços; carteira = operações de crédito do balanço; não divulga inadimplência nem "
             "abertura da carteira; índices de capital com duas casas.",
 }
-NOTA_CARTEIRA = ("Fonte: séries históricas e relatórios de resultado; n.a. quando o banco não abre a linha. O total fecha com a carteira ampliada "
-                 "reportada. Santander: PF inclui a parcela PF da financeira e a parcela PJ vai em Outros; avais e títulos ficam dentro de PMEs "
+NOTA_CARTEIRA = ("As séries históricas e os relatórios de resultado dos bancos são as fontes da carteira. "
+                 "No Santander, PF inclui a parcela PF da financeira e a parcela PJ vai em Outros. Avais e títulos ficam dentro de PMEs "
                  "e Grandes. Itaú: títulos privados dentro de MPME e Grandes; avais são as garantias financeiras prestadas a grandes empresas. "
-                 "BB: rural é o agro PF, MPME inclui agro PJ, grandes empresas por diferença. Caixa: imobiliário e agro inteiros em PF, carteira "
+                 "No BB, rural é o agro PF e MPME inclui agro PJ. Grandes empresas inclui TVM privados e garantias mesmo quando falta a abertura. "
+                 "Na Caixa, imobiliário e agro inteiros em PF, carteira "
                  "comercial PF em Outro, PJ comercial e infraestrutura em Grandes.")
 NOTA_CREDITO = ("Fonte: séries históricas (Itaú e BB), rótulos do gráfico de inadimplência do release (Bradesco e Santander) e tabela de "
                 "principais números (Caixa, em que PF e PJ são recursos livres). Critério de atraso de cada banco. No Santander, MPME é PMEs e "
