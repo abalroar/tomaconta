@@ -1,10 +1,28 @@
 # TomaConta | Correções da auditoria de 12/12/2026
 
-Branch `codex/correcoes-auditoria-financeira` · base `a9269af` · revisão funcional `f951898` · 108 commits com testes
+Branch `codex/correcoes-auditoria-financeira` · base `a9269af` · revisão inicial `f951898` · integração com setembro em `7495a4c`
+
+## Integração com a publicação do 3T26
+
+A revisão `7495a4c` preserva a divulgação de setembro que entrou na `main` pelo [PR 415](https://github.com/abalroar/tomaconta/pull/415). Nesta seção, **antes** corresponde à `main` em `19b18b2`. Nas seções seguintes, a comparação original continua identificada pela base `a9269af`, que ia até junho. Os efeitos dos dois levantamentos se sobrepõem e não devem ser somados.
+
+| Instituição prudencial e indicador no 3T26 | Antes | Depois | Conferência |
+|---|---:|---:|---|
+| APEX Group DTVM · lucro acumulado | R$ 15.047.036,63 | **R$ 29.081.841,94** | O código C0084277 identifica MAF-BRL Trust em junho, com lucro de R$ 14.034.805,31. O ROE acumulado anualizado passou de N/D para 36,52%. |
+| 8B Serviços Financeiros IP · lucro acumulado | R$ 496.897,76 | **N/D** | O segundo semestre continua disponível. Falta a posição necessária de junho. |
+| Original · custo sobre carteira e sobre receita | +1,26% e +11,00% | **−1,26% e −11,00%** | Reversão no acumulado de f3. |
+| Meutudo SCFI · custo sobre carteira e sobre receita | N/D | **8,12% e 10,06%** | O código C0088778 liga Parati CFI em junho à Meutudo em setembro. A despesa acumulada de R$ 8.917.006,11 é anualizada para a razão sobre a carteira de R$ 146.419.303,08. A receita acumulada é R$ 88.681.567,40. |
+| Itaú · lucro no Resumo, antes da exibição | R$ 12.192.176.430,35 | **R$ 36.862.482.370,05** | O primeiro saldo permanece como resultado do trimestre. As telas críticas já exibiam o acumulado correto. |
+
+**Cobertura.** Preservei as chaves e as contagens dos seis pacotes. São 47 competências prudenciais e 19 individuais. A base de telas críticas contém 64.767 posições, com 1.388 em setembro. Destas, 1.322 têm lucro acumulado, 1.353 têm Basileia e 445 têm CET1. Só em setembro mudaram 68 lucros acumulados (49 retirados e 19 recompostos) e 95 ROEs anualizados (38 retirados e 57 recuperados). A posição de Cred Morlan em setembro manteve Basileia de 121,58% e CET1 indisponível.
+
+**Diferenças em relação ao PR 415.** A publicação anterior já havia corrigido a escala de capital. Recuperamos mais 29 saldos históricos de PR e dez índices de Basileia mudaram na camada de telas críticas. Nas métricas derivadas prudenciais, mudaram 884 custos sobre carteira e 869 sobre receita, incluindo 16 recuperações de cada indicador. A mesma identificação por código recuperou 20 razões de PDD sobre intermediação e alterou 50 razões de despesa de captação, das quais 15 estavam indisponíveis.
+
+**FGC e distribuição.** O FGC passou a cobrir setembro com 35 instituições, das quais quatro têm estimativa positiva a alocar, 30 têm montante zero e uma está sem informação suficiente. O manifesto local identifica os seis pacotes da revisão `tomaconta-3t26-20261212-v3-auditoria` e passou nos quatro controles de alinhamento. A release separada `v1.1-cache` ficou inalterada. Cada pacote individual traz a assinatura exata da versão que substitui para impedir que o aplicativo reinstale aquela revisão. Publicações posteriores com outra assinatura continuam sujeitas à validação normal.
 
 ## Para revisar antes do próximo comitê
 
-Comece pelos materiais que citam a carteira do BB, a capitalização da Cred Morlan e do Afinz, o retorno do Itaú ou o custo de crédito do Original. Confira também qualquer série de liquidez anterior a 2025 e qualquer lucro anual de uma instituição sem observação em junho do mesmo ano. As correções estão na branch local. Os arquivos já entregues, o site e os pacotes publicados continuam como estavam.
+Comece pelos materiais que citam a carteira do BB, a capitalização da Cred Morlan e do Afinz, o retorno do Itaú ou o custo de crédito do Original. Confira também qualquer série de liquidez anterior a 2025 e qualquer lucro anual de uma instituição sem observação em junho do mesmo ano. As correções não reescrevem os materiais já distribuídos.
 
 Na coluna “Antes”, separo os valores efetivamente exibidos daqueles encontrados só na base que alimenta uma tela. As diferenças de percentual usam pontos percentuais. O nível de uma taxa é guardado como razão decimal, inclusive quando excede 100%. “N/D” indica ausência de informação suficiente. O saldo zero declarado continua sendo zero. As células numéricas indisponíveis ficam vazias no Excel.
 
@@ -97,10 +115,10 @@ Dos 194 casos de Basileia, 22 já estavam corretos na base de telas críticas po
 ### Lacunas de fonte
 
 - **PR e Basileia.** Permanecem 24 posições sem PR conciliável. Em 15 faltam também RWA ou índice e em 9 a fonte não sustentou a recomposição. Há, separadamente, 24 diferenças superiores a 10⁻⁸ entre índice publicado e calculado nas telas críticas. Os dois controles medem condições diferentes. A razão da divergência entre relatórios do BCB na SumUp continua em aberto.
-- **FGC.** A base termina em jun/26. A conferência de VR, excedente e montantes a alocar cobriu 352 posições instituição-trimestre com diferenças inferiores a R$ 1. A comparação de CR e PLA efetivos admite as revisões identificadas do IF.data. Faltam os ajustes específicos de PLA, a posição exata de novembro, o histórico de reorganizações aplicável a cada instituição e os comprovantes de alocação. Os casos posteriores a jun/26 foram testados como cenários.
+- **FGC na auditoria original.** A base de partida terminava em jun/26. A conferência de VR, excedente e montantes a alocar cobriu 352 posições instituição-trimestre com diferenças inferiores a R$ 1. A comparação de CR e PLA efetivos admite as revisões identificadas do IF.data. Faltam os ajustes específicos de PLA, a posição exata de novembro, o histórico de reorganizações aplicável a cada instituição e os comprovantes de alocação. A divulgação posterior de setembro está descrita na seção de integração.
 - **SCR e Seguros.** Os ZIPs originais não estavam disponíveis no acervo de trabalho. Apliquei a conciliação às posições disponíveis da Susep e corrigi o gerador. No SCR, os 4.978.854 registros agregados e os 601.636 do resumo não tinham nulos monetários observáveis. Não é possível distinguir um eventual zero histórico produzido pela ingestão de um zero informado. A prevenção foi testada com ausência explícita na entrada. Não estimei correção monetária retroativa.
 - **Relatório 16.** A versão local com 8.018 registros não apresentou o conflito de duplicação descrito. A nova proteção foi exercitada com duplicatas idênticas e conflitantes. Os exemplos de lacuna no IPCA e de pesos inválidos também são testes de comportamento, sem atribuição de perda histórica.
-- **Disponibilidade.** O trabalho cobre as bases e os geradores locais. Não alterei relatórios anteriores de comitês, não substituí arquivos de distribuição remotos e não publiquei o site. O corte varia por fonte, com IF.data prudencial em jun/26 e RI de Grandes Bancos em set/26.
+- **Disponibilidade.** Na auditoria original o IF.data prudencial tinha corte em jun/26 e o RI de Grandes Bancos em set/26. A versão integrada abrange set/26 nas duas fontes. A validação em cópia local é independente da publicação do site.
 
 ### Triagem dos relatórios
 
@@ -237,3 +255,6 @@ Os códigos C1 a C16 seguem a numeração de `audit/codex/achados.md`. H03/A2 in
 | Compara acumulados em janelas equivalentes pelo calendário comum de Rankings | C10,C14, H02/A9 | `app1.py`<br>`tabs/rankings.py`<br>`tests/test_ajuste_pareamento.py` | `test_ranking_reconhece_janelas_equivalentes_em_grafias_distintas` | `a3212e1` |
 | Preserva os limites de relevância por indicador no Cockpit ao receber pontos percentuais | C10 | `tabs/cockpit.py`<br>`tests/test_ajuste_limites.py` | `test_mudanca_de_unidade_mantem_limites_de_relevancia` | `1424a4d` |
 | Apresenta deltas de taxas em pontos percentuais nas barras, na memória e na tabela de Rankings | C10,C16 | `tabs/rankings.py`<br>`tests/test_ajuste_deltaranking.py` | `test_barras_de_deltas_usam_mesmos_pontos_da_memoria` | `f951898` |
+| Preserva o 3T26 e reconcilia a divulgação com os cálculos da auditoria | C1,C3,C4,C5,C7,C13 | `app1.py`<br>`data/bundled/capital/dados.parquet`<br>`data/bundled/capital/metadata.json`<br>`data/bundled/critical_screens/dados.parquet`<br>`data/bundled/critical_screens/metadata.json`<br>`data/bundled/derived_metrics/dados.parquet`<br>`data/bundled/derived_metrics/metadata.json`<br>`data/bundled/derived_metrics_individual/dados.parquet`<br>`data/bundled/derived_metrics_individual/metadata.json`<br>`data/bundled/principal/dados.parquet`<br>`data/bundled/principal/metadata.json`<br>`data/bundled/principal_individual/dados.parquet`<br>`data/bundled/principal_individual/metadata.json`<br>`data/cache/manifest.json`<br>`tests/test_ifdata_bundled_reconciliado.py` | `test_3t26_recompoe_acumulado_por_codigo_sem_preencher_junho_ausente` | `852f793` |
+| Protege o pacote individual corrigido contra a reinstalação da revisão anterior | C4,C5,C13 | `tests/test_individual_release_cache.py`<br>`utils/individual_release_cache.py` | `test_revisao_embutida_substitui_so_a_assinatura_anterior` | `3da7066` |
+| Acumula a DRE e a média de captações pela mesma instituição após troca de nome | C5,C7,C14 | `data/bundled/critical_screens/dados.parquet`<br>`data/bundled/critical_screens/metadata.json`<br>`data/bundled/derived_metrics/dados.parquet`<br>`data/bundled/derived_metrics/metadata.json`<br>`data/cache/manifest.json`<br>`tests/test_custo_credito.py`<br>`utils/ifdata_cache/critical_screens.py`<br>`utils/ifdata_cache/derived_metrics.py` | `test_dre_reune_saldos_por_codigo_no_ytd_e_na_media_de_captacoes` | `7495a4c` |
