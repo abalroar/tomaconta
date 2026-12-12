@@ -1522,16 +1522,6 @@ def forcar_recarregar_cache():
     dados = carregar_cache()
     if dados:
         dados = recalcular_metricas_derivadas(dados)
-        if 'dict_aliases' in st.session_state:
-            mapa_codigos = None
-            periodos_disponiveis = sorted(dados.keys())
-            if periodos_disponiveis:
-                mapa_codigos = construir_mapa_codinst(periodos_disponiveis[-1])
-            dados = aplicar_aliases_em_periodos(
-                dados,
-                st.session_state['dict_aliases'],
-                mapa_codigos=mapa_codigos,
-            )
         st.session_state['dados_periodos'] = dados
         st.session_state['cache_fonte'] = 'local (recarregado)'
         return True
