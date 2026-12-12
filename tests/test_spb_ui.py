@@ -190,3 +190,25 @@ def test_participacoes_e_taxas_sao_decimais_no_quadro_e_no_excel(series):
     assert planilha["Taxa de desconto (MDR)"]["E2"].value == pytest.approx(mdr)
     assert planilha["MDR menos intercâmbio"]["E2"].value == pytest.approx(
         100 * (mdr - series["intercambio"].loc["2023-12-01", "Crédito"]))
+
+
+def test_conclusoes_usam_a_janela_os_instrumentos_e_o_produto(series):
+    op = T.Opcoes(janela="Datas", de=pd.Timestamp("2023-01-01"), ate=pd.Timestamp("2023-12-01"))
+    texto = T.conclusao_visao_geral(series, op)
+    assert "4T23" in texto and "13,0" in texto and "43,97%" in texto
+    assert "4T23" in T.conclusao_cartoes(series, op)
+    op.produto = "Pix"
+    canais = T.conclusao_canais(series, op)
+    assert "4T23" in canais and "Pix" in canais
+    op.abertura = "Por instrumento"
+    op.instrumentos = ("Boleto", "TED")
+    assert T.conclusao_visao_geral(series, op) == ""
+    op.frequencia = "Mensal"
+    assert "dez/23" in T.conclusao_visao_geral(series, op)
+
+
+def test_cartoes_sem_coluna_ou_competencia_comum():
+    mdr = pd.DataFrame({"Crédito": [.02]}, index=[pd.Timestamp("2024-03-01")])
+    outra = pd.DataFrame({"Débito": [.01]}, index=[pd.Timestamp("2024-06-01")])
+    assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra}) == ""
+    assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra.rename(columns={"Débito": "Crédito"})}) == ""

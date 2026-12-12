@@ -245,19 +245,30 @@ def cards_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Ca
     return cards
 
 
-def conclusao_visao_geral(series: Mapping[str, pd.DataFrame]) -> str:
-    qtd = P.nucleo_por_grupo(series.get("nucleo_tri_quantidade", pd.DataFrame()))
-    val = P.nucleo_por_grupo(series.get("nucleo_tri_valor", pd.DataFrame()))
-    if qtd.empty or val.empty or "Pix" not in qtd.columns:
+def _ultima_data_comum(a: pd.DataFrame, b: pd.DataFrame, coluna: str) -> pd.Timestamp | None:
+    if coluna not in a or coluna not in b:
+        return None
+    datas = a[coluna].dropna().index.intersection(b[coluna].dropna().index)
+    return None if datas.empty else datas.max()
+
+
+def conclusao_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    mensal = op.frequencia == "Mensal"
+    qtd = _janela(_nucleo(series, op, "quantidade"), op, mensal)
+    val = _janela(_nucleo(series, op, "valor"), op, mensal)
+    participacoes = P.participacao(qtd)
+    data = _ultima_data_comum(participacoes, val, "Pix")
+    if data is None:
         return ""
-    data = qtd.index.max()
     q, v = qtd.loc[data], val.loc[data]
-    parte = q["Pix"] / q.sum() * 100
-    texto = (f"No {P.rotulo_trimestre(data)}, o Pix fez <b>{formatar_numero(q['Pix'], 1)}&nbsp;bi de "
-             f"transações</b>, {formatar_numero(parte, 0)}% do total, e movimentou "
+    parte = participacoes.loc[data, "Pix"] * 100
+    periodo = _rotulo_periodo(data, trimestral=not mensal)
+    texto = (f"Em {periodo}, o Pix fez <b>{formatar_numero(q['Pix'], 1)}&nbsp;bi de "
+             f"transações</b>, {formatar_numero(parte, 2)}% da seleção, e movimentou "
              f"R$&nbsp;{formatar_numero(v['Pix'], 1)}&nbsp;tri")
     if "Cartões" in q.index and pd.notna(q["Cartões"]):
-        texto += f"; os cartões somaram {formatar_numero(q['Cartões'], 1)}&nbsp;bi de transações"
+        texto += f". Os cartões somaram {formatar_numero(q['Cartões'], 1)}&nbsp;bi de transações"
     return texto + "."
 
 
@@ -307,11 +318,12 @@ def cards_cartoes(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Card]:
     return cards
 
 
-def conclusao_cartoes(series: Mapping[str, pd.DataFrame]) -> str:
-    mdr, inter = series.get("mdr", pd.DataFrame()), series.get("intercambio", pd.DataFrame())
-    if mdr.empty or inter.empty or "Crédito" not in mdr.columns:
+def conclusao_cartoes(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    mdr, inter = _janela(series.get("mdr"), op), _janela(series.get("intercambio"), op)
+    data = _ultima_data_comum(mdr, inter, "Crédito")
+    if data is None:
         return ""
-    data = min(mdr["Crédito"].dropna().index.max(), inter["Crédito"].dropna().index.max())
     m, i = mdr.loc[data, "Crédito"], inter.loc[data, "Crédito"]
     return (f"No {P.rotulo_trimestre(data)}, o MDR médio do cartão de crédito foi "
             f"<b>{formatar_numero(100 * m, 2)}%</b> e o intercâmbio, {formatar_numero(100 * i, 2)}%: "
@@ -360,17 +372,18 @@ def cards_canais(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Card]:
     return cards
 
 
-def conclusao_canais(series: Mapping[str, pd.DataFrame]) -> str:
-    qtd = P.participacao(series.get("canais|Transações financeiras|quantidade", pd.DataFrame()))
-    val = P.participacao(series.get("canais|Transações financeiras|valor", pd.DataFrame()))
-    if qtd.empty or val.empty or "Celular" not in qtd.columns:
+def conclusao_canais(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    qtd = P.participacao(_janela(series.get(f"canais|{op.produto}|quantidade"), op))
+    val = P.participacao(_janela(series.get(f"canais|{op.produto}|valor"), op))
+    data = _ultima_data_comum(qtd, val, "Celular")
+    if data is None:
         return ""
-    data = qtd.index.max()
-    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(100 * qtd.loc[data, 'Celular'], 1)}% das "
-             f"transações financeiras</b> passaram pelo celular, que respondeu por "
+    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(100 * qtd.loc[data, 'Celular'], 1)}% "
+             f"das operações em {op.produto}</b> passaram pelo celular, que respondeu por "
              f"{formatar_numero(100 * val.loc[data, 'Celular'], 1)}% do valor")
     if "Agências" in val.columns and pd.notna(val.loc[data, "Agências"]):
-        texto += f"; as agências ainda concentram {formatar_numero(100 * val.loc[data, 'Agências'], 1)}% do valor"
+        texto += f". As agências concentraram {formatar_numero(100 * val.loc[data, 'Agências'], 1)}% do valor"
     return texto + "."
 
 
@@ -594,7 +607,7 @@ def render(api) -> None:
                 st.markdown(METODOLOGIA)
             return
         op = _controles(series, area)
-        conclusao = CONCLUSOES[area](series)
+        conclusao = CONCLUSOES[area](series, op)
         if conclusao:
             st.html(f'<p class="spb-conclusao">{conclusao}</p>')
         cards = CONSTRUTORES[area](series, op)
