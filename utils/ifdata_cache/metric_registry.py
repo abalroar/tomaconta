@@ -219,7 +219,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         ifdata_fields=[
             "Rel.4: Resultado com Perda Esperada de Operações de Crédito (f3)",
             "Rel.2 2025+: Valor Contábil Bruto (e1, f1, g1, h1)",
-            "Rel.2 fallback: agregados líquidos (e, f, g, h)",
+            "Visão individual: Carteira de Crédito do Resumo individual",
         ],
         source_label="BCB IFData Rel.4 (DRE) + Rel.2 (Ativo), visão prudencial",
         observations=(
@@ -342,7 +342,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         key="carteira_credito",
         display_name="Carteira de Crédito*",
         domain="qualidade_carteira",
-        formula="Até 2024: d1+e1+f; 2025+: e1+f1+g1+h1; fallback líquido e+f+g+h",
+        formula="d1+e1+f até 2024 e e1+f1+g1+h1 a partir de 2025",
         dependencies=["Relatório 2"],
         unit="R$",
         internal_scale="currency_brl",
@@ -351,23 +351,22 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         source_tables=["ativo", "principal", "critical_screens"],
         short_definition=(
             "Saldo contábil de crédito e categorias correlatas usado pelo app. O asterisco "
-            "chama atenção para a mudança de composição em 2025 e para eventual uso de saldo líquido."
+            "chama atenção para a mudança de composição em 2025."
         ),
         long_definition=(
             "Até 2024: Operações de Crédito brutas (d1) + Arrendamento a Receber bruto (e1) + "
             "Outros Créditos líquidos de provisão (f). Em 2025+: Valor Contábil Bruto "
-            "e1+f1+g1+h1. Na ausência da composição bruta completa, o fallback e+f+g+h é líquido e sinalizado."
+            "e1+f1+g1+h1. A ausência de qualquer parcela deixa o total indisponível."
         ),
         ifdata_fields=[
             "Rel.2 legado: d1, e1, f",
             "Rel.2 2025+: e1, f1, g1, h1",
-            "Rel.2 fallback: e, f, g, h",
         ],
         source_label="BCB IFData Rel.2 (Ativo), visão prudencial",
         observations="TVM, fianças, avais e garantias prestadas não integram a fórmula.",
         tabs=["Snapshot", "Tabela de Peers", "Evolução", "Rankings", "Scatter Plot", "Glossário"],
         interpretation="Estoque contábil de operações de crédito e categorias correlatas cobertas pela regra local.",
-        limitation="A série atravessa uma quebra em 2025; o trecho legado e o fallback não são integralmente brutos.",
+        limitation="Até 2024, Outros Créditos entram líquidos de provisão. A composição muda em 2025.",
     ),
     "receita_credito": MetricDefinition(
         key="receita_credito",

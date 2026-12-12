@@ -97,18 +97,16 @@ CARTEIRA_VCB_COLUMNS = (
     "Valor Contábil Bruto (g1)",
     "Valor Contábil Bruto (h1)",
 )
-CARTEIRA_NET_COLUMNS = (
-    "Operações de Crédito (e)",
-    "Operações de Arrendamento Financeiro (f)",
-    "Outras Operações com Características de Concessão de Crédito (g)",
-    "Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-)
-# Fallback no cache principal (Rel. 1) quando o Relatório 2 não estiver disponível.
-CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS = (
-    "Carteira de Crédito*",
-    "Carteira de Crédito Bruta",
-    "Carteira de Crédito",
-)
+# O Resumo individual divulga seu próprio denominador. No prudencial,
+# somente campos identificados explicitamente como brutos são elegíveis.
+CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS = ("Carteira de Crédito Bruta", "Carteira de Crédito*")
+
+
+def componentes_carteira(ano):
+    """Escolhe as rubricas exigidas pelo leiaute da competência do Relatório 2."""
+    if pd.isna(ano):
+        return ()
+    return CARTEIRA_LEGACY_COLUMNS if ano <= 2024 else CARTEIRA_VCB_COLUMNS
 
 
 DERIVED_CACHE_CONFIG = CacheConfig(
@@ -526,41 +524,25 @@ def _soma_obrigatoria(df: pd.DataFrame, colunas: Tuple[str, ...]) -> Optional[pd
 
 
 def _resolve_carteira_credito_bruta_series(df_ativo: pd.DataFrame) -> pd.Series:
-    """Reconstrói `Carteira de Crédito*` do Relatório 2 na mesma regra do app.
-
-    Espelha `critical_screens.resolve_carteira_credito_bruta_value` de forma
-    vetorizada (a versão escalar é a fonte canônica da regra e o teste
-    `test_custo_credito.py` trava a equivalência entre as duas):
-
-    - até 2024: componentes legados (d1 + e1 + f); fallback líquido (e + f + g + h);
-    - 2025+: Valor Contábil Bruto (e1 + f1 + g1 + h1); fallback líquido.
-
-    Em qualquer cenário, componente ausente invalida a soma (não imputa zero).
-    """
+    """Reconstrói a composição do ano apenas com todos os campos disponíveis."""
     if df_ativo is None or df_ativo.empty:
         return pd.Series(dtype="float64")
 
-    anos = df_ativo["Período"].astype(str).apply(lambda p: _parse_periodo(p)[0])
-    anos = pd.to_numeric(anos, errors="coerce")
-
-    legacy = _soma_obrigatoria(df_ativo, CARTEIRA_LEGACY_COLUMNS)
-    vcb = _soma_obrigatoria(df_ativo, CARTEIRA_VCB_COLUMNS)
-    net = _soma_obrigatoria(df_ativo, CARTEIRA_NET_COLUMNS)
-
-    vazio = pd.Series(np.nan, index=df_ativo.index, dtype="float64")
-    legacy = vazio if legacy is None else legacy
-    vcb = vazio if vcb is None else vcb
-    net = vazio if net is None else net
-
-    # Ano ausente cai no ramo 2025+ para acompanhar o `else` da versão escalar.
-    mask_legado = anos.notna() & (anos <= 2024)
-    principal_por_ano = vcb.where(~mask_legado, legacy)
-    return principal_por_ano.combine_first(net)
+    anos = df_ativo["Período"].astype(str).map(lambda p: _parse_periodo(p)[0])
+    saida = pd.Series(np.nan, index=df_ativo.index, dtype="float64")
+    for ano in anos.dropna().unique():
+        mascara = anos.eq(ano)
+        valores = _soma_obrigatoria(df_ativo.loc[mascara], componentes_carteira(ano))
+        if valores is not None:
+            saida.loc[mascara] = valores
+    return saida
 
 
 def _carteira_credito_lookup(
     df_principal: pd.DataFrame,
     df_ativo: Optional[pd.DataFrame],
+    *,
+    individual: bool = False,
 ) -> Tuple[pd.DataFrame, str]:
     """Retorna (lookup Instituição+Período -> Carteira de Crédito*, fonte usada)."""
     if df_ativo is not None and not df_ativo.empty:
@@ -585,7 +567,8 @@ def _carteira_credito_lookup(
     col_inst = _find_column(df_principal, "Instituição") or _find_column(df_principal, "Instituicao")
     col_periodo = _find_column(df_principal, "Período") or _find_column(df_principal, "Periodo")
     if col_inst and col_periodo:
-        for candidato in CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS:
+        candidatos = ("Carteira de Crédito",) if individual else CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS
+        for candidato in candidatos:
             if candidato not in df_principal.columns:
                 continue
             lookup = pd.DataFrame(
@@ -673,12 +656,14 @@ def build_derived_metrics(
     df_principal: pd.DataFrame,
     df_ativo: Optional[pd.DataFrame] = None,
     df_carteira_instrumentos: Optional[pd.DataFrame] = None,
+    *,
+    individual: bool = False,
 ) -> Tuple[pd.DataFrame, DerivedMetricsStats]:
     """Calcula métricas derivadas no formato LONG/TIDY.
 
     `df_ativo` (Relatório 2) é opcional e serve apenas ao denominador de
-    `Custo de Crédito (%)`. Sem ele, o denominador cai para a carteira do cache
-    principal e a fonte usada fica registrada em `DerivedMetricsStats.carteira_fonte`.
+    `Custo de Crédito (%)`. No prudencial a reserva requer carteira explicitamente
+    bruta. A visão individual usa a carteira do seu próprio Resumo.
 
     `df_carteira_instrumentos` (Relatório 16) é opcional e alimenta apenas
     `Ativos Problemáticos / Carteira Total`. Sem ele a métrica fica NaN em toda a
@@ -763,7 +748,7 @@ def build_derived_metrics(
     # Custo de Crédito: −f3 anualizada ÷ Carteira de Crédito*.
     # f3 só existe no layout IFData 2025+; períodos anteriores permanecem NaN
     # (o layout antigo tem apenas o PDD total b5, sem abertura por tipo de ativo).
-    carteira_lookup, carteira_fonte = _carteira_credito_lookup(df_principal, df_ativo)
+    carteira_lookup, carteira_fonte = _carteira_credito_lookup(df_principal, df_ativo, individual=individual)
     if desp_pdd_credito is None:
         serie_custo_credito = pd.Series(np.nan, index=df_base.index, dtype="float64")
         denominador_counts[METRIC_CUSTO_CREDITO] = int(len(df_base))
@@ -866,7 +851,7 @@ def build_individual_derived_metrics(df_dre, df_principal, df_ativo=None, df_car
     if "CodInst" not in df_dre or "CodInst" not in df_principal:
         if df_dre.duplicated(["Instituição", "Período"]).any() or df_principal.duplicated(["Instituição", "Período"]).any():
             raise ValueError("Base individual sem CodInst e com identidades homônimas; cálculo indisponível.")
-        return build_derived_metrics(df_dre, df_principal, df_ativo=None, df_carteira_instrumentos=None)
+        return build_derived_metrics(df_dre, df_principal, individual=True)
     dre, principal = df_dre.copy(), df_principal.copy()
     for frame in (dre, principal):
         frame["CodInst"] = frame["CodInst"].map(normalize_institution_code)
@@ -876,7 +861,7 @@ def build_individual_derived_metrics(df_dre, df_principal, df_ativo=None, df_car
              for row in dre.to_dict("records")}
     dre["Instituição"] = dre["CodInst"]
     principal["Instituição"] = principal["CodInst"]
-    result, stats = build_derived_metrics(dre, principal, df_ativo=None, df_carteira_instrumentos=None)
+    result, stats = build_derived_metrics(dre, principal, individual=True)
     result["CodInst"] = result["Instituição"].astype(str)
     result["Instituição"] = [names[(str(code), str(period))] for code, period in zip(result["CodInst"], result["Período"])]
     result["Instituição"] = result["Instituição"].astype("category")

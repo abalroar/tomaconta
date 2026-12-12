@@ -207,14 +207,19 @@ def test_nd_quando_instituicao_nao_tem_carteira_no_relatorio_2():
 # ------------------------------------------------------------ denominador
 
 
-def test_fallback_para_carteira_do_principal_sem_relatorio_2():
+def test_visao_prudencial_recusa_carteira_generica_sem_relatorio_2():
     df_resultado, stats = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4),
         _df_principal(carteira=[200.0] * 4),
         df_ativo=None,
     )
-    assert stats.carteira_fonte == "fallback_principal:Carteira de Crédito"
-    assert math.isclose(float(_custo_credito(df_resultado)["1/2025"]), 0.04, rel_tol=TOL)
+    assert stats.carteira_fonte == "indisponivel"
+    assert pd.isna(_custo_credito(df_resultado)["1/2025"])
+
+
+def test_carteira_sem_competencia_nao_assume_layout_vcb():
+    ativo = _df_ativo().assign(Período="inválido")
+    assert _resolve_carteira_credito_bruta_series(ativo).isna().all()
 
 
 def test_sem_carteira_em_nenhuma_fonte_resulta_em_nd():

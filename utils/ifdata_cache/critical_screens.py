@@ -29,6 +29,8 @@ from .derived_metrics import (
     _prepare_base_principal,
     normalizar_lucro_liquido,
     custo_credito_assinado,
+    componentes_carteira,
+    CARTEIRA_LEGACY_COLUMNS,
 )
 from .institutions import (
     build_institution_to_conglomerate_map,
@@ -755,38 +757,17 @@ def resolve_carteira_credito_bruta_value(
         _coerce_numeric_value(net_pagamentos_value),
     ]
 
-    legacy_sum = _sum_required_values(legacy_values)
-    vcb_sum = _sum_required_values(vcb_values)
-    net_sum = _sum_required_values(net_values)
-    any_partial = any(any(v is not None for v in values) for values in (legacy_values, vcb_values, net_values))
-
-    if year_ref is not None and year_ref <= 2024:
-        if legacy_sum is not None:
+    campos = componentes_carteira(year_ref)
+    legado = campos == CARTEIRA_LEGACY_COLUMNS
+    if campos:
+        valor = _sum_required_values(legacy_values if legado else vcb_values)
+        if valor is not None:
             return {
-                "value": legacy_sum,
-                "source_kind": "official_legacy_components",
-                "source_field": "Operações de Crédito (d1) + Arrendamento Mercantil a Receber (e1) + Outros Créditos - Líquido de Provisão (f)",
+                "value": valor,
+                "source_kind": "official_legacy_components" if legado else "official_vcb_components",
+                "source_field": " + ".join(campos),
             }
-        if net_sum is not None:
-            return {
-                "value": net_sum,
-                "source_kind": "fallback_net_components",
-                "source_field": "Operações de Crédito (e) + Operações de Arrendamento Financeiro (f) + Outras Operações com Características de Concessão de Crédito (g) + Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-            }
-    else:
-        if vcb_sum is not None:
-            return {
-                "value": vcb_sum,
-                "source_kind": "official_vcb_components",
-                "source_field": "Valor Contábil Bruto (e1) + Valor Contábil Bruto (f1) + Valor Contábil Bruto (g1) + Valor Contábil Bruto (h1)",
-            }
-        if net_sum is not None:
-            return {
-                "value": net_sum,
-                "source_kind": "fallback_net_components",
-                "source_field": "Operações de Crédito (e) + Operações de Arrendamento Financeiro (f) + Outras Operações com Características de Concessão de Crédito (g) + Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-            }
-
+    any_partial = any(v is not None for v in legacy_values + vcb_values + net_values)
     return {
         "value": None,
         "source_kind": "missing_required_component" if any_partial else "missing",
@@ -1720,13 +1701,6 @@ def build_critical_screens_dataframe(
             trace_cart_f1 = None
             trace_cart_g1 = None
             trace_cart_h1 = None
-            carteira_bruta = _sum_values(
-                [
-                    trace_cart_d1,
-                    trace_cart_e1_alt,
-                    trace_cart_f_old,
-                ]
-            )
         else:
             trace_cart_d1 = None
             trace_cart_e1_alt = None
