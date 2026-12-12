@@ -12641,15 +12641,7 @@ def ensure_derived_metrics_cache(
     metadata_atual = _load_cache_metadata(cache_derivado)
     extra = metadata_atual.setdefault("extra", {})
     extra["tempo_execucao_s"] = round(elapsed, 3)
-    if cache_derivado.arquivo_metadata.exists():
-        try:
-            cache_derivado.arquivo_metadata.write_text(
-                json.dumps(metadata_atual, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
-        except Exception:
-            pass
-    return cache_derivado, None, _load_cache_metadata(cache_derivado)
+    return cache_derivado, None, metadata_atual
 
 
 def carregar_metricas_derivadas_slice(periodos=None, instituicoes=None, metricas=None) -> pd.DataFrame:
