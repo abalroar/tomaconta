@@ -1704,6 +1704,9 @@ def render(api):
                 _indicador_incompativel = False
                 if periodo_valido:
                     tipo_par = _classificar_par_periodos(periodo_inicial_delta, periodo_subsequente_delta)
+                    periodo_valido = tipo_par != "invalido"
+                    if not periodo_valido:
+                        st.warning("Selecione dois fechamentos trimestrais distintos.")
 
                 col_tipo_comp, col_tipo_var = st.columns([1.2, 1.0])
                 with col_tipo_comp:
@@ -1737,9 +1740,10 @@ def render(api):
                         f"⚠ O indicador **{indicador_label}** é trimestral e não é compatível com "
                         f"comparação acumulada. Selecione um indicador acumulado ou altere os períodos."
                     )
-                if periodo_valido and indicador_label == "Lucro Líquido Acumulado YTD" and periodo_inicial_delta.split('/')[0] != periodo_subsequente_delta.split('/')[0]:
+                if (periodo_valido and not _indicador_incompativel
+                        and indicador_label in _INDICADORES_SOMENTE_ACUM and tipo_par != "coincidente"):
                     _indicador_incompativel = True
-                    st.warning("Lucro YTD requer janelas de igual duração: selecione o mesmo trimestre em anos diferentes, ou use lucro trimestral.")
+                    st.warning("A comparação de acumulados exige o mesmo trimestre em anos diferentes.")
 
                 with col_tipo_var:
                     delta_coluna = delta_colunas_map.get(indicador_label, indicador_label)

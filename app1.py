@@ -4333,21 +4333,18 @@ def _classificar_par_periodos(p1: str, p2: str) -> str:
     """Classifica par de períodos para lógica de comparação delta.
 
     Retorna:
+        'invalido' — períodos iguais, inválidos ou fora do fechamento
         'coincidente' — mesmo trimestre, anos diferentes (ex: 3/2025 vs 3/2024)
         'consecutivo' — trimestres consecutivos, exatamente 3 meses de distância
         'nao_consecutivo' — trimestres não-consecutivos (> 3 meses, trimestres diferentes)
     """
-    t1, a1 = int(p1.split('/')[0]), int(p1.split('/')[1])
-    t2, a2 = int(p2.split('/')[0]), int(p2.split('/')[1])
-
-    if t1 == t2 and a1 != a2:
-        return 'coincidente'
-
-    meses_map = {1: 3, 2: 6, 3: 9, 4: 12}
-    m1 = a1 * 12 + meses_map[t1]
-    m2 = a2 * 12 + meses_map[t2]
-    dist = abs(m1 - m2)
-
+    a1, m1 = ano_mes(p1)
+    a2, m2 = ano_mes(p2)
+    if m1 not in (3, 6, 9, 12) or m2 not in (3, 6, 9, 12) or (a1, m1) == (a2, m2):
+        return "invalido"
+    if m1 == m2:
+        return "coincidente"
+    dist = abs((a2 - a1) * 12 + m2 - m1)
     if dist == 3:
         return 'consecutivo'
     return 'nao_consecutivo'
