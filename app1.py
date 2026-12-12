@@ -5944,6 +5944,15 @@ def _formatar_ptbr_memoria_roe(valor, tipo: str = "monetario") -> str:
     return _formatar_monetario_br_inteligente(valor_f, decimais=2, usar_sufixo_mm_maiusculo=True)
 
 
+def _recorte_historico_roe(df, instituicoes):
+    selecionados = df["Instituição"].isin(instituicoes)
+    if "CodInst" in df:
+        codigos = df["CodInst"].map(normalize_institution_code)
+        mesmos = set(codigos[selecionados].dropna()) - {""}
+        selecionados = selecionados | codigos.isin(mesmos)
+    return df.loc[selecionados].copy()
+
+
 def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: list[str], periodos: list[str]) -> pd.DataFrame:
     """Monta memória de cálculo do ROE trimestral por IF e período."""
     if df_base is None or df_base.empty:
@@ -5953,7 +5962,7 @@ def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: lis
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[df_base["Instituição"].isin(instituicoes)]
+    recorte = _recorte_historico_roe(df_base, instituicoes)
     base = _base_roe(recorte)
     base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
     base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
@@ -6097,7 +6106,7 @@ def _build_memoria_calculo_roe_ac_rankings(
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[df_base["Instituição"].isin(instituicoes)]
+    recorte = _recorte_historico_roe(df_base, instituicoes)
     base = _base_roe(recorte)
     base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
     base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
@@ -6153,12 +6162,13 @@ def _calcular_roe_alinhado_peers_para_instituicao(df_base: pd.DataFrame, institu
     if not cols_obrig.issubset(df_base.columns):
         return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
 
-    recorte = df_base[df_base["Instituição"] == instituicao].copy()
+    recorte = _recorte_historico_roe(df_base, [instituicao])
     if recorte.empty:
         return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
 
     base = _base_roe(recorte)
     base["ROE Ac. Anualizado (%)"] = _recalcular_roe_anualizado_df(recorte)["ROE Ac. Anualizado (%)"]
+    base = base[base["Instituição"].eq(instituicao)]
     return (base.dropna(subset=["Ano", "Tri"]).drop_duplicates(["Ano", "Tri"], keep="last")
             .sort_values(["Ano", "Tri"])[["Ano", "Tri", "ROE Ac. Anualizado (%)"]])
 
@@ -12076,15 +12086,23 @@ def _get_evolucao_instituicao_base_df(
         return pd.DataFrame()
 
     periodos_set = {str(p) for p in periodos_filter if p is not None}
+    quadros = [df for periodo, df in dados_periodos.items()
+               if (not periodos_set or str(periodo) in periodos_set)
+               and df is not None and not df.empty and "Instituição" in df]
+    # O balanço que abre o exercício pode ter sido publicado com outro nome.
+    codigos = set()
+    for df in quadros:
+        if "CodInst" in df:
+            serie = df.loc[df["Instituição"].eq(instituicao), "CodInst"]
+            codigos.update(serie.map(normalize_institution_code).dropna())
+    codigos.discard("")
     frames = []
-    for periodo, df_periodo in dados_periodos.items():
-        if periodos_set and str(periodo) not in periodos_set:
-            continue
-        if df_periodo is None or df_periodo.empty or "Instituição" not in df_periodo.columns:
-            continue
-        df_slice = df_periodo[df_periodo["Instituição"].astype(str) == str(instituicao)].copy()
-        if not df_slice.empty:
-            frames.append(df_slice)
+    for df in quadros:
+        manter = df["Instituição"].eq(instituicao)
+        if codigos and "CodInst" in df:
+            manter = manter | df["CodInst"].map(normalize_institution_code).isin(codigos)
+        if manter.any():
+            frames.append(df.loc[manter].copy())
 
     if not frames:
         return pd.DataFrame()
@@ -12093,7 +12111,7 @@ def _get_evolucao_instituicao_base_df(
     result = _normalizar_lucro_liquido(result.copy())
     result = _recalcular_roe_anualizado_df(result)
     result = _recalcular_roe_trimestral_df(result)
-    return result
+    return result.loc[result["Instituição"].eq(instituicao)].reset_index(drop=True)
 
 
 RANKINGS_FAMILY_PRINCIPAL_PREPARED = frozenset(
