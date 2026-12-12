@@ -36,13 +36,16 @@ def metric_configs():
     )
 
 
-def is_material(text):
+def is_material(text, label=None):
     """Movimento pequeno não vota: um desvio de 12 bps não pesa como um de 885 bps."""
     found = re.search(r"([\d.]+(?:,\d+)?)\s*(bps|p\.p\.|%)", str(text))
     if not found or "<" in str(text):
         return False
     amount = float(found.group(1).replace(".", "").replace(",", "."))
-    return amount >= MATERIAL[found.group(2)]
+    unit = found.group(2)
+    if unit == "p.p." and label in {"CET1", "Índice de Basileia", "ROE Ac. Anualizado", "Inadimplência >90 dias"}:
+        return amount >= MATERIAL["bps"] / 100
+    return amount >= MATERIAL[unit]
 
 
 def trend(comparisons):
@@ -54,8 +57,8 @@ def trend(comparisons):
     votes = [(label, *comparisons[label]) for label in TREND_LABELS_METRICS if comparisons.get(label)]
     if len(votes) < COVERAGE_MIN:
         return {"state": "na", "reason": "Menos de três métricas de crédito comparáveis em 12 meses."}
-    worse = [f"{label} {text}" for label, tone, text in votes if tone == "attention" and is_material(text)]
-    better = [f"{label} {text}" for label, tone, text in votes if tone == "favorable" and is_material(text)]
+    worse = [f"{label} {text}" for label, tone, text in votes if tone == "attention" and is_material(text, label)]
+    better = [f"{label} {text}" for label, tone, text in votes if tone == "favorable" and is_material(text, label)]
     balance = len(better) - len(worse)
     state = "up" if balance >= TREND_LIMIT else "down" if balance <= -TREND_LIMIT else "flat"
     parts = [f"Contra: {'; '.join(worse)}" if worse else "", f"A favor: {'; '.join(better)}" if better else ""]
@@ -276,4 +279,5 @@ def render(api):
                 "**Evolução.** Últimos 8 trimestres da métrica escolhida em Ordenar por. Variação do trimestre; no lucro e no ROE, "
                 "contra os mesmos meses do ano anterior. Passe o mouse para ver os 12 meses.\n\n"
                 "**Tendência.** Saldo de sinais em 12 meses de CET1, Basileia, PL, ROE, Over 90 e cobertura. Só contam movimentos de "
-                "ao menos 25 bps, 5 p.p. ou 2%. Saldo de dois ou mais define melhorando ou piorando.")
+                "ao menos 0,25 p.p. em capital, ROE ou Over 90, 5 p.p. em cobertura ou 2% no PL. "
+                "Saldo de dois ou mais define melhorando ou piorando.")
