@@ -1159,35 +1159,19 @@ def calcular_media_ponderada(df, coluna_valor, coluna_peso=None):
     Returns:
         float: Média calculada
     """
-    if df.empty or coluna_valor not in df.columns:
-        return 0
-
-    valores = df[coluna_valor].dropna()
-    if valores.empty:
-        return 0
-
-    # Média simples se não houver coluna de peso
+    if df.empty or coluna_valor not in df:
+        return np.nan
+    valores = pd.to_numeric(df[coluna_valor], errors="coerce")
     if coluna_peso is None:
-        return valores.mean()
+        return valores.mean() if valores.notna().any() else np.nan
+    if coluna_peso not in df:
+        return np.nan
+    pesos = pd.to_numeric(df[coluna_peso], errors="coerce")
+    validos = valores.notna() & pesos.gt(0)
+    if not validos.any():
+        return np.nan
+    return np.average(valores[validos], weights=pesos[validos])
 
-    if coluna_peso not in df.columns:
-        return valores.mean()
-
-    # Filtrar apenas registros com peso e valor válidos
-    mask = df[coluna_valor].notna() & df[coluna_peso].notna() & (df[coluna_peso] > 0)
-    df_valid = df[mask]
-
-    if df_valid.empty:
-        return valores.mean()
-
-    # Calcular média ponderada: sum(valor * peso) / sum(peso)
-    soma_ponderada = (df_valid[coluna_valor] * df_valid[coluna_peso]).sum()
-    soma_pesos = df_valid[coluna_peso].sum()
-
-    if soma_pesos == 0:
-        return valores.mean()
-
-    return soma_ponderada / soma_pesos
 
 def get_label_media(coluna_peso):
     """Retorna o label descritivo do tipo de média."""
@@ -4306,21 +4290,21 @@ def _to_ptbr_decimal(texto: str) -> str:
 
 def _formatar_numero_ptbr(valor, decimais: int = 2) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     try:
         valor_float = float(valor)
     except Exception:
-        return "N/A"
+        return "N/D"
     return _to_ptbr_decimal(f"{valor_float:.{decimais}f}")
 
 
 def _formatar_percentual(valor, decimais: int = 2) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     try:
         valor_float = float(valor)
     except Exception:
-        return "N/A"
+        return "N/D"
     # Métricas percentuais curadas usam escala interna decimal. Não inferir
     # escala por magnitude: coberturas > 100% são valores válidos.
     valor_float *= 100
@@ -4362,8 +4346,8 @@ def _formatar_monetario_br_inteligente(valor, decimais: int = 1, usar_sufixo_mm_
 
 
 def formatar_valor(valor, variavel):
-    if pd.isna(valor) or valor == 0:
-        return "N/A"
+    if pd.isna(valor):
+        return "N/D"
 
     if _is_variavel_percentual(variavel):
         return _formatar_percentual(valor)
