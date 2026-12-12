@@ -114,30 +114,14 @@ def montar(base, colunas: list[str], modo: str = "revisada") -> dict:
     from . import extrair
 
     cache: dict = {}
-
-    def vis(safra):
+    out = {banco: {} for banco in extrair.bancos()}
+    for c in colunas:
+        encerramento = f"4T{c[-2:]}" if c.startswith("FY") else c
+        safra = encerramento if modo == "original" else None
         if safra not in cache:
             cache[safra] = extrair.visao(base, safra)
-        return cache[safra]
-
-    out: dict = {}
-    for banco in extrair.bancos():
-        # safras do acervo (arquivos antigos do painel de crédito) não contam: o modo original começa no `inicio`
-        sfs = sorted({r.safra for r in base if r.banco == banco and eh_trimestre(r.safra) and not extrair.historica(r.safra)},
-                     key=ordem)
-        primeira = sfs[0] if sfs else None   # pela base, não por data/cache/grandes_bancos/raw: o app roda sem os arquivos brutos
-        for c in colunas:
-            if modo == "revisada":
-                safra = None
-            else:
-                safra = f"4T{c[-2:]}" if c.startswith("FY") else c
-                if primeira and ordem(safra) < ordem(primeira):
-                    safra = primeira
-            col = coluna(vis(safra).get(banco, {}), c)
-            if safra is not None:  # o que a safra da época não trazia, completa com a mais recente
-                atual = coluna(vis(None).get(banco, {}), c)
-                col = {k: (atual.get(k) if v is None else v) for k, v in col.items()}
-            out.setdefault(banco, {})[c] = col
+        for banco in out:
+            out[banco][c] = coluna(cache[safra].get(banco, {}), c)
     return out
 
 

@@ -235,7 +235,7 @@ def resultado(d: Dados, colunas: list[str], modo: str = "revisada") -> Vista:
     visao = "" if modo == "revisada" else ", como divulgado na época"
     return Vista("resultado", f"Resultado gerencial (R$ bi) – {colunas[0]}{visao}",
                  Tab("R$ bi", [c for _ in d.bancos for c in colunas], linhas, [(quadros.NOMES[b], len(colunas)) for b in d.bancos],
-                     bancos=list(d.bancos)),
+                     bancos=list(d.bancos), vazio="N/D"),
                  nota="Fonte: séries históricas e relatórios de resultado dos sites de RI. ROE: lucro do trimestre × 4 ÷ PL final; no ano, lucro ÷ PL. "
                       "Índices sobre carteira anualizam o fluxo do trimestre. FY soma os quatro trimestres e usa os saldos de dezembro. Caixa: "
                       "carteira classificada (critério Bacen); Serviços + Outras traz só serviços e tarifas; custo operacional por diferença até "
