@@ -205,6 +205,7 @@ from utils.ifdata_cache import (
     filter_supported_periods,
     describe_support_window,
 )
+from utils.ifdata_cache.capital import normalizar_capital
 from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
@@ -6201,24 +6202,23 @@ def _build_memoria_calculo_basileia_rankings(
         "Capital Principal (R$ MM)",
         "Capital Complementar (R$ MM)",
         "Capital Nível II (R$ MM)",
-        "PR = CP + CC + N2 (R$ MM)",
+        "PR informado ou recomposto (R$ MM)",
         "RWA Total (R$ MM)",
-        "= PR ÷ RWA Total",
+        "= PR ÷ RWA Total ou índice publicado",
     ]
     rows = []
     for _, row in recorte.iterrows():
         inst = row["Instituição"]
         per = row["Período"]
         cp = pd.to_numeric(row.get("Capital Principal"), errors="coerce")
-        cc = pd.to_numeric(row.get("Capital Complementar", 0), errors="coerce")
-        n2 = pd.to_numeric(row.get("Capital Nível II", 0), errors="coerce")
+        cc = pd.to_numeric(row.get("Capital Complementar"), errors="coerce")
+        n2 = pd.to_numeric(row.get("Capital Nível II"), errors="coerce")
         rwa = pd.to_numeric(row.get("RWA Total"), errors="coerce")
-        if pd.isna(cc):
-            cc = 0.0
-        if pd.isna(n2):
-            n2 = 0.0
-        pr = (cp + cc + n2) if pd.notna(cp) else np.nan
-        basileia = (pr / rwa) if pd.notna(pr) and pd.notna(rwa) and rwa > 0 else np.nan
+        pr = pd.to_numeric(row.get("Patrimônio de Referência"), errors="coerce")
+        if pd.isna(pr):
+            nivel1 = pd.to_numeric(row.get("Patrimônio de Referência Nível I"), errors="coerce")
+            pr = (cp + cc if pd.isna(nivel1) else nivel1) + n2
+        basileia = row.get("Índice de Basileia Total (%)", np.nan)
         valores = [cp, cc, n2, pr, rwa, basileia]
         for ordem, (comp, val) in enumerate(zip(componentes_ordem, valores), start=1):
             rows.append({"Instituição": inst, "Período": per, "componente": comp, "valor": val, "ordem": ordem})
@@ -7915,47 +7915,8 @@ def _preparar_metricas_extra_peers(
     col_instr_inad = _resolver_coluna_peers(cache_carteira_instr, ["Inadimplência", "Inadimplencia"])
     col_instr_prob = _resolver_coluna_peers(cache_carteira_instr, ["Ativos problemáticos", "Ativos problematicos"])
 
-    # Capital: colunas para Índice de Capital Principal e Índice de Basileia Total
-    col_cap_principal = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Principal", "Capital Principal para Comparação com RWA (a)"],
-    )
-    col_cap_complementar = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Complementar", "Capital Complementar (b)"],
-    )
-    col_cap_nivel2 = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Nível II", "Capital Nível II (d)", "Capital Nivel II"],
-    )
-    col_rwa_total = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "RWA Total",
-            "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)",
-            "Ativos Ponderados pelo Risco (RWA) (j)",
-            "Ativos Ponderados pelo Risco (RWA) (i) = (f) + (g) + (h)",
-            "Ativos Ponderados pelo Risco (RWA) (i)",
-            "RWA",
-        ],
-    )
-    col_indice_cap_principal = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "Índice de Capital Principal",
-            "Índice de Capital Principal (l) = (a) / (j)",
-            "Índice de Capital Principal (k) = (a) / (i)",
-        ],
-    )
-    col_indice_basileia_precalc = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "Índice de Basileia",
-            "Índice de Basileia Capital",
-            "Índice de Basileia (n) = (e) / (j)",
-            "Índice de Basileia (m) = (e) / (i)",
-        ],
-    )
+    if cache_capital is not None and not cache_capital.empty:
+        cache_capital = normalizar_capital(cache_capital)
 
     cols_ativo_pivot = [
         col_credito_bruta_e1, col_credito_bruta_f1, col_credito_bruta_g1, col_credito_bruta_h1,
@@ -7967,10 +7928,7 @@ def _preparar_metricas_extra_peers(
         *cols_depositos_passivo, col_dep_a1, col_dep_a2, col_dep_a3, col_dep_a4, col_dep_a5, col_dep_a6,
         col_capt_passivo, col_instr_passivo,
     ]
-    cols_capital_pivot = [
-        col_cap_principal, col_cap_complementar, col_cap_nivel2, col_rwa_total,
-        col_indice_cap_principal, col_indice_basileia_precalc,
-    ]
+    cols_capital_pivot = ["Índice de Capital Principal (CET1)", "Índice de Basileia Total (%)"]
     cols_pf_pivot = [col_pf_total]
     cols_pj_pivot = [col_pj_total]
     cols_instr_pivot = [col_c4, col_c5, col_instr_total, col_instr_inad, col_instr_prob]
@@ -8117,57 +8075,8 @@ def _preparar_metricas_extra_peers(
             )
 
             # Capital: Índice de Capital Principal e Índice de Basileia Total
-            # Prioridade: calcular da composição (Capital Principal / RWA);
-            # fallback: usar valor pré-calculado do cache de capital.
-            indice_cap_principal = None
-            if col_cap_principal and col_rwa_total:
-                val_cp = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_principal)
-                )
-                val_rwa = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_rwa_total)
-                )
-                if val_cp is not None and val_rwa is not None and not pd.isna(val_cp) and not pd.isna(val_rwa) and float(val_rwa) != 0:
-                    indice_cap_principal = float(val_cp) / float(val_rwa)
-            if indice_cap_principal is None and col_indice_cap_principal:
-                val_precalc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_indice_cap_principal)
-                )
-                if val_precalc is not None and not pd.isna(val_precalc):
-                    v = float(val_precalc)
-                    # Normalizar para decimal (0-1): cache pode ter 0-100
-                    indice_cap_principal = v / 100 if abs(v) > 1 else v
-            extra["Índice de Capital Principal (CET1)"][chave] = indice_cap_principal
-
-            indice_basileia = None
-            if col_cap_principal and col_cap_complementar and col_cap_nivel2 and col_rwa_total:
-                val_cp = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_principal)
-                )
-                val_cc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_complementar)
-                )
-                val_n2 = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_nivel2)
-                )
-                val_rwa = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_rwa_total)
-                )
-                if (
-                    val_cp is not None and val_cc is not None and val_n2 is not None and val_rwa is not None
-                    and not pd.isna(val_cp) and not pd.isna(val_cc) and not pd.isna(val_n2) and not pd.isna(val_rwa)
-                    and float(val_rwa) != 0
-                ):
-                    indice_basileia = (float(val_cp) + float(val_cc) + float(val_n2)) / float(val_rwa)
-            if indice_basileia is None and col_indice_basileia_precalc:
-                val_precalc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_indice_basileia_precalc)
-                )
-                if val_precalc is not None and not pd.isna(val_precalc):
-                    v = float(val_precalc)
-                    # Normalizar para decimal (0-1): cache pode ter 0-100
-                    indice_basileia = v / 100 if abs(v) > 1 else v
-            extra["Índice de Basileia Total (%)"][chave] = indice_basileia
+            for indice in cols_capital_pivot:
+                extra[indice][chave] = _coerce_numeric_value(_lk_get(lk_capital, banco, periodo, indice))
 
     return extra
 
@@ -9214,7 +9123,12 @@ def _build_memoria_calculo_curado_metrica(
             cc = row.get("Trace::Capital::Capital Complementar")
             n2 = row.get("Trace::Capital::Capital Nível II")
             rwa = row.get("Trace::Capital::RWA Total")
-            if all(v is not None and not pd.isna(v) for v in [cp, cc, n2, rwa]):
+            pr = row.get("Trace::Capital::Patrimônio de Referência")
+            if pd.notna(pr) and pd.notna(rwa) and rwa > 0:
+                add("Numerador", "BCB IFData Rel. 5", "PR", "Valor publicado", _memoria_fmt_monetario(pr))
+                add("Denominador", "BCB IFData Rel. 5", "RWA Total", "Valor publicado", _memoria_fmt_monetario(rwa))
+                add("Resultado renderizado", "Snapshot/Peers", metrica, "PR ÷ RWA Total", _memoria_fmt_resultado(metrica, resultado))
+            elif all(pd.notna(v) for v in [cp, cc, n2, rwa]) and rwa > 0:
                 add("Componente", "BCB IFData Rel. 5", "Capital Principal", "Soma para PR", _memoria_fmt_monetario(cp))
                 add("Componente", "BCB IFData Rel. 5", "Capital Complementar", "Soma para PR", _memoria_fmt_monetario(cc))
                 add("Componente", "BCB IFData Rel. 5", "Capital Nível II", "Soma para PR", _memoria_fmt_monetario(n2))
@@ -11861,104 +11775,21 @@ def _construir_componentes_capital_rankings(capital_token: str, alias_sig: tuple
 
 
 def _calcular_componentes_capital_rankings_df(df_capital: pd.DataFrame) -> pd.DataFrame:
+    colunas = [
+        "Período", "Instituição", "Capital Principal", "Capital Complementar", "Capital Nível II",
+        "Patrimônio de Referência", "Patrimônio de Referência Nível I", "RWA Total",
+        "Índice de Capital Principal (CET1)", "Índice de Capital T1 (%)",
+        "Índice de Basileia Total (%)", "CET1 (%)", "AT1 (%)", "T2 (%)",
+    ]
     if df_capital is None or df_capital.empty:
-        return pd.DataFrame(columns=[
-            "Período",
-            "Instituição",
-            "Capital Principal",
-            "Capital Complementar",
-            "Capital Nível II",
-            "RWA Total",
-            "Índice de Capital Principal (CET1)",
-            "Índice de Capital T1 (%)",
-            "Índice de Basileia Total (%)",
-            "CET1 (%)",
-            "AT1 (%)",
-            "T2 (%)",
-            "Índice de Basileia Total (%)_display",
-        ])
-
-    colunas_encontradas, _, _, _ = _mapear_colunas_capital(df_capital)
-    col_capital_principal = colunas_encontradas.get("Capital Principal")
-    col_capital_complementar = colunas_encontradas.get("Capital Complementar")
-    col_capital_n2 = colunas_encontradas.get("Capital Nível II")
-    col_rwa = colunas_encontradas.get("RWA Total")
-    col_basileia_precalc = colunas_encontradas.get("Índice de Basileia Capital")
-
-    if not all([col_capital_principal, col_rwa]):
-        return pd.DataFrame(columns=[
-            "Período",
-            "Instituição",
-            "Capital Principal",
-            "Capital Complementar",
-            "Capital Nível II",
-            "RWA Total",
-            "Índice de Capital Principal (CET1)",
-            "Índice de Capital T1 (%)",
-            "Índice de Basileia Total (%)",
-            "CET1 (%)",
-            "AT1 (%)",
-            "T2 (%)",
-            "Índice de Basileia Total (%)_display",
-        ])
-
-    principal = pd.to_numeric(df_capital[col_capital_principal], errors="coerce")
-    complementar = (
-        pd.to_numeric(df_capital[col_capital_complementar], errors="coerce")
-        if col_capital_complementar and col_capital_complementar in df_capital.columns
-        else pd.Series(0.0, index=df_capital.index)
-    )
-    capital_n2 = (
-        pd.to_numeric(df_capital[col_capital_n2], errors="coerce")
-        if col_capital_n2 and col_capital_n2 in df_capital.columns
-        else pd.Series(0.0, index=df_capital.index)
-    )
-    rwa = pd.to_numeric(df_capital[col_rwa], errors="coerce").replace(0, np.nan)
-
-    df_idx = df_capital[["Período", "Instituição"]].copy()
-    df_idx["Capital Principal"] = principal
-    df_idx["Capital Complementar"] = complementar.fillna(0.0)
-    df_idx["Capital Nível II"] = capital_n2.fillna(0.0)
-    df_idx["RWA Total"] = rwa
-    df_idx["Índice de Capital Principal (CET1)"] = principal / rwa
-    df_idx["Índice de Capital T1 (%)"] = (principal + complementar.fillna(0.0)) / rwa
-    df_idx["Índice de Basileia Total (%)"] = (
-        principal + complementar.fillna(0.0) + capital_n2.fillna(0.0)
-    ) / rwa
-
-    if col_basileia_precalc and col_basileia_precalc in df_capital.columns:
-        bas_pre = _normalizar_indice_para_decimal(pd.to_numeric(df_capital[col_basileia_precalc], errors="coerce"))
-        df_idx["Índice de Basileia Total (%)"] = df_idx["Índice de Basileia Total (%)"].combine_first(bas_pre)
-
-    df_idx["CET1 (%)"] = df_idx["Índice de Capital Principal (CET1)"] * 100
-    df_idx["AT1 (%)"] = (
-        pd.to_numeric(df_idx["Capital Complementar"], errors="coerce")
-        / pd.to_numeric(df_idx["RWA Total"], errors="coerce").replace(0, np.nan)
-    ) * 100
-    df_idx["T2 (%)"] = (
-        pd.to_numeric(df_idx["Capital Nível II"], errors="coerce")
-        / pd.to_numeric(df_idx["RWA Total"], errors="coerce").replace(0, np.nan)
-    ) * 100
-    df_idx["Índice de Basileia Total (%)_display"] = df_idx["Índice de Basileia Total (%)"] * 100
-
-    df_idx = (
-        df_idx.sort_values(["Período", "Instituição"])
-        .groupby(["Período", "Instituição"], as_index=False)
-        .agg({
-            "Capital Principal": "last",
-            "Capital Complementar": "last",
-            "Capital Nível II": "last",
-            "RWA Total": "last",
-            "Índice de Capital Principal (CET1)": "last",
-            "Índice de Capital T1 (%)": "last",
-            "Índice de Basileia Total (%)": "last",
-            "CET1 (%)": "last",
-            "AT1 (%)": "last",
-            "T2 (%)": "last",
-            "Índice de Basileia Total (%)_display": "last",
-        })
-    )
-    return df_idx
+        return pd.DataFrame(columns=colunas)
+    dados = normalizar_capital(df_capital)
+    rwa = dados["RWA Total"].where(dados["RWA Total"].gt(0))
+    dados["CET1 (%)"] = dados["Índice de Capital Principal (CET1)"]
+    dados["AT1 (%)"] = dados["Capital Complementar"] / rwa
+    dados["T2 (%)"] = dados["Capital Nível II"] / rwa
+    return (dados[colunas].drop_duplicates(["Período", "Instituição"], keep="last")
+            .sort_values(["Período", "Instituição"]).reset_index(drop=True))
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)

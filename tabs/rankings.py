@@ -665,11 +665,11 @@ def render(api):
                                 "Capital Principal (R$ MM)",
                                 "Capital Complementar (R$ MM)",
                                 "Capital Nível II (R$ MM)",
-                                "PR = CP + CC + N2 (R$ MM)",
+                                "PR informado ou recomposto (R$ MM)",
                                 "RWA Total (R$ MM)",
-                                "= PR ÷ RWA Total",
+                                "= PR ÷ RWA Total ou índice publicado",
                             ],
-                            componente_formula="= PR ÷ RWA Total",
+                            componente_formula="= PR ÷ RWA Total ou índice publicado",
                         )
                         return
 
@@ -898,11 +898,9 @@ def render(api):
                     if df_periodo_cap.empty:
                         st.info("dados de capital não disponíveis para o ranking.")
                     else:
-                        if "Índice de Basileia Total (%)_display" in df_periodo_cap.columns:
-                            df_periodo_cap["Índice de Basileia Total (%)"] = pd.to_numeric(
-                                df_periodo_cap["Índice de Basileia Total (%)_display"],
-                                errors="coerce",
-                            )
+                        componentes = ["CET1 (%)", "AT1 (%)", "T2 (%)"]
+                        total_capital = "Índice de Basileia Total (%)"
+                        df_periodo_cap[componentes + [total_capital]] *= 100
 
                         if not df_periodo_cap.empty:
                             colunas_peso_possiveis = [v for v in VARIAVEIS_PONDERACAO.values() if v is not None]
@@ -1093,6 +1091,11 @@ def render(api):
                                 'T2 (%)': '#b7b7b7'     # cinza intermediário
                             }
 
+                            soma = df_selecionado_cap[componentes].sum(axis=1, min_count=3)
+                            exibir_composicao = np.allclose(soma, df_selecionado_cap[total_capital], atol=0.005)
+                            if not exibir_composicao:
+                                cores_componentes = {total_capital: "#ff5a00"}
+                                st.caption("Basileia total. A composição está incompleta ou diverge do total em parte da seleção.")
                             fig_basileia = go.Figure()
                             cores_label_componentes = {
                                 'CET1 (%)': '#ffffff',
@@ -1204,9 +1207,10 @@ def render(api):
                             y_max_raw = pd.to_numeric(df_selecionado_cap['Índice de Basileia Total (%)'], errors='coerce').max() * 1.25
                             y_max = int(math.ceil((y_max_raw if pd.notna(y_max_raw) else 0) / 5.0) * 5.0)
                             y_max = max(y_max, 15)
-                            fig_basileia.update_yaxes(range=[0, y_max])
+                            y_min = min(0, df_selecionado_cap[total_capital].min() * 1.25)
+                            fig_basileia.update_yaxes(range=[y_min, y_max])
 
-                            if mostrar_data_labels and not comparar_periodos_basileia:
+                            if mostrar_data_labels and exibir_composicao and not comparar_periodos_basileia:
                                 _adicionar_labels_basileia_v2(
                                     fig_basileia,
                                     df_selecionado_cap,
