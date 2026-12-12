@@ -26,7 +26,8 @@ from utils.sgs_credit_analytics import (
     TAMANHO_ROTULO_BARRA_PX,
     _valid_trace_dates,
     bar_line_figure,
-    build_ipca_index,
+    defasagem_mensal,
+    fator_12m,
     coverage_ratio,
     derive_credit_totals,
     formatar_competencia,
@@ -384,13 +385,13 @@ def _real_growth_frame(wide: pd.DataFrame, aliases: Sequence[str]) -> pd.DataFra
     history = wide.attrs.get("full_history", wide)
     if "ipca_mensal" not in history.columns:
         return pd.DataFrame(index=wide.index)
-    ipca_index = build_ipca_index(history["ipca_mensal"])
+    inflacao = ipca_12m(history["ipca_mensal"])
     result = pd.DataFrame(index=history.index)
     for alias in aliases:
         if alias in history.columns:
-            result[alias] = real_yoy(history[alias], ipca_index)
+            result[alias] = real_yoy(history[alias], ipca_12m_pct=inflacao)
         elif alias in wide.columns:
-            result.loc[wide.index, alias] = real_yoy(wide[alias], ipca_index.reindex(wide.index))
+            result.loc[wide.index, alias] = real_yoy(wide[alias], ipca_12m_pct=inflacao)
     result.attrs["source_aliases"] = [
         *[alias for alias in aliases if alias in SGS_SERIES],
         "ipca_mensal",
@@ -747,8 +748,8 @@ def _render_credit_product(wide: pd.DataFrame) -> None:
     }.items():
         directed[product] = sum_columns(history, aliases)
     if "ipca_mensal" in history:
-        ipca_index = build_ipca_index(history["ipca_mensal"])
-        directed_growth = directed.apply(lambda values: real_yoy(values, ipca_index)).reindex(wide.index)
+        inflacao = ipca_12m(history["ipca_mensal"])
+        directed_growth = directed.apply(lambda values: real_yoy(values, ipca_12m_pct=inflacao)).reindex(wide.index)
         directed_growth.attrs["source_aliases"] = [
             "saldo_direcionado_pf_rural", "saldo_direcionado_pj_rural",
             "saldo_direcionado_pf_imobiliario", "saldo_direcionado_pj_imobiliario",
@@ -868,9 +869,7 @@ def _defasada(historia: pd.DataFrame, alias: str, meses: int, indice: pd.Index) 
     """Série deslocada no calendário: o valor de t-``meses`` aparece em t."""
     if alias not in historia.columns:
         return pd.Series(index=indice, dtype=float)
-    serie = pd.to_numeric(historia[alias], errors="coerce").dropna()
-    serie.index = pd.DatetimeIndex(serie.index) + pd.DateOffset(months=meses)
-    return serie.reindex(indice)
+    return defasagem_mensal(historia[alias], meses, indice)
 
 
 def _janela_ciclo(wide: pd.DataFrame, horizonte: str) -> pd.DataFrame:
@@ -913,7 +912,7 @@ def _macro_ciclo(historia: pd.DataFrame) -> pd.DataFrame:
     if "renda_familias_real" in historia.columns:
         renda = pd.to_numeric(historia["renda_familias_real"], errors="coerce")
         # A RNDBF já vem deflacionada pelo IPCA: a variação nominal da série é a real.
-        macro["renda_real_12m"] = (renda / renda.shift(12) - 1.0) * 100.0
+        macro["renda_real_12m"] = (fator_12m(renda) - 1.0) * 100.0
     return macro
 
 
@@ -939,7 +938,7 @@ def diagnostico_defasagens(historia: pd.DataFrame) -> pd.DataFrame:
         if alias in historia.columns:
             respostas[alias] = pd.to_numeric(historia[alias], errors="coerce")
     if {"saldo_pf_total", "ipca_mensal"}.issubset(historia.columns):
-        respostas["credito_pf_real"] = real_yoy(historia["saldo_pf_total"], build_ipca_index(historia["ipca_mensal"]))
+        respostas["credito_pf_real"] = real_yoy(historia["saldo_pf_total"], ipca_12m_pct=macro["ipca_12m"])
     linhas = []
     for rotulo, resposta, causa in PARES_DEFASAGEM:
         if resposta not in respostas.columns or causa not in macro.columns:
