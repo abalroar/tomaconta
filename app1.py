@@ -2060,53 +2060,8 @@ def _parsear_conglomerados_csv(texto: str) -> list[dict]:
 
 
 def _carregar_conglomerados_bloprudencial_fallback() -> list[dict]:
-    """Monta lista de conglomerados a partir dos CSVs BLOPRUDENCIAL de reserva."""
-    candidatos = sorted((APP_DIR / "data" / "bundled" / "conglomerados_reserva").glob("*BLOPRUDENCIAL*.CSV"), reverse=True)
-    if not candidatos:
-        return []
-
-    conglomerados = {}
-    for caminho in candidatos:
-        try:
-            with caminho.open("r", encoding="latin1", errors="ignore") as fp:
-                for linha in fp:
-                    if not linha or linha.startswith("Balancete") or linha.startswith("Data de geracao") or linha.startswith("Fonte:"):
-                        continue
-                    if linha.startswith("#"):
-                        continue
-
-                    partes = [p.strip() for p in linha.split(";")]
-                    if len(partes) < 7:
-                        continue
-
-                    cnpj = re.sub(r"\D", "", partes[2]).zfill(14)
-                    nome_inst = partes[4].strip()
-                    cod_congl = partes[5].strip()
-                    nome_congl = partes[6].strip()
-                    if not cod_congl or not nome_congl:
-                        continue
-
-                    codigo = re.sub(r"\D", "", cod_congl)
-                    if not codigo:
-                        continue
-
-                    chave = codigo
-                    if chave not in conglomerados:
-                        conglomerados[chave] = {
-                            "codigo": int(codigo),
-                            "nome": nome_congl,
-                            "participacoes": [],
-                        }
-
-                    if cnpj and nome_inst:
-                        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
-                        if reg not in conglomerados[chave]["participacoes"]:
-                            conglomerados[chave]["participacoes"].append(reg)
-        except OSError:
-            logging.getLogger(__name__).warning("Cadastro indisponível em %s", caminho, exc_info=True)
-
-    resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
-    return resultado
+    from utils.ifdata_cache.institutions import _load_conglomerados_bloprudencial_fallback
+    return _load_conglomerados_bloprudencial_fallback(APP_DIR)
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)

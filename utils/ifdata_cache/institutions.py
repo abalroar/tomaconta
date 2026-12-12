@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import logging
 import copy
 import json
 import re
@@ -177,7 +178,8 @@ def _load_conglomerados_bloprudencial_fallback(base_dir: Path) -> List[dict]:
                     if linha.startswith("#"):
                         continue
 
-                    cnpj = re.sub(r"\D", "", partes[2]).zfill(14)
+                    documento = re.sub(r"\D", "", partes[2])
+                    cnpj = documento.zfill(14) if documento else ""
                     nome_inst = partes[4].strip()
                     cod_congl = partes[5].strip()
                     nome_congl = partes[6].strip()
@@ -200,14 +202,10 @@ def _load_conglomerados_bloprudencial_fallback(base_dir: Path) -> List[dict]:
                         registro = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
                         if registro not in item["participacoes"]:
                             item["participacoes"].append(registro)
-        except Exception:
-            continue
+        except (OSError, csv.Error) as exc:
+            logging.getLogger(__name__).warning("Cadastro indisponível em %s: %s", caminho, exc)
 
-    resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
-    for item in resultado:
-        if item.get("participacoes"):
-            item["participacoes"][0]["condicao"] = "LIDER"
-    return resultado
+    return sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
 
 
 def load_conglomerados_catalog(base_dir: Path | None = None) -> List[dict]:
