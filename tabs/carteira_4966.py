@@ -368,15 +368,28 @@ def _normalize_label(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
 
-def _resolve_column(frame: Optional[pd.DataFrame], candidates: Sequence[str]) -> Optional[str]:
-    if frame is None:
-        return None
-    normalized = {_normalize_label(column): str(column) for column in frame.columns}
-    for candidate in candidates:
-        resolved = normalized.get(_normalize_label(candidate))
-        if resolved:
-            return resolved
-    return None
+PORTFOLIO_FIELDS = {
+    **{name.lower(): name for name in CLASSIFICATION_COLUMNS},
+    "total_not_individualized": "Total não Individualizado",
+    "not_informed": "Carteira não Informada ou não se Aplica",
+    "total_external": "Total Exterior",
+    "total_general": "Total Geral",
+    "delinquency": "Inadimplência",
+}
+
+
+def _period_rows(frame: Optional[pd.DataFrame], fields: Mapping[str, str]) -> dict[str, pd.DataFrame]:
+    """Resolve os títulos e recorta os períodos uma vez para cada relatório."""
+    if frame is None or frame.empty:
+        return {}
+    columns = {_normalize_label(column): column for column in frame.columns}
+    period = columns.get(_normalize_label("Período"))
+    if period is None:
+        return {}
+    names = {columns[_normalize_label(label)]: key for key, label in fields.items()
+             if _normalize_label(label) in columns}
+    values = frame[list(names)].rename(columns=names)
+    return {key: group for key, group in values.groupby(frame[period].astype(str).str.strip(), sort=False)}
 
 
 def _finite_number(value: object) -> Optional[float]:
@@ -396,11 +409,6 @@ def _numeric(value: object) -> Optional[float]:
     if number is None:
         return None
     return 0.0 if abs(number) < 0.005 else number
-
-
-def _sum_available(values: Sequence[object]) -> Optional[float]:
-    numbers = [number for value in values if (number := _numeric(value)) is not None]
-    return float(sum(numbers)) if numbers else None
 
 
 def _safe_ratio(numerator: object, denominator: object) -> Optional[float]:
@@ -516,46 +524,15 @@ def variation_dataframe(model: Carteira4966Model) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _best_row_for_period(
-    frame: Optional[pd.DataFrame],
-    period: str,
-    relevant_columns: Sequence[str],
-) -> Optional[pd.Series]:
-    if frame is None or frame.empty:
-        return None
-    period_column = _resolve_column(frame, ("Período", "Periodo"))
-    if not period_column:
-        return None
-    matches = frame[frame[period_column].astype(str).str.strip().eq(str(period).strip())].copy()
-    if matches.empty:
-        return None
-    usable = [column for column in relevant_columns if column in matches.columns]
-    if len(matches) > 1 and usable:
-        scores = matches[usable].notna().sum(axis=1)
-        matches = matches.assign(_completeness=scores).sort_values("_completeness", kind="stable")
-    return matches.iloc[-1]
-
-
-def _conflicting_columns_for_period(
-    frame: Optional[pd.DataFrame],
-    period: str,
-    relevant_columns: Sequence[str],
-) -> tuple[str, ...]:
-    if frame is None or frame.empty:
-        return ()
-    period_column = _resolve_column(frame, ("Período", "Periodo"))
-    if not period_column:
-        return ()
-    matches = frame[
-        frame[period_column].astype(str).str.strip().eq(str(period).strip())
-    ]
-    if len(matches.index) <= 1:
-        return ()
-
+def _period_values(matches: Optional[pd.DataFrame]) -> tuple[Optional[pd.Series], tuple[str, ...]]:
+    if matches is None or matches.empty:
+        return None, ()
+    if len(matches) == 1:
+        return matches.iloc[0], ()
+    scores = matches.notna().sum(axis=1)
+    row = matches[scores.eq(scores.max())].iloc[-1]
     conflicts: list[str] = []
-    for column in relevant_columns:
-        if column not in matches.columns:
-            continue
+    for column in matches.columns:
         values = [
             number
             for value in matches[column].tolist()
@@ -569,7 +546,7 @@ def _conflicting_columns_for_period(
             for value in values[1:]
         ):
             conflicts.append(str(column))
-    return tuple(conflicts)
+    return row, tuple(conflicts)
 
 
 def _expected_loss_from_row(
@@ -591,8 +568,8 @@ def _expected_loss_from_row(
     missing_columns: list[str] = []
     missing_values: list[str] = []
     for candidate in EXPECTED_LOSS_COLUMNS:
-        column = _resolve_column(frame, (candidate,))
-        if column is None:
+        column = candidate
+        if column not in row:
             missing_columns.append(candidate)
             continue
         value = _numeric(row.get(column))
@@ -639,27 +616,6 @@ def _expected_loss_from_row(
             ),
         )
     return _ExpectedLossResult(abs(signed_total))
-
-
-def _metrics_for_row(row: Optional[pd.Series], frame: Optional[pd.DataFrame]) -> dict[str, Optional[float]]:
-    def get(*candidates: str) -> Optional[float]:
-        column = _resolve_column(frame, candidates)
-        return _numeric(row.get(column)) if row is not None and column else None
-
-    components = {key.lower(): get(key) for key in CLASSIFICATION_COLUMNS}
-    classified = _sum_available(list(components.values()))
-    return {
-        **components,
-        "classified": classified,
-        "total_not_individualized": get("Total não Individualizado", "Total nao Individualizado"),
-        "not_informed": get(
-            "Carteira não Informada ou não se Aplica",
-            "Carteira nao Informada ou nao se Aplica",
-        ),
-        "total_external": get("Total Exterior"),
-        "total_general": get("Total Geral"),
-        "delinquency": get("Inadimplência", "Inadimplencia"),
-    }
 
 
 def _build_pdd_quality_issues(
@@ -900,44 +856,30 @@ def build_carteira_4966_model(
 
     ordered_periods = tuple(sorted(dict.fromkeys(str(period) for period in periods), key=_period_sort_key))
     source_periods = comparison_source_periods(ordered_periods)
-    carteira_relevant = [
-        column
-        for candidates in (
-            *[(column,) for column in CLASSIFICATION_COLUMNS],
-            ("Total não Individualizado",),
-            ("Carteira não Informada ou não se Aplica",),
-            ("Total Exterior",),
-            ("Total Geral",),
-            ("Inadimplência",),
-        )
-        if (column := _resolve_column(carteira, candidates)) is not None
-    ]
-    ativo_relevant = [
-        column
-        for candidate in EXPECTED_LOSS_COLUMNS
-        if (column := _resolve_column(ativo, (candidate,))) is not None
-    ]
-
-    all_carteira_periods = set(source_periods)
-    period_column = _resolve_column(carteira, ("Período", "Periodo"))
-    if period_column:
-        all_carteira_periods.update(carteira[period_column].dropna().astype(str).tolist())
-
+    carteiras = _period_rows(carteira, PORTFOLIO_FIELDS)
+    ativos = _period_rows(ativo, {column: column for column in EXPECTED_LOSS_COLUMNS})
     metrics_by_period: dict[str, dict[str, Optional[float]]] = {}
-    for period in sorted(all_carteira_periods, key=_period_sort_key):
-        carteira_row = _best_row_for_period(carteira, period, carteira_relevant)
-        metrics_by_period[period] = _metrics_for_row(carteira_row, carteira)
-
-    provision_by_period: dict[str, Optional[float]] = {}
+    carteira_issues = []
     provision_findings: dict[str, _ExpectedLossResult] = {}
     for period in source_periods:
-        ativo_row = _best_row_for_period(ativo, period, ativo_relevant)
+        row, conflicts = _period_values(carteiras.get(period))
+        metrics_by_period[period] = {
+            key: _numeric(row.get(key)) if row is not None and key not in conflicts else None
+            for key in PORTFOLIO_FIELDS
+        }
+        if conflicts:
+            affected = [spec.key for spec in ROW_SPECS
+                        if spec.value_key in conflicts or spec.denominator_key in conflicts]
+            if affected:
+                carteira_issues.append(QualityIssue(
+                    period=period, severity="critical", code="carteira_conflicting_rows",
+                    pdd_value=None, portfolio_value=None, ratio=None, denominator_label="",
+                    row_key=affected[0], affected_row_keys=tuple(affected[1:]),
+                    details=tuple(PORTFOLIO_FIELDS[key] for key in conflicts),
+                ))
+
+        ativo_row, conflicting_columns = _period_values(ativos.get(period))
         provision_result = _expected_loss_from_row(ativo_row, ativo)
-        conflicting_columns = _conflicting_columns_for_period(
-            ativo,
-            period,
-            ativo_relevant,
-        )
         if conflicting_columns:
             provision_result = _ExpectedLossResult(
                 provision_result.value,
@@ -950,8 +892,7 @@ def build_carteira_4966_model(
                 ),
             )
         provision_findings[period] = provision_result
-        provision_by_period[period] = provision_result.value
-        metrics_by_period.setdefault(period, {})["provision"] = provision_by_period[period]
+        metrics_by_period[period]["provision"] = provision_result.value
 
     valid_base_periods = []
     for period in ordered_periods:
@@ -1020,8 +961,8 @@ def build_carteira_4966_model(
         qoq=qoq,
         cells={key: {p: cell for p, cell in values.items() if p in ordered_periods} for key, values in cells.items()},
         reference_cells={key: {p: cell for p, cell in values.items() if p not in ordered_periods} for key, values in cells.items()},
-        quality_issues=tuple(issue for issue in (*pdd_quality_issues, *delinquency_quality_issues) if issue.period in ordered_periods),
-        reference_quality_issues=tuple(issue for issue in (*pdd_quality_issues, *delinquency_quality_issues) if issue.period not in ordered_periods),
+        quality_issues=tuple(issue for issue in (*carteira_issues, *pdd_quality_issues, *delinquency_quality_issues) if issue.period in ordered_periods),
+        reference_quality_issues=tuple(issue for issue in (*carteira_issues, *pdd_quality_issues, *delinquency_quality_issues) if issue.period not in ordered_periods),
     )
 
 
@@ -1080,6 +1021,9 @@ def quality_issue_message(issue: QualityIssue) -> str:
     affected_label = ROW_BY_KEY.get(issue.row_key, ROW_BY_KEY["provision"]).label
     details = ", ".join(issue.details)
 
+    if issue.code == "carteira_conflicting_rows":
+        return (f"Em {period_label}, o Relatório 16 informa saldos divergentes para {details}. "
+                "Os valores afetados e as razões que dependem deles ficam N/D.")
     if issue.code == "delinquency_missing":
         return (
             f"{period_label}: a coluna Inadimplência do Relatório 16 está indisponível "

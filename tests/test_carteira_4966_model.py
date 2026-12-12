@@ -778,3 +778,20 @@ def test_small_portfolio_alert_keeps_useful_million_precision():
     message = quality_issue_message(model.quality_issues[0])
     assert "R$ 0,096 mi" in message
     assert "R$ 0,019 mi" in message
+
+
+def test_relatorio_16_isola_conflito_sem_eleicao_por_ordem():
+    carteira = _carteira_frame()
+    duplicada = carteira.iloc[[-1]].copy()
+    duplicada["C5"] = 45 * MM
+    for fontes in ((carteira, duplicada), (duplicada, carteira)):
+        modelo = build_carteira_4966_model(pd.concat(fontes), _ativo_frame(), ["1/2026"])
+        assert modelo.cells["c5"]["1/2026"].primary is None
+        assert modelo.cells["provision_over_c5"]["1/2026"].primary is None
+        assert modelo.cells["c1"]["1/2026"].primary == 22 * MM
+        alerta = modelo.cell_quality_issue("c5", "1/2026")
+        assert alerta.code == "carteira_conflicting_rows"
+        assert "Relatório 16" in quality_issue_message(alerta)
+        assert "C5" in quality_issue_message(alerta)
+    repetida = build_carteira_4966_model(pd.concat([carteira, carteira]), _ativo_frame(), ["1/2026"])
+    assert repetida.cell_quality_issue("c5", "1/2026") is None
