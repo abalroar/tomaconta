@@ -13,7 +13,9 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, 
 import numpy as np
 import pandas as pd
 
-from .availability import display_period_to_api, filter_supported_periods
+from utils.periodos import ano_mes
+
+from .availability import api_period_to_display, display_period_to_api, filter_supported_periods
 from .capital import normalizar_capital
 from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
@@ -483,15 +485,6 @@ def get_critical_screens_runtime_status(
     }
 
 
-def _api_to_display_period(periodo_api: str) -> str:
-    ano = periodo_api[:4]
-    mes = periodo_api[4:6]
-    trimestre = {"03": "1", "06": "2", "09": "3", "12": "4"}.get(mes)
-    if trimestre is not None:
-        return f"{trimestre}/{ano}"
-    return f"{mes}/{ano}"
-
-
 def _pick_col(df: Optional[pd.DataFrame], candidates: Sequence[str]) -> Optional[str]:
     if df is None or df.empty:
         return None
@@ -797,45 +790,6 @@ def resolve_carteira_credito_bruta_value(
     }
 
 
-def _period_part_to_quarter_idx(value) -> Optional[int]:
-    parte_txt = str(value).strip()
-    if parte_txt == "03":
-        return 1
-    if parte_txt == "06":
-        return 2
-    if parte_txt == "09":
-        return 3
-    if parte_txt == "12":
-        return 4
-    try:
-        parte = int(parte_txt)
-    except Exception:
-        return None
-    if parte in (1, 2, 3, 4):
-        return parte
-    if parte == 6:
-        return 2
-    if parte == 9:
-        return 3
-    if parte == 12:
-        return 4
-    return None
-
-
-def _annualization_factor(months) -> float | pd.Series:
-    if isinstance(months, pd.Series):
-        return pd.to_numeric(months, errors="coerce").map(_annualization_factor)
-    if months == 3:
-        return 4.0
-    if months == 6:
-        return 2.0
-    if months == 9:
-        return 12 / 9
-    if months == 12:
-        return 1.0
-    return 12 / months if months and months > 0 else 1.0
-
-
 def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> Dict[str, Dict[str, bool]]:
     if df_bloprudencial is None or df_bloprudencial.empty:
         return {}
@@ -977,10 +931,11 @@ def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
         return df
 
     out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_idx_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_period_part_to_quarter_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    out["_mes_tmp"] = out["_tri_idx_tmp"].map({1: 3, 2: 6, 3: 9, 4: 12}).fillna(12)
+    periodo = out["Período"].astype(str).map(ano_mes)
+    out["_ano_tmp"] = pd.to_numeric(periodo.str[0], errors="coerce")
+    meses = pd.to_numeric(periodo.str[1], errors="coerce")
+    out["_mes_tmp"] = meses.where(meses.isin([3, 6, 9, 12]))
+    out["_tri_idx_tmp"] = out["_mes_tmp"] / 3
 
     ll_col = "Lucro Líquido Acumulado YTD"
     pl_col = "Patrimônio Líquido"
@@ -1031,7 +986,7 @@ def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
         )
         pl_dez_prev = pd.to_numeric(pl_dez.reindex(idx_prev).to_numpy(), errors="coerce")
         pl_medio = (pl_num + pl_dez_prev) / 2
-        fator_anualizacao = _annualization_factor(out["_mes_tmp"])
+        fator_anualizacao = 12 / out["_mes_tmp"]
         roe = (fator_anualizacao * ll_num) / pl_medio.where(pl_medio > 0, np.nan)
         out["ROE Ac. Anualizado (%)"] = roe
         out["ROE Ac. YTD an. (%)"] = roe
@@ -1157,38 +1112,14 @@ def _normalize_bloprud_frame(
         col_data_base = _pick_col(out, ["DATA_BASE", "Data_Base", "data_base"])
         if not col_data_base:
             return pd.DataFrame()
-        periodos_api = out[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-        out["Período"] = periodos_api.map(_api_to_display_period)
+        out["Período"] = out[col_data_base]
 
     def normalize_period_value(value: Any) -> str:
-        if value is None or pd.isna(value):
-            return ""
-
-        text = str(value).strip()
-        if not text:
-            return ""
-
-        numeric_period = re.fullmatch(r"(\d{6})(?:\.0+)?", text)
-        if numeric_period:
-            return _api_to_display_period(numeric_period.group(1))
-
-        api_period = display_period_to_api(text)
-        if api_period:
-            return _api_to_display_period(api_period)
-
-        try:
-            parsed = pd.Timestamp(value)
-        except (TypeError, ValueError, OverflowError):
-            parsed = pd.NaT
-        if pd.notna(parsed):
-            return _api_to_display_period(f"{parsed.year:04d}{parsed.month:02d}")
-
-        period_reference = normalize_period_reference(text)
-        if re.fullmatch(r"\d{6}", period_reference):
-            month = int(period_reference[4:6])
-            if 1 <= month <= 12:
-                return _api_to_display_period(period_reference)
-        return text
+        if isinstance(value, str) and re.fullmatch(r"\d{6}\.0+", value.strip()):
+            value = value.strip()[:6]
+        elif isinstance(value, float) and value.is_integer():
+            value = int(value)
+        return api_period_to_display(value) or ""
 
     out["Período"] = out["Período"].map(normalize_period_value)
     periodos_validos = {
@@ -1254,7 +1185,7 @@ def _load_bloprud_periods(base_dir: Path, periodos_display: Sequence[str]) -> pd
         if df_periodo is None or df_periodo.empty:
             continue
         df_periodo = df_periodo.copy()
-        df_periodo["Período"] = _api_to_display_period(periodo_api)
+        df_periodo["Período"] = api_period_to_display(periodo_api)
         dfs.append(df_periodo)
 
     if not dfs:

@@ -12,6 +12,8 @@ from typing import Any, Mapping, Optional, Sequence
 
 import pandas as pd
 
+from utils.periodos import ano_mes
+
 from .release_config import ReleaseConfig, get_release_config
 
 
@@ -46,25 +48,8 @@ def period_sort_key(periodo: Any) -> tuple[int, int, str]:
     if not texto:
         return (-1, -1, "")
 
-    if "/" in texto:
-        esquerda, direita = (parte.strip() for parte in texto.split("/", 1))
-        if esquerda.isdigit() and direita.isdigit():
-            ano = int(direita)
-            idx = int(esquerda)
-            if 1 <= idx <= 4:
-                return (ano, idx * 3, texto)
-            return (ano, idx, texto)
-
-    digitos = re.sub(r"\D", "", texto)
-    if len(digitos) >= 6:
-        return (int(digitos[:4]), int(digitos[4:6]), texto)
-
-    match = re.search(r"(\d{2})(\d{4})$", texto)
-    if match:
-        mes, ano = match.groups()
-        return (int(ano), int(mes), texto)
-
-    return (0, 0, texto)
+    ano, mes = ano_mes(periodo)
+    return (ano or 0, mes or 0, texto)
 
 
 def normalize_period_reference(periodo: Any) -> str:

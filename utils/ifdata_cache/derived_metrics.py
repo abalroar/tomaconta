@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from utils.periodos import ano_mes as _parse_periodo
+
 from .base import BaseCache, CacheConfig, CacheResult
 from .metric_registry import (
     get_derived_metric_labels,
@@ -351,33 +353,6 @@ def _coerce_numeric(series: pd.Series) -> pd.Series:
         )
         return pd.to_numeric(cleaned, errors="coerce")
     return pd.to_numeric(series, errors="coerce")
-
-
-def _parse_periodo(periodo_val: str) -> Tuple[Optional[int], Optional[int]]:
-    """Retorna (ano, mes) a partir do formato '1/2025' ou '202503'."""
-    if periodo_val is None:
-        return None, None
-    texto = str(periodo_val).strip()
-    if "/" in texto:
-        partes = texto.split("/")
-        if len(partes) >= 2 and partes[0].isdigit() and partes[1].isdigit():
-            parte1 = int(partes[0])
-            ano = int(partes[1])
-            if 1 <= parte1 <= 4:
-                mes = {1: 3, 2: 6, 3: 9, 4: 12}.get(parte1)
-            else:
-                mes = parte1
-            return ano, mes
-    if texto.isdigit():
-        if len(texto) == 6:
-            ano = int(texto[:4])
-            mes = int(texto[4:])
-            return ano, mes
-        if len(texto) == 8:
-            ano = int(texto[:4])
-            mes = int(texto[4:6])
-            return ano, mes
-    return None, None
 
 
 def _acumular_dre_ytd_por_periodo(

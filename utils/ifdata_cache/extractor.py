@@ -27,6 +27,8 @@ from typing import Dict, List, Optional
 import pandas as pd
 import requests
 
+from .availability import api_period_to_display
+
 # Configuração de logging
 logger = logging.getLogger("ifdata_extractor")
 
@@ -309,14 +311,10 @@ def periodo_api_para_exibicao(periodo_api: str) -> str:
     Returns:
         "4/2023" (trimestre 4 de 2023)
     """
-    ano = periodo_api[:4]
-    mes = periodo_api[4:6]
-
-    # Mapear mês para trimestre
-    trimestre_map = {"03": "1", "06": "2", "09": "3", "12": "4"}
-    trimestre = trimestre_map.get(mes, "1")
-
-    return f"{trimestre}/{ano}"
+    periodo = api_period_to_display(periodo_api)
+    if not periodo:
+        raise ValueError(f"Competência IF.data inválida: {periodo_api!r}")
+    return periodo
 
 
 # =============================================================================
