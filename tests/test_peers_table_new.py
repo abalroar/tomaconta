@@ -62,7 +62,10 @@ def test_every_percentage_metric_uses_subtraction_in_the_declared_unit(metric):
 def test_coverage_and_expense_shares_use_percentage_point_differences(key):
     metric = BY_KEY[key]
     assert metric.delta_unit == "p.p."
-    assert delta(1.935, 1.931, metric, "quarter") == ("up", "↑ +0,40 p.p.")
+    if metric.ytd:
+        assert delta(1.935, 1.931, metric, "quarter") == (None, "YTD: janelas diferentes")
+    else:
+        assert delta(1.935, 1.931, metric, "quarter") == ("up", "↑ +0,40 p.p.")
     assert delta(1.935, 1.971, metric, "year") == ("down", "↓ −3,60 p.p.")
 
 
