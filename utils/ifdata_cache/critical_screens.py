@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .availability import display_period_to_api, filter_supported_periods
+from .capital import normalizar_capital
 from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
 from .bloprudencial import load_bloprudencial_df_cached
@@ -191,6 +192,7 @@ CRITICAL_TRACE_COLUMNS = [
     "Trace::Capital::Capital Principal",
     "Trace::Capital::Capital Complementar",
     "Trace::Capital::Capital Nível II",
+    "Trace::Capital::Patrimônio de Referência",
     "Trace::Capital::RWA Total",
     "Trace::Capital::Índice CET1 Publicado",
     "Trace::Capital::Índice Basileia Publicado",
@@ -1743,38 +1745,6 @@ def build_critical_screens_dataframe(
     col_instr_inad = _pick_col(carteira_instr, ["Inadimplência", "Inadimplencia"])
     col_instr_prob = _pick_col(carteira_instr, ["Ativos problemáticos", "Ativos problematicos"])
 
-    col_cap_principal = _pick_col(capital, ["Capital Principal", "Capital Principal para Comparação com RWA (a)"])
-    col_cap_complementar = _pick_col(capital, ["Capital Complementar", "Capital Complementar (b)"])
-    col_cap_nivel2 = _pick_col(capital, ["Capital Nível II", "Capital Nível II (d)", "Capital Nivel II"])
-    col_rwa_total = _pick_col(
-        capital,
-        [
-            "RWA Total",
-            "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)",
-            "Ativos Ponderados pelo Risco (RWA) (j)",
-            "Ativos Ponderados pelo Risco (RWA) (i) = (f) + (g) + (h)",
-            "Ativos Ponderados pelo Risco (RWA) (i)",
-            "RWA",
-        ],
-    )
-    col_indice_cap_principal = _pick_col(
-        capital,
-        [
-            "Índice de Capital Principal",
-            "Índice de Capital Principal (l) = (a) / (j)",
-            "Índice de Capital Principal (k) = (a) / (i)",
-        ],
-    )
-    col_indice_basileia_precalc = _pick_col(
-        capital,
-        [
-            "Índice de Basileia",
-            "Índice de Basileia Capital",
-            "Índice de Basileia (n) = (e) / (j)",
-            "Índice de Basileia (m) = (e) / (i)",
-        ],
-    )
-
     lk_ativo = _prepare_lookup(
         ativo,
         [
@@ -1800,8 +1770,13 @@ def build_critical_screens_dataframe(
         [*cols_depositos_passivo, col_dep_a1, col_dep_a2, col_dep_a3, col_dep_a4, col_dep_a5, col_dep_a6, col_capt_passivo, col_instr_passivo],
     )
     lk_capital = _prepare_lookup(
-        capital,
-        [col_cap_principal, col_cap_complementar, col_cap_nivel2, col_rwa_total, col_indice_cap_principal, col_indice_basileia_precalc],
+        normalizar_capital(capital),
+        [
+            "Capital Principal", "Capital Complementar", "Capital Nível II",
+            "Patrimônio de Referência", "RWA Total", "Índice de Capital Principal",
+            "Índice de Basileia Capital", "Índice de Capital Principal (CET1)",
+            "Índice de Basileia Total (%)",
+        ],
     )
     lk_pf = _prepare_lookup(carteira_pf, [col_pf_total])
     lk_pj = _prepare_lookup(carteira_pj, [col_pj_total])
@@ -1971,29 +1946,9 @@ def build_critical_screens_dataframe(
         else:
             blop_status = "source_structurally_unavailable"
 
-        indice_cap_principal = None
-        val_cp = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_principal))
-        val_rwa = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_rwa_total))
-        val_cet1_publicado = None
-        if val_cp is not None and val_rwa is not None and val_rwa != 0:
-            indice_cap_principal = val_cp / val_rwa
-        if indice_cap_principal is None:
-            val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_cap_principal))
-            if val_precalc is not None:
-                indice_cap_principal = val_precalc / 100 if abs(val_precalc) > 1 else val_precalc
-                val_cet1_publicado = indice_cap_principal
-
-        indice_basileia = None
-        val_cc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_complementar))
-        val_n2 = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_nivel2))
-        val_bas_publicado = None
-        if None not in (val_cp, val_cc, val_n2, val_rwa) and val_rwa not in (None, 0):
-            indice_basileia = (val_cp + val_cc + val_n2) / val_rwa
-        if indice_basileia is None:
-            val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_basileia_precalc))
-            if val_precalc is not None:
-                indice_basileia = val_precalc / 100 if abs(val_precalc) > 1 else val_precalc
-                val_bas_publicado = indice_basileia
+        cap = lk_capital.get((institution_key, periodo), {})
+        indice_cap_principal = cap.get("Índice de Capital Principal (CET1)")
+        indice_basileia = cap.get("Índice de Basileia Total (%)")
 
         desp_capt_row = desp_capt_lookup.get((institution_key, periodo), {})
         desp_capt = _coerce_numeric_value(desp_capt_row.get("Desp Captação / Captação"))
@@ -2124,12 +2079,13 @@ def build_critical_screens_dataframe(
                 "Trace::Core Funding::Instrumentos de Dívida Elegíveis a Capital (h)": trace_instr_h,
                 "Trace::Core Funding::Status": core_funding_status,
                 "Trace::Core Funding::Campo Selecionado": core_funding_field,
-                "Trace::Capital::Capital Principal": val_cp,
-                "Trace::Capital::Capital Complementar": val_cc,
-                "Trace::Capital::Capital Nível II": val_n2,
-                "Trace::Capital::RWA Total": val_rwa,
-                "Trace::Capital::Índice CET1 Publicado": val_cet1_publicado,
-                "Trace::Capital::Índice Basileia Publicado": val_bas_publicado,
+                "Trace::Capital::Capital Principal": cap.get("Capital Principal"),
+                "Trace::Capital::Capital Complementar": cap.get("Capital Complementar"),
+                "Trace::Capital::Capital Nível II": cap.get("Capital Nível II"),
+                "Trace::Capital::Patrimônio de Referência": cap.get("Patrimônio de Referência"),
+                "Trace::Capital::RWA Total": cap.get("RWA Total"),
+                "Trace::Capital::Índice CET1 Publicado": cap.get("Índice de Capital Principal"),
+                "Trace::Capital::Índice Basileia Publicado": cap.get("Índice de Basileia Capital"),
                 "Trace::Desp Captação::Despesa YTD": desp_capt_ytd,
                 "Trace::Desp Captação::Despesa Anualizada": desp_capt_anual,
                 "Trace::Desp Captação::Captações Média YTD": capt_media_ytd,

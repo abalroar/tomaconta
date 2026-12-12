@@ -14,33 +14,54 @@ import pandas as pd
 import requests
 
 from .base import BaseCache, CacheConfig, CacheResult
+from .extractor import CAMPOS_CAPITAL as CAMPOS_RELATORIO_5
 from .release_config import add_release_cache_buster, get_release_config
 
 logger = logging.getLogger("ifdata_cache")
 
-# Mapeamento de campos do Relatório 5
+# A API legada expõe dois rótulos abreviados.
 CAMPOS_CAPITAL = {
-    "Capital Principal para Comparação com RWA (a)": "Capital Principal",
-    "Capital Complementar (b)": "Capital Complementar",
-    "Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b)": "Patrimônio de Referência Nível I",
-    "Capital Nível II (d)": "Capital Nível II",
-    "RWA para Risco de Crédito (f)": "RWA Crédito",
-    "RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6)": "RWA Mercado",
-    "RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4)": "RWA Mercado",
-    "RWA para Risco Operacional (h)": "RWA Operacional",
-    "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)": "RWA Total",
-    "Ativos Ponderados pelo Risco (RWA) (i) = (f) + (g) + (h)": "RWA Total",
-    "Exposição Total (k)": "Exposição Total",
-    "Índice de Capital Principal (l) = (a) / (j)": "Índice de Capital Principal",
-    "Índice de Capital Principal (k) = (a) / (i)": "Índice de Capital Principal",
-    "Índice de Capital Nível I (m) = (c) / (j)": "Índice de Capital Nível I",
-    "Índice de Basileia (n) = (e) / (j)": "Índice de Basileia",
-    "Índice de Basileia (m) = (e) / (i)": "Índice de Basileia",
-    "Adicional de Capital Principal": "Adicional de Capital Principal",
-    "IRRBB": "IRRBB",
-    "Razão de Alavancagem (o) = (c) / (k)": "Razão de Alavancagem",
-    "Índice de Imobilização (p)": "Índice de Imobilização",
+    chave: nome.removesuffix(" Capital") if nome.startswith("Índice de ") else nome
+    for chave, nome in CAMPOS_RELATORIO_5.items()
 }
+
+
+def normalizar_capital(df: pd.DataFrame) -> pd.DataFrame:
+    """Normaliza por linha o Relatório 5 e calcula razões em decimal."""
+    dados = df.copy()
+    aliases = {
+        **CAMPOS_RELATORIO_5,
+        "Ativos Ponderados pelo Risco (RWA) (i)": "RWA Total",
+        "Ativos Ponderados pelo Risco (RWA) (j)": "RWA Total",
+        "RWA": "RWA Total",
+        "Capital Nivel II": "Capital Nível II",
+        "Índice de Basileia": "Índice de Basileia Capital",
+    }
+    origens = {}
+    for coluna in dados.columns:
+        nome = " ".join(str(coluna).split())
+        canonico = aliases.get(nome, nome)
+        origens.setdefault(canonico, []).append(coluna)
+
+    for nome in (
+        "Capital Principal", "Capital Complementar", "Capital Nível II",
+        "Patrimônio de Referência Nível I", "Patrimônio de Referência", "RWA Total",
+        "Índice de Capital Principal", "Índice de Capital Nível I", "Índice de Basileia Capital",
+    ):
+        serie = pd.Series(index=dados.index, dtype="float64")
+        for coluna in sorted(origens.get(nome, ()), key=lambda col: col != nome):
+            serie = serie.fillna(pd.to_numeric(dados[coluna], errors="coerce"))
+        dados[nome] = serie
+
+    rwa = dados["RWA Total"].where(dados["RWA Total"] > 0)
+    principal = dados["Capital Principal"]
+    nivel1 = dados["Patrimônio de Referência Nível I"].fillna(principal + dados["Capital Complementar"])
+    pr = dados["Patrimônio de Referência"].fillna(nivel1 + dados["Capital Nível II"])
+    dados["Índice de Capital Principal (CET1)"] = (principal / rwa).fillna(dados["Índice de Capital Principal"])
+    dados["Índice de Capital T1 (%)"] = (nivel1 / rwa).fillna(dados["Índice de Capital Nível I"])
+    dados["Índice de Basileia Total (%)"] = (pr / rwa).fillna(dados["Índice de Basileia Capital"])
+    return dados
+
 
 # Configuração do cache de capital
 CAPITAL_CONFIG = CacheConfig(

@@ -98,9 +98,9 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
             "ponderados pelo regulador (RWA). Um índice maior indica maior cobertura desses riscos."
         ),
         long_definition=(
-            "Índice de adequação de capital do conglomerado prudencial. A camada curada reconstrói "
-            "(Capital Principal + Capital Complementar + Capital Nível II) ÷ RWA Total quando os "
-            "componentes estão completos; na indisponibilidade, pode usar o índice publicado no Rel. 5."
+            "Usa o PR informado dividido pelo RWA total. Se faltar o PR, aceita a soma "
+            "completa dos níveis I e II. Quando faltar a base para recalcular o índice, "
+            "utiliza o índice publicado no Rel. 5."
         ),
         ifdata_fields=[
             "Capital Principal",

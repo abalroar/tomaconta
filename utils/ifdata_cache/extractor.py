@@ -104,8 +104,25 @@ CAMPOS_CAPITAL = {
     "IRRBB": "IRRBB",
     "Razão de Alavancagem (o) = (c) / (k)": "Razão de Alavancagem",
     "Índice de Imobilização (p)": "Índice de Imobilização Capital",
-    # Adicionar também o Patrimônio de Referência (sem os parênteses)
+    "Patrimônio de Referência para Comparação com o RWA (e)": "Patrimônio de Referência",
     "Patrimônio de Referência para Comparação com o RWA": "Patrimônio de Referência",
+}
+
+
+# Contas do Relatório 5 comuns aos leiautes (i) e (j). O nome impresso muda
+# entre safras. A compatibilidade por rótulo atende também ao Olinda legado.
+CONTAS_CAPITAL = {
+    79645: "Capital Principal",
+    79646: "Capital Complementar",
+    79647: "Patrimônio de Referência Nível I",
+    79648: "Capital Nível II",
+    79649: "Patrimônio de Referência",
+    79659: "Índice de Capital Principal",
+    79660: "Índice de Capital Nível I",
+    79661: "Razão de Alavancagem",
+    79662: "Índice de Imobilização Capital",
+    79664: "Índice de Basileia Capital",
+    79665: "RWA Total",
 }
 
 
@@ -486,11 +503,14 @@ def extrair_capital(
     if "NomeColuna" in df_val.columns:
         df_val["NomeColuna"] = df_val["NomeColuna"].apply(_normalizar_nome_coluna)
 
-    # Criar mapeamento normalizado para filtrar e renomear
-    campos_api_normalizados = {_normalizar_nome_coluna(k): v for k, v in CAMPOS_CAPITAL.items()}
-
-    # Filtrar campos desejados
-    df_filtrado = df_val[df_val["NomeColuna"].isin(campos_api_normalizados.keys())].copy()
+    campos = df_val["NomeColuna"].map(CAMPOS_CAPITAL)
+    if "Conta" in df_val:
+        codigos = pd.to_numeric(df_val["Conta"], errors="coerce")
+        campos = codigos.map(CONTAS_CAPITAL).fillna(campos)
+    df_filtrado = df_val.loc[campos.notna()].copy()
+    df_filtrado["NomeColuna"] = campos.loc[df_filtrado.index]
+    if df_filtrado.duplicated(["CodInst", "NomeColuna"]).any():
+        raise ValueError("Mais de uma conta para a mesma métrica de capital no Relatório 5.")
 
     if df_filtrado.empty:
         logger.warning(f"Nenhum campo de capital encontrado para {periodo}")
@@ -508,10 +528,6 @@ def extrair_capital(
         aggfunc="first"
     ).reset_index()
     df_pivot.columns.name = None
-
-    # Renomear colunas usando o mapeamento normalizado
-    rename_map = {k: v for k, v in campos_api_normalizados.items() if k in df_pivot.columns}
-    df_pivot = df_pivot.rename(columns=rename_map)
 
     # Adicionar nomes
     from .institution_registry import attach_institution_names
