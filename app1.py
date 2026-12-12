@@ -11254,6 +11254,21 @@ def _build_rankings_export_status_rows(
     return rows
 
 
+def _comparar_media_rankings(df_export: pd.DataFrame, indicador_col: str) -> pd.DataFrame:
+    if not {"Valor", "Média do Grupo"}.issubset(df_export):
+        return df_export
+    out = df_export.drop(columns=["Diferença vs Média"], errors="ignore").copy()
+    media = pd.to_numeric(out["Média do Grupo"], errors="coerce")
+    diferenca = pd.to_numeric(out["Valor"], errors="coerce") - media
+    if _is_variavel_percentual(indicador_col):
+        out["Diferença vs Média (p.p.)"] = 100 * diferenca
+    elif indicador_col in {"Ativo Total / PL", "Carteira de Crédito Bruta / PL", "Carteira de Crédito* / PL"}:
+        out["Diferença vs Média (x)"] = diferenca
+    else:
+        out["Diferença vs Média (%)"] = diferenca / media.where(media > 0)
+    return out
+
+
 def _gerar_excel_rankings_dados_puros(
     *,
     df_export: pd.DataFrame,
@@ -11265,13 +11280,16 @@ def _gerar_excel_rankings_dados_puros(
 ) -> BytesIO:
     output = BytesIO()
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
+        df_export = _comparar_media_rankings(df_export, indicador_col)
         df_export.to_excel(writer, index=False, sheet_name="ranking")
+        mascaras = {"Diferença vs Média (%)": "0.00%", "Diferença vs Média (p.p.)": '0.00" p.p."'}
         if _is_variavel_percentual(indicador_col):
-            formato = writer.book.add_format({"num_format": "0.00%"})
-            for col in ("Valor", "Média do Grupo", "Diferença vs Média"):
-                if col in df_export:
-                    indice = df_export.columns.get_loc(col)
-                    writer.sheets["ranking"].set_column(indice, indice, 18, formato)
+            mascaras.update({"Valor": "0.00%", "Média do Grupo": "0.00%"})
+        for col, mascara in mascaras.items():
+            if col in df_export:
+                indice = df_export.columns.get_loc(col)
+                formato = writer.book.add_format({"num_format": mascara})
+                writer.sheets["ranking"].set_column(indice, indice, max(18, len(col) + 2), formato)
         nota_df = pd.DataFrame(
             {
                 "nota": [
