@@ -17,7 +17,7 @@ Relatórios suportados:
 IMPORTANTE: Este extrator produz dados no formato exato que os gráficos esperam:
 - Coluna "Instituição" (não "NomeInstituicao")
 - Coluna "Período" no formato "1/2024" (trimestre/ano)
-- Valores numéricos em formato bruto (percentuais como 0-1, moedas em reais)
+- Valores numéricos em formato bruto (razões em decimal, moedas em reais)
 """
 
 import logging
@@ -104,7 +104,7 @@ CAMPOS_CAPITAL = {
     "IRRBB": "IRRBB",
     "Razão de Alavancagem (o) = (c) / (k)": "Razão de Alavancagem",
     "Índice de Imobilização (p)": "Índice de Imobilização Capital",
-    # Adicionar também o Patrimônio de Referência (sem os parênteses)
+    "Patrimônio de Referência para Comparação com o RWA (e)": "Patrimônio de Referência",
     "Patrimônio de Referência para Comparação com o RWA": "Patrimônio de Referência",
 }
 
@@ -448,15 +448,10 @@ def _calcular_metricas_derivadas(df: pd.DataFrame, periodo: str) -> pd.DataFrame
             axis=1
         )
 
-    # Converter índices que vêm como percentual (0-100) para decimal (0-1).
-    # Tratamento por linha (não por coluna inteira) para evitar dividir novamente
-    # valores que já estão em base decimal quando há dados mistos no mesmo período.
+    # O IF.data informa razões em decimal, inclusive acima de 100%.
     for col in ["Índice de Basileia", "Índice de Imobilização"]:
         if col in df.columns:
-            serie_num = pd.to_numeric(df[col], errors="coerce")
-            mask_percentual = serie_num.abs() > 1
-            if mask_percentual.any():
-                df.loc[mask_percentual, col] = serie_num.loc[mask_percentual] / 100
+            df[col] = pd.to_numeric(df[col], errors="coerce")
 
     return df
 
@@ -525,16 +520,12 @@ def extrair_capital(
     # Adicionar período
     df_pivot["Período"] = periodo_api_para_exibicao(periodo)
 
-    # Converter índices percentuais para decimal com tratamento por linha
-    # para evitar dupla divisão em colunas com escala mista (0-1 e 0-100).
+    # Os índices do relatório 5 seguem a mesma unidade do Resumo.
     for col in ["Índice de Capital Principal", "Índice de Capital Nível I",
                 "Índice de Basileia Capital", "Razão de Alavancagem",
                 "Índice de Imobilização Capital"]:
         if col in df_pivot.columns:
-            serie_num = pd.to_numeric(df_pivot[col], errors="coerce")
-            mask_percentual = serie_num.abs() > 1
-            if mask_percentual.any():
-                df_pivot.loc[mask_percentual, col] = serie_num.loc[mask_percentual] / 100
+            df_pivot[col] = pd.to_numeric(df_pivot[col], errors="coerce")
 
     # Remover CodInst quando não for necessário preservar chave estável
     if not manter_codinst and "CodInst" in df_pivot.columns:

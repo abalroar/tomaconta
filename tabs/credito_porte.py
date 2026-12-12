@@ -39,7 +39,7 @@ FONTE = (
     "denominador e inclui reestruturações e outras exposições de maior risco. "
     "As variações usam o mês de calendário anterior ou o mesmo mês do ano anterior. "
     "Em jul/26, a carteira dos segmentos S1 a S5 correspondia a 94,7% da carteira ativa "
-    "do SCR.data v2 consultada nas demais telas de Crédito SFN. Nos 77 meses válidos de jan/20 "
+    "do SCR.data v2 consultada nas demais telas de Crédito SFN. Nos 79 meses de jan/20 "
     "a jul/26, essa proporção variou de 92,7% a 96,2%."
 )
 URL_FONTE = "https://www.bcb.gov.br/estabilidadefinanceira/scrdata"

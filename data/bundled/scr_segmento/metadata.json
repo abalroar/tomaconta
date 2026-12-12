@@ -57,6 +57,7 @@
     "202407",
     "202408",
     "202409",
+    "202410",
     "202411",
     "202412",
     "202501",
@@ -75,22 +76,14 @@
     "202602",
     "202603",
     "202604",
+    "202605",
     "202606",
     "202607"
   ],
-  "total_periodos": 77,
+  "total_periodos": 79,
   "primeira_data_base": "2020-01",
   "ultima_data_base": "2026-07",
   "meses_incompletos": {
-    "2024-10": [
-      "S1",
-      "S3"
-    ],
-    "2026-05": [
-      "S1",
-      "S2",
-      "S3"
-    ],
     "2026-08": [
       "S1",
       "S2",
@@ -100,13 +93,18 @@
       "S1",
       "S2",
       "S3"
+    ],
+    "2026-10": [
+      "S1",
+      "S2",
+      "S3"
     ]
   },
   "fonte_url": "https://www.bcb.gov.br/pda/desig/planilha_{ano}.zip",
   "pagina_fonte": "https://www.bcb.gov.br/estabilidadefinanceira/scrdata",
-  "timestamp_salvamento": "2026-12-04T18:42:43.774214",
+  "timestamp_salvamento": "2026-12-12T19:53:54.428425",
   "fonte": "SCR.data (planilha) / BCB",
-  "total_registros": 40594,
+  "total_registros": 41650,
   "colunas": [
     "data_base",
     "sr",
@@ -120,22 +118,35 @@
   "formato": "parquet",
   "extra": {
     "anos_extraidos": [
-      2020,
-      2021,
-      2022,
-      2023,
       2024,
       2025,
       2026
-    ]
+    ],
+    "arquivos_bcb": {
+      "2024": {
+        "url": "https://www.bcb.gov.br/pda/desig/planilha_2024.zip",
+        "bytes": 414420754,
+        "sha256": "501e9ca83b62727fa6f6757fe4401c6a6349b51e946f13f8d1a10ece6fd9211a"
+      },
+      "2025": {
+        "url": "https://www.bcb.gov.br/pda/desig/planilha_2025.zip",
+        "bytes": 410264988,
+        "sha256": "0c06919b49336efda22dc5a8e6d40a6e202c8170c38aa4066ebbd4b487c2f942"
+      },
+      "2026": {
+        "url": "https://www.bcb.gov.br/pda/desig/planilha_2026.zip",
+        "bytes": 262440093,
+        "sha256": "64ca6e5c3009d832bd79c59423c109764c6e48f0b84f293cf6aec0fafa957f95"
+      }
+    }
   },
   "integridade": {
     "versao": 1,
-    "geracao": "17d86f6c356e44d79b7588a9a8ac00b8",
+    "geracao": "2c4cedbee3a243c9aca64fc0ce237fda",
     "arquivo_dados": "dados.parquet",
-    "sha256": "c30d1c207373b9b97029432624f3f17bda1188f14da64c8a55fed552f1417aeb",
-    "tamanho_bytes": 1127093
+    "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1",
+    "tamanho_bytes": 1155986
   },
-  "publication_id": "scr-segmento-202607-20261204-v1",
-  "sha256": "c30d1c207373b9b97029432624f3f17bda1188f14da64c8a55fed552f1417aeb"
+  "publication_id": "scr-segmento-202607-20261212-v2",
+  "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1"
 }

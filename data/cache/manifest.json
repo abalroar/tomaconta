@@ -1,6 +1,6 @@
 {
-  "run_id": "cosif-202609-bcb-20261130",
-  "generated_at_utc": "2026-12-02T20:40:08.608210+00:00",
+  "run_id": "tomaconta-3t26-20261212-v2",
+  "generated_at_utc": "2026-12-12T23:06:12.099141+00:00",
   "release": {
     "repo": "abalroar/tomaconta",
     "tag": "v1.1-cache",
@@ -11,22 +11,23 @@
     "raw_repo_source": "default"
   },
   "expected_periods": {
-    "quarterly": "202606",
-    "monthly": "202606"
+    "quarterly": "202609",
+    "monthly": "202609"
   },
   "caches": {
     "principal": {
       "cache": "principal",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:25:56.059101",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 63459,
+      "timestamp": "2026-12-12T20:04:18.143864",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 64847,
       "path": "data/cache/principal/dados.parquet",
       "metadata_path": "data/cache/principal/metadata.json",
-      "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+      "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -35,14 +36,15 @@
       "cache": "principal_individual",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-10-10T20:26:16.191169+00:00",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 18,
-      "record_count": 28114,
+      "timestamp": "2026-12-12T19:52:34.503270",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 19,
+      "record_count": 29726,
       "path": "data/cache/principal_individual/dados.parquet",
       "metadata_path": "data/cache/principal_individual/metadata.json",
-      "sha256": "1f46c2bca56ccde4531f09aa6235e164b152a26fa1da76e7d6aa053234868724",
+      "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
+      "metadata_sha256": "f03a07c78a9161752790789bfce703196c1110e75a5a414e2a9163e63b56ab76",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -51,14 +53,15 @@
       "cache": "capital",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:25:59.457678",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 61653,
+      "timestamp": "2026-12-12T20:04:18.324941",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 63007,
       "path": "data/cache/capital/dados.parquet",
       "metadata_path": "data/cache/capital/metadata.json",
-      "sha256": "8a14bd1857328b99ad309cffd2a60ab888a39a77ef3b630f2f6013a60671d5f4",
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "metadata_sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -67,14 +70,15 @@
       "cache": "ativo",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:01.144612",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 63403,
+      "timestamp": "2026-12-12T19:52:35.157195",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 64774,
       "path": "data/cache/ativo/dados.parquet",
       "metadata_path": "data/cache/ativo/metadata.json",
-      "sha256": "a6087e559779f578f054b4d3c5290e37c579a3a38365e7b8de3f49583042b8b1",
+      "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
+      "metadata_sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -83,31 +87,32 @@
       "cache": "passivo",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:02.842303",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 63403,
+      "timestamp": "2026-12-12T19:52:35.614694",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 64774,
       "path": "data/cache/passivo/dados.parquet",
       "metadata_path": "data/cache/passivo/metadata.json",
-      "sha256": "e4d281074c43348d9a485235b97f422412d4db94ec0564c40f8e3d97ddbb9119",
+      "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03",
+      "metadata_sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
-      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache",
-      "placeholder_count": 0
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
     },
     "dre": {
       "cache": "dre",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:04.675916",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 63403,
+      "timestamp": "2026-12-12T19:52:36.205317",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 64774,
       "path": "data/cache/dre/dados.parquet",
       "metadata_path": "data/cache/dre/metadata.json",
-      "sha256": "56ee4eab53f1d31a92cbee4325bbcd80f1d104c66dd1d8097eb49b22498ce560",
+      "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
+      "metadata_sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -116,14 +121,15 @@
       "cache": "dre_individual",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-10-10T20:26:16.191169+00:00",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 18,
-      "record_count": 28063,
+      "timestamp": "2026-12-12T19:52:36.848028",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 19,
+      "record_count": 29655,
       "path": "data/cache/dre_individual/dados.parquet",
       "metadata_path": "data/cache/dre_individual/metadata.json",
-      "sha256": "9091635d6663da6164305f7d2d7647008e17221d2992259f9e98c31bab0c28f0",
+      "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
+      "metadata_sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -132,14 +138,15 @@
       "cache": "carteira_pf",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:08.309691",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 5,
-      "record_count": 6649,
+      "timestamp": "2026-12-12T19:52:36.952389",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 7,
+      "record_count": 8863,
       "path": "data/cache/carteira_pf/dados.parquet",
       "metadata_path": "data/cache/carteira_pf/metadata.json",
-      "sha256": "81c5286a908d1fec685c4fad8a8be6579f8553aefaae793633a6d018595503b4",
+      "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c",
+      "metadata_sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -148,14 +155,15 @@
       "cache": "carteira_pj",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:09.927675",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 5,
-      "record_count": 6649,
+      "timestamp": "2026-12-12T19:52:37.021695",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 7,
+      "record_count": 8863,
       "path": "data/cache/carteira_pj/dados.parquet",
       "metadata_path": "data/cache/carteira_pj/metadata.json",
-      "sha256": "a580cc04b771183e115713159e105309c348721bd33aff293b8f9bdc0c9ac19d",
+      "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211",
+      "metadata_sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -164,14 +172,15 @@
       "cache": "carteira_instrumentos",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-09-10T22:26:13.038887",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 6,
-      "record_count": 8018,
+      "timestamp": "2026-12-12T19:52:37.090371",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 7,
+      "record_count": 9118,
       "path": "data/cache/carteira_instrumentos/dados.parquet",
       "metadata_path": "data/cache/carteira_instrumentos/metadata.json",
-      "sha256": "1fe74ca92b1ae402ecfd15b762e7497874cbe9e11b859d1ea3fcfa4319eb7fcc",
+      "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02",
+      "metadata_sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -198,14 +207,15 @@
       "cache": "derived_metrics",
       "exists": true,
       "source": "derivado",
-      "timestamp": "2026-09-10T22:39:19.122671",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 317015,
+      "timestamp": "2026-12-12T20:04:21.850633",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 323870,
       "path": "data/cache/derived_metrics/dados.parquet",
       "metadata_path": "data/cache/derived_metrics/metadata.json",
-      "sha256": "9159d83ecb6ff62711164cc7abed3e817ef5f20cfa16834e009f22d0272bc785",
+      "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
+      "metadata_sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -214,14 +224,15 @@
       "cache": "derived_metrics_individual",
       "exists": true,
       "source": "derivado",
-      "timestamp": "2026-10-10T20:26:16.191169+00:00",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 18,
-      "record_count": 140315,
+      "timestamp": "2026-12-12T20:04:23.575307",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 19,
+      "record_count": 148275,
       "path": "data/cache/derived_metrics_individual/dados.parquet",
       "metadata_path": "data/cache/derived_metrics_individual/metadata.json",
-      "sha256": "9200c89260d552f52cb52133bbd8ff51b572ae4a8119d9ee6cf4ecd82b1b8591",
+      "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
+      "metadata_sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -230,14 +241,15 @@
       "cache": "critical_screens",
       "exists": true,
       "source": "materialized",
-      "timestamp": "2026-09-10T22:51:05.973167",
-      "max_period": "2/2026",
-      "max_period_ref": "202606",
-      "period_count": 46,
-      "record_count": 63379,
+      "timestamp": "2026-12-12T20:06:06.919325",
+      "max_period": "3/2026",
+      "max_period_ref": "202609",
+      "period_count": 47,
+      "record_count": 64767,
       "path": "data/cache/critical_screens/dados.parquet",
       "metadata_path": "data/cache/critical_screens/metadata.json",
-      "sha256": "e702aca3bf2d537be00cb45a2e48c93e3d82faa1587dd220a6a5b10b23b1f419",
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+      "metadata_sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -264,33 +276,35 @@
       "cache": "mercado_credito_sgs",
       "exists": true,
       "source": "BCData/SGS",
-      "timestamp": "2026-12-05T16:57:50-03:00",
+      "timestamp": "2026-12-12T19:52:54.431661",
       "max_period": "202612",
       "max_period_ref": "202612",
       "period_count": 192,
-      "record_count": 83043,
+      "record_count": 83234,
       "path": "data/cache/mercado_credito_sgs/dados.parquet",
       "metadata_path": "data/cache/mercado_credito_sgs/metadata.json",
-      "sha256": "a717961e2f638d8a2092748f82eec35d12cb5ae211d6ccaeb95fee443ef48aa5",
+      "sha256": "9ecebcdf5262ad099f22ec29f74860f3964a4807489ca21fd3796f2ad17ad3cb",
+      "metadata_sha256": "b96e73d7535508ebf1dba0d1167141834f13fb4569395638bd894fcb060bfa45",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache",
       "credit_max_period_ref": "202610",
       "household_max_period_ref": "202609",
-      "series_count": 445
+      "series_count": 446
     },
     "spb_meios_pagamento": {
       "cache": "spb_meios_pagamento",
       "exists": true,
       "source": "api",
-      "timestamp": "2026-12-05T08:02:41.248067",
+      "timestamp": "2026-12-12T19:50:28.109062",
       "max_period": "202609",
       "max_period_ref": "202609",
       "period_count": 47,
       "record_count": 47,
       "path": "data/cache/spb_meios_pagamento/nucleo_trimestral.parquet",
       "metadata_path": "data/cache/spb_meios_pagamento/metadata.json",
-      "sha256": "c95333be4dc7a3d5d9eb3f0c380ee9786d244c012ead0941b6d1d1d30d87a6e1",
+      "sha256": "e1672f24d078c5358b54716a2f96131151bdc6ff4f9f5ed3123a550697450c7e",
+      "metadata_sha256": "1325e9af553928b777d3ad769b3050cb54487b795ff2b49f600092e581db3077",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -299,34 +313,36 @@
       "cache": "taxas_juros_historico",
       "exists": true,
       "source": "api_bcb_consulta_unificada",
-      "timestamp": "2026-10-08T17:22:16.693184",
-      "max_period": "2026-09-18",
-      "max_period_ref": "202609",
-      "period_count": 3694,
-      "record_count": 2793925,
+      "timestamp": "2026-12-12T19:52:13.399031",
+      "max_period": "2026-11-23",
+      "max_period_ref": "202611",
+      "period_count": 3737,
+      "record_count": 2827962,
       "path": "data/cache/taxas_juros_historico/dados.parquet",
       "metadata_path": "data/cache/taxas_juros_historico/metadata.json",
-      "sha256": "a8307cd3b5f40ea55e70c514359a87d6c49d403c02664e6b673bb4c79c5eab79",
+      "sha256": "b527a136e4b248246e27510ee0d112353b61138a2f94a94b68fe40b535ed7cb5",
+      "metadata_sha256": "e218186b713a3d847d3f4fca7c56bfe676bf40fa11517906100dc684de2bb3d9",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache",
-      "latest_window_end": "2026-09-24"
+      "latest_window_end": "2026-11-27"
     },
     "scr_data": {
       "cache": "scr_data",
       "exists": true,
       "source": "bcb_pda_scrdata_zip",
-      "timestamp": "2026-11-27T15:50:11.394525",
-      "max_period": "2026-09",
-      "max_period_ref": "202609",
-      "period_count": 171,
-      "record_count": 601636,
+      "timestamp": "2026-12-12T19:52:19.989328",
+      "max_period": "2026-10",
+      "max_period_ref": "202610",
+      "period_count": 172,
+      "record_count": 605315,
       "path": "data/cache/scr_data/dados.parquet",
       "metadata_path": "data/cache/scr_data/metadata.json",
-      "sha256": "7efb9294af215a6c338f3afc840f74008c21adca855a817adb77fdf1e3873e78",
+      "sha256": "5e8702972e08fcd007c8a23dd7a2a92eb2d57ae8fd4d0b0ee63489e9623742d9",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.2-scr-cache",
-      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.2-scr-cache"
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.2-scr-cache",
+      "metadata_sha256": "ed54e8a581aad666df13ba027104539100c1f4d7a455d1381aae7531cc322cca"
     },
     "balancete_individual": {
       "cache": "balancete_individual",
@@ -345,28 +361,63 @@
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
+    },
+    "mercado_imobiliario": {
+      "cache": "mercado_imobiliario",
+      "exists": true,
+      "source": "Olinda/MercadoImobiliario/BCB",
+      "timestamp": "2026-12-12T19:50:06.181619",
+      "max_period": "202609",
+      "max_period_ref": "202609",
+      "period_count": 150,
+      "record_count": 405843,
+      "path": "data/cache/mercado_imobiliario/dados.parquet",
+      "metadata_path": "data/cache/mercado_imobiliario/metadata.json",
+      "sha256": "136ef883582bee9e4d9f8c23ba91ce093f8942eb25cba0b46752eeaf3556df91",
+      "metadata_sha256": "d4c891a468b24e8049aeb24257044fac1983fb404f21b1894c20122ac982d1f9",
+      "release_repo": "abalroar/tomaconta",
+      "release_tag": "v1.1-cache",
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
+    },
+    "scr_segmento": {
+      "cache": "scr_segmento",
+      "exists": true,
+      "source": "SCR.data (planilha) / BCB",
+      "timestamp": "2026-12-12T19:53:54.428425",
+      "max_period": "202607",
+      "max_period_ref": "202607",
+      "period_count": 79,
+      "record_count": 41650,
+      "path": "data/cache/scr_segmento/dados.parquet",
+      "metadata_path": "data/cache/scr_segmento/metadata.json",
+      "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1",
+      "metadata_sha256": "d3113ae18c3199d26977a4a598a070dcc472e4df883d46b31f2668405d6c9cc1",
+      "release_repo": "abalroar/tomaconta",
+      "release_tag": "v1.1-cache",
+      "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
     }
   },
   "gates": {
     "snapshot_peers": {
       "label": "Snapshot/Peers",
       "success": true,
-      "expected_period": "202606",
-      "expected_period_ref": "202606",
-      "message": "alinhado em 202606",
+      "expected_period": "202609",
+      "expected_period_ref": "202609",
+      "message": "alinhado em 202609",
       "caches": {
         "critical_screens": {
           "cache": "critical_screens",
           "exists": true,
           "source": "materialized",
-          "timestamp": "2026-09-10T22:51:05.973167",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 63379,
+          "timestamp": "2026-12-12T20:06:06.919325",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 64767,
           "path": "data/cache/critical_screens/dados.parquet",
           "metadata_path": "data/cache/critical_screens/metadata.json",
-          "sha256": "e702aca3bf2d537be00cb45a2e48c93e3d82faa1587dd220a6a5b10b23b1f419",
+          "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+          "metadata_sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -376,22 +427,23 @@
     "rankings": {
       "label": "Rankings",
       "success": true,
-      "expected_period": "202606",
-      "expected_period_ref": "202606",
-      "message": "alinhado em 202606",
+      "expected_period": "202609",
+      "expected_period_ref": "202609",
+      "message": "alinhado em 202609",
       "caches": {
         "principal": {
           "cache": "principal",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:25:56.059101",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 63459,
+          "timestamp": "2026-12-12T20:04:18.143864",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 64847,
           "path": "data/cache/principal/dados.parquet",
           "metadata_path": "data/cache/principal/metadata.json",
-          "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
+          "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+          "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -400,14 +452,15 @@
           "cache": "capital",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:25:59.457678",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 61653,
+          "timestamp": "2026-12-12T20:04:18.324941",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 63007,
           "path": "data/cache/capital/dados.parquet",
           "metadata_path": "data/cache/capital/metadata.json",
-          "sha256": "8a14bd1857328b99ad309cffd2a60ab888a39a77ef3b630f2f6013a60671d5f4",
+          "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+          "metadata_sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -417,22 +470,23 @@
     "dre_consolidado": {
       "label": "DRE Conglomerado",
       "success": true,
-      "expected_period": "202606",
-      "expected_period_ref": "202606",
-      "message": "alinhado em 202606",
+      "expected_period": "202609",
+      "expected_period_ref": "202609",
+      "message": "alinhado em 202609",
       "caches": {
         "dre": {
           "cache": "dre",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:26:04.675916",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 63403,
+          "timestamp": "2026-12-12T19:52:36.205317",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 64774,
           "path": "data/cache/dre/dados.parquet",
           "metadata_path": "data/cache/dre/metadata.json",
-          "sha256": "56ee4eab53f1d31a92cbee4325bbcd80f1d104c66dd1d8097eb49b22498ce560",
+          "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
+          "metadata_sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -441,14 +495,15 @@
           "cache": "principal",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:25:56.059101",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 63459,
+          "timestamp": "2026-12-12T20:04:18.143864",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 64847,
           "path": "data/cache/principal/dados.parquet",
           "metadata_path": "data/cache/principal/metadata.json",
-          "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
+          "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+          "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -457,14 +512,15 @@
           "cache": "derived_metrics",
           "exists": true,
           "source": "derivado",
-          "timestamp": "2026-09-10T22:39:19.122671",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 46,
-          "record_count": 317015,
+          "timestamp": "2026-12-12T20:04:21.850633",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 47,
+          "record_count": 323870,
           "path": "data/cache/derived_metrics/dados.parquet",
           "metadata_path": "data/cache/derived_metrics/metadata.json",
-          "sha256": "9159d83ecb6ff62711164cc7abed3e817ef5f20cfa16834e009f22d0272bc785",
+          "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
+          "metadata_sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -474,22 +530,23 @@
     "dre_individual": {
       "label": "DRE Individual",
       "success": true,
-      "expected_period": "202606",
-      "expected_period_ref": "202606",
-      "message": "alinhado em 202606",
+      "expected_period": "202609",
+      "expected_period_ref": "202609",
+      "message": "alinhado em 202609",
       "caches": {
         "dre_individual": {
           "cache": "dre_individual",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:26:06.584080",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 18,
-          "record_count": 28063,
+          "timestamp": "2026-12-12T19:52:36.848028",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 19,
+          "record_count": 29655,
           "path": "data/cache/dre_individual/dados.parquet",
           "metadata_path": "data/cache/dre_individual/metadata.json",
-          "sha256": "664f306e62e57744ca9bb6f04ac0e93cca6fcd4192ce0eb87e5729f7e80e750b",
+          "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
+          "metadata_sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -498,14 +555,15 @@
           "cache": "principal_individual",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-09-10T22:25:57.797105",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 18,
-          "record_count": 28114,
+          "timestamp": "2026-12-12T19:52:34.503270",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 19,
+          "record_count": 29726,
           "path": "data/cache/principal_individual/dados.parquet",
           "metadata_path": "data/cache/principal_individual/metadata.json",
-          "sha256": "474954cc8873d703125cce3523c05907a5596ca229c80907a2d2a91ed6e63a19",
+          "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
+          "metadata_sha256": "f03a07c78a9161752790789bfce703196c1110e75a5a414e2a9163e63b56ab76",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -514,14 +572,15 @@
           "cache": "derived_metrics_individual",
           "exists": true,
           "source": "derivado",
-          "timestamp": "2026-09-10T22:39:19.783328",
-          "max_period": "2/2026",
-          "max_period_ref": "202606",
-          "period_count": 18,
-          "record_count": 140315,
+          "timestamp": "2026-12-12T20:04:23.575307",
+          "max_period": "3/2026",
+          "max_period_ref": "202609",
+          "period_count": 19,
+          "record_count": 148275,
           "path": "data/cache/derived_metrics_individual/dados.parquet",
           "metadata_path": "data/cache/derived_metrics_individual/metadata.json",
-          "sha256": "632d8bff3d2b564af9e0cbbee2279e9b2c8ee3c5423491e53fb93dc584d410f9",
+          "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
+          "metadata_sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -552,160 +611,320 @@
   "expected_periods_by_cache": {
     "cosif_4010": "202609",
     "mercado_credito_sgs": "202610",
-    "scr_data": "202609",
+    "scr_data": "202610",
     "balancete_individual": "202609",
-    "bloprudencial": "202609"
+    "bloprudencial": "202609",
+    "principal": "202609",
+    "principal_individual": "202609",
+    "capital": "202609",
+    "ativo": "202609",
+    "passivo": "202609",
+    "dre": "202609",
+    "dre_individual": "202609",
+    "carteira_pf": "202609",
+    "carteira_pj": "202609",
+    "carteira_instrumentos": "202609",
+    "mercado_imobiliario": "202609",
+    "derived_metrics": "202609",
+    "derived_metrics_individual": "202609",
+    "critical_screens": "202609",
+    "scr_segmento": "202607",
+    "spb_meios_pagamento": "202609",
+    "taxas_juros_historico": "202611"
   },
   "summary": {
-    "total_caches": 20,
-    "present_caches": 20,
-    "successful_gates": 4,
-    "total_gates": 4
+    "total_caches": 22,
+    "present_caches": 22,
+    "total_gates": 4,
+    "successful_gates": 4
   },
-  "publication_id": "cosif-202609-bcb-20261130",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "supplemental": {
     "spb": {
       "nucleo_trimestral": {
-        "rows": 46,
-        "latest_source_period": "2026-06-30",
-        "sha256": "3e20aaf3c768af51d13b20ed535ac8b1fff417826930771976b45e47cdc49265",
+        "rows": 47,
+        "latest_source_period": "2026-09-30",
+        "sha256": "e1672f24d078c5358b54716a2f96131151bdc6ff4f9f5ed3123a550697450c7e",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/MeiosdePagamentosTrimestralDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "nucleo_mensal": {
-        "rows": 292,
-        "latest_source_period": "202607",
-        "sha256": "b667635b0567aa4e8d3d1a935ad69fc4e80fa8241d04b4c32c5a0dc2a6b0f90d",
+        "rows": 295,
+        "latest_source_period": "202610",
+        "sha256": "b6210e344c97891e8f9c722bd62efeae1ab309e63e07d487a32bad344a312fec",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/MeiosdePagamentosMensalDA(AnoMes=@AnoMes)?@AnoMes='190001'&$format=json"
       },
       "cartoes": {
-        "rows": 6131,
-        "latest_source_period": "20262",
-        "sha256": "a4423d1aa54834c0e47575de24d0b1a014e4d6defa938695d21a4ecbe052b134",
+        "rows": 6255,
+        "latest_source_period": "20263",
+        "sha256": "02a325f35ab595a5d3bda8de23e109f2ea6d56010d2e4bcc78ee9325a29cf5f6",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/Quantidadeetransacoesdecartoes(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "intercambio": {
-        "rows": 662556,
-        "latest_source_period": "20261",
-        "sha256": "ec2b29542c2b3eca5dec006e695c34031623eac97cc1cd7892ea321caa4d3fec",
+        "rows": 684153,
+        "latest_source_period": "20262",
+        "sha256": "4b6b40d237210227ffbe07adaccf1bcfae6f21ba324e6259e7cff6efaad2e9bb",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INTERCAMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "desconto": {
-        "rows": 13158,
-        "latest_source_period": "20261",
-        "sha256": "b9064e12c3d5cafeda0494a738887a5a9930d00f0f3f5b65e5bd95119357cb19",
+        "rows": 13346,
+        "latest_source_period": "20262",
+        "sha256": "89bd9394c3655d138d357b063d427ceb4cf1a4f2e3b6a3b726075ab8a9e1440e",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/DESCONTODA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "portador": {
-        "rows": 6857,
-        "latest_source_period": "20261",
-        "sha256": "c394d6ce3684dc469ace86f2bd93774aef5280d5a30b3e355c63343395f5996f",
+        "rows": 6965,
+        "latest_source_period": "20262",
+        "sha256": "7f7a0e066e47b61b40c36dcc3338730f8b9b79293d105b71a7de80859cb925a4",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/PORTADORDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "atm": {
-        "rows": 51114,
-        "latest_source_period": "20261",
-        "sha256": "735c5530a25a370204d81d8fdd0df4bddca214590baf7b7acffae914db8b80a3",
+        "rows": 51700,
+        "latest_source_period": "20262",
+        "sha256": "7cdaf8285c3accbe036e72be6bf635455ba466028c9e0da24789bec9f917c166",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/ESTATATMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "terminais": {
-        "rows": 2028,
-        "latest_source_period": "20261",
-        "sha256": "ebec5e9bf3437bdcff2940c5b4e9e38bfee9c5b60844326d640f475f74b3261d",
+        "rows": 2055,
+        "latest_source_period": "20262",
+        "sha256": "5890075ea0ec178aa42882a4737c0d203cb2e156c9fe9ac5a424aafcad28e385",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INFRTERMDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "estabelecimentos_credenciados": {
-        "rows": 1452,
-        "latest_source_period": "20261",
-        "sha256": "a6607bc533fa7bbf4e59028a4d1441e2bda9978557f8946ff1bf2706fa30bd16",
+        "rows": 1466,
+        "latest_source_period": "20262",
+        "sha256": "82bbc34c88f549c1baef9a3332f50568932afd24d3d85e23d99466bbebde20ce",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/EstabCredTransDA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "infra_estabelecimentos": {
-        "rows": 2030,
-        "latest_source_period": "20261",
-        "sha256": "0ece1ed10a203f39ac323aa3afab2eca63e7a99bcec8ecd0e9d636966c634e2b",
+        "rows": 2057,
+        "latest_source_period": "20262",
+        "sha256": "68fad75f225adaf0bb647f79ee1962b2b4c1a2883f113a01f01b2c1cee8151dc",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/INFRESTADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "canais_servicos": {
-        "rows": 830,
-        "latest_source_period": "20261",
-        "sha256": "c1092e4d51e7e5cbf534e7bc2b9147a999baed2a95d9107622ae20e873ca170e",
+        "rows": 840,
+        "latest_source_period": "20262",
+        "sha256": "84d2c2e73ea62ebe51b185962132726c29b2fad564af7bd978cb79e542ef8050",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/OPEINTRADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       },
       "canais_transacoes": {
-        "rows": 6575,
-        "latest_source_period": "20261",
-        "sha256": "4df11ee711d34d7a58844d86952ef83171df5c1b6dbc3c02021cfad14fd10fd1",
+        "rows": 6647,
+        "latest_source_period": "20262",
+        "sha256": "6752151c90495aa2f59448902dd261a0f1314e83a6efbed6c1dd017d2d4bdb8a",
         "url": "https://olinda.bcb.gov.br/olinda/servico/MPV_DadosAbertos/versao/v1/odata/TRANSOPADA(trimestre=@trimestre)?@trimestre='19001'&$format=json"
       }
     },
     "scr_release": "v1.2-scr-cache",
-    "scr_sha256": "7efb9294af215a6c338f3afc840f74008c21adca855a817adb77fdf1e3873e78",
-    "scr_latest": "2026-09",
+    "scr_sha256": "5e8702972e08fcd007c8a23dd7a2a92eb2d57ae8fd4d0b0ee63489e9623742d9",
+    "scr_latest": "2026-10",
     "sgs_credit_refresh": {
-      "window_start": "2025-01",
-      "window_end": "2026-11",
+      "window_start": "2026-03",
+      "window_end": "2026-12",
       "credit_latest": "2026-10",
       "households_latest": "2026-09",
-      "series_count": 138,
+      "series_count": 446,
       "failures": [],
       "latest_period_by_series": {
-        "cdi_aa": "2026-11",
+        "basileia_sfn": "2026-09",
+        "cdi_aa": "2026-12",
         "comprometimento_amortizacao": "2026-09",
         "comprometimento_juros": "2026-09",
         "comprometimento_servico_ex_habitacional": "2026-09",
         "concessoes_direcionado_pf": "2026-10",
+        "concessoes_direcionado_pf_bndes": "2026-10",
+        "concessoes_direcionado_pf_bndes_agro": "2026-10",
+        "concessoes_direcionado_pf_bndes_giro": "2026-10",
+        "concessoes_direcionado_pf_bndes_investimento": "2026-10",
         "concessoes_direcionado_pf_imobiliario": "2026-10",
+        "concessoes_direcionado_pf_imobiliario_mercado": "2026-10",
+        "concessoes_direcionado_pf_imobiliario_regulado": "2026-10",
+        "concessoes_direcionado_pf_microcredito": "2026-10",
+        "concessoes_direcionado_pf_microcredito_consumo": "2026-10",
+        "concessoes_direcionado_pf_microcredito_mei": "2026-10",
+        "concessoes_direcionado_pf_outros": "2026-10",
+        "concessoes_direcionado_pf_rural": "2026-10",
+        "concessoes_direcionado_pf_rural_mercado": "2026-10",
+        "concessoes_direcionado_pf_rural_regulado": "2026-10",
         "concessoes_direcionado_pj": "2026-10",
+        "concessoes_direcionado_pj_bndes": "2026-10",
+        "concessoes_direcionado_pj_bndes_agro": "2026-10",
+        "concessoes_direcionado_pj_bndes_giro": "2026-10",
+        "concessoes_direcionado_pj_bndes_investimento": "2026-10",
+        "concessoes_direcionado_pj_imobiliario": "2026-10",
+        "concessoes_direcionado_pj_imobiliario_mercado": "2026-10",
+        "concessoes_direcionado_pj_imobiliario_regulado": "2026-10",
+        "concessoes_direcionado_pj_outros": "2026-10",
+        "concessoes_direcionado_pj_rural": "2026-10",
+        "concessoes_direcionado_pj_rural_mercado": "2026-10",
+        "concessoes_direcionado_pj_rural_regulado": "2026-10",
+        "concessoes_direcionado_total": "2026-10",
         "concessoes_livre_pf": "2026-10",
+        "concessoes_livre_pf_aquisicao_bens": "2026-10",
+        "concessoes_livre_pf_arrendamento": "2026-10",
+        "concessoes_livre_pf_arrendamento_outros": "2026-10",
+        "concessoes_livre_pf_arrendamento_veiculos": "2026-10",
         "concessoes_livre_pf_cartao": "2026-10",
+        "concessoes_livre_pf_cartao_parcelado": "2026-10",
+        "concessoes_livre_pf_cartao_rotativo": "2026-10",
+        "concessoes_livre_pf_cartao_vista": "2026-10",
+        "concessoes_livre_pf_cheque": "2026-10",
+        "concessoes_livre_pf_composicao_dividas": "2026-10",
         "concessoes_livre_pf_consignado": "2026-10",
+        "concessoes_livre_pf_consignado_inss": "2026-10",
+        "concessoes_livre_pf_consignado_privado": "2026-10",
+        "concessoes_livre_pf_consignado_publico": "2026-10",
+        "concessoes_livre_pf_desconto_cheques": "2026-10",
         "concessoes_livre_pf_nao_consignado": "2026-10",
+        "concessoes_livre_pf_outros": "2026-10",
+        "concessoes_livre_pf_outros_bens": "2026-10",
+        "concessoes_livre_pf_pessoal_total": "2026-10",
         "concessoes_livre_pf_veiculos": "2026-10",
         "concessoes_livre_pj": "2026-10",
+        "concessoes_livre_pj_acc": "2026-10",
+        "concessoes_livre_pj_antecipacao_cartao": "2026-10",
+        "concessoes_livre_pj_aquisicao_bens": "2026-10",
+        "concessoes_livre_pj_arrendamento": "2026-10",
+        "concessoes_livre_pj_arrendamento_outros": "2026-10",
+        "concessoes_livre_pj_arrendamento_veiculos": "2026-10",
         "concessoes_livre_pj_capital_giro": "2026-10",
-        "concessoes_sa_direcionado": "2026-09",
-        "concessoes_sa_direcionado_pf": "2026-09",
-        "concessoes_sa_direcionado_pj": "2026-09",
-        "concessoes_sa_livre": "2026-09",
-        "concessoes_sa_livre_pf": "2026-09",
-        "concessoes_sa_livre_pj": "2026-09",
-        "concessoes_sa_pf": "2026-09",
-        "concessoes_sa_pf_cartao_vista": "2026-09",
-        "concessoes_sa_pf_veiculos": "2026-09",
-        "concessoes_sa_pj": "2026-09",
-        "concessoes_sa_pj_capital_giro": "2026-09",
-        "concessoes_sa_total": "2026-09",
+        "concessoes_livre_pj_cartao_parcelado": "2026-10",
+        "concessoes_livre_pj_cartao_rotativo": "2026-10",
+        "concessoes_livre_pj_cartao_total": "2026-10",
+        "concessoes_livre_pj_cartao_vista": "2026-10",
+        "concessoes_livre_pj_cheque": "2026-10",
+        "concessoes_livre_pj_compror": "2026-10",
+        "concessoes_livre_pj_conta_garantida": "2026-10",
+        "concessoes_livre_pj_desconto_cheques": "2026-10",
+        "concessoes_livre_pj_duplicatas": "2026-10",
+        "concessoes_livre_pj_exportacao": "2026-10",
+        "concessoes_livre_pj_giro_curto": "2026-10",
+        "concessoes_livre_pj_giro_longo": "2026-10",
+        "concessoes_livre_pj_giro_rotativo": "2026-10",
+        "concessoes_livre_pj_importacao": "2026-10",
+        "concessoes_livre_pj_outros": "2026-10",
+        "concessoes_livre_pj_outros_bens": "2026-10",
+        "concessoes_livre_pj_repasse_externo": "2026-10",
+        "concessoes_livre_pj_veiculos": "2026-10",
+        "concessoes_livre_pj_vendor": "2026-10",
+        "concessoes_livre_total": "2026-10",
+        "concessoes_pf_total": "2026-10",
+        "concessoes_pj_total": "2026-10",
+        "concessoes_sa_direcionado": "2026-10",
+        "concessoes_sa_direcionado_pf": "2026-10",
+        "concessoes_sa_direcionado_pj": "2026-10",
+        "concessoes_sa_livre": "2026-10",
+        "concessoes_sa_livre_pf": "2026-10",
+        "concessoes_sa_livre_pj": "2026-10",
+        "concessoes_sa_pf": "2026-10",
+        "concessoes_sa_pf_cartao_vista": "2026-10",
+        "concessoes_sa_pf_veiculos": "2026-10",
+        "concessoes_sa_pj": "2026-10",
+        "concessoes_sa_pj_capital_giro": "2026-10",
+        "concessoes_sa_total": "2026-10",
         "concessoes_total": "2026-10",
         "credito_ampliado_divida_externa": "2026-10",
+        "credito_ampliado_empresas": "2026-10",
+        "credito_ampliado_empresas_divida_externa": "2026-10",
+        "credito_ampliado_empresas_emprestimos": "2026-10",
+        "credito_ampliado_empresas_titulos": "2026-10",
         "credito_ampliado_emprestimos": "2026-10",
+        "credito_ampliado_familias": "2026-10",
+        "credito_ampliado_governo": "2026-10",
+        "credito_ampliado_privado": "2026-10",
+        "credito_ampliado_privado_divida_externa": "2026-10",
+        "credito_ampliado_privado_emprestimos": "2026-10",
+        "credito_ampliado_privado_securitizados": "2026-10",
+        "credito_ampliado_privado_titulos_privados": "2026-10",
         "credito_ampliado_titulos": "2026-10",
         "credito_ampliado_total": "2026-10",
+        "credito_pib": "2026-10",
         "desocupacao": "2026-10",
         "endividamento_renda": "2026-09",
+        "il_bancario": "2026-04",
         "inad_direcionado_pf": "2026-10",
+        "inad_direcionado_pf_bndes": "2026-10",
+        "inad_direcionado_pf_bndes_agro": "2026-10",
+        "inad_direcionado_pf_bndes_giro": "2026-10",
+        "inad_direcionado_pf_bndes_investimento": "2026-10",
         "inad_direcionado_pf_imobiliario": "2026-10",
+        "inad_direcionado_pf_imobiliario_mercado": "2026-10",
+        "inad_direcionado_pf_imobiliario_regulado": "2026-10",
+        "inad_direcionado_pf_microcredito": "2026-10",
+        "inad_direcionado_pf_microcredito_consumo": "2026-10",
+        "inad_direcionado_pf_microcredito_mei": "2026-10",
+        "inad_direcionado_pf_outros": "2026-10",
+        "inad_direcionado_pf_rural": "2026-10",
+        "inad_direcionado_pf_rural_mercado": "2026-10",
+        "inad_direcionado_pf_rural_regulado": "2026-10",
         "inad_direcionado_pj": "2026-10",
+        "inad_direcionado_pj_bndes": "2026-10",
+        "inad_direcionado_pj_bndes_agro": "2026-10",
+        "inad_direcionado_pj_bndes_giro": "2026-10",
+        "inad_direcionado_pj_bndes_investimento": "2026-10",
+        "inad_direcionado_pj_imobiliario": "2026-10",
+        "inad_direcionado_pj_imobiliario_mercado": "2026-10",
+        "inad_direcionado_pj_imobiliario_regulado": "2026-10",
+        "inad_direcionado_pj_outros": "2026-10",
+        "inad_direcionado_pj_rural": "2026-10",
+        "inad_direcionado_pj_rural_mercado": "2026-10",
+        "inad_direcionado_pj_rural_regulado": "2026-10",
         "inad_direcionado_total": "2026-10",
         "inad_estrangeiro": "2026-10",
         "inad_livre_pf": "2026-10",
+        "inad_livre_pf_aquisicao_bens": "2026-10",
+        "inad_livre_pf_arrendamento": "2026-10",
+        "inad_livre_pf_arrendamento_outros": "2026-10",
+        "inad_livre_pf_arrendamento_veiculos": "2026-10",
         "inad_livre_pf_cartao_parcelado": "2026-10",
         "inad_livre_pf_cartao_rotativo": "2026-10",
         "inad_livre_pf_cartao_total": "2026-10",
         "inad_livre_pf_cheque": "2026-10",
+        "inad_livre_pf_composicao_dividas": "2026-10",
         "inad_livre_pf_consignado": "2026-10",
+        "inad_livre_pf_consignado_inss": "2026-10",
+        "inad_livre_pf_consignado_privado": "2026-10",
+        "inad_livre_pf_consignado_publico": "2026-10",
+        "inad_livre_pf_desconto_cheques": "2026-10",
         "inad_livre_pf_nao_consignado": "2026-10",
+        "inad_livre_pf_outros": "2026-10",
+        "inad_livre_pf_outros_bens": "2026-10",
+        "inad_livre_pf_pessoal_total": "2026-10",
         "inad_livre_pf_veiculos": "2026-10",
         "inad_livre_pj": "2026-10",
+        "inad_livre_pj_acc": "2026-10",
+        "inad_livre_pj_antecipacao_cartao": "2026-10",
+        "inad_livre_pj_aquisicao_bens": "2026-10",
+        "inad_livre_pj_arrendamento": "2026-10",
+        "inad_livre_pj_arrendamento_outros": "2026-10",
+        "inad_livre_pj_arrendamento_veiculos": "2026-10",
         "inad_livre_pj_capital_giro": "2026-10",
+        "inad_livre_pj_cartao_parcelado": "2026-10",
+        "inad_livre_pj_cartao_rotativo": "2026-10",
+        "inad_livre_pj_cartao_total": "2026-10",
+        "inad_livre_pj_cheque": "2026-10",
+        "inad_livre_pj_compror": "2026-10",
         "inad_livre_pj_conta_garantida": "2026-10",
+        "inad_livre_pj_desconto_cheques": "2026-10",
         "inad_livre_pj_duplicatas": "2026-10",
+        "inad_livre_pj_exportacao": "2026-10",
+        "inad_livre_pj_giro_curto": "2026-10",
+        "inad_livre_pj_giro_longo": "2026-10",
+        "inad_livre_pj_giro_rotativo": "2026-10",
+        "inad_livre_pj_importacao": "2026-10",
+        "inad_livre_pj_outros": "2026-10",
+        "inad_livre_pj_outros_bens": "2026-10",
+        "inad_livre_pj_repasse_externo": "2026-10",
+        "inad_livre_pj_veiculos": "2026-10",
+        "inad_livre_pj_vendor": "2026-10",
         "inad_livre_total": "2026-10",
         "inad_pf": "2026-10",
         "inad_pj": "2026-10",
         "inad_privado_nacional": "2026-10",
         "inad_publico": "2026-10",
         "inad_total": "2026-10",
-        "ipca_mensal": "2026-10",
+        "ipca_mensal": "2026-11",
+        "lcr_s1": "2026-04",
+        "nsfr_s1": "2026-04",
         "prazo_direcionado_pf_imobiliario": "2026-10",
         "prazo_direcionado_pj": "2026-10",
         "prazo_livre_pf_cartao_parcelado": "2026-10",
@@ -713,80 +932,245 @@
         "prazo_livre_pf_nao_consignado": "2026-10",
         "prazo_livre_pf_veiculos": "2026-10",
         "prazo_livre_pj": "2026-10",
+        "pre_inad_direcionado_pf": "2026-10",
+        "pre_inad_direcionado_pf_bndes": "2026-10",
+        "pre_inad_direcionado_pf_bndes_agro": "2026-10",
+        "pre_inad_direcionado_pf_bndes_giro": "2026-10",
+        "pre_inad_direcionado_pf_bndes_investimento": "2026-10",
         "pre_inad_direcionado_pf_imobiliario": "2026-10",
+        "pre_inad_direcionado_pf_imobiliario_mercado": "2026-10",
+        "pre_inad_direcionado_pf_imobiliario_regulado": "2026-10",
+        "pre_inad_direcionado_pf_microcredito": "2026-10",
+        "pre_inad_direcionado_pf_microcredito_consumo": "2026-10",
+        "pre_inad_direcionado_pf_microcredito_mei": "2026-10",
+        "pre_inad_direcionado_pf_outros": "2026-10",
+        "pre_inad_direcionado_pf_rural": "2026-10",
+        "pre_inad_direcionado_pf_rural_mercado": "2026-10",
+        "pre_inad_direcionado_pf_rural_regulado": "2026-10",
+        "pre_inad_direcionado_pj": "2026-10",
+        "pre_inad_direcionado_pj_bndes": "2026-10",
+        "pre_inad_direcionado_pj_bndes_agro": "2026-10",
+        "pre_inad_direcionado_pj_bndes_giro": "2026-10",
+        "pre_inad_direcionado_pj_bndes_investimento": "2026-10",
+        "pre_inad_direcionado_pj_imobiliario": "2026-10",
+        "pre_inad_direcionado_pj_imobiliario_mercado": "2026-10",
+        "pre_inad_direcionado_pj_imobiliario_regulado": "2026-10",
+        "pre_inad_direcionado_pj_outros": "2026-10",
+        "pre_inad_direcionado_pj_rural": "2026-10",
+        "pre_inad_direcionado_pj_rural_mercado": "2026-10",
+        "pre_inad_direcionado_pj_rural_regulado": "2026-10",
+        "pre_inad_direcionado_total": "2026-10",
         "pre_inad_livre_pf": "2026-10",
+        "pre_inad_livre_pf_aquisicao_bens": "2026-10",
+        "pre_inad_livre_pf_arrendamento": "2026-10",
+        "pre_inad_livre_pf_arrendamento_outros": "2026-10",
+        "pre_inad_livre_pf_arrendamento_veiculos": "2026-10",
         "pre_inad_livre_pf_cartao_parcelado": "2026-10",
         "pre_inad_livre_pf_cartao_rotativo": "2026-10",
         "pre_inad_livre_pf_cartao_total": "2026-10",
         "pre_inad_livre_pf_cheque": "2026-10",
+        "pre_inad_livre_pf_composicao_dividas": "2026-10",
         "pre_inad_livre_pf_consignado": "2026-10",
+        "pre_inad_livre_pf_consignado_inss": "2026-10",
+        "pre_inad_livre_pf_consignado_privado": "2026-10",
+        "pre_inad_livre_pf_consignado_publico": "2026-10",
+        "pre_inad_livre_pf_desconto_cheques": "2026-10",
         "pre_inad_livre_pf_nao_consignado": "2026-10",
+        "pre_inad_livre_pf_outros": "2026-10",
+        "pre_inad_livre_pf_outros_bens": "2026-10",
+        "pre_inad_livre_pf_pessoal_total": "2026-10",
         "pre_inad_livre_pf_veiculos": "2026-10",
         "pre_inad_livre_pj": "2026-10",
+        "pre_inad_livre_pj_acc": "2026-10",
+        "pre_inad_livre_pj_antecipacao_cartao": "2026-10",
+        "pre_inad_livre_pj_aquisicao_bens": "2026-10",
+        "pre_inad_livre_pj_arrendamento": "2026-10",
+        "pre_inad_livre_pj_arrendamento_outros": "2026-10",
+        "pre_inad_livre_pj_arrendamento_veiculos": "2026-10",
         "pre_inad_livre_pj_capital_giro": "2026-10",
+        "pre_inad_livre_pj_cartao_parcelado": "2026-10",
+        "pre_inad_livre_pj_cartao_rotativo": "2026-10",
+        "pre_inad_livre_pj_cartao_total": "2026-10",
+        "pre_inad_livre_pj_cheque": "2026-10",
+        "pre_inad_livre_pj_compror": "2026-10",
         "pre_inad_livre_pj_conta_garantida": "2026-10",
+        "pre_inad_livre_pj_desconto_cheques": "2026-10",
         "pre_inad_livre_pj_duplicatas": "2026-10",
+        "pre_inad_livre_pj_exportacao": "2026-10",
+        "pre_inad_livre_pj_giro_curto": "2026-10",
+        "pre_inad_livre_pj_giro_longo": "2026-10",
+        "pre_inad_livre_pj_giro_rotativo": "2026-10",
+        "pre_inad_livre_pj_importacao": "2026-10",
+        "pre_inad_livre_pj_outros": "2026-10",
+        "pre_inad_livre_pj_outros_bens": "2026-10",
+        "pre_inad_livre_pj_repasse_externo": "2026-10",
+        "pre_inad_livre_pj_veiculos": "2026-10",
+        "pre_inad_livre_pj_vendor": "2026-10",
         "pre_inad_livre_total": "2026-10",
+        "pre_inad_pf_total": "2026-10",
+        "pre_inad_pj_total": "2026-10",
         "pre_inad_total": "2026-10",
         "provisao_estrangeiro": "2026-10",
         "provisao_privado_nacional": "2026-10",
         "provisao_publico": "2026-10",
         "provisao_sfn": "2026-10",
+        "renda_familias_real": "2026-10",
         "saldo_controle_estrangeiro": "2026-10",
         "saldo_controle_privado_nacional": "2026-10",
         "saldo_controle_publico": "2026-10",
         "saldo_direcionado_pf": "2026-10",
         "saldo_direcionado_pf_bndes": "2026-10",
+        "saldo_direcionado_pf_bndes_agro": "2026-10",
+        "saldo_direcionado_pf_bndes_giro": "2026-10",
+        "saldo_direcionado_pf_bndes_investimento": "2026-10",
         "saldo_direcionado_pf_imobiliario": "2026-10",
+        "saldo_direcionado_pf_imobiliario_mercado": "2026-10",
+        "saldo_direcionado_pf_imobiliario_regulado": "2026-10",
         "saldo_direcionado_pf_microcredito": "2026-10",
+        "saldo_direcionado_pf_microcredito_consumo": "2026-10",
+        "saldo_direcionado_pf_microcredito_mei": "2026-10",
         "saldo_direcionado_pf_outros": "2026-10",
         "saldo_direcionado_pf_rural": "2026-10",
+        "saldo_direcionado_pf_rural_mercado": "2026-10",
+        "saldo_direcionado_pf_rural_regulado": "2026-10",
         "saldo_direcionado_pj": "2026-10",
         "saldo_direcionado_pj_bndes": "2026-10",
+        "saldo_direcionado_pj_bndes_agro": "2026-10",
+        "saldo_direcionado_pj_bndes_giro": "2026-10",
+        "saldo_direcionado_pj_bndes_investimento": "2026-10",
         "saldo_direcionado_pj_imobiliario": "2026-10",
+        "saldo_direcionado_pj_imobiliario_mercado": "2026-10",
+        "saldo_direcionado_pj_imobiliario_regulado": "2026-10",
         "saldo_direcionado_pj_outros": "2026-10",
         "saldo_direcionado_pj_rural": "2026-10",
+        "saldo_direcionado_pj_rural_mercado": "2026-10",
+        "saldo_direcionado_pj_rural_regulado": "2026-10",
         "saldo_direcionado_total": "2026-10",
         "saldo_livre_pf": "2026-10",
+        "saldo_livre_pf_aquisicao_bens": "2026-10",
+        "saldo_livre_pf_arrendamento": "2026-10",
+        "saldo_livre_pf_arrendamento_outros": "2026-10",
+        "saldo_livre_pf_arrendamento_veiculos": "2026-10",
         "saldo_livre_pf_cartao_parcelado": "2026-10",
         "saldo_livre_pf_cartao_rotativo": "2026-10",
         "saldo_livre_pf_cartao_total": "2026-10",
         "saldo_livre_pf_cartao_vista": "2026-10",
         "saldo_livre_pf_cheque": "2026-10",
+        "saldo_livre_pf_composicao_dividas": "2026-10",
         "saldo_livre_pf_consignado": "2026-10",
         "saldo_livre_pf_consignado_inss": "2026-10",
         "saldo_livre_pf_consignado_privado": "2026-10",
         "saldo_livre_pf_consignado_publico": "2026-10",
+        "saldo_livre_pf_desconto_cheques": "2026-10",
+        "saldo_livre_pf_outros": "2026-10",
+        "saldo_livre_pf_outros_bens": "2026-10",
         "saldo_livre_pf_pessoal_nao_consignado": "2026-10",
+        "saldo_livre_pf_pessoal_total": "2026-10",
         "saldo_livre_pf_veiculos": "2026-10",
         "saldo_livre_pj": "2026-10",
         "saldo_livre_pj_acc": "2026-10",
+        "saldo_livre_pj_antecipacao_cartao": "2026-10",
         "saldo_livre_pj_aquisicao_bens": "2026-10",
+        "saldo_livre_pj_arrendamento": "2026-10",
+        "saldo_livre_pj_arrendamento_outros": "2026-10",
+        "saldo_livre_pj_arrendamento_veiculos": "2026-10",
         "saldo_livre_pj_capital_giro": "2026-10",
+        "saldo_livre_pj_cartao_parcelado": "2026-10",
+        "saldo_livre_pj_cartao_rotativo": "2026-10",
+        "saldo_livre_pj_cartao_total": "2026-10",
+        "saldo_livre_pj_cartao_vista": "2026-10",
+        "saldo_livre_pj_cheque": "2026-10",
+        "saldo_livre_pj_compror": "2026-10",
         "saldo_livre_pj_conta_garantida": "2026-10",
+        "saldo_livre_pj_desconto_cheques": "2026-10",
         "saldo_livre_pj_duplicatas": "2026-10",
         "saldo_livre_pj_exportacao": "2026-10",
+        "saldo_livre_pj_giro_curto": "2026-10",
+        "saldo_livre_pj_giro_longo": "2026-10",
+        "saldo_livre_pj_giro_rotativo": "2026-10",
+        "saldo_livre_pj_importacao": "2026-10",
+        "saldo_livre_pj_outros": "2026-10",
+        "saldo_livre_pj_outros_bens": "2026-10",
+        "saldo_livre_pj_repasse_externo": "2026-10",
+        "saldo_livre_pj_veiculos": "2026-10",
+        "saldo_livre_pj_vendor": "2026-10",
         "saldo_livre_total": "2026-10",
         "saldo_pf_total": "2026-10",
         "saldo_pj_grande": "2026-10",
         "saldo_pj_mpme": "2026-10",
         "saldo_pj_total": "2026-10",
-        "selic_aa": "2026-11",
+        "selic_aa": "2026-12",
         "spread_pf_livre": "2026-10",
         "spread_pj_livre": "2026-10",
+        "taxa_direcionado_pf": "2026-10",
+        "taxa_direcionado_pf_bndes": "2026-10",
+        "taxa_direcionado_pf_bndes_agro": "2026-10",
+        "taxa_direcionado_pf_bndes_investimento": "2026-10",
+        "taxa_direcionado_pf_imobiliario_mercado": "2026-10",
+        "taxa_direcionado_pf_imobiliario_regulado": "2026-10",
+        "taxa_direcionado_pf_microcredito": "2026-10",
+        "taxa_direcionado_pf_microcredito_consumo": "2026-10",
+        "taxa_direcionado_pf_microcredito_mei": "2026-10",
+        "taxa_direcionado_pf_rural": "2026-10",
+        "taxa_direcionado_pf_rural_mercado": "2026-10",
+        "taxa_direcionado_pf_rural_regulado": "2026-10",
+        "taxa_direcionado_pj": "2026-10",
+        "taxa_direcionado_pj_bndes": "2026-10",
+        "taxa_direcionado_pj_bndes_agro": "2026-10",
+        "taxa_direcionado_pj_bndes_giro": "2026-10",
+        "taxa_direcionado_pj_bndes_investimento": "2026-10",
+        "taxa_direcionado_pj_imobiliario": "2026-10",
+        "taxa_direcionado_pj_imobiliario_mercado": "2026-10",
+        "taxa_direcionado_pj_imobiliario_regulado": "2026-10",
+        "taxa_direcionado_pj_rural": "2026-10",
+        "taxa_direcionado_pj_rural_mercado": "2026-10",
+        "taxa_direcionado_pj_rural_regulado": "2026-10",
+        "taxa_direcionado_total": "2026-10",
+        "taxa_livre_pf_aquisicao_bens": "2026-10",
+        "taxa_livre_pf_arrendamento": "2026-10",
+        "taxa_livre_pf_arrendamento_outros": "2026-10",
+        "taxa_livre_pf_arrendamento_veiculos": "2026-10",
+        "taxa_livre_pf_composicao_dividas": "2026-10",
+        "taxa_livre_pf_desconto_cheques": "2026-10",
+        "taxa_livre_pf_outros_bens": "2026-10",
+        "taxa_livre_pf_pessoal_total": "2026-10",
+        "taxa_livre_pj_acc": "2026-10",
+        "taxa_livre_pj_antecipacao_cartao": "2026-10",
+        "taxa_livre_pj_aquisicao_bens": "2026-10",
+        "taxa_livre_pj_arrendamento": "2026-10",
+        "taxa_livre_pj_arrendamento_veiculos": "2026-10",
+        "taxa_livre_pj_cheque": "2026-10",
+        "taxa_livre_pj_compror": "2026-10",
+        "taxa_livre_pj_desconto_cheques": "2026-10",
+        "taxa_livre_pj_exportacao": "2026-10",
+        "taxa_livre_pj_giro_curto": "2026-10",
+        "taxa_livre_pj_giro_longo": "2026-10",
+        "taxa_livre_pj_giro_rotativo": "2026-10",
+        "taxa_livre_pj_importacao": "2026-10",
+        "taxa_livre_pj_outros_bens": "2026-10",
+        "taxa_livre_pj_repasse_externo": "2026-10",
+        "taxa_livre_pj_veiculos": "2026-10",
+        "taxa_livre_pj_vendor": "2026-10",
+        "taxa_livre_total": "2026-10",
         "taxa_pf_cartao_parcelado": "2026-10",
         "taxa_pf_cartao_rotativo": "2026-10",
         "taxa_pf_cartao_total": "2026-10",
         "taxa_pf_cheque": "2026-10",
         "taxa_pf_consignado": "2026-10",
+        "taxa_pf_consignado_inss": "2026-10",
+        "taxa_pf_consignado_privado": "2026-10",
+        "taxa_pf_consignado_publico": "2026-10",
         "taxa_pf_imobiliario": "2026-10",
         "taxa_pf_livre": "2026-10",
         "taxa_pf_nao_consignado": "2026-10",
+        "taxa_pf_total": "2026-10",
         "taxa_pf_veiculos": "2026-10",
         "taxa_pj_capital_giro": "2026-10",
         "taxa_pj_conta_garantida": "2026-10",
         "taxa_pj_duplicatas": "2026-10",
-        "taxa_pj_livre": "2026-10"
+        "taxa_pj_livre": "2026-10",
+        "taxa_pj_total": "2026-10",
+        "taxa_total": "2026-10"
       },
       "additional_codes_checked_since_2011": [
         21083,
@@ -843,16 +1227,16 @@
       "failures": {},
       "assets": {
         "scr_data_dados.parquet": {
-          "sha256": "7efb9294af215a6c338f3afc840f74008c21adca855a817adb77fdf1e3873e78",
-          "bytes": 17131693
+          "sha256": "5e8702972e08fcd007c8a23dd7a2a92eb2d57ae8fd4d0b0ee63489e9623742d9",
+          "bytes": 17217860
         },
         "scr_data_metadata.json": {
-          "sha256": "7f2e61beb6621d18fdfb5edfb190821f641f32e1fd6372f1669635178bdbc6de",
-          "bytes": 3601
+          "sha256": "ed54e8a581aad666df13ba027104539100c1f4d7a455d1381aae7531cc322cca",
+          "bytes": 3616
         },
         "scr_data_dim_produto.parquet": {
-          "sha256": "b13d50571de0b9e3b7957457976935a6bd5cc07956ceba67523484e0c17161f1",
-          "bytes": 6994
+          "sha256": "4839c63ee48feeca940cd4606d99307f46846d4b653d2d2c42d1224c2b85e0c4",
+          "bytes": 7002
         },
         "scr_data_dim_porte.parquet": {
           "sha256": "60487199ac18a930ccab895aa8fb5a5e9107867fb1f5e150475e061b1b9313e5",
@@ -863,12 +1247,12 @@
           "bytes": 4002
         },
         "scr_data_dim_segmento.parquet": {
-          "sha256": "d33f25282f764b3d9937058437c215a35e0608055eed6b5a5c183263a018a791",
+          "sha256": "ada0c28459824f5c5b6a41e124ce7a4644a4a4d84d7003565caab94d49744043",
           "bytes": 4614
         },
         "scr_data_manifest.json": {
-          "sha256": "d0be8f4af45a3c64b0c46c9ae994665e47f0e021d9b478cc974a9d45deada4a5",
-          "bytes": 18005
+          "sha256": "e2e35860c300b10aa0e07b90c543776572f19568a8eb40e06edb54a66ec6909e",
+          "bytes": 18056
         },
         "scr_data_ano_2012.parquet": {
           "sha256": "2a0a70cb37333d1b81cf2ba8bc2c1f8415805956d79eda9a786466e440cbf57c",
@@ -919,16 +1303,16 @@
           "bytes": 11598081
         },
         "scr_data_ano_2024.parquet": {
-          "sha256": "687b64e7a380669cf0b5e2bd2132fe81e5ab27c27abb2e5b06a297d8dedf1cde",
-          "bytes": 11605155
+          "sha256": "c6b5de406502208b1c5a17faabdec18517b56de0eb2ca9a1d7f691ac7a90692c",
+          "bytes": 11605800
         },
         "scr_data_ano_2025.parquet": {
-          "sha256": "2634fd4ddc552c0b8fd81098353d2e2250bc8619a23c9d0d80d295a373e68e01",
-          "bytes": 11463554
+          "sha256": "9e01ccf07ae24096870e5e4673dd77c417fbbd6c14e7a286aae40dd0b112a86b",
+          "bytes": 11463625
         },
         "scr_data_ano_2026.parquet": {
-          "sha256": "e3b489584b714dd8a2e6d11c637feb5d215c1a24f6b89ad5a001a6f9e721173c",
-          "bytes": 8946812
+          "sha256": "bdcddb08b25a117476c94c2a223f652ca66ea8acb29ab11ff5b77f115fd49d78",
+          "bytes": 9895454
         }
       }
     },
@@ -979,112 +1363,133 @@
       "junho_reemitido": "202606",
       "geracao_bcb": "2026-11-30",
       "publicacao": "data/publicacoes/cosif/202609.json"
+    },
+    "ifdata_202609": {
+      "source": "https://www3.bcb.gov.br/ifdata/rest/relatorios2025a2030",
+      "recovered_periods": {
+        "carteira_pf": [
+          "202512"
+        ],
+        "carteira_pj": [
+          "202512"
+        ]
+      },
+      "registry": {
+        "202606": {
+          "sha256_records": "0407bd1e405a120ce0b8bbaf415612df244b280e213e3630a249f1ce0e5ed2bc",
+          "records": 2332
+        },
+        "202609": {
+          "sha256_records": "fac06618c93d6e3e4d7a96f9c5d20cdc5d6f6d7bbf4a34b40be3febc17e0943e",
+          "records": 2330
+        }
+      }
     }
   },
   "published_assets": {
     "principal_dados.parquet": {
-      "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
-      "bytes": 5625808
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+      "bytes": 5808952
     },
     "principal_metadata.json": {
-      "sha256": "f58044d831b9563422d0ec4eb8b9596d60eef15efa2d0ee8b07884390ebad187",
-      "bytes": 3577
+      "sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
+      "bytes": 4894
     },
     "principal_individual_dados.parquet": {
-      "sha256": "1f46c2bca56ccde4531f09aa6235e164b152a26fa1da76e7d6aa053234868724",
-      "bytes": 2208395
+      "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
+      "bytes": 2374208
     },
     "principal_individual_metadata.json": {
-      "sha256": "19f38b3e39c663b116d239424466a8871417ad233e5341b3cc3d67604829eabe",
-      "bytes": 4286
+      "sha256": "f03a07c78a9161752790789bfce703196c1110e75a5a414e2a9163e63b56ab76",
+      "bytes": 3952
     },
     "capital_dados.parquet": {
-      "sha256": "8a14bd1857328b99ad309cffd2a60ab888a39a77ef3b630f2f6013a60671d5f4",
-      "bytes": 4125548
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "bytes": 4313898
     },
     "capital_metadata.json": {
-      "sha256": "27b122bd0dedd32ddaf8d71bfe968674f7996c2d5ffaa67bdaf768d07a038fe0",
-      "bytes": 3504
+      "sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
+      "bytes": 19931
     },
     "ativo_dados.parquet": {
-      "sha256": "a6087e559779f578f054b4d3c5290e37c579a3a38365e7b8de3f49583042b8b1",
-      "bytes": 5701050
+      "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
+      "bytes": 5833947
     },
     "ativo_metadata.json": {
-      "sha256": "8ff8daa718f746d621f05bed473693971c9a50d1b68cde45fa159a4c1043fed2",
-      "bytes": 4729
+      "sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c",
+      "bytes": 5605
     },
     "passivo_dados.parquet": {
-      "sha256": "e4d281074c43348d9a485235b97f422412d4db94ec0564c40f8e3d97ddbb9119",
-      "bytes": 5160555
+      "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03",
+      "bytes": 5286180
     },
     "passivo_metadata.json": {
-      "sha256": "494bb71877069d05ea8f02a9c424c0e4c8c93422da4729753f2dc2b344300938",
-      "bytes": 4957
+      "sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3",
+      "bytes": 5228
     },
     "dre_dados.parquet": {
-      "sha256": "56ee4eab53f1d31a92cbee4325bbcd80f1d104c66dd1d8097eb49b22498ce560",
-      "bytes": 11472269
+      "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
+      "bytes": 11793757
     },
     "dre_metadata.json": {
-      "sha256": "57d7a5bf72f58e7dae29fd57539682ccec33e3031ce909605e027109101b5015",
-      "bytes": 8187
+      "sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
+      "bytes": 9064
     },
     "dre_individual_dados.parquet": {
-      "sha256": "9091635d6663da6164305f7d2d7647008e17221d2992259f9e98c31bab0c28f0",
-      "bytes": 5483995
+      "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
+      "bytes": 5851737
     },
     "dre_individual_metadata.json": {
-      "sha256": "684f4fffcce8a83d2133e8831660c72d1adcf9c19c09bd5d74e1e2dd58e948ae",
-      "bytes": 8478
+      "sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
+      "bytes": 8144
     },
     "carteira_pf_dados.parquet": {
-      "sha256": "81c5286a908d1fec685c4fad8a8be6579f8553aefaae793633a6d018595503b4",
-      "bytes": 451906
+      "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c",
+      "bytes": 608734
     },
     "carteira_pf_metadata.json": {
-      "sha256": "95575d97a41274cfde4e1e47d1b126d989a2c1a74b42c2ea7ab4d0b6490d94f6",
-      "bytes": 3148
+      "sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf",
+      "bytes": 6521
     },
     "carteira_pj_dados.parquet": {
-      "sha256": "a580cc04b771183e115713159e105309c348721bd33aff293b8f9bdc0c9ac19d",
-      "bytes": 363530
+      "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211",
+      "bytes": 489532
     },
     "carteira_pj_metadata.json": {
-      "sha256": "a9ce04f6fd91d7d42c12b6432497491a7e7df9e14ad9a0da661fbca4fdc6b817",
-      "bytes": 3078
+      "sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34",
+      "bytes": 6451
     },
     "carteira_instrumentos_dados.parquet": {
-      "sha256": "1fe74ca92b1ae402ecfd15b762e7497874cbe9e11b859d1ea3fcfa4319eb7fcc",
-      "bytes": 542425
+      "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02",
+      "bytes": 617181
     },
     "carteira_instrumentos_metadata.json": {
-      "sha256": "d020d79d4d923f24ec492ddfae2d923104faef627db7af84d8525c022ce81a83",
-      "bytes": 2990
+      "sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66",
+      "bytes": 3580
     },
     "derived_metrics_dados.parquet": {
-      "sha256": "9159d83ecb6ff62711164cc7abed3e817ef5f20cfa16834e009f22d0272bc785",
-      "bytes": 510297
+      "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
+      "bytes": 547312
     },
     "derived_metrics_metadata.json": {
-      "sha256": "6b00bd2ef6b2086f4b62ad0df7a7e68dd33d35eb934ec82697b61e352e8a0c65",
-      "bytes": 2375
+      "sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
+      "bytes": 2703
     },
     "derived_metrics_individual_dados.parquet": {
-      "sha256": "9200c89260d552f52cb52133bbd8ff51b572ae4a8119d9ee6cf4ecd82b1b8591",
-      "bytes": 593195
+      "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
+      "bytes": 649032
     },
     "derived_metrics_individual_metadata.json": {
-      "sha256": "0b2ff13c5b6ae0f71adc19ec3be419927b4e31ba7a544b597c4b6757047d64ed",
-      "bytes": 2845
+      "sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
+      "bytes": 1900
     },
     "critical_screens_dados.parquet": {
-      "sha256": "e702aca3bf2d537be00cb45a2e48c93e3d82faa1587dd220a6a5b10b23b1f419",
-      "bytes": 17097176
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+      "bytes": 17727510
     },
     "critical_screens_metadata.json": {
-      "sha256": "b65365278fb205910a6a35d307fd638537979fb6ba2dec709bf92f5d99e3dac0",
-      "bytes": 612646
+      "sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
+      "bytes": 1187332
     },
     "bloprudencial_dados.parquet": {
       "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
@@ -1095,92 +1500,92 @@
       "bytes": 18186
     },
     "mercado_credito_sgs_dados.parquet": {
-      "sha256": "acaf4dbf6ea7d46973cbace5658238a15b433c5b47a0d224dc7a3de1fecc306b",
-      "bytes": 143940
+      "sha256": "9ecebcdf5262ad099f22ec29f74860f3964a4807489ca21fd3796f2ad17ad3cb",
+      "bytes": 353009
     },
     "mercado_credito_sgs_metadata.json": {
-      "sha256": "456e7d5823a3ae389661d620022e2babea56b1fe788ca6a8def8cb831396dee2",
-      "bytes": 9994
+      "sha256": "b96e73d7535508ebf1dba0d1167141834f13fb4569395638bd894fcb060bfa45",
+      "bytes": 25905
     },
     "spb_meios_pagamento_dados.parquet": {
-      "sha256": "3e20aaf3c768af51d13b20ed535ac8b1fff417826930771976b45e47cdc49265",
-      "bytes": 27009
+      "sha256": "e1672f24d078c5358b54716a2f96131151bdc6ff4f9f5ed3123a550697450c7e",
+      "bytes": 27166
     },
     "spb_meios_pagamento_metadata.json": {
-      "sha256": "d075c105624cdb59cde3028d7fca19be13180a3e25c2a8741fcf28a923e66c00",
-      "bytes": 5927
+      "sha256": "1325e9af553928b777d3ad769b3050cb54487b795ff2b49f600092e581db3077",
+      "bytes": 6258
     },
     "spb_meios_pagamento_nucleo_mensal.parquet": {
-      "sha256": "b667635b0567aa4e8d3d1a935ad69fc4e80fa8241d04b4c32c5a0dc2a6b0f90d",
-      "bytes": 29104
+      "sha256": "b6210e344c97891e8f9c722bd62efeae1ab309e63e07d487a32bad344a312fec",
+      "bytes": 29271
     },
     "spb_meios_pagamento_cartoes.parquet": {
-      "sha256": "a4423d1aa54834c0e47575de24d0b1a014e4d6defa938695d21a4ecbe052b134",
-      "bytes": 266701
+      "sha256": "02a325f35ab595a5d3bda8de23e109f2ea6d56010d2e4bcc78ee9325a29cf5f6",
+      "bytes": 271752
     },
     "spb_meios_pagamento_intercambio.parquet": {
-      "sha256": "ec2b29542c2b3eca5dec006e695c34031623eac97cc1cd7892ea321caa4d3fec",
-      "bytes": 10082298
+      "sha256": "4b6b40d237210227ffbe07adaccf1bcfae6f21ba324e6259e7cff6efaad2e9bb",
+      "bytes": 10411493
     },
     "spb_meios_pagamento_desconto.parquet": {
-      "sha256": "b9064e12c3d5cafeda0494a738887a5a9930d00f0f3f5b65e5bd95119357cb19",
-      "bytes": 305885
+      "sha256": "89bd9394c3655d138d357b063d427ceb4cf1a4f2e3b6a3b726075ab8a9e1440e",
+      "bytes": 313544
     },
     "spb_meios_pagamento_portador.parquet": {
-      "sha256": "c394d6ce3684dc469ace86f2bd93774aef5280d5a30b3e355c63343395f5996f",
-      "bytes": 188313
+      "sha256": "7f7a0e066e47b61b40c36dcc3338730f8b9b79293d105b71a7de80859cb925a4",
+      "bytes": 191414
     },
     "spb_meios_pagamento_atm.parquet": {
-      "sha256": "735c5530a25a370204d81d8fdd0df4bddca214590baf7b7acffae914db8b80a3",
-      "bytes": 163065
+      "sha256": "7cdaf8285c3accbe036e72be6bf635455ba466028c9e0da24789bec9f917c166",
+      "bytes": 164771
     },
     "spb_meios_pagamento_terminais.parquet": {
-      "sha256": "ebec5e9bf3437bdcff2940c5b4e9e38bfee9c5b60844326d640f475f74b3261d",
-      "bytes": 54339
+      "sha256": "5890075ea0ec178aa42882a4737c0d203cb2e156c9fe9ac5a424aafcad28e385",
+      "bytes": 55055
     },
     "spb_meios_pagamento_estabelecimentos_credenciados.parquet": {
-      "sha256": "a6607bc533fa7bbf4e59028a4d1441e2bda9978557f8946ff1bf2706fa30bd16",
-      "bytes": 24090
+      "sha256": "82bbc34c88f549c1baef9a3332f50568932afd24d3d85e23d99466bbebde20ce",
+      "bytes": 24311
     },
     "spb_meios_pagamento_infra_estabelecimentos.parquet": {
-      "sha256": "0ece1ed10a203f39ac323aa3afab2eca63e7a99bcec8ecd0e9d636966c634e2b",
-      "bytes": 45386
+      "sha256": "68fad75f225adaf0bb647f79ee1962b2b4c1a2883f113a01f01b2c1cee8151dc",
+      "bytes": 46227
     },
     "spb_meios_pagamento_canais_servicos.parquet": {
-      "sha256": "c1092e4d51e7e5cbf534e7bc2b9147a999baed2a95d9107622ae20e873ca170e",
-      "bytes": 18276
+      "sha256": "84d2c2e73ea62ebe51b185962132726c29b2fad564af7bd978cb79e542ef8050",
+      "bytes": 18448
     },
     "spb_meios_pagamento_canais_transacoes.parquet": {
-      "sha256": "4df11ee711d34d7a58844d86952ef83171df5c1b6dbc3c02021cfad14fd10fd1",
-      "bytes": 99336
+      "sha256": "6752151c90495aa2f59448902dd261a0f1314e83a6efbed6c1dd017d2d4bdb8a",
+      "bytes": 100583
     },
     "spb_meios_pagamento_manifest.json": {
-      "sha256": "23ae83a4fb91e7590ac4bc1d091518f9b5e7b030a53d63f0f857f28d2f488e71",
+      "sha256": "5740998dc57a51ce70ff1a800cb6bb72dde39eb0c79273155c321e47076a7489",
       "bytes": 397
     },
     "taxas_juros_historico_dados.parquet": {
-      "sha256": "a8307cd3b5f40ea55e70c514359a87d6c49d403c02664e6b673bb4c79c5eab79",
-      "bytes": 18536130
+      "sha256": "b527a136e4b248246e27510ee0d112353b61138a2f94a94b68fe40b535ed7cb5",
+      "bytes": 18757880
     },
     "taxas_juros_historico_metadata.json": {
-      "sha256": "8b4f9c0e91588e9709c8cebf82bd7f1881148ba852bea1ca12c45f924a525772",
-      "bytes": 68891
+      "sha256": "e218186b713a3d847d3f4fca7c56bfe676bf40fa11517906100dc684de2bb3d9",
+      "bytes": 68120
     },
     "taxas_juros_historico_dim_parametros.parquet": {
       "sha256": "70ee6dbbaac7041a12d7acfeb3bd841e6e573d6f3daa3d8a882683edc8642c3b",
       "bytes": 4342
     },
     "taxas_juros_historico_dim_datas.parquet": {
-      "sha256": "42604421d5f64f762100be75619178bc17fb5d0cc8b6ca2dbf977f632a46d639",
-      "bytes": 68615
+      "sha256": "ea2a071468daf33ab52c94f5be9eb7841ac5a9e4572e3f90b79aeace50cf21cd",
+      "bytes": 69395
     },
     "taxas_juros_historico_dim_instituicoes.parquet": {
-      "sha256": "0c5a867efbbb220bb6b2cf4d166a9b969450a3c84ecb70a57bf8c346e16221a8",
-      "bytes": 21483
+      "sha256": "a01dda78400ae0ac83911561aa8d6fcbddf0d870e34070f27f0b867b81f6a631",
+      "bytes": 21494
     },
     "taxas_juros_historico_manifest.json": {
-      "sha256": "ebb2910dfe63d44bde4cbe99441d9e5822746c4fcd2f3496ad81c917ee01840e",
-      "bytes": 2309
+      "sha256": "72387f016c4a05319dd82d1faee194c697385563e4d5ba9245653c801255acaf",
+      "bytes": 522
     },
     "balancete_individual_dados.parquet": {
       "sha256": "73197570961318d2984129fdf1131165d21d19cb538570e9c1be7cbabebc668d",
@@ -1197,6 +1602,796 @@
     "cosif_4010_metadata.json": {
       "sha256": "d3fb0f4fa5bb8505eb7da005a066ae30f0ae14b3a69f6eb27eaca78f003c22f1",
       "bytes": 18196
+    },
+    "mercado_imobiliario_dados.parquet": {
+      "sha256": "136ef883582bee9e4d9f8c23ba91ce093f8942eb25cba0b46752eeaf3556df91",
+      "bytes": 2550422
+    },
+    "mercado_imobiliario_metadata.json": {
+      "sha256": "d4c891a468b24e8049aeb24257044fac1983fb404f21b1894c20122ac982d1f9",
+      "bytes": 75604
+    },
+    "scr_segmento_dados.parquet": {
+      "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1",
+      "bytes": 1155986
+    },
+    "scr_segmento_metadata.json": {
+      "sha256": "d3113ae18c3199d26977a4a598a070dcc472e4df883d46b31f2668405d6c9cc1",
+      "bytes": 3006
     }
-  }
+  },
+  "previous_publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_expected_periods": {
+    "quarterly": "202609",
+    "bloprudencial": "202609",
+    "mercado_imobiliario": "202609",
+    "scr_segmento": "202607",
+    "spb_meios_pagamento": "202609",
+    "taxas_juros_historico": "202611",
+    "monthly": "202609"
+  },
+  "selected_caches": [
+    "principal",
+    "principal_individual",
+    "capital",
+    "ativo",
+    "passivo",
+    "dre",
+    "dre_individual",
+    "carteira_pf",
+    "carteira_pj",
+    "carteira_instrumentos",
+    "mercado_credito_sgs",
+    "mercado_imobiliario",
+    "scr_segmento",
+    "spb_meios_pagamento",
+    "taxas_juros_historico"
+  ],
+  "published_caches": [
+    "principal",
+    "principal_individual",
+    "capital",
+    "ativo",
+    "passivo",
+    "dre",
+    "dre_individual",
+    "carteira_pf",
+    "carteira_pj",
+    "carteira_instrumentos",
+    "mercado_credito_sgs",
+    "mercado_imobiliario",
+    "derived_metrics",
+    "derived_metrics_individual",
+    "critical_screens",
+    "scr_segmento",
+    "spb_meios_pagamento",
+    "taxas_juros_historico"
+  ],
+  "confirmed_source_assets": [
+    {
+      "cache": "bloprudencial",
+      "asset": "bloprudencial_dados.parquet",
+      "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655"
+    },
+    {
+      "cache": "bloprudencial",
+      "asset": "bloprudencial_metadata.json",
+      "sha256": "12a14c70782ca8d0ab1460a243f3598d023d4380a789c5c582fbfed9b5421ef2"
+    }
+  ],
+  "postprocess_targets": [
+    "derived_metrics",
+    "derived_metrics_individual",
+    "critical_screens"
+  ],
+  "materialization": [
+    {
+      "cache": "derived_metrics",
+      "stage": "materialize",
+      "status": "ok",
+      "message": "Salvo com sucesso (parquet): 323870 registros",
+      "sources": [
+        {
+          "cache": "principal",
+          "status": "ok",
+          "message": "Carregado do cache local: 64847 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "ativo",
+          "status": "ok",
+          "message": "Carregado do cache local: 64774 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "dre",
+          "status": "ok",
+          "message": "Carregado do cache local: 64774 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "carteira_instrumentos",
+          "status": "ok",
+          "message": "Carregado do cache local: 9118 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        }
+      ],
+      "run_id": "954e6e83b2b64675a308254acde86f2d"
+    },
+    {
+      "cache": "derived_metrics_individual",
+      "stage": "materialize",
+      "status": "ok",
+      "message": "Salvo com sucesso (parquet): 148275 registros",
+      "sources": [
+        {
+          "cache": "principal_individual",
+          "status": "ok",
+          "message": "Carregado do cache local: 29726 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "dre_individual",
+          "status": "ok",
+          "message": "Carregado do cache local: 29655 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        }
+      ],
+      "run_id": "ac9e413ee72e49208ca5c6434c26257b"
+    },
+    {
+      "cache": "critical_screens",
+      "stage": "materialize",
+      "status": "ok",
+      "message": "Salvo com sucesso (parquet): 64767 registros",
+      "sources": [
+        {
+          "cache": "principal",
+          "status": "ok",
+          "message": "Carregado do cache local: 64847 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "capital",
+          "status": "ok",
+          "message": "Carregado do cache local: 63007 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "ativo",
+          "status": "ok",
+          "message": "Carregado do cache local: 64774 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "passivo",
+          "status": "ok",
+          "message": "Carregado do cache local: 64774 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "dre",
+          "status": "ok",
+          "message": "Carregado do cache local: 64774 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "carteira_pf",
+          "status": "ok",
+          "message": "Carregado do cache local: 8863 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "carteira_pj",
+          "status": "ok",
+          "message": "Carregado do cache local: 8863 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "carteira_instrumentos",
+          "status": "ok",
+          "message": "Carregado do cache local: 9118 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        },
+        {
+          "cache": "bloprudencial",
+          "status": "ok",
+          "message": "Carregado do cache local: 1391501 registros",
+          "source": "cache_local",
+          "forced_remote": false
+        }
+      ],
+      "run_id": "7cad9ea206b74be0af3de697cf2a30cf"
+    }
+  ],
+  "quality_checks": {
+    "principal": {
+      "success": true,
+      "message": "ok",
+      "record_count": 64847
+    },
+    "principal_individual": {
+      "success": true,
+      "message": "ok",
+      "period_count": 19,
+      "minimum_period_count": 13,
+      "placeholder_count": 0,
+      "duplicate_identity_count": 0,
+      "unstable_name_count": 0,
+      "record_count": 29726
+    },
+    "capital": {
+      "success": true,
+      "message": "ok",
+      "record_count": 63007
+    },
+    "ativo": {
+      "success": true,
+      "message": "ok",
+      "record_count": 64774
+    },
+    "passivo": {
+      "success": true,
+      "message": "ok",
+      "record_count": 64774
+    },
+    "dre": {
+      "success": true,
+      "message": "ok",
+      "record_count": 64774
+    },
+    "dre_individual": {
+      "success": true,
+      "message": "ok",
+      "period_count": 19,
+      "minimum_period_count": 13,
+      "placeholder_count": 0,
+      "duplicate_identity_count": 0,
+      "unstable_name_count": 0,
+      "record_count": 29655
+    },
+    "carteira_pf": {
+      "success": true,
+      "message": "ok",
+      "record_count": 8863
+    },
+    "carteira_pj": {
+      "success": true,
+      "message": "ok",
+      "record_count": 8863
+    },
+    "carteira_instrumentos": {
+      "success": true,
+      "message": "ok",
+      "record_count": 9118,
+      "target_record_count": 6917,
+      "minimum_coverage": 0.9,
+      "minimum_reporting_population_coverage": 0.75,
+      "minimum_total_coverage": 0.9,
+      "minimum_classification_coverage": 0.5,
+      "required_periods": [
+        "202503",
+        "202506",
+        "202509",
+        "202512",
+        "202603"
+      ],
+      "present_periods": [
+        "202503",
+        "202506",
+        "202509",
+        "202512",
+        "202603"
+      ],
+      "missing_periods": [],
+      "missing_columns": [],
+      "duplicate_identity_count": 0,
+      "missing_identity_count": 0,
+      "invalid_period_count": 0,
+      "invalid_numeric_count": {
+        "C1": 0,
+        "C2": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 0,
+        "Carteira não Informada ou não se Aplica": 0,
+        "Total Exterior": 0,
+        "Total não Individualizado": 0,
+        "Total Geral": 0,
+        "Inadimplência": 0,
+        "Ativos problemáticos": 0
+      },
+      "negative_total_count": 0,
+      "negative_metric_count": {
+        "Inadimplência": 0,
+        "Ativos problemáticos": 0
+      },
+      "exceeds_total_count": {
+        "Inadimplência": 1,
+        "Ativos problemáticos": 1
+      },
+      "structural_anomaly_count": 0,
+      "warning_anomaly_count": 2,
+      "warnings": [
+        "Inadimplência: 1 valor(es) acima do Total Geral",
+        "Ativos problemáticos: 1 valor(es) acima do Total Geral"
+      ],
+      "reporting_population_coverage": 0.8056961110307937,
+      "coverage": {
+        "Total Geral": 1.0,
+        "C1": 0.5850790150679898,
+        "C2": 0.6679529584711503,
+        "C3": 0.7636898199191474,
+        "C4": 0.6300992282249173,
+        "C5": 0.9257625872840868,
+        "Carteira não Informada ou não se Aplica": 1.0,
+        "Total Exterior": 1.0,
+        "Total não Individualizado": 1.0,
+        "Inadimplência": 0.992098493201029,
+        "Ativos problemáticos": 0.992098493201029
+      },
+      "coverage_by_period": {
+        "202503": {
+          "record_count": 1366,
+          "reporting_count": 1116,
+          "reporting_population_coverage": 0.8169838945827232,
+          "numeric_total_count": 1116,
+          "eligible_total_count": 1088,
+          "valid_counts": {
+            "Total Geral": 1116,
+            "C1": 638,
+            "C2": 735,
+            "C3": 840,
+            "C4": 688,
+            "C5": 1021,
+            "Carteira não Informada ou não se Aplica": 1088,
+            "Total Exterior": 1088,
+            "Total não Individualizado": 1088,
+            "Inadimplência": 1087,
+            "Ativos problemáticos": 1087
+          },
+          "coverage": {
+            "Total Geral": 1.0,
+            "C1": 0.5863970588235294,
+            "C2": 0.6755514705882353,
+            "C3": 0.7720588235294118,
+            "C4": 0.6323529411764706,
+            "C5": 0.9384191176470589,
+            "Carteira não Informada ou não se Aplica": 1.0,
+            "Total Exterior": 1.0,
+            "Total não Individualizado": 1.0,
+            "Inadimplência": 0.9990808823529411,
+            "Ativos problemáticos": 0.9990808823529411
+          }
+        },
+        "202506": {
+          "record_count": 1367,
+          "reporting_count": 1118,
+          "reporting_population_coverage": 0.8178493050475494,
+          "numeric_total_count": 1118,
+          "eligible_total_count": 1091,
+          "valid_counts": {
+            "Total Geral": 1118,
+            "C1": 640,
+            "C2": 735,
+            "C3": 834,
+            "C4": 688,
+            "C5": 1015,
+            "Carteira não Informada ou não se Aplica": 1091,
+            "Total Exterior": 1091,
+            "Total não Individualizado": 1091,
+            "Inadimplência": 1090,
+            "Ativos problemáticos": 1090
+          },
+          "coverage": {
+            "Total Geral": 1.0,
+            "C1": 0.5866177818515124,
+            "C2": 0.6736938588450962,
+            "C3": 0.7644362969752521,
+            "C4": 0.6306141154903758,
+            "C5": 0.9303391384051329,
+            "Carteira não Informada ou não se Aplica": 1.0,
+            "Total Exterior": 1.0,
+            "Total não Individualizado": 1.0,
+            "Inadimplência": 0.999083409715857,
+            "Ativos problemáticos": 0.999083409715857
+          }
+        },
+        "202509": {
+          "record_count": 1375,
+          "reporting_count": 1121,
+          "reporting_population_coverage": 0.8152727272727273,
+          "numeric_total_count": 1121,
+          "eligible_total_count": 1094,
+          "valid_counts": {
+            "Total Geral": 1121,
+            "C1": 643,
+            "C2": 732,
+            "C3": 840,
+            "C4": 690,
+            "C5": 1016,
+            "Carteira não Informada ou não se Aplica": 1094,
+            "Total Exterior": 1094,
+            "Total não Individualizado": 1094,
+            "Inadimplência": 1090,
+            "Ativos problemáticos": 1090
+          },
+          "coverage": {
+            "Total Geral": 1.0,
+            "C1": 0.5877513711151737,
+            "C2": 0.6691042047531993,
+            "C3": 0.7678244972577697,
+            "C4": 0.6307129798903108,
+            "C5": 0.9287020109689214,
+            "Carteira não Informada ou não se Aplica": 1.0,
+            "Total Exterior": 1.0,
+            "Total não Individualizado": 1.0,
+            "Inadimplência": 0.9963436928702011,
+            "Ativos problemáticos": 0.9963436928702011
+          }
+        },
+        "202512": {
+          "record_count": 1406,
+          "reporting_count": 1114,
+          "reporting_population_coverage": 0.7923186344238976,
+          "numeric_total_count": 1114,
+          "eligible_total_count": 1092,
+          "valid_counts": {
+            "Total Geral": 1114,
+            "C1": 627,
+            "C2": 705,
+            "C3": 820,
+            "C4": 674,
+            "C5": 985,
+            "Carteira não Informada ou não se Aplica": 1092,
+            "Total Exterior": 1092,
+            "Total não Individualizado": 1092,
+            "Inadimplência": 1057,
+            "Ativos problemáticos": 1057
+          },
+          "coverage": {
+            "Total Geral": 1.0,
+            "C1": 0.5741758241758241,
+            "C2": 0.6456043956043956,
+            "C3": 0.7509157509157509,
+            "C4": 0.6172161172161172,
+            "C5": 0.902014652014652,
+            "Carteira não Informada ou não se Aplica": 1.0,
+            "Total Exterior": 1.0,
+            "Total não Individualizado": 1.0,
+            "Inadimplência": 0.967948717948718,
+            "Ativos problemáticos": 0.967948717948718
+          }
+        },
+        "202603": {
+          "record_count": 1403,
+          "reporting_count": 1104,
+          "reporting_population_coverage": 0.7868852459016393,
+          "numeric_total_count": 1104,
+          "eligible_total_count": 1077,
+          "valid_counts": {
+            "Total Geral": 1104,
+            "C1": 636,
+            "C2": 728,
+            "C3": 822,
+            "C4": 689,
+            "C5": 1001,
+            "Carteira não Informada ou não se Aplica": 1077,
+            "Total Exterior": 1077,
+            "Total não Individualizado": 1077,
+            "Inadimplência": 1075,
+            "Ativos problemáticos": 1075
+          },
+          "coverage": {
+            "Total Geral": 1.0,
+            "C1": 0.5905292479108635,
+            "C2": 0.6759517177344475,
+            "C3": 0.7632311977715878,
+            "C4": 0.6397400185701021,
+            "C5": 0.9294336118848654,
+            "Carteira não Informada ou não se Aplica": 1.0,
+            "Total Exterior": 1.0,
+            "Total não Individualizado": 1.0,
+            "Inadimplência": 0.9981429897864438,
+            "Ativos problemáticos": 0.9981429897864438
+          }
+        }
+      }
+    },
+    "mercado_imobiliario": {
+      "success": true,
+      "message": "Schema, chaves e valores conferidos"
+    },
+    "derived_metrics": {
+      "success": true,
+      "message": "ok",
+      "record_count": 323870
+    },
+    "derived_metrics_individual": {
+      "success": true,
+      "message": "ok",
+      "record_count": 148275
+    },
+    "critical_screens": {
+      "success": true,
+      "message": "ok",
+      "record_count": 64767
+    }
+  },
+  "publication_assets": [
+    {
+      "name": "principal_dados.parquet",
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+      "size_bytes": 5808952
+    },
+    {
+      "name": "principal_metadata.json",
+      "sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
+      "size_bytes": 4894
+    },
+    {
+      "name": "principal_individual_dados.parquet",
+      "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
+      "size_bytes": 2374208
+    },
+    {
+      "name": "principal_individual_metadata.json",
+      "sha256": "f03a07c78a9161752790789bfce703196c1110e75a5a414e2a9163e63b56ab76",
+      "size_bytes": 3952
+    },
+    {
+      "name": "capital_dados.parquet",
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "size_bytes": 4313898
+    },
+    {
+      "name": "capital_metadata.json",
+      "sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
+      "size_bytes": 19931
+    },
+    {
+      "name": "ativo_dados.parquet",
+      "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
+      "size_bytes": 5833947
+    },
+    {
+      "name": "ativo_metadata.json",
+      "sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c",
+      "size_bytes": 5605
+    },
+    {
+      "name": "passivo_dados.parquet",
+      "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03",
+      "size_bytes": 5286180
+    },
+    {
+      "name": "passivo_metadata.json",
+      "sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3",
+      "size_bytes": 5228
+    },
+    {
+      "name": "dre_dados.parquet",
+      "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
+      "size_bytes": 11793757
+    },
+    {
+      "name": "dre_metadata.json",
+      "sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
+      "size_bytes": 9064
+    },
+    {
+      "name": "dre_individual_dados.parquet",
+      "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
+      "size_bytes": 5851737
+    },
+    {
+      "name": "dre_individual_metadata.json",
+      "sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
+      "size_bytes": 8144
+    },
+    {
+      "name": "carteira_pf_dados.parquet",
+      "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c",
+      "size_bytes": 608734
+    },
+    {
+      "name": "carteira_pf_metadata.json",
+      "sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf",
+      "size_bytes": 6521
+    },
+    {
+      "name": "carteira_pj_dados.parquet",
+      "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211",
+      "size_bytes": 489532
+    },
+    {
+      "name": "carteira_pj_metadata.json",
+      "sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34",
+      "size_bytes": 6451
+    },
+    {
+      "name": "carteira_instrumentos_dados.parquet",
+      "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02",
+      "size_bytes": 617181
+    },
+    {
+      "name": "carteira_instrumentos_metadata.json",
+      "sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66",
+      "size_bytes": 3580
+    },
+    {
+      "name": "mercado_credito_sgs_dados.parquet",
+      "sha256": "9ecebcdf5262ad099f22ec29f74860f3964a4807489ca21fd3796f2ad17ad3cb",
+      "size_bytes": 353009
+    },
+    {
+      "name": "mercado_credito_sgs_metadata.json",
+      "sha256": "b96e73d7535508ebf1dba0d1167141834f13fb4569395638bd894fcb060bfa45",
+      "size_bytes": 25905
+    },
+    {
+      "name": "mercado_imobiliario_dados.parquet",
+      "sha256": "136ef883582bee9e4d9f8c23ba91ce093f8942eb25cba0b46752eeaf3556df91",
+      "size_bytes": 2550422
+    },
+    {
+      "name": "mercado_imobiliario_metadata.json",
+      "sha256": "d4c891a468b24e8049aeb24257044fac1983fb404f21b1894c20122ac982d1f9",
+      "size_bytes": 75604
+    },
+    {
+      "name": "derived_metrics_dados.parquet",
+      "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
+      "size_bytes": 547312
+    },
+    {
+      "name": "derived_metrics_metadata.json",
+      "sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
+      "size_bytes": 2703
+    },
+    {
+      "name": "derived_metrics_individual_dados.parquet",
+      "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
+      "size_bytes": 649032
+    },
+    {
+      "name": "derived_metrics_individual_metadata.json",
+      "sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
+      "size_bytes": 1900
+    },
+    {
+      "name": "critical_screens_dados.parquet",
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+      "size_bytes": 17727510
+    },
+    {
+      "name": "critical_screens_metadata.json",
+      "sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
+      "size_bytes": 1187332
+    },
+    {
+      "name": "scr_segmento_dados.parquet",
+      "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1",
+      "size_bytes": 1155986
+    },
+    {
+      "name": "scr_segmento_metadata.json",
+      "sha256": "d3113ae18c3199d26977a4a598a070dcc472e4df883d46b31f2668405d6c9cc1",
+      "size_bytes": 3006
+    },
+    {
+      "name": "spb_meios_pagamento_dados.parquet",
+      "sha256": "e1672f24d078c5358b54716a2f96131151bdc6ff4f9f5ed3123a550697450c7e",
+      "size_bytes": 27166
+    },
+    {
+      "name": "spb_meios_pagamento_metadata.json",
+      "sha256": "1325e9af553928b777d3ad769b3050cb54487b795ff2b49f600092e581db3077",
+      "size_bytes": 6258
+    },
+    {
+      "name": "spb_meios_pagamento_nucleo_mensal.parquet",
+      "sha256": "b6210e344c97891e8f9c722bd62efeae1ab309e63e07d487a32bad344a312fec",
+      "size_bytes": 29271
+    },
+    {
+      "name": "spb_meios_pagamento_cartoes.parquet",
+      "sha256": "02a325f35ab595a5d3bda8de23e109f2ea6d56010d2e4bcc78ee9325a29cf5f6",
+      "size_bytes": 271752
+    },
+    {
+      "name": "spb_meios_pagamento_intercambio.parquet",
+      "sha256": "4b6b40d237210227ffbe07adaccf1bcfae6f21ba324e6259e7cff6efaad2e9bb",
+      "size_bytes": 10411493
+    },
+    {
+      "name": "spb_meios_pagamento_desconto.parquet",
+      "sha256": "89bd9394c3655d138d357b063d427ceb4cf1a4f2e3b6a3b726075ab8a9e1440e",
+      "size_bytes": 313544
+    },
+    {
+      "name": "spb_meios_pagamento_portador.parquet",
+      "sha256": "7f7a0e066e47b61b40c36dcc3338730f8b9b79293d105b71a7de80859cb925a4",
+      "size_bytes": 191414
+    },
+    {
+      "name": "spb_meios_pagamento_atm.parquet",
+      "sha256": "7cdaf8285c3accbe036e72be6bf635455ba466028c9e0da24789bec9f917c166",
+      "size_bytes": 164771
+    },
+    {
+      "name": "spb_meios_pagamento_terminais.parquet",
+      "sha256": "5890075ea0ec178aa42882a4737c0d203cb2e156c9fe9ac5a424aafcad28e385",
+      "size_bytes": 55055
+    },
+    {
+      "name": "spb_meios_pagamento_estabelecimentos_credenciados.parquet",
+      "sha256": "82bbc34c88f549c1baef9a3332f50568932afd24d3d85e23d99466bbebde20ce",
+      "size_bytes": 24311
+    },
+    {
+      "name": "spb_meios_pagamento_infra_estabelecimentos.parquet",
+      "sha256": "68fad75f225adaf0bb647f79ee1962b2b4c1a2883f113a01f01b2c1cee8151dc",
+      "size_bytes": 46227
+    },
+    {
+      "name": "spb_meios_pagamento_canais_servicos.parquet",
+      "sha256": "84d2c2e73ea62ebe51b185962132726c29b2fad564af7bd978cb79e542ef8050",
+      "size_bytes": 18448
+    },
+    {
+      "name": "spb_meios_pagamento_canais_transacoes.parquet",
+      "sha256": "6752151c90495aa2f59448902dd261a0f1314e83a6efbed6c1dd017d2d4bdb8a",
+      "size_bytes": 100583
+    },
+    {
+      "name": "spb_meios_pagamento_manifest.json",
+      "sha256": "5740998dc57a51ce70ff1a800cb6bb72dde39eb0c79273155c321e47076a7489",
+      "size_bytes": 397
+    },
+    {
+      "name": "taxas_juros_historico_dados.parquet",
+      "sha256": "b527a136e4b248246e27510ee0d112353b61138a2f94a94b68fe40b535ed7cb5",
+      "size_bytes": 18757880
+    },
+    {
+      "name": "taxas_juros_historico_metadata.json",
+      "sha256": "e218186b713a3d847d3f4fca7c56bfe676bf40fa11517906100dc684de2bb3d9",
+      "size_bytes": 68120
+    },
+    {
+      "name": "taxas_juros_historico_dim_parametros.parquet",
+      "sha256": "70ee6dbbaac7041a12d7acfeb3bd841e6e573d6f3daa3d8a882683edc8642c3b",
+      "size_bytes": 4342
+    },
+    {
+      "name": "taxas_juros_historico_dim_datas.parquet",
+      "sha256": "ea2a071468daf33ab52c94f5be9eb7841ac5a9e4572e3f90b79aeace50cf21cd",
+      "size_bytes": 69395
+    },
+    {
+      "name": "taxas_juros_historico_dim_instituicoes.parquet",
+      "sha256": "a01dda78400ae0ac83911561aa8d6fcbddf0d870e34070f27f0b867b81f6a631",
+      "size_bytes": 21494
+    },
+    {
+      "name": "taxas_juros_historico_manifest.json",
+      "sha256": "72387f016c4a05319dd82d1faee194c697385563e4d5ba9245653c801255acaf",
+      "size_bytes": 522
+    }
+  ]
 }

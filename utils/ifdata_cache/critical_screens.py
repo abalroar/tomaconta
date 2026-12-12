@@ -1980,7 +1980,7 @@ def build_critical_screens_dataframe(
         if indice_cap_principal is None:
             val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_cap_principal))
             if val_precalc is not None:
-                indice_cap_principal = val_precalc / 100 if abs(val_precalc) > 1 else val_precalc
+                indice_cap_principal = val_precalc
                 val_cet1_publicado = indice_cap_principal
 
         indice_basileia = None
@@ -1992,7 +1992,7 @@ def build_critical_screens_dataframe(
         if indice_basileia is None:
             val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_basileia_precalc))
             if val_precalc is not None:
-                indice_basileia = val_precalc / 100 if abs(val_precalc) > 1 else val_precalc
+                indice_basileia = val_precalc
                 val_bas_publicado = indice_basileia
 
         desp_capt_row = desp_capt_lookup.get((institution_key, periodo), {})

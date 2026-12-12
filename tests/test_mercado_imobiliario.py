@@ -1,6 +1,7 @@
 """Coleta retomável, conceitos, disponibilidade e PPTX da fonte imobiliária."""
 from hashlib import sha256
 from io import BytesIO
+import json
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -58,9 +59,13 @@ def test_real_bundle_has_all_24_graphs_and_no_bndu(published):
     assert not published["info"].str.startswith("contabil_").any()
     assert validate_frame(published)["success"]
     assert published.data.min() == pd.Timestamp("2014-04-30")
-    assert published.data.max() == pd.Timestamp("2026-08-31")
-    for prefix, end in [("estoque_risco_", "2024-12-31"), ("imoveis_", "2026-07-31")]:
-        assert published.loc[published.grafico.str.startswith(prefix), "data"].max() == pd.Timestamp(end)
+    metadata = json.loads((ROOT / "data/bundled/mercado_imobiliario/metadata.json").read_text())
+    for bloco, minimo in [("credito", "2026-09"), ("imoveis", "2026-08")]:
+        ultima = published.loc[published["info"].str.startswith(bloco + "_"), "data"].max()
+        assert ultima.strftime("%Y-%m") == metadata["competencias_fonte"][bloco]
+        assert ultima >= pd.Period(minimo, freq="M").to_timestamp("M")
+    risco = published.grafico.str.startswith("estoque_risco_")
+    assert published.loc[risco, "data"].max() == pd.Timestamp("2024-12-31")
 
 
 def test_parser_preserves_compound_codes_and_unreported_geography():
@@ -163,7 +168,7 @@ def test_native_worker_contract_and_manager_registration(tmp_path):
 
 def test_real_figures_keep_bcb_units_and_historical_cutoff(published):
     for section in SECTIONS:
-        figures, checks = figures_for_section(published, section)
+        figures, checks = figures_for_section(published, section, end="2026-09-30")
         assert all(item["Situação"] == "Incluída" for item in checks)
         for figure in figures:
             key = figure.layout.meta["chart_key"]
@@ -172,14 +177,20 @@ def test_real_figures_keep_bcb_units_and_historical_cutoff(published):
             if key.startswith("estoque_risco"):
                 assert max(panel.series.data_base) == "2024-12"
             if key == "contratacao_taxa_pj":
-                assert panel.series[panel.series.serie == "SFH"].iloc[-1].valor == pytest.approx(.143)
+                sfh = panel.series[panel.series.serie == "SFH"].set_index("data_base")
+                assert sfh.at["2026-08", "valor"] == pytest.approx(.143)
+                assert pd.isna(sfh.at["2026-09", "valor"])
             if key == "estoque_problematico_pf":
                 assert figure.layout.yaxis.title.text == "R$ bilhões"
                 tr = next(trace for trace in figure.data if trace.name == "FGTS")
-                assert tr.y[-1] == pytest.approx(32.46348267284)
+                saldos = pd.Series(tr.y, index=pd.to_datetime(tr.x))
+                assert saldos.at["2026-08-31"] == pytest.approx(32.46348267284)
+                assert saldos.at["2026-09-30"] == pytest.approx(33.95533777604)
             if key == "imoveis_area":
                 tr = next(trace for trace in figure.data if trace.name == "Privativa")
-                assert tr.y[-1] == pytest.approx(58.95)
+                areas = pd.Series(tr.y, index=pd.to_datetime(tr.x))
+                assert areas.at["2026-07-31"] == pytest.approx(58.95)
+                assert areas.at["2026-08-31"] == pytest.approx(67.63)
 
 
 def test_partial_window_declares_historical_absence(published):
@@ -218,7 +229,6 @@ def test_main_deck_signature_changes_with_imobiliario_revision(tmp_path):
 
 
 def test_bundle_does_not_hide_a_successful_user_update(tmp_path):
-    import json
     import shutil
     cache = MercadoImobiliarioCache(tmp_path, request_json=Olinda())
     assert cache.salvar_local(normalize_records(month_records("2025-12"))).sucesso

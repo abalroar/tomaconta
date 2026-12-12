@@ -52,8 +52,14 @@ class IFDataWeb:
         self.root.mkdir(parents=True, exist_ok=True)
         self.sources = {}
         nome = next(n for inicio, fim, n in CATALOGOS if inicio <= self.periodo[:4] <= fim)
-        catalog = self._read(f"{nome}.json", f"{BASE_URL}/{nome}")
+        arquivo = f"{nome}.json"
+        existente = (self.root / arquivo).exists()
+        catalog = self._read(arquivo, f"{BASE_URL}/{nome}")
         matches = [item for item in catalog if str(item.get("dt")) == self.periodo]
+        # Uma consulta anterior à divulgação pode ter guardado um catálogo defasado.
+        if existente and not matches:
+            catalog = self._read(arquivo, f"{BASE_URL}/{nome}", refresh=True)
+            matches = [item for item in catalog if str(item.get("dt")) == self.periodo]
         if len(matches) != 1:
             raise ValueError(f"Competência {periodo} não publicada no catálogo IF.data")
         self.catalog = matches[0]
@@ -62,9 +68,9 @@ class IFDataWeb:
         self._cadastros = {}
         self._areas = {}
 
-    def _read(self, name, url, params=None):
+    def _read(self, name, url, params=None, *, refresh=False):
         path = self.root / name
-        if not path.exists():
+        if refresh or not path.exists():
             response = requests.get(url, params=params, timeout=(15, 90))
             response.raise_for_status()
             response.json()  # Não persistir páginas de erro como fonte.

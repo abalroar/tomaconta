@@ -1,7 +1,7 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:39:19.122671",
+  "timestamp_salvamento": "2026-12-12T20:04:21.850633",
   "fonte": "derivado",
-  "total_registros": 317015,
+  "total_registros": 323870,
   "colunas": [
     "Instituição",
     "Período",
@@ -46,6 +46,7 @@
     "3/2023",
     "3/2024",
     "3/2025",
+    "3/2026",
     "4/2015",
     "4/2016",
     "4/2017",
@@ -58,14 +59,14 @@
     "4/2024",
     "4/2025"
   ],
-  "total_periodos": 46,
+  "total_periodos": 47,
   "extra": {
     "denominador_zero_ou_nan": {
-      "Desp PDD / Resultado Intermediação Fin. Bruto": 55519,
-      "Desp Captação / Captação": 17182,
-      "Custo de Crédito (%)": 2482,
-      "Custo de Crédito / Receita de Crédito (%)": 57164,
-      "Ativos Problemáticos / Carteira Total": 57148
+      "Desp PDD / Resultado Intermediação Fin. Bruto": 55602,
+      "Desp Captação / Captação": 17524,
+      "Custo de Crédito (%)": 2778,
+      "Custo de Crédito / Receita de Crédito (%)": 57519,
+      "Ativos Problemáticos / Carteira Total": 57451
     },
     "period_type": "trimestral",
     "periodos_detectados": [
@@ -104,6 +105,7 @@
       "3/2023",
       "3/2024",
       "3/2025",
+      "3/2026",
       "4/2015",
       "4/2016",
       "4/2017",
@@ -121,7 +123,15 @@
     "cache_origem_ativo": "ativo",
     "carteira_fonte": "relatorio_2_carteira_credito_bruta"
   },
-  "publication_id": "tomaconta-jun26-20260911-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
+  "integridade": {
+    "versao": 1,
+    "geracao": "c2727d4372b44b15b897498fe03397db",
+    "arquivo_dados": "dados.parquet",
+    "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
+    "tamanho_bytes": 547312
+  },
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "release_tag": "v1.1-cache",
-  "sha256": "9159d83ecb6ff62711164cc7abed3e817ef5f20cfa16834e009f22d0272bc785"
+  "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9"
 }
