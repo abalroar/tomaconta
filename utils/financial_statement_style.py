@@ -1,5 +1,7 @@
 """Presentation tokens shared by financial tables and native Office exports."""
 
+import re
+
 FONT = "Calibri"
 FONT_FAMILY = "Calibri, Arial, sans-serif"
 ACCENT = "#EC7000"
@@ -63,11 +65,16 @@ def excel_visible_format(value):
     """Negatives take the brand's red through rules; an unavailable value prints as a dash."""
     if not value:
         return value
-    sections = value.replace("[Red]", "").split(";")
-    sections = (sections + sections[:1] * 3)[:3] if len(sections) < 3 else sections
-    if len(value.split(";")) == 1:
-        sections = [value, "-" + value, value]
-    return excel_number_format(";".join(sections) + ';"' + MISSING + '"')
+    value = value.replace("[Red]", "")
+    # Separators inside quoted or escaped literals are part of the displayed text.
+    separators = [m.start() for m in re.finditer(r'"[^"]*"|\\.|;', value) if m.group() == ";"]
+    if len(separators) >= 3:
+        return excel_number_format(value)
+    if not separators:
+        value = f"{value};-{value};{value}"
+    elif len(separators) == 1:
+        value += ";" + value[:separators[0]]
+    return excel_number_format(value + ';"' + MISSING + '"')
 
 
 def excel_number_format(value):

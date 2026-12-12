@@ -119,3 +119,11 @@ def test_status_respeita_precisao_e_tipo_explicitos_antes_do_predicado_generico(
         )
     aba = load_workbook(BytesIO(output.getvalue())).active
     assert [aba.cell(i, 4).number_format for i in range(2, 6)] == ["0%", "0.000%", "0.0%", "0.00x"]
+
+
+def test_mascara_com_quatro_secoes_preserva_texto_sem_criar_quinta_secao():
+    from utils.financial_statement_style import excel_visible_format
+
+    for formato in ('0;[Red]-0;0;@', '0.00" a;b";-0.00;0;"sem dado"'):
+        assert excel_visible_format(formato) == "[$-416]" + formato.replace("[Red]", "")
+    assert excel_visible_format("0;[Red]-0;0") == '[$-416]0;-0;0;"–"'
