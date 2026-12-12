@@ -130,14 +130,13 @@ def _classe_sinistro(delta) -> str:
     return "seg-piora" if delta > 0 else "seg-melhora"
 
 
-def _tabela_ramos(grupos: pd.DataFrame, totais: dict, fim: int) -> str:
+def _tabela_ramos(grupos: pd.DataFrame, fim: int) -> str:
     linhas = []
     for nome, r in grupos.iterrows():
-        delta = r.sinistralidade - r.sinistralidade_anterior
+        delta = r.delta_sinistralidade
         linhas.append([nome, _bi(r.premio), _pct(r.participacao), _pct(r.variacao, sinal=True), _pct(r.sinistralidade),
                        f'<span class="{_classe_sinistro(delta)}">{_pp(delta)}</span>'])
-    total = ["Total", _bi(totais["premio"]), "100%", _pct(totais["variacao"], sinal=True), _pct(totais["sinistralidade"]),
-             _pp(totais["sinistralidade"] - totais["sinistralidade_anterior"])]
+    total = linhas.pop()
     return _tabela(["Grupo de ramos", "Prêmio (R$ bi)", "Part.", "Var. 12M", "Sinistralidade", "Var. sinistr."],
                    linhas, f"Por grupo de ramos · 12 meses até {S.competencia(fim)}", total=total)
 
@@ -175,26 +174,31 @@ def _legenda(nomes: list[str], com_total: bool) -> str:
 def _mercado(dados: dict, fim: int) -> dict[str, pd.DataFrame]:
     mercado, ramos = dados["seg_mercado_ramo_mensal"], dados["dim_ramos"]
     totais = S.totais_12m(mercado, fim)
-    grupos = S.mercado_por_grupo(mercado, ramos, fim)
+    grupos = S.mercado_por_grupo(mercado, ramos, fim).head(10).copy()
+    grupos.loc["Total"] = {**totais, "participacao": 1.0}
+    grupos["delta_sinistralidade"] = grupos.sinistralidade - grupos.pop("sinistralidade_anterior")
+    grupos = grupos[["premio", "participacao", "variacao", "sinistralidade", "delta_sinistralidade"]]
     st.html(_frase(totais, fim))
-    st.html(_tabela_ramos(grupos.head(10), totais, fim)
+    st.html(_tabela_ramos(grupos, fim)
             + '<p class="seg-nota">Os dez maiores grupos de ramos; o total inclui os demais.</p>')
 
     # Três maiores grupos: concentram quase três quartos do prêmio e mantêm o gráfico legível.
-    principais = grupos.head(3).index.tolist()
+    principais = grupos.drop(index="Total").head(3).index.tolist()
     serie = S.serie_12m(mercado, ramos, principais)
+    serie["premio"] = serie["premio"][principais]
     st.html(_legenda(principais, com_total=True))
     with st.container(horizontal=True, key="seg_graficos"):
         with st.container():
-            _mostrar(_linhas(serie["premio"][principais], "Prêmio emitido em 12 meses", escala=1e-9, formato=",.1f",
+            _mostrar(_linhas(serie["premio"], "Prêmio emitido em 12 meses", escala=1e-9, formato=",.1f",
                              sufixo=" bi"), "Prêmio emitido em 12 meses", "R$ bi", "seg_premio")
         with st.container():
             _mostrar(_linhas(serie["sinistralidade"], "Sinistralidade em 12 meses", escala=100, formato=",.1f",
                              sufixo="%"), "Sinistralidade em 12 meses", "%", "seg_sinistro")
 
     anual = S.anual_por_grupo(mercado, ramos, fim)
+    anual = pd.concat([anual.drop(index="Total").head(10), anual.loc[["Total"]]])
     anual.columns = [c if not c.startswith("12M") else f"12M até {S.competencia(fim)}" for c in anual.columns]
-    corpo = [[nome, *[_bi(v) for v in linha]] for nome, linha in anual.drop(index="Total").head(10).iterrows()]
+    corpo = [[nome, *[_bi(v) for v in linha]] for nome, linha in anual.drop(index="Total").iterrows()]
     total = ["Total", *[_bi(v) for v in anual.loc["Total"]]]
     st.html(_tabela(["Grupo de ramos", *anual.columns], corpo, "Prêmio emitido por ano · R$ bi", total=total))
     return {"Grupos de ramos 12M": grupos, "Prêmio anual": anual,
@@ -222,14 +226,22 @@ def _planilha(abas: dict[str, pd.DataFrame], fim: int) -> bytes:
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as escritor:
         for nome, quadro in abas.items():
+            if "delta_sinistralidade" in quadro:
+                quadro = quadro.rename(columns={"delta_sinistralidade": "Variação sinistralidade (p.p.)"})
+                quadro["Variação sinistralidade (p.p.)"] *= 100
             quadro.to_excel(escritor, sheet_name=nome[:31])
             aba = escritor.sheets[nome[:31]]
             aba.freeze_panes = "B2"
             for coluna in aba.columns:
                 aba.column_dimensions[coluna[0].column_letter].width = 20
+                campo = coluna[0].value
+                percentual = campo in {"participacao", "variacao", "sinistralidade"} or nome == "Sinistralidade 12M"
+                formato = "0.0%" if percentual else "#,##0"
+                if campo == "Variação sinistralidade (p.p.)":
+                    formato = '0.0" p.p."'
                 for celula in coluna[1:]:
                     if celula.data_type == "n":
-                        celula.number_format = "#,##0.0000" if abs(celula.value or 0) < 10 else "#,##0"
+                        celula.number_format = formato
         pd.DataFrame({"Fonte e critérios": [FONTE, URL_FONTE, f"Última competência: {S.competencia(fim)}"]}).to_excel(
             escritor, sheet_name="Metodologia", index=False)
         escritor.sheets["Metodologia"].column_dimensions["A"].width = 120

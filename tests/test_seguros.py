@@ -74,3 +74,23 @@ def test_lucro_exige_tres_posicoes_validas_e_preserva_zero():
     assert lucro["B"] == 220
     assert _bi(lucro["A"]) == "N/D"
     assert _bi(0) == "0,0"
+
+
+def test_excel_exporta_os_dez_grupos_exibidos_e_o_total_com_mascaras(dados, monkeypatch):
+    from io import BytesIO
+    import openpyxl
+    from tabs import seguros
+
+    fim = dados["meta"]["competencia_final"]
+    monkeypatch.setattr(seguros, "_mostrar", lambda *args: None)
+    abas = seguros._mercado(dados, fim)
+    planilha = openpyxl.load_workbook(BytesIO(seguros._planilha(abas, fim)))
+    grupos = planilha["Grupos de ramos 12M"]
+    assert grupos.max_row == planilha["Prêmio anual"].max_row == 12
+    assert grupos["A12"].value == "Total"
+    assert grupos["B12"].value == pytest.approx(S.totais_12m(dados["seg_mercado_ramo_mensal"], fim)["premio"])
+    assert grupos["C12"].value == 1
+    assert grupos["C2"].number_format == "0.0%"
+    assert grupos["F1"].value == "Variação sinistralidade (p.p.)"
+    assert planilha["Prêmio 12M mensal"].max_column == 4
+    assert planilha["Sinistralidade 12M"]["B2"].number_format == "0.0%"
