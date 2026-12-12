@@ -1345,10 +1345,7 @@ def recalcular_metricas_derivadas(dados_periodos):
                 per_dez = _periodo_dez_ano_anterior(periodo_str or periodo)
                 df_dez = dados_atualizados.get(per_dez, dados_periodos.get(per_dez)) if per_dez else None
                 if df_dez is not None and pl_col in df_dez.columns and "Instituição" in df_dez.columns:
-                    df_dez_dedup = df_dez.drop_duplicates(subset=["Instituição"], keep="first")
-                    pl_dez_anterior = df_atualizado["Instituição"].map(
-                        df_dez_dedup.set_index("Instituição")[pl_col]
-                    )
+                    pl_dez_anterior = _pl_abertura_roe(df_atualizado, df_dez)
 
             df_atualizado["ROE Ac. YTD an. (%)"] = _calcular_roe_anualizado(
                 ll_ytd, pl_t, pl_dez_anterior, mes
@@ -1446,10 +1443,7 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
                 per_dez = _periodo_dez_ano_anterior(periodo_str or periodo)
                 df_dez = dados_out.get(per_dez, dados_periodos.get(per_dez)) if per_dez else None
                 if df_dez is not None and not df_dez.empty and {"Instituição", "Patrimônio Líquido"}.issubset(df_dez.columns):
-                    df_dez_dedup = df_dez.drop_duplicates(subset=["Instituição"], keep="first")
-                    pl_dez_anterior = df_atualizado["Instituição"].map(
-                        pd.to_numeric(df_dez_dedup.set_index("Instituição")["Patrimônio Líquido"], errors="coerce")
-                    )
+                    pl_dez_anterior = _pl_abertura_roe(df_atualizado, df_dez)
 
             roe = _calcular_roe_anualizado(ll_ytd, pl_t, pl_dez_anterior, mes)
             df_atualizado["ROE Ac. Anualizado (%)"] = roe
@@ -5941,6 +5935,20 @@ def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     return _ifdata_derived_metrics.normalizar_lucro_liquido(df)
 
 
+def _identidade_roe(df):
+    nome = "nome:" + df["Instituição"].astype("string").str.strip()
+    if "CodInst" not in df:
+        return nome
+    codigo = df["CodInst"].astype("string").str.strip().replace("", pd.NA)
+    return ("codigo:" + codigo).fillna(nome)
+
+
+def _pl_abertura_roe(atual, dezembro):
+    pl = pd.to_numeric(dezembro["Patrimônio Líquido"], errors="coerce")
+    pl = pl.set_axis(_identidade_roe(dezembro))
+    return _identidade_roe(atual).map(pl[~pl.index.duplicated(keep=False)])
+
+
 def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
     """Alinha o PL de abertura por instituição e exercício, inclusive com anos faltantes."""
     datas = extrair_ano_mes_periodo(df["Período"])
@@ -5948,9 +5956,11 @@ def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
     base["Ano"] = datas.ano
     base["Tri"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
     base["pl_db"] = pd.to_numeric(df["Patrimônio Líquido"], errors="coerce")
-    dezembro = base.loc[base.Tri.eq(4)].drop_duplicates(["Instituição", "Ano"], keep="last")
-    abertura = dezembro.set_index(["Instituição", "Ano"])["pl_db"]
-    chaves = pd.MultiIndex.from_arrays([base["Instituição"], base.Ano - 1])
+    base["identidade"] = _identidade_roe(df)
+    dezembro = base.loc[base.Tri.eq(4)].dropna(subset=["identidade"])
+    dezembro = dezembro.drop_duplicates(["identidade", "Ano"], keep=False)
+    abertura = dezembro.set_index(["identidade", "Ano"])["pl_db"]
+    chaves = pd.MultiIndex.from_arrays([base["identidade"], base.Ano - 1])
     base["pl_dez_ant"] = abertura.reindex(chaves).to_numpy()
     return base
 
