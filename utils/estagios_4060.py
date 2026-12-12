@@ -59,7 +59,9 @@ def derivar(quadro: pd.DataFrame) -> pd.DataFrame:
     saida.loc[(completa > 0) & (simplificada > 0), "metodologia"] = "Mista"
     # Se as parcelas publicadas fecham o total, o residual das demais é zero.
     # Atribuímos esse efeito só à soma derivada e conservamos as contas ausentes.
-    fecha = (completa + simplificada - saida.total).abs() <= 0.01
+    centavos = saida[list(CONTAS.values())].mul(100).round()
+    parcelas = centavos.drop(columns="total").sum(axis=1, min_count=1)
+    fecha = (parcelas - centavos.total).abs() <= 1
     saida.loc[~fecha, "metodologia"] = "N/D"
     saida["problematicos"] = saida[["e3", "simpl_problematicos"]].sum(axis=1).where(fecha)
     saida["indice_problematicos"] = saida.problematicos / saida.total

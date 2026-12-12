@@ -109,3 +109,13 @@ def test_excel_reflete_a_instituicao_a_janela_e_as_unidades():
         assert ranking.max_row == T.LINHAS_RANKING + 1
         if mes == "202606":
             assert ranking.cell(2, ranking.max_column).value == pytest.approx(100 * posicao.var_12m.iloc[0])
+
+
+def test_fechamento_em_centavos_aceita_um_e_rejeita_dois():
+    # Travelex em ago/26. A representação binária de 1 centavo excede 0,01.
+    linha = _linha("Travelex", "202608", e1=228_986_672.45, simpl_nao_problematicos=16_289_407.08,
+                   simpl_problematicos=9_569_489.87)
+    quadro = E.derivar(pd.DataFrame([{**linha, "total": total} for total in (254_845_569.41, 254_845_569.42)]))
+    assert quadro.loc[0, "problematicos"] == 9_569_489.87
+    assert pd.isna(quadro.loc[1, "problematicos"])
+    assert E.carregar().indice_problematicos.notna().all()
