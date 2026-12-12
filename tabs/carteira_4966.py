@@ -343,7 +343,7 @@ GLOSSARY_ROWS = (
         "Variável": "Variações QoQ",
         "Definição": (
             "Trimestre atual comparado ao trimestre imediatamente anterior. Saldos: crescimento relativo em %. "
-            "Vencidos/carteira: subtração em bps inteiros. PDD/carteira, coberturas e percentuais da base comum: "
+            "Vencidos/carteira, PDD/carteira, coberturas e percentuais da base comum usam "
             "subtração em p.p., com duas casas. O denominador comum é mantido nas duas datas. "
             "Os cálculos usam insumos sem arredondamento; a transição anterior a mar/2025 fica bloqueada."
         ),
@@ -454,8 +454,8 @@ def comparison_source_periods(periods: Sequence[str]) -> tuple[str, ...]:
 
 VARIATION_NOTE = (
     "QoQ compara cada valor com o trimestre imediatamente anterior indicado no cabeçalho. "
-    "Saldos: crescimento em %. Vencidos/carteira: subtração em bps inteiros. "
-    "PDD/carteira, coberturas e percentuais da base comum: subtração em p.p., com duas casas. "
+    "Saldos variam em %. Vencidos/carteira, "
+    "PDD/carteira, coberturas e percentuais da base comum variam em p.p., com duas casas. "
     "Cálculos usam os valores sem arredondamento."
 )
 COLOR_NOTE = (
@@ -469,10 +469,9 @@ COLOR_NOTE = (
 def cell_delta(model: Carteira4966Model, spec: RowSpec, period: str, *, secondary=False) -> CellDelta:
     """Única política de cálculo e leitura para tela, Excel e auditoria."""
     percent = secondary or spec.layout == "percent_span"
-    kind = ("bps" if spec.key == "delinquency" else "pp") if percent else "pct"
-    unit = {"bps": "bps", "pp": "p.p.", "pct": "%"}[kind]
+    kind = "pp" if percent else "pct"
+    unit = "p.p." if percent else "%"
     method = {
-        "bps": "(razão decimal atual − razão decimal de referência) × 10.000",
         "pp": "(razão decimal atual − razão decimal de referência) × 100",
         "pct": "(saldo atual − saldo de referência) ÷ saldo de referência × 100; base positiva",
     }[kind]
@@ -495,7 +494,7 @@ def cell_delta(model: Carteira4966Model, spec: RowSpec, period: str, *, secondar
     reliable = not model.cell_quality_issues(spec.key, period) and not model.cell_quality_issues(spec.key, previous)
     favorable = "down" if spec.key == "delinquency" else "up" if spec.key in {"provision_over_c5", "provision_over_delinquency"} else None
     tone = credit_variation_tone(direction, favorable, reliable=reliable)
-    display = reason if value is None else formatar_delta_br(value, unit, 0 if kind == "bps" else 2, com_seta=True).replace(" %", "%")
+    display = reason if value is None else formatar_delta_br(value, unit, 2, com_seta=True).replace(" %", "%")
     if not reliable and value is not None:
         diagnostics = [
             _cell_quality_message(model, spec.key, p)
@@ -1672,7 +1671,7 @@ def _write_variations_sheet(workbook, model: Carteira4966Model) -> None:
     text = workbook.add_format({"font_name": "Calibri", "valign": "vcenter"})
     numbers = workbook.add_format({"num_format": "#,##0.000000"})
     percentage = workbook.add_format({"num_format": "0.00%"})
-    delta_formats = {unit: workbook.add_format({"num_format": code}) for unit, code in {"bps": "0", "p.p.": "0.00", "%": "0.00"}.items()}
+    delta_formats = {"p.p.": workbook.add_format({"num_format": "0.00"}), "%": percentage}
     tone_formats = {tone: workbook.add_format({"font_color": color, "font_name": "Calibri", "align": "center"}) for tone, color in VARIATION_COLORS.items()}
     for col, name in enumerate(frame.columns):
         sheet.write_string(0, col, name, header)
@@ -1685,6 +1684,8 @@ def _write_variations_sheet(workbook, model: Carteira4966Model) -> None:
                 if number is None:
                     sheet.write_blank(row, col, None, fmt)
                 else:
+                    if name == "Delta numérico" and record["Unidade delta"] == "%":
+                        number /= 100
                     sheet.write_number(row, col, number, fmt)
             else:
                 sheet.write_string(row, col, str(value), fmt)
