@@ -1366,7 +1366,9 @@ def recalcular_metricas_derivadas(dados_periodos):
             df_atualizado[ll_col] = ll_ytd
 
         # Carteira de Crédito Bruta / PL - SEMPRE recalcular
-        base_credito_col = "Carteira de Crédito Bruta" if "Carteira de Crédito Bruta" in df_atualizado.columns else "Carteira de Crédito"
+        base_credito_col = "Carteira de Crédito Bruta"
+        if base_credito_col not in df_atualizado:
+            df_atualizado[base_credito_col] = np.nan
         if base_credito_col in df_atualizado.columns and "Patrimônio Líquido" in df_atualizado.columns:
             serie_credito = pd.to_numeric(df_atualizado[base_credito_col], errors="coerce")
             df_atualizado["Carteira de Crédito Bruta / PL"] = (
@@ -6385,12 +6387,9 @@ def _periodo_ano_int(periodo_txt: str) -> Optional[int]:
 
 
 def _prefer_carteira_bruta(colunas: list) -> str:
-    if "Carteira de Crédito" in colunas:
-        return "Carteira de Crédito"
     if "Carteira de Crédito Bruta" in colunas:
         return "Carteira de Crédito Bruta"
-    return "Carteira de Crédito"
-
+    return "Carteira de Crédito*"
 
 def _ajustar_colunas_core_funding(colunas: list) -> list:
     """Remove Captações quando Core Funding estiver disponível na lista de seleção."""
@@ -13400,11 +13399,7 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
             serie_out = serie if serie_out is None else serie_out.combine_first(serie)
         return serie_out
 
-    serie_carteira = _coalesce_colunas([
-        "Carteira de Crédito*",
-        "Carteira de Crédito Bruta",
-        "Carteira de Crédito",
-    ])
+    serie_carteira = _coalesce_colunas(["Carteira de Crédito Bruta", "Carteira de Crédito*"])
     if serie_carteira is not None:
         df_out["Carteira de Crédito Bruta"] = serie_carteira
         df_out["Carteira de Crédito*"] = serie_carteira
@@ -14462,14 +14457,14 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
             cache_ativo,
             ["Outros Créditos - Líquido de Provisão (f)", "Outros Creditos - Liquido de Provisao (f)", "Outros Créditos - Líquido de Provisão"],
         )
-        if col_e1 or col_f1 or col_g1 or col_h1:
+        if col_d1 or col_e1 or col_f1 or col_g1 or col_h1:
             cache_ativo = cache_ativo.copy()
             cache_ativo["_tri_key"] = cache_ativo.get("Período", pd.Series(dtype="object")).astype(str).map(_periodo_tri_key)
             anos = cache_ativo.get("Período", pd.Series(dtype="object")).astype(str).map(_periodo_ano_int)
             for col_name in [col_d1, col_e1_alt, col_f_outros, col_e1, col_f1, col_g1, col_h1, col_e, col_f, col_g, col_h]:
                 if col_name:
                     cache_ativo[col_name] = pd.to_numeric(cache_ativo.get(col_name), errors="coerce")
-            cache_ativo["_carteira_bruta"] = [
+            resolucoes = [
                 resolve_carteira_credito_bruta_value(
                     year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
                     legacy_credito_value=row.get(col_d1) if col_d1 else None,
@@ -14483,49 +14478,12 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
                     net_arrendamento_value=row.get(col_f) if col_f else None,
                     net_outras_ops_value=row.get(col_g) if col_g else None,
                     net_pagamentos_value=row.get(col_h) if col_h else None,
-                ).get("value")
-                for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
-            ]
-            cache_ativo["_carteira_status"] = [
-                str(
-                    resolve_carteira_credito_bruta_value(
-                        year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
-                        legacy_credito_value=row.get(col_d1) if col_d1 else None,
-                        legacy_arrendamento_value=row.get(col_e1_alt) if col_e1_alt else None,
-                        legacy_outros_value=row.get(col_f_outros) if col_f_outros else None,
-                        vcb_credito_value=row.get(col_e1) if col_e1 else None,
-                        vcb_arrendamento_value=row.get(col_f1) if col_f1 else None,
-                        vcb_outras_ops_value=row.get(col_g1) if col_g1 else None,
-                        vcb_pagamentos_value=row.get(col_h1) if col_h1 else None,
-                        net_credito_value=row.get(col_e) if col_e else None,
-                        net_arrendamento_value=row.get(col_f) if col_f else None,
-                        net_outras_ops_value=row.get(col_g) if col_g else None,
-                        net_pagamentos_value=row.get(col_h) if col_h else None,
-                    ).get("source_kind")
-                    or ""
                 )
                 for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
             ]
-            cache_ativo["_carteira_source"] = [
-                str(
-                    resolve_carteira_credito_bruta_value(
-                        year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
-                        legacy_credito_value=row.get(col_d1) if col_d1 else None,
-                        legacy_arrendamento_value=row.get(col_e1_alt) if col_e1_alt else None,
-                        legacy_outros_value=row.get(col_f_outros) if col_f_outros else None,
-                        vcb_credito_value=row.get(col_e1) if col_e1 else None,
-                        vcb_arrendamento_value=row.get(col_f1) if col_f1 else None,
-                        vcb_outras_ops_value=row.get(col_g1) if col_g1 else None,
-                        vcb_pagamentos_value=row.get(col_h1) if col_h1 else None,
-                        net_credito_value=row.get(col_e) if col_e else None,
-                        net_arrendamento_value=row.get(col_f) if col_f else None,
-                        net_outras_ops_value=row.get(col_g) if col_g else None,
-                        net_pagamentos_value=row.get(col_h) if col_h else None,
-                    ).get("source_field")
-                    or ""
-                )
-                for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
-            ]
+            cache_ativo["_carteira_bruta"] = pd.to_numeric([item.get("value") for item in resolucoes], errors="coerce")
+            cache_ativo["_carteira_status"] = [str(item.get("source_kind") or "") for item in resolucoes]
+            cache_ativo["_carteira_source"] = [str(item.get("source_field") or "") for item in resolucoes]
             bruta_map = (
                 cache_ativo.groupby("_tri_key", dropna=True)["_carteira_bruta"]
                 .sum(min_count=1)
@@ -14593,7 +14551,8 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
                     for _, r in comp_df.iterrows()
                 }
             carteira_bruta_series = df_ano.get("Período", pd.Series(index=df_ano.index)).astype(str).map(_periodo_tri_key).map(bruta_map)
-    except Exception:
+    except Exception as exc:
+        evolucao_avisos.append(f"Carteira bruta sem reconciliação com o Ativo. Mantidos apenas saldos brutos identificados. {exc}")
         carteira_bruta_series = None
 
     carteira_credito_base = _numeric_series(df_ano, _prefer_carteira_bruta(list(df_ano.columns)))
