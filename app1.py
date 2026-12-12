@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, Optional, List, Sequence, Mapping, Itera
 import streamlit as st
 import pandas as pd
 import os
+import logging
 import requests
 import json
 import threading
@@ -2121,13 +2122,10 @@ def _carregar_conglomerados_bloprudencial_fallback() -> list[dict]:
                         reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
                         if reg not in conglomerados[chave]["participacoes"]:
                             conglomerados[chave]["participacoes"].append(reg)
-        except Exception:
-            continue
+        except OSError:
+            logging.getLogger(__name__).warning("Cadastro indisponível em %s", caminho, exc_info=True)
 
     resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
-    for item in resultado:
-        if item.get("participacoes"):
-            item["participacoes"][0]["condicao"] = "LIDER"
     return resultado
 
 
