@@ -26,7 +26,7 @@ def footer(query, banks=None, metric_keys=None):
     if any("4060" in s for s in sources):
         source += " / Cadoc 4060"
     note = (
-        "Δ por subtração: taxas em bps inteiros; coberturas e proporções em p.p. (2 casas); múltiplos em x. Saldos: Δ relativo em %.\n"
+        "Diferenças de taxas em p.p. e de múltiplos em x. Crescimento relativo dos saldos em %.\n"
         "Verde: favorável; vermelho: atenção; cinza: contextual. Volumes de risco também dependem da carteira."
     )
     if any(c["status"] in {"warning", "critical"} or c.get("reference_status") in {"warning", "critical"} for c in query["cells"]):

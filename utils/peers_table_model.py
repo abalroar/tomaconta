@@ -61,33 +61,28 @@ _META = {
     "ROE Acumulado YTD (%)": ("ROE anualizado", "%", "Lucro YTD × fator anual ÷ média do PL atual e dezembro anterior", "IFData Rel. 1"),
 }
 
-# A unidade do nível (%) não determina a unidade mais legível da variação.
-# Coberturas, provisões/carteira e participações usam p.p.; taxas de capital,
-# retorno, custo anualizado e inadimplência usam bps.
+# A direção favorável varia conforme o significado econômico da taxa.
 _PERCENTAGE_POLICIES = {
-    "Custo de Crédito (%)": ("bps", "down"),
-    "Custo de Crédito / Receita de Crédito (%)": ("pp", "down"),
-    "Ativos Problemáticos / Carteira Total": ("bps", "down"),
-    "Inadimplência / Carteira Total": ("bps", "down"),
-    "Ativos Estágio 3 / Carteira de Crédito": ("bps", "down"),
-    "Inadimplência / Carteira de Crédito": ("bps", "down"),
-    "Perda Esperada / Estágio 3": ("pp", "up"),
-    "Perda Esperada / Est2+3": ("pp", "up"),
-    "Perda Esperada / Carteira de Crédito*": ("pp", None),
-    "PDD / Inadimplência (arrasto)": ("pp", "up"),
-    "Índice de Capital Principal (CET1)": ("bps", "up"),
-    "Índice de Basileia Total (%)": ("bps", "up"),
-    "ROE Acumulado YTD (%)": ("bps", "up"),
+    "Custo de Crédito (%)": "down",
+    "Custo de Crédito / Receita de Crédito (%)": "down",
+    "Ativos Problemáticos / Carteira Total": "down",
+    "Inadimplência / Carteira Total": "down",
+    "Ativos Estágio 3 / Carteira de Crédito": "down",
+    "Inadimplência / Carteira de Crédito": "down",
+    "Perda Esperada / Estágio 3": "up",
+    "Perda Esperada / Est2+3": "up",
+    "Perda Esperada / Carteira de Crédito*": None,
+    "PDD / Inadimplência (arrasto)": "up",
+    "Índice de Capital Principal (CET1)": "up",
+    "Índice de Basileia Total (%)": "up",
+    "ROE Acumulado YTD (%)": "up",
 }
 
 
 def _with_variation_policy(metric):
     if metric.unit == "%":
-        kind, favorable = _PERCENTAGE_POLICIES[metric.key]
-        return replace(metric, delta_kind=kind, delta_unit="p.p." if kind == "pp" else "bps",
-                       delta_decimals=2 if kind == "pp" else 0,
-                       value_decimals=2,
-                       favorable_direction=favorable)
+        return replace(metric, delta_kind="pp", delta_unit="p.p.", delta_decimals=2,
+                       value_decimals=2, favorable_direction=_PERCENTAGE_POLICIES[metric.key])
     if metric.unit == "x":
         return replace(metric, delta_kind="absolute", delta_unit="x", favorable_direction="down")
     if metric.key in {"Inadimplência", "Ativos Estágio 2", "Ativos Estágio 3"}:
@@ -225,7 +220,7 @@ def delta(value, old, metric, mode):
     return direction, formatar_delta_br(change, unit, metric.delta_decimals, com_seta=True)
 
 
-VARIATION_NOTE = "Variações por subtração: capital, retorno, custo anualizado e taxas de risco em bps inteiros; coberturas e demais proporções em p.p., com duas casas; alavancagem em x. Saldos: crescimento relativo em %."
+VARIATION_NOTE = "Diferenças de taxas em p.p. e de múltiplos em x. Crescimento relativo dos saldos em %."
 COLOR_NOTE = "Verde: direção usualmente favorável no indicador. Vermelho: direção de atenção. Alta de vencidos e estágios 2 e 3 recebe vermelho; queda recebe verde. Saldos de risco também dependem do tamanho da carteira. Demais saldos e indicadores sem leitura unívoca usam cor neutra. As setas indicam alta ou queda."
 
 
@@ -236,8 +231,7 @@ def variation_tone(metric, direction, status="available", *, reference_status=No
 
 
 def variation_definition(metric):
-    return {"bps": "(razão decimal atual − razão decimal de referência) × 10.000; bps arredondados ao inteiro",
-            "pp": "(razão decimal atual − razão decimal de referência) × 100; diferença em p.p.",
+    return {"pp": "(razão decimal atual − razão decimal de referência) × 100 em p.p.",
             "absolute": "múltiplo atual − múltiplo de referência; diferença em x",
             "pct": "(saldo atual − saldo de referência) ÷ saldo de referência × 100; requer base positiva"}[metric.delta_kind]
 
