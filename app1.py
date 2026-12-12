@@ -10902,7 +10902,7 @@ def pagina_snapshot():
         )
         st.caption("Snapshot, histórico trimestral e Carteira 4.966.")
         individual_comite = base == "Individual"
-        codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco)
+        codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco, periodo_atual)
         periodos_comite = _periodos_comite_snapshot(codigo_comite, individual_comite) if codigo_comite else []
         if periodos_comite:
             from utils.prudential_presentation import period_label
@@ -14832,7 +14832,7 @@ def _instituicao_principal_por_codigo(codigo):
     """Nome da instituição na base principal a partir do código do conglomerado."""
     alvo = normalize_institution_code(codigo)
     dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
-    for periodo in sorted(dados or {}, key=lambda p: (_parse_periodo(str(p)) or (0, 0, 0))[1], reverse=True):
+    for periodo in sorted(dados or {}, key=_periodo_sort_key_geral, reverse=True):
         df_periodo = dados[periodo]
         if df_periodo is None or df_periodo.empty or "CodInst" not in df_periodo.columns:
             continue
@@ -14890,19 +14890,23 @@ def _evolucao_payload_exportacao(codigo):
     }
 
 
-def _codigo_comite_snapshot(df_bank_all, banco):
-    """Código do conglomerado da instituição do Snapshot, ou None sem identidade."""
-    frames = [df_bank_all]
+def _codigo_comite_snapshot(df_bank_all, banco, periodo_atual):
+    """Resolve uma única identidade prudencial na referência exibida."""
+    ref = referencia(periodo_atual)
+    if not ref:
+        return None
     dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
-    for periodo in sorted(dados or {}, key=lambda p: (_parse_periodo(str(p)) or (0, 0, 0))[1], reverse=True)[:8]:
-        frames.append(dados[periodo])
-    for frame in frames:
-        if frame is None or frame.empty or "CodInst" not in frame.columns or "Instituição" not in frame.columns:
+    frames = [quadro for p, quadro in (dados or {}).items() if referencia(p) == ref]
+    if df_bank_all is not None and "Período" in df_bank_all:
+        frames.append(df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)])
+    codigos = set()
+    for quadro in frames:
+        if quadro is None or not {"CodInst", "Instituição"}.issubset(quadro):
             continue
-        codigos = frame.loc[frame["Instituição"].astype(str) == str(banco), "CodInst"].map(normalize_institution_code).dropna()
-        codigos = [c for c in codigos.unique().tolist() if c]
-        if codigos:
-            return codigos[-1]
+        valores = quadro.loc[quadro["Instituição"].eq(banco), "CodInst"].dropna()
+        codigos.update(filter(None, valores.map(normalize_institution_code)))
+    if len(codigos) == 1:
+        return codigos.pop()
     return None
 
 
