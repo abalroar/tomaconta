@@ -9747,7 +9747,7 @@ def _render_snap_grid(cards_html: list, grid_class: str) -> str:
 
 _SNAPSHOT_PROVENANCE = [
     ("Ativo Total", "BCB IFData Rel. 1 — Balanço Patrimonial", "Valor direto", "Mostra porte contábil; a qualidade depende da composição e do risco dos ativos."),
-    ("Carteira de Crédito", "BCB IFData Rel. 2 — Ativo Detalhado", "Até 2024: Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão; 2025+: Valor Contábil Bruto (e1+f1+g1+h1). Se a regra canônica do período ficar incompleta, o fallback líquido e+f+g+h é explicitamente sinalizado.", "Aumento do saldo contábil; composição, risco e mudanças de base em 2025 afetam a leitura."),
+    ("Carteira de Crédito", "BCB IFData Rel. 2 — Ativo Detalhado", "Até 2024: Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão; 2025+: Valor Contábil Bruto (e1+f1+g1+h1). Componentes incompletos deixam a carteira bruta indisponível.", "Aumento do saldo contábil; composição, risco e mudanças de base em 2025 afetam a leitura."),
     ("Patrimônio Líquido", "BCB IFData Rel. 1 — Balanço Patrimonial", "Valor direto", "Aportes, dividendos e ajustes contábeis também alteram o patrimônio."),
     ("Índice de Basileia", "BCB IFData Rel. 5 — Patrimônio de Referência", "(CP + CC + N2) ÷ RWA Total", "Maior capital por risco ponderado; a folga depende dos requisitos aplicáveis à instituição."),
     ("Lucro Líquido Trimestral", "BCB IFData Rel. 1 + decomposição semestral", "LL_YTD(t) − LL_YTD(t−1) conforme regime Bacen", "Resultado de três meses, sujeito a sazonalidade e itens extraordinários."),
@@ -11106,7 +11106,7 @@ def _gerar_excel_evolucao_dados_puros(
             {
                 "nota": [
                     "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão (base líquida, sem detalhamento — comparação imprecisa).",
-                    "2025+ = Valor Contábil Bruto (e1+f1+g1+h1), onde: e = Operações de Crédito; f = Arrendamento; g = Outras Ops.; h = Transações de Pagamentos. Se os componentes canônicos ficarem incompletos, o status analítico explicita eventual fallback líquido e+f+g+h.",
+                    "2025+ = Valor Contábil Bruto (e1+f1+g1+h1), onde: e = Operações de Crédito; f = Arrendamento; g = Outras Ops.; h = Transações de Pagamentos. Componentes incompletos deixam a carteira bruta indisponível.",
                     "Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h) no Relatório de Passivo (Rel. 3), sem tratar componente ausente como zero. Se o Rel. 3 falhar inteiro nesta aba, há fallback explícito para Captações.",
                     "A aba `status_analitico` lista a origem e o status dos indicadores quando houver fallback, indisponibilidade ou derivação relevante.",
                 ]
@@ -11402,7 +11402,7 @@ def _gerar_excel_evolucao_tabela_visual(
     worksheet.merge_range(row_idx, 0, row_idx, n_cols - 1, titulo, title_fmt)
     row_idx += 1
 
-    nota = "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão. 2025+ = VCB (e1+f1+g1+h1); se a regra canônica do período ficar incompleta, o fallback líquido e+f+g+h aparece explicitamente no status analítico. Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h). Captações (e) = (a) + (b) + (c) + (d). Componente ausente pós-2025 não é tratado como zero."
+    nota = "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão. 2025+ = VCB (e1+f1+g1+h1); Componentes incompletos deixam a carteira bruta indisponível. Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h). Captações (e) = (a) + (b) + (c) + (d). Componente ausente pós-2025 não é tratado como zero."
     visual_legends = []
     if (marker_presence or {}).get("fallback"):
         visual_legends.append("* fallback analítico explícito")
@@ -11420,6 +11420,13 @@ def _gerar_excel_evolucao_tabela_visual(
         col_idx += 1
     row_idx += 1
 
+    valores = {}
+    formatos = {}
+    if df_ano is not None and not df_ano.empty:
+        for _, linha in df_ano.iterrows():
+            periodo = linha.get("LabelPeriodo") or periodo_para_exibicao(linha.get("Período", ""))
+            valores[periodo] = linha
+
     for i, (_, row) in enumerate(df_show.iterrows()):
         is_even = i % 2 == 0
         fmt_label = row_even_label if is_even else row_odd_label
@@ -11428,7 +11435,33 @@ def _gerar_excel_evolucao_tabela_visual(
         worksheet.write(row_idx, 0, METRIC_LABELS.get(metric_label, metric_label), fmt_label)
         col_idx = 1
         for periodo in periodos_cols:
-            worksheet.write(row_idx, col_idx, str(row.get(periodo, "-")), row_latest_val if periodo == periodos_cols[-1] else fmt_val)
+            texto = str(row.get(periodo, "")).strip()
+            coluna = {"Carteira de Crédito* / PL": "Carteira de Crédito Bruta / PL",
+                      "Carteira de Crédito*": "Carteira de Crédito Bruta",
+                      "Core Funding*": "Core Funding"}.get(metric_label, metric_label)
+            registro = valores.get(periodo, {})
+            ultimo = periodo == periodos_cols[-1]
+            estilo = row_latest_val if ultimo else fmt_val
+            if coluna in registro:
+                valor = pd.to_numeric(registro[coluna], errors="coerce")
+                if pd.isna(valor):
+                    worksheet.write_blank(row_idx, col_idx, None, estilo)
+                else:
+                    mascara = ('0.0"x"' if coluna.endswith(" / PL") else
+                               "0.0%" if _is_variavel_percentual(coluna) else "#,##0")
+                    if texto.endswith("*"):
+                        mascara += '"*"'
+                    chave = (mascara, ultimo)
+                    if chave not in formatos:
+                        formatos[chave] = workbook.add_format({
+                            "num_format": mascara, "align": "right", "valign": "vcenter",
+                            "bold": ultimo, "bg_color": "#ffffff", **border,
+                        })
+                    worksheet.write_number(row_idx, col_idx, float(valor), formatos[chave])
+            elif texto.rstrip("*†") in {"", "-", "—", "N/A", "N/D", "nan", "None"}:
+                worksheet.write_blank(row_idx, col_idx, None, estilo)
+            else:
+                worksheet.write_string(row_idx, col_idx, texto, estilo)
             col_idx += 1
         row_idx += 1
 
@@ -14566,13 +14599,13 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
 
 def _fmt_pct(v):
     if pd.isna(v):
-        return "-"
+        return "N/D"
     try:
         v_num = float(v)
         v_pct = v_num * 100
         return f"{v_pct:.1f}%".replace(".", ",")
     except Exception:
-        return "-"
+        return "N/D"
 
 
 def _evolucao_tabela(df_ano):
@@ -14607,15 +14640,15 @@ def _evolucao_tabela(df_ano):
 
     def _fmt_valor_br(v):
         if pd.isna(v):
-            return "-"
+            return "N/D"
         try:
             return f"{float(v):,.0f}".replace(",", ".")
         except Exception:
-            return "-"
+            return "N/D"
 
     def _fmt_evol(v, m):
         if pd.isna(v):
-            return "-"
+            return "N/D"
         if m in ("ROE Ac. Anualizado (%)", "Índice de Basileia Total (%)", "Índice de Capital Principal (CET1)", "Índice de Capital T1 (%)"):
             return _fmt_pct(v)
         if m == "Carteira de Crédito* / PL":

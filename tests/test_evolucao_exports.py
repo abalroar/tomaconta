@@ -176,4 +176,4 @@ def test_evolucao_visual_export_appends_marker_legend():
     assert "símbolos visuais" in str(ws.cell(row=2, column=1).value).lower()
     assert "status_analitico" in str(ws.cell(row=2, column=1).value).lower()
     assert ws.cell(row=4, column=2).value == "400*"
-    assert ws.cell(row=5, column=2).value == "-†"
+    assert ws.cell(row=5, column=2).value is None
