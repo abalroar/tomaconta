@@ -78,9 +78,9 @@ def agrupar_colunas(wide: pd.DataFrame, grupos: Mapping[str, Sequence[str]]) -> 
 
 
 def participacao(wide: pd.DataFrame) -> pd.DataFrame:
-    """Cada coluna em % do total das colunas do quadro, período a período."""
+    """Fração de cada coluna no total do quadro, período a período."""
     total = wide.sum(axis=1, min_count=1)
-    return wide.div(total.where(total != 0), axis=0) * 100
+    return wide.div(total.where(total != 0), axis=0)
 
 
 def recortar(wide: pd.DataFrame, inicio, fim) -> pd.DataFrame:
@@ -184,7 +184,8 @@ def taxa_por_funcao(df: pd.DataFrame, taxa: str, peso: str) -> pd.DataFrame:
     largo = media.pivot_table(index="data", columns="funcao_cartao", values=taxa, aggfunc="mean")
     largo.index.name = None
     largo.columns.name = None
-    return largo[[f for f in FUNCOES if f in largo.columns]].sort_index().astype("float64")
+    # O Olinda fornece as taxas em pontos percentuais.
+    return largo[[f for f in FUNCOES if f in largo.columns]].sort_index().astype("float64") / 100
 
 
 def cartoes_por_funcao(df: pd.DataFrame, coluna: str, divisor: float) -> pd.DataFrame:

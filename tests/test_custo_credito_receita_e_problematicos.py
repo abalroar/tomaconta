@@ -24,6 +24,7 @@ from utils.ifdata_cache.derived_metrics import (
 )
 from utils.ifdata_cache.critical_screens import (
     CRITICAL_EXTRA_METRICS,
+    _derive_runtime_compatible_metrics,
     build_critical_screens_dataframe,
 )
 from utils.ifdata_cache.metric_registry import (
@@ -170,12 +171,12 @@ def test_pdd_receita_e_invariante_ao_fator_de_anualizacao():
     )
 
 
-def test_pdd_receita_devolve_magnitude_para_pdd_negativa_ou_positiva():
+def test_pdd_receita_distingue_despesa_de_reversao():
     negativa = _build(df_dre=_df_dre(f3=[-2.0] * 4))
     positiva = _build(df_dre=_df_dre(f3=[2.0] * 4))
     assert math.isclose(
         float(_valores(negativa, METRIC_CUSTO_CREDITO_RECEITA)["1/2025"]),
-        float(_valores(positiva, METRIC_CUSTO_CREDITO_RECEITA)["1/2025"]),
+        -float(_valores(positiva, METRIC_CUSTO_CREDITO_RECEITA)["1/2025"]),
         rel_tol=TOL,
     )
 
@@ -328,6 +329,16 @@ def _curated_row(f3=-8.0, c=100.0, vcb=400.0, problematicos=24.0, total_4966=400
         df_bloprudencial=None,
     )
     return curado[curado["Período"] == periodo].iloc[0]
+
+
+def test_curado_e_recomposicao_preservam_traces_e_reversao():
+    row = _curated_row(f3=8, c=200, vcb=400)
+    assert row["Trace::Custo de Crédito::PDD Crédito Anualizada"] == 32
+    assert row["Trace::Custo de Crédito::PDD Crédito YTD"] == 8
+    legado = pd.DataFrame([row]).drop(columns=[METRIC_CUSTO_CREDITO, METRIC_CUSTO_CREDITO_RECEITA])
+    for linha in [row, _derive_runtime_compatible_metrics(legado).iloc[0]]:
+        assert linha[METRIC_CUSTO_CREDITO] == pytest.approx(-.08)
+        assert linha[METRIC_CUSTO_CREDITO_RECEITA] == pytest.approx(-.04)
 
 
 def test_camada_curada_publica_as_tres_metricas_de_cobertura_ampla():

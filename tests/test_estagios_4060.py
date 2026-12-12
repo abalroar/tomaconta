@@ -69,3 +69,53 @@ def test_variacao_em_pp_nao_mostra_menos_zero():
     assert T._pp(-0.00001) == "0,0"
     assert T._pp(0.0123) == "+1,2"
     assert T._pp(-0.0123) == "-1,2"
+
+
+def test_documento_unico_por_competencia_preserva_ausencia_e_fechamento(tmp_path):
+    arquivo = tmp_path / "balanco.parquet"
+    contas = list(E.CONTAS)
+    linhas = [("A", "4060", 0, 100), ("A", "4060", 1, 90), ("A", "4066", 3, 10),
+              ("B", "4060", 0, 100), ("B", "4060", 1, 100), ("B", "4060", 3, 0),
+              ("C", "4066", 0, 100), ("C", "4066", 4, 95), ("C", "4066", 5, 5)]
+    pd.DataFrame([dict(DATA_BASE="202506", NOME_CONGL=nome, COD_CONGL=nome, DOCUMENTO=doc,
+                       CONTA=contas[i], SALDO=valor) for nome, doc, i, valor in linhas]).to_parquet(arquivo)
+    q = E.carregar(arquivo).set_index("conglomerado")
+    assert pd.isna(q.loc["A", "e3"])
+    assert pd.isna(q.loc["A", "indice_problematicos"])
+    assert q.loc["B", "e3"] == q.loc["B", "indice_problematicos"] == 0
+    assert pd.isna(q.loc["B", "e2"])
+    assert q.loc["C", "documento"] == "4066"
+    assert q.loc["C", "indice_problematicos"] == pytest.approx(.05)
+    assert pd.isna(E.resumo(q)["indice"])
+
+
+def test_excel_reflete_a_instituicao_a_janela_e_as_unidades():
+    import openpyxl
+    from io import BytesIO
+    from tabs import estagios_4060 as T
+
+    quadro = E.carregar()
+    for mes in ["202506", "202606"]:
+        banco = "ITAU - PRUDENCIAL"
+        posicao = E.posicao(quadro, mes)
+        serie = quadro[(quadro.codigo == posicao.loc[banco, "codigo"]) & (quadro.mes <= mes)].sort_values("mes")
+        planilha = openpyxl.load_workbook(BytesIO(T._planilha(quadro, mes, banco)))
+        mensal = planilha["Série mensal"]
+        linhas = list(mensal.values)
+        assert {l[0] for l in linhas[1:]} == {banco}
+        assert [l[1] for l in linhas[1:]] == serie.mes.tail(12).tolist()
+        assert mensal.cell(2, linhas[0].index("% problemáticos") + 1).number_format == "0.0%"
+        ranking = planilha[f"Posição {mes}"]
+        assert ranking.max_row == T.LINHAS_RANKING + 1
+        if mes == "202606":
+            assert ranking.cell(2, ranking.max_column).value == pytest.approx(100 * posicao.var_12m.iloc[0])
+
+
+def test_fechamento_em_centavos_aceita_um_e_rejeita_dois():
+    # Travelex em ago/26. A representação binária de 1 centavo excede 0,01.
+    linha = _linha("Travelex", "202608", e1=228_986_672.45, simpl_nao_problematicos=16_289_407.08,
+                   simpl_problematicos=9_569_489.87)
+    quadro = E.derivar(pd.DataFrame([{**linha, "total": total} for total in (254_845_569.41, 254_845_569.42)]))
+    assert quadro.loc[0, "problematicos"] == 9_569_489.87
+    assert pd.isna(quadro.loc[1, "problematicos"])
+    assert E.carregar().indice_problematicos.notna().all()

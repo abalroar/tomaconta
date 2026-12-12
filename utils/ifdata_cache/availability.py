@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Iterable, List, Tuple
 
+from utils.periodos import referencia
+
 
 MIN_API_PERIOD_BY_CACHE = {
     "carteira_pf": "202503",
@@ -12,47 +14,14 @@ MIN_API_PERIOD_BY_CACHE = {
 }
 
 
-def _normalize_api_period(periodo: str | None) -> str | None:
-    if periodo is None:
-        return None
-    texto = "".join(ch for ch in str(periodo).strip() if ch.isdigit())
-    if len(texto) != 6:
-        return None
-    return texto
-
-
 def display_period_to_api(periodo: str | None) -> str | None:
-    """Converte período exibido (`1/2025`) em API (`202503`)."""
-    if periodo is None:
-        return None
-
-    texto = str(periodo).strip()
-    normalizado = _normalize_api_period(texto)
-    if normalizado:
-        return normalizado
-
-    if "/" not in texto:
-        return None
-
-    parte_1, parte_2 = [p.strip() for p in texto.split("/", 1)]
-    if not parte_1.isdigit() or not parte_2.isdigit():
-        return None
-
-    ano = int(parte_2)
-    valor = int(parte_1)
-    if 1 <= valor <= 4:
-        mes = {1: 3, 2: 6, 3: 9, 4: 12}[valor]
-        return f"{ano}{mes:02d}"
-
-    if 1 <= valor <= 12:
-        return f"{ano}{valor:02d}"
-
-    return None
+    """Preserva mês de calendário e converte o trimestre para o fechamento."""
+    return referencia(periodo) or None
 
 
 def api_period_to_display(periodo: str | None) -> str | None:
     """Converte período API (`202503`) para exibição trimestral (`1/2025`)."""
-    normalizado = _normalize_api_period(periodo)
+    normalizado = display_period_to_api(periodo)
     if normalizado is None:
         return None
 

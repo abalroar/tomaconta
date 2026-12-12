@@ -45,3 +45,52 @@ def test_nomes_legiveis():
         "Brasilprev Seguros e Previdência"
     assert nome_companhia("BTG PACTUAL VIDA E PREVIDÊNCIA S.A.") == "BTG Pactual Vida e Previdência"
     assert nome_grupo_economico("BBMAPFRE") == "BB Mapfre"
+
+
+def test_margens_conflitantes_nao_duplicam_o_balanco():
+    from io import BytesIO
+    from zipfile import ZipFile
+    import pandas as pd
+    from scripts.build_susep import balanco
+
+    with ZipFile(BytesIO(), "w") as z:
+        z.writestr("SES_Balanco.csv", "coenti;damesano;cmpid;valor;quadro\n05991;201406;518;14894767;23\n")
+        z.writestr("Ses_pl_margem.csv", "coenti;damesano;plajustado;cmr\n05991;201406;0;50\n05991;201406;118224496;50\n")
+        mes = balanco(z, 201401)
+    assert mes.lucro_liquido.tolist() == [14894767]
+    assert pd.isna(mes.pl_ajustado.item())
+    assert mes.cmr.item() == 50
+
+
+def test_lucro_exige_tres_posicoes_validas_e_preserva_zero():
+    import pandas as pd
+    from tabs.seguros import _bi
+
+    meses = [202509, 202512, 202609]
+    balanco = pd.DataFrame({"coenti": ["A"] * 3 + ["B"] * 3, "damesano": meses * 2,
+                            "lucro_liquido": [None, 120, 100, 0, 120, 100]})
+    lucro = S.lucro_12m(balanco, 202609)
+    assert pd.isna(lucro["A"])
+    assert lucro["B"] == 220
+    assert _bi(lucro["A"]) == "N/D"
+    assert _bi(0) == "0,0"
+
+
+def test_excel_exporta_os_dez_grupos_exibidos_e_o_total_com_mascaras(dados, monkeypatch):
+    from io import BytesIO
+    import openpyxl
+    from tabs import seguros
+
+    fim = dados["meta"]["competencia_final"]
+    monkeypatch.setattr(seguros, "_mostrar", lambda *args: None)
+    abas = seguros._mercado(dados, fim)
+    planilha = openpyxl.load_workbook(BytesIO(seguros._planilha(abas, fim)))
+    grupos = planilha["Grupos de ramos 12M"]
+    assert grupos.max_row == planilha["Prêmio anual"].max_row == 12
+    assert grupos["A12"].value == "Total"
+    assert grupos["B12"].value == pytest.approx(S.totais_12m(dados["seg_mercado_ramo_mensal"], fim)["premio"])
+    assert grupos["C12"].value == 1
+    assert grupos["C2"].number_format == "0.0%"
+    assert grupos["F1"].value == "Variação sinistralidade (p.p.)"
+    assert planilha["Prêmio 12M mensal"].max_column == 4
+    assert planilha["Sinistralidade 12M"]["B2"].number_format == "0.0%"

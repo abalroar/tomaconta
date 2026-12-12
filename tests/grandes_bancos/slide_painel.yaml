@@ -38,14 +38,24 @@ divergencias:
       o slide traz 33 35 36 37 37 36 35, provavelmente só Brasil. De 2T24 a 2T25 os dois batem.
   - metrica: renegociada
     banco: total
-    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24]
-    motivo: Consequência da linha do Itaú acima.
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24, 2T24, 3T24, 4T24, 1T25, 2T25]
+    motivo: Ausência do Santander no recorte da época impede calcular o total dos quatro bancos.
   - metrica: renegociada
-    banco: total
-    periodos: [2T24, 3T24, 4T24, 1T25]
-    motivo: >-
-      Arredondamento: diferença de 0,05 a 0,09 (148,35 × 148,3; 146,15 × 146,2; 145,46 × 145,4; 186,41 × 186,5),
-      acima da tolerância de ±0,05 para rótulo com uma casa. Cada banco bate.
+    banco: santander
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24, 2T24, 3T24, 4T24, 1T25, 2T25]
+    motivo: A série aparece no acervo em safras posteriores ao 2T25.
+  - metrica: cc_pb
+    banco: bradesco
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24, 2T24, 3T24, 4T24, 1T25, 2T25]
+    motivo: A composição do produto bancário depende de safras posteriores ao 2T25.
+  - metrica: cobertura_npl90
+    banco: bradesco
+    periodos: [3T22, 4T22, 1T23, 2T23, 3T23, 4T23, 1T24, 2T24, 3T24, 4T24, 1T25, 2T25]
+    motivo: A série aparece no acervo em safras posteriores ao 2T25.
+  - metrica: cc_pb
+    banco: bb
+    periodos: [2T25]
+    motivo: Componentes do 2T25 aparecem no acervo somente na safra 3T25.
   - metrica: npl90_mpme
     banco: itau
     periodos: [2T25]

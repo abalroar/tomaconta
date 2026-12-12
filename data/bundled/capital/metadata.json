@@ -1,8 +1,8 @@
 {
-  "publication_id": "tomaconta-3t26-20261212-v2",
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
-  "timestamp_salvamento": "2026-12-12T20:04:18.324941",
+  "sha256": "bf0d38d42ed78ee1392faf49a61ab5a3f0dd5b880ea5b5ee43698bd377c42a0a",
+  "timestamp_salvamento": "2026-12-12T20:29:19.290398",
   "fonte": "ifdata_web",
   "total_registros": 63007,
   "colunas": [
@@ -373,15 +373,17 @@
         "dados202606_5.json": "a2b28dff2b82883135326c74a8bcb477b5937379da8b17a8d964c0934c07c3ad"
       }
     },
-    "pr_recuperado_rel5": 7660,
-    "pr_recuperado_rel1_validado": 196
+    "pr_recuperado_rel5": 7689,
+    "pr_recuperado_rel1_validado": 196,
+    "pr_rel5_validado_por_rwa_e_indice": 29,
+    "pr_ausente": 24
   },
   "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "cccef36906464cdc9007f0b2e8ddb01b",
+    "geracao": "8d28ce84026048d9ad419bbafdcc9783",
     "arquivo_dados": "dados.parquet",
-    "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
-    "tamanho_bytes": 4313898
+    "sha256": "bf0d38d42ed78ee1392faf49a61ab5a3f0dd5b880ea5b5ee43698bd377c42a0a",
+    "tamanho_bytes": 4133050
   }
 }

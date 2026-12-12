@@ -246,8 +246,8 @@ def test_paired_quality_issue_marks_both_subcells_in_html_and_visual_excel():
     row_number = labels["Vencidos acima de 90 dias (conceito de arrasto)"]
     primary = sheet.cell(row=row_number, column=4)
     secondary = sheet.cell(row=row_number, column=5)
-    assert primary.value == "N/D*"
-    assert secondary.value == "N/D*"
+    assert primary.value is None
+    assert secondary.value is None
     assert primary.comment is not None
     assert secondary.comment is not None
     assert primary.fill.patternType == "solid"
@@ -385,8 +385,8 @@ def test_missing_or_incomplete_expected_loss_is_nd_star_with_diagnostic(ativo_ca
     sheet = workbook["Modelo 4966"]
     pdd_cell = _excel_value_cell(sheet, "PDD (Perda Esperada)")
     ratio_cell = _excel_value_cell(sheet, "PDD / Carteira Total (%)")
-    assert pdd_cell.value == "N/D*"
-    assert ratio_cell.value == "N/D*"
+    assert pdd_cell.value is None
+    assert ratio_cell.value is None
     assert pdd_cell.comment is not None
     assert ratio_cell.comment is not None
     assert "Alertas qualidade" in workbook.sheetnames
@@ -486,7 +486,7 @@ def test_unavailable_ratio_denominator_is_nd_star_with_warning(
         data_only=True,
     )
     ratio_cell = _excel_value_cell(workbook["Modelo 4966"], row_label)
-    assert ratio_cell.value == "N/D*"
+    assert ratio_cell.value is None
     assert ratio_cell.comment is not None
     assert any(
         token in ratio_cell.comment.text.lower()
@@ -778,3 +778,45 @@ def test_small_portfolio_alert_keeps_useful_million_precision():
     message = quality_issue_message(model.quality_issues[0])
     assert "R$ 0,096 mi" in message
     assert "R$ 0,019 mi" in message
+
+
+def test_relatorio_16_isola_conflito_sem_eleicao_por_ordem():
+    carteira = _carteira_frame()
+    duplicada = carteira.iloc[[-1]].copy()
+    duplicada["C5"] = 45 * MM
+    for fontes in ((carteira, duplicada), (duplicada, carteira)):
+        modelo = build_carteira_4966_model(pd.concat(fontes), _ativo_frame(), ["1/2026"])
+        assert modelo.cells["c5"]["1/2026"].primary is None
+        assert modelo.cells["provision_over_c5"]["1/2026"].primary is None
+        assert modelo.cells["c1"]["1/2026"].primary == 22 * MM
+        alerta = modelo.cell_quality_issue("c5", "1/2026")
+        assert alerta.code == "carteira_conflicting_rows"
+        assert "Relatório 16" in quality_issue_message(alerta)
+        assert "C5" in quality_issue_message(alerta)
+    repetida = build_carteira_4966_model(pd.concat([carteira, carteira]), _ativo_frame(), ["1/2026"])
+    assert repetida.cell_quality_issue("c5", "1/2026") is None
+
+
+def test_base_comum_invalida_nao_e_trocada_em_silencio():
+    carteira = _carteira_frame()
+    carteira.loc[carteira["Período"].eq("1/2026"), "Total Geral"] = 0
+    modelo = build_carteira_4966_model(carteira, _ativo_frame(), ["4/2025", "1/2026"], base_period="1/2026")
+    assert modelo.base_period is None and modelo.base_value is None
+    assert modelo.cells["c1"]["4/2025"].primary == 20 * MM
+    assert modelo.cells["c1"]["4/2025"].secondary is None
+    issue = modelo.cell_quality_issue("c1", "4/2025")
+    assert issue.code == "invalid_base_period"
+    assert "Mar/26" in quality_issue_message(issue)
+    assert modelo.cells["delinquency"]["4/2025"].secondary == pytest.approx(30 / 270)
+
+
+def test_excel_vazio_dos_ausentes_inclui_variacao_e_status():
+    carteira = _carteira_frame()
+    modelo = build_carteira_4966_model(carteira, None, ["2/2025"])
+    for payload in [build_carteira_4966_excel(modelo), build_carteira_4966_raw_excel(modelo, carteira)]:
+        workbook = openpyxl.load_workbook(BytesIO(payload))
+        alertas = workbook["Alertas qualidade"]
+        assert "N/D" not in {c.value for row in alertas for c in row}
+        linha = next(r for r in workbook["Variações"] if r[0].value == "PDD (Perda Esperada)")
+        assert linha[6].value is None and linha[8].value is None
+        assert linha[11].value == "Dado N/D"

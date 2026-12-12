@@ -81,9 +81,10 @@ receita:
   cm_pf: cart_pf + agro_pf
   cm_mpme: cart_mpme + agro_pj
   cm_avais: cart_avais
-  cm_titulos: cart_tvm_garantias - cart_avais
+  cm_tvm_garantias: cart_tvm_garantias
+  cm_titulos: cm_tvm_garantias - cm_avais
   cm_exterior: cart_externa
-  cm_gdes: carteira_ampliada - cm_pf - cm_mpme - cart_tvm_garantias - cart_externa
+  cm_gdes: carteira_ampliada - cm_pf - cm_mpme - cm_tvm_garantias - cart_externa
   cm_reportado: carteira_ampliada
 # Acervo do painel de crédito (arquivos de 3T22 a 3T25; ver config/fontes.yaml). Arquivo até 4T24 vira critério anterior.
 # Renegociada e MPME de 2025 só existem nos relatórios de 1T25 a 3T25 (a tabela e a frase trazem poucos trimestres).

@@ -43,7 +43,7 @@ def percent(value) -> str:
 def _delta(column, now, before):
     """Variação em p.p. para a razão e em % para saldos; só a razão ganha cor."""
     if now is None or before is None or pd.isna(now) or pd.isna(before):
-        return "–", ""
+        return "N/D", ""
     if column == model.RATIO:
         change = (now - before) * 100
         if abs(change) < .05:
@@ -51,7 +51,7 @@ def _delta(column, now, before):
         text = f"{abs(change):.1f}".replace(".", ",")
         return (f"↑ {text} p.p.", "favorable") if change > 0 else (f"↓ {text} p.p.", "attention")
     if not before:
-        return "–", ""
+        return "N/D", ""
     change = (now / before - 1) * 100
     if abs(change) < .05:
         return "estável", ""
@@ -73,8 +73,7 @@ def build_rows(series: pd.DataFrame, codes) -> list[dict]:
         for column, _ in COLUMNS:
             show = percent if column == model.RATIO else money
             delta, tone = _delta(column, current[column], None if month is None else month[column])
-            # Conta de controle zerada é ausência de registro, não garantia nula.
-            shown = "–" if column == model.MEMO and not current[column] else show(current[column])
+            shown = show(current[column])
             cells[column] = {"raw": None if pd.isna(current[column]) else float(current[column]), "value": shown,
                              "delta": delta, "tone": tone, "annual": _delta(column, current[column], None if year is None else year[column])[0]}
         window = [model.shift_period(period, back) for back in range(SPARK_MONTHS - 1, -1, -1)]
@@ -121,7 +120,7 @@ def ratio_figure(series: pd.DataFrame, codes, names):
     import plotly.graph_objects as go
     fig = go.Figure()
     for code in codes:
-        own = series[series.COD_CONGL.eq(code) & series[model.RATIO].notna()]
+        own = series[series.COD_CONGL.eq(code)]
         # Rótulos de mês em português (o formato de data do Plotly sai em inglês).
         fig.add_trace(go.Scatter(x=[period_label(str(p)) for p in own.DATA_BASE], y=own[model.RATIO], mode="lines+markers",
                                  name=nome_legivel(names[code]), hovertemplate="%{x}: %{y:.1%}<extra>" + escape(nome_legivel(names[code])) + "</extra>"))
@@ -194,7 +193,7 @@ def render(api):
     st.markdown(f"**{escape(period_label(latest))}**, comparado com {escape(period_label(model.shift_period(latest, 1)))}"
                 + (f". {behind} instituição(ões) com data anterior, indicada na linha." if behind else ""))
     st.markdown(render_table(rows, latest, api["_snap_sparkline_svg"], order), unsafe_allow_html=True)
-    st.caption("Evolução dos últimos 12 meses. A razão não é calculada com obrigações abaixo de R$ 1 milhão.")
+    st.caption("Evolução dos últimos 12 meses. Somam-se as contas publicadas em cada grupo. Sem garantia informada ou com obrigações abaixo de R$ 1 milhão, a razão fica N/D.")
 
     st.markdown("#### Ao longo do tempo")
     with_ratio = [row["code"] for row in sort_rows(rows, model.OBLIGATIONS) if any(v is not None for v in row["spark"])]
@@ -210,6 +209,6 @@ def render(api):
     code = st.selectbox("Instituição", [row["code"] for row in rows], key="arranjo_detalhe", format_func=lambda item: nome_legivel(names[item]))
     table = model.detail_table(accounts, series, code)
     st.dataframe(detail_view(table), width="stretch")
-    export = (table / 1.0).rename(columns=period_label)
+    export = table[sorted(table.columns, reverse=True)].rename(columns=period_label)
     st.download_button("Baixar CSV (R$)", export.to_csv(sep=";", decimal=",").encode("utf-8-sig"),
                        file_name=f"garantias_arranjo_{code}.csv", mime="text/csv", key="arranjo_csv")

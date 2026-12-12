@@ -504,3 +504,28 @@ def test_validar_dados_exige_colunas_do_resumo(tmp_path):
 def test_quebras_de_serie_documentadas():
     datas = {quebra["data_base"] for quebra in S.QUEBRAS_DE_SERIE}
     assert datas == {"2016-06", "2025-01"}
+
+
+@pytest.mark.parametrize("faltante", ["", "ilegível"])
+def test_scr_saldo_ausente_contamina_so_o_indicador_afetado(faltante):
+    from utils import scr_data_query as Q
+    from tabs import scr_inadimplencia as T
+
+    linhas = [_linha(inadimplencia=faltante, operacoes="-1", vencido_90=faltante),
+              _linha(inadimplencia="12,34"), _linha(uf="RJ", inadimplencia="0,00")]
+    normalizado = S.normalizar_csv_scr(S.ler_csv_scr(_csv(linhas)))
+    assert pd.isna(normalizado.carteira_inadimplencia.iloc[0])
+    assert normalizado.carteira_inadimplencia.iloc[1] == pytest.approx(12.34)
+    fato = S.agregar_fato(normalizado)
+    assert fato.ops_suprimidas.sum() == 1
+    assert pd.isna(fato.loc[fato.uf == "SP", "carteira_inadimplencia"].item())
+    resumo = S.agregar_resumo(fato)
+    assert pd.isna(resumo.carteira_inadimplencia.item())
+    assert pd.isna(Q.agregar(fato).valor.item())
+    consulta = Q.agregar(fato, by=["uf"]).set_index("uf")
+    assert pd.isna(consulta.loc["SP", "valor"])
+    assert consulta.loc["RJ", "valor"] == 0
+    assert Q.agregar(fato, "carteira_ativa").valor.item() == pytest.approx(3)
+    panorama = T.construir_panorama(fato)
+    assert pd.isna(panorama["composicao"]["A vencer"].item())
+    assert Q.formatar_valor(float("nan"), "percentual") == "N/D"

@@ -36,10 +36,10 @@ def model(periods=("1/2026",)):
 def test_percent_deltas_subtract_and_coverage_uses_pp_with_credit_colors():
     result = model()
     risk = cell_delta(result, ROW_BY_KEY["delinquency"], "1/2026", secondary=True)
-    assert risk.value == pytest.approx(7)
-    assert risk.display == "↑ +7 bps"
+    assert risk.value == pytest.approx(.07)
+    assert risk.display == "↑ +0,07 p.p."
     assert risk.tone == "attention"
-    assert risk.method == "(razão decimal atual − razão decimal de referência) × 10.000"
+    assert risk.method == "(razão decimal atual − razão decimal de referência) × 100"
     coverage = cell_delta(result, ROW_BY_KEY["provision_over_delinquency"], "1/2026")
     assert coverage.value == pytest.approx(.4)
     assert coverage.display == "↑ +0,40 p.p."
@@ -75,7 +75,7 @@ def test_every_row_uses_exact_reference_and_appropriate_operation(spec):
         assert delta.reference_period == "4/2025"
         assert delta.reference is not None
         percent = secondary or spec.layout == "percent_span"
-        factor = 10000 if percent and spec.key == "delinquency" else 100
+        factor = 100
         expected = (delta.current - delta.reference) * factor if percent else (delta.current - delta.reference) / delta.reference * 100
         assert delta.value == pytest.approx(expected)
         if (not percent and spec.key != "delinquency") or spec.group == "classification" or spec.key == "provision_over_portfolio":
@@ -115,10 +115,10 @@ def test_zero_reference_is_valid_for_percent_subtraction_but_blocks_amount_growt
     result = model()
     result.reference_cells["delinquency"]["4/2025"] = MetricCell(0, 0)
     delta = cell_delta(result, ROW_BY_KEY["delinquency"], "1/2026", secondary=True)
-    assert delta.value == pytest.approx(225)
+    assert delta.value == pytest.approx(2.25)
     assert cell_delta(result, ROW_BY_KEY["delinquency"], "1/2026").display == "Base ≤ 0"
     result.cells["delinquency"]["1/2026"] = MetricCell(0, .0000001)
-    assert cell_delta(result, ROW_BY_KEY["delinquency"], "1/2026", secondary=True).display == "↑ <1 bp"
+    assert cell_delta(result, ROW_BY_KEY["delinquency"], "1/2026", secondary=True).display == "↑ <0,01 p.p."
 
 
 def test_2025_transition_is_blocked_even_when_older_input_exists():
@@ -134,7 +134,7 @@ def test_html_and_both_excel_exports_share_units_numbers_and_colors():
     html = render_carteira_4966_html(result)
     assert 'class="tc-4966-delta attention"' in html
     assert 'class="tc-4966-delta favorable"' in html
-    assert "↑ +7 bps" in html
+    assert "↑ +0,07 p.p." in html
     assert "↑ +0,40 p.p." in html
     portfolio, loss = sources()
     for payload in (build_carteira_4966_excel(result), build_carteira_4966_raw_excel(result, portfolio, loss)):
@@ -142,10 +142,10 @@ def test_html_and_both_excel_exports_share_units_numbers_and_colors():
         sheet = workbook["Variações"]
         risk = next(row for row in sheet.iter_rows(min_row=2) if row[0].value == ROW_BY_KEY["delinquency"].label and row[1].value == "%")
         coverage = next(row for row in sheet.iter_rows(min_row=2) if row[0].value == ROW_BY_KEY["provision_over_delinquency"].label)
-        assert risk[6].value == pytest.approx(7)
-        assert risk[6].number_format == "0"
-        assert risk[7].value == "bps"
-        assert risk[8].value == "↑ +7 bps"
+        assert risk[6].value == pytest.approx(.07)
+        assert risk[6].number_format == "0.00"
+        assert risk[7].value == "p.p."
+        assert risk[8].value == "↑ +0,07 p.p."
         assert risk[8].font.color.rgb == "FFB32624"
         assert coverage[6].value == pytest.approx(.4)
         assert coverage[6].number_format == "0.00"
@@ -153,11 +153,19 @@ def test_html_and_both_excel_exports_share_units_numbers_and_colors():
         assert coverage[8].font.color.rgb == "FF16713B"
         assert risk[4].value == pytest.approx(.0225)
         assert risk[4].number_format == "0.00%"
-        assert risk[10].value == "(razão decimal atual − razão decimal de referência) × 10.000"
+        assert risk[10].value == "(razão decimal atual − razão decimal de referência) × 100"
         assert coverage[10].value == "(razão decimal atual − razão decimal de referência) × 100"
     visual = openpyxl.load_workbook(BytesIO(build_carteira_4966_excel(result)))["Modelo 4966"]
     risk_row = next(row[0].row for row in visual if row[0].value == ROW_BY_KEY["delinquency"].label)
-    assert visual.cell(risk_row + 1, 3).value == "↑ +7 bps"
+    assert visual.cell(risk_row + 1, 3).value == "↑ +0,07 p.p."
     assert visual.cell(risk_row + 1, 3).font.color.rgb == "FFB32624"
     assert visual.cell(risk_row, 3).value == pytest.approx(.0225)
     assert variation_dataframe(result).query("Componente == '%'")["Delta numérico"].notna().all()
+
+
+def test_crescimento_em_reais_no_excel_tem_unidade_percentual_nativa():
+    sheet = openpyxl.load_workbook(BytesIO(build_carteira_4966_excel(model())))["Variações"]
+    volume = next(row for row in sheet.iter_rows(min_row=2)
+                  if row[0].value == "Carteira total" and row[1].value == "R$")
+    assert volume[6].value == pytest.approx(.10)
+    assert volume[6].number_format == "0.00%"

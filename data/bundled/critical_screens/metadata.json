@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:06:06.919325",
+  "timestamp_salvamento": "2026-12-12T20:34:18.838103",
   "fonte": "materialized",
   "total_registros": 64767,
   "colunas": [
@@ -112,7 +112,9 @@
     "Trace::Custo de Crédito::Receita de Crédito YTD",
     "CapitalDisponivel",
     "BloprudencialDisponivel",
-    "QualidadeCarteiraDisponivel"
+    "QualidadeCarteiraDisponivel",
+    "Trace::Lucro Líquido Semestral",
+    "Trace::Capital::Patrimônio de Referência"
   ],
   "formato": "parquet",
   "periodos": [
@@ -277,6 +279,7 @@
       "InstituiçãoRaw",
       "Trace::PL Dez Ano Anterior",
       "Trace::Fator Anualização",
+      "Trace::Lucro Líquido Semestral",
       "Trace::Ativos Líquidos::Disponibilidades (a)",
       "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)",
       "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)",
@@ -326,6 +329,7 @@
       "Trace::Capital::Capital Principal",
       "Trace::Capital::Capital Complementar",
       "Trace::Capital::Capital Nível II",
+      "Trace::Capital::Patrimônio de Referência",
       "Trace::Capital::RWA Total",
       "Trace::Capital::Índice CET1 Publicado",
       "Trace::Capital::Índice Basileia Publicado",
@@ -339,13 +343,13 @@
     "schema_version": 5,
     "source_fingerprints": {
       "principal": {
-        "timestamp_salvamento": "2026-12-12T20:04:18.143864",
+        "timestamp_salvamento": "2026-12-12T20:29:19.561400",
         "total_registros": 64847,
         "total_periodos": 47,
         "fonte": "ifdata_web"
       },
       "capital": {
-        "timestamp_salvamento": "2026-12-12T20:04:18.324941",
+        "timestamp_salvamento": "2026-12-12T20:29:19.290398",
         "total_registros": 63007,
         "total_periodos": 47,
         "fonte": "ifdata_web"
@@ -13908,17 +13912,47 @@
         "UBS - PRUDENCIAL"
       ]
     },
-    "semantic_checks": {}
+    "semantic_checks": {},
+    "reconciliacao": {
+      "periodos": 47,
+      "colunas_reprocessadas": [
+        "Lucro Líquido Acumulado YTD",
+        "Lucro Líquido Trimestral",
+        "ROE Ac. Anualizado (%)",
+        "ROE trimestral anualizado (%)",
+        "ROE Ac. YTD an. (%)",
+        "Ativos Líquidos",
+        "Custo de Crédito (%)",
+        "Custo de Crédito / Receita de Crédito (%)",
+        "Índice de Basileia Total (%)",
+        "Trace::PL Dez Ano Anterior",
+        "Trace::Lucro Líquido Semestral",
+        "Trace::Capital::Patrimônio de Referência",
+        "Trace::Capital::Índice CET1 Publicado",
+        "Trace::Capital::Índice Basileia Publicado",
+        "Desp Captação / Captação",
+        "Trace::Desp Captação::Despesa YTD",
+        "Trace::Desp Captação::Despesa Anualizada",
+        "Trace::Desp Captação::Captações Média YTD",
+        "Trace::Custo de Crédito::PDD Crédito YTD",
+        "Trace::Custo de Crédito::PDD Crédito Anualizada",
+        "Trace::Custo de Crédito::Receita de Crédito YTD"
+      ],
+      "total_ativos_liquidos_com_tres_rubricas": 9667,
+      "linhas_prudenciais": 64767
+    },
+    "chave_pl_dezembro": "CodInst, ou nome único nas duas competências quando um dos códigos não foi informado.",
+    "fluxos_dre": "Acumulação e média por CodInst e exercício quando publicado."
   },
   "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "67213f0300b4437f9ce0d559d8e05a95",
+    "geracao": "abbd901a6a8b4eeaab92df292b364af3",
     "arquivo_dados": "dados.parquet",
-    "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
-    "tamanho_bytes": 17727510
+    "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3",
+    "tamanho_bytes": 18262501
   },
-  "publication_id": "tomaconta-3t26-20261212-v2",
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac"
+  "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3"
 }

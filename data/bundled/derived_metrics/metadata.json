@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:04:21.850633",
+  "timestamp_salvamento": "2026-12-12T20:33:41.467260",
   "fonte": "derivado",
   "total_registros": 323870,
   "colunas": [
@@ -62,10 +62,10 @@
   "total_periodos": 47,
   "extra": {
     "denominador_zero_ou_nan": {
-      "Desp PDD / Resultado Intermediação Fin. Bruto": 55602,
-      "Desp Captação / Captação": 17524,
+      "Desp PDD / Resultado Intermediação Fin. Bruto": 55582,
+      "Desp Captação / Captação": 17523,
       "Custo de Crédito (%)": 2778,
-      "Custo de Crédito / Receita de Crédito (%)": 57519,
+      "Custo de Crédito / Receita de Crédito (%)": 57503,
       "Ativos Problemáticos / Carteira Total": 57451
     },
     "period_type": "trimestral",
@@ -121,17 +121,19 @@
     "cache_origem_dre": "dre",
     "cache_origem_principal": "principal",
     "cache_origem_ativo": "ativo",
-    "carteira_fonte": "relatorio_2_carteira_credito_bruta"
+    "carteira_fonte": "relatorio_2_carteira_credito_bruta",
+    "custo_credito": "−f3 dividido por base positiva",
+    "fluxos_dre": "Acumulação e média por CodInst e exercício quando publicado."
   },
   "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "c2727d4372b44b15b897498fe03397db",
+    "geracao": "cf33122c9cb543f7a67cb3c6d50b9842",
     "arquivo_dados": "dados.parquet",
-    "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
-    "tamanho_bytes": 547312
+    "sha256": "040c0b92036dd113f1331eb8254d02677f4e46398f54bed043b68ea86b08a1ea",
+    "tamanho_bytes": 411330
   },
-  "publication_id": "tomaconta-3t26-20261212-v2",
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9"
+  "sha256": "040c0b92036dd113f1331eb8254d02677f4e46398f54bed043b68ea86b08a1ea"
 }

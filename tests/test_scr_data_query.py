@@ -336,7 +336,7 @@ def test_resumo_supressao_de_frame_vazio():
     "valor,formato,esperado",
     [
         (0.0463, "percentual", "4,63%"),
-        (None, "percentual", "—"),
+        (None, "percentual", "N/D"),
         (1234, "contagem", "1.234"),
     ],
 )

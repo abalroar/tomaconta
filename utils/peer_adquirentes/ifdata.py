@@ -20,6 +20,20 @@ from . import config as C
 BASE_URL = "https://olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata/"
 COLUNAS = ["chave", "cod", "periodo", "relatorio", "conta", "nome", "valor", "safra"]
 TOLERANCIA = 0.005        # R$ (meio centavo): abaixo disso não é reapresentação
+INDICES = {"79659", "79660", "79661", "79662", "79664"}
+CHAVE_CONTA = ["chave", "periodo", "relatorio", "conta"]
+
+
+def _tolerancia(conta: str) -> float:
+    # A tolerância monetária equivaleria a meio ponto percentual nas razões.
+    return 1e-12 if conta in INDICES else TOLERANCIA
+
+
+def _safra(base: pd.DataFrame, modo: str = "revisada") -> pd.DataFrame:
+    # first/last do groupby pulam nulos e podem recuperar um saldo já retirado.
+    return base.sort_values("safra", kind="stable").drop_duplicates(
+        CHAVE_CONTA, keep="last" if modo == "revisada" else "first"
+    )
 
 
 # ---------------------------------------------------------------- períodos
@@ -105,7 +119,7 @@ def publicado(periodo: str) -> bool | None:
 
 def _normalizar(linhas: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
     """Uma linha por (instituição, período, relatório, conta). Duplicatas idênticas (a API repete linhas em
-    set/25) caem; duplicatas com valores diferentes ficam na primeira ocorrência e são devolvidas como alerta."""
+    set/25) caem. Divergências na mesma safra ficam indisponíveis e geram alerta com os dois valores."""
     reg, alertas, vistos = [], [], {}
     for x in linhas:
         cod = x.get("CodInst")
@@ -113,15 +127,18 @@ def _normalizar(linhas: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
             continue
         chave = (cod, x["AnoMes"], str(x["NumeroRelatorio"]), str(x["Conta"]))
         v = x.get("Saldo")
+        v = None if pd.isna(v) else float(v)
         if chave in vistos:
-            if (vistos[chave] is None) != (v is None) or (v is not None and abs(vistos[chave] - v) > TOLERANCIA):
+            posicao, anterior = vistos[chave]
+            if (anterior is None) != (v is None) or (v is not None and abs(anterior - v) > _tolerancia(chave[3])):
+                reg[posicao]["valor"] = None
                 alertas.append({"tipo": "duplicata divergente", "cod": cod, "periodo": x["AnoMes"],
-                                "relatorio": chave[2], "conta": chave[3], "valores": [vistos[chave], v]})
+                                "relatorio": chave[2], "conta": chave[3], "valores": [anterior, v]})
             continue
-        vistos[chave] = v
+        vistos[chave] = (len(reg), v)
         reg.append({"chave": C.POR_COD[cod], "cod": cod, "periodo": x["AnoMes"], "relatorio": chave[2],
                     "conta": chave[3], "nome": " ".join(str(x.get("NomeColuna") or "").split()), "valor": v})
-    return pd.DataFrame(reg, columns=COLUNAS[:-1]), alertas
+    return pd.DataFrame(reg, columns=COLUNAS[:-1]).astype({"valor": "float64"}), alertas
 
 
 # ---------------------------------------------------------------- base
@@ -132,14 +149,19 @@ def carregar_base() -> pd.DataFrame:
 
 
 def visao(base: pd.DataFrame, modo: str = "revisada") -> pd.DataFrame:
-    """Um valor por (instituição, período, conta): o da safra mais recente (revisada) ou o da primeira (original).
-    Uma conta que aparece em dois relatórios (Ativo Total no 2 e no 4, Lucro Líquido no 1 e no 4) tem o mesmo valor
-    nos dois; a conferência `contas_repetidas` vigia isso."""
+    """Um valor por instituição, período e conta. Capital usa o Relatório 5.
+
+    O Resumo também traz PR e índices, às vezes diferentes dos do quadro de
+    capital. Ele alimenta a conferência separadamente, sem completar lacunas.
+    """
+    chave = ["chave", "periodo", "conta"]
     if base.empty:
-        return pd.DataFrame(columns=["chave", "periodo", "conta", "valor"])
-    b = base.sort_values(["safra"], kind="stable")
-    b = b.groupby(["chave", "periodo", "relatorio", "conta"], as_index=False).agg(valor=("valor", "last" if modo == "revisada" else "first"))
-    return b.drop_duplicates(["chave", "periodo", "conta"])[["chave", "periodo", "conta", "valor"]]
+        return pd.DataFrame(columns=[*chave, "valor", "valor_resumo"])
+    b = _safra(base, modo).sort_values(CHAVE_CONTA)
+    duplicada = b.conta.isin(["79649", "79662", "79664"])
+    resumo = b.loc[duplicada & b.relatorio.eq("1"), [*chave, "valor"]].rename(columns={"valor": "valor_resumo"})
+    quadro = b.loc[~duplicada | b.relatorio.eq("5"), [*chave, "valor"]].drop_duplicates(chave)
+    return quadro.merge(resumo, how="outer", on=chave, validate="one_to_one")
 
 
 def revisoes(base: pd.DataFrame) -> pd.DataFrame:
@@ -174,13 +196,13 @@ def atualizar(hoje: dt.date | None = None, ate: str | None = None, workers: int 
     novo, alertas = _normalizar(todas)
 
     if not base.empty:
-        ult = base.sort_values("safra", kind="stable").groupby(["chave", "periodo", "relatorio", "conta"], as_index=False).last()
-        m = novo.merge(ult[["chave", "periodo", "relatorio", "conta", "valor"]], on=["chave", "periodo", "relatorio", "conta"],
+        ult = _safra(base)
+        m = novo.merge(ult[[*CHAVE_CONTA, "valor"]], on=CHAVE_CONTA,
                        how="left", suffixes=("", "_ant"), indicator=True)
         inedito = m["_merge"] == "left_only"
         mudou = (m["_merge"] == "both") & (
             (m["valor"].isna() != m["valor_ant"].isna())
-            | ((m["valor"] - m["valor_ant"]).abs() > TOLERANCIA)
+            | ((m["valor"] - m["valor_ant"]).abs() > m["conta"].map(_tolerancia))
         )
         entra = m[inedito | mudou][COLUNAS[:-1]].copy()
         n_rev = int(mudou.sum())

@@ -198,13 +198,13 @@ def test_4966_uses_shared_difference_units_and_credit_colors_in_native_table():
     risk = next(row for row in table.rows if "conceito de arrasto" in row.cells[0].text)
     # Final period has two subcolumns, saldo and carteira %. Rate moves 2.18 -> 2.25.
     assert "2,25%" in risk.cells[len(risk.cells) - 1].text
-    assert "↑ +7 bps" in risk.cells[len(risk.cells) - 1].text
+    assert "↑ +0,07 p.p." in risk.cells[len(risk.cells) - 1].text
     assert str(risk.cells[len(risk.cells) - 1].text_frame.paragraphs[1].font.color.rgb) == "B32624"
     coverage = next(row for row in table.rows if row.cells[0].text == "PDD / Créditos vencidos acima de 90 dias (%)")
     assert "193,50%" in coverage.cells[len(coverage.cells) - 2].text
     assert "↑ +0,40 p.p." in coverage.cells[len(coverage.cells) - 2].text
     assert str(coverage.cells[len(coverage.cells) - 2].text_frame.paragraphs[1].font.color.rgb) == "16713B"
-    assert "bps inteiros" in visible_text(prs.slides[-1])
+    assert "percentuais da base comum variam em p.p." in visible_text(prs.slides[-1])
 
 
 def test_missing_sections_keep_order_and_explicit_scope_reason_without_fabricating_values():

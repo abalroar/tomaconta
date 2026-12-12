@@ -1,8 +1,8 @@
 {
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
-  "timestamp_salvamento": "2026-12-12T19:52:34.503270",
+  "sha256": "825005eb0a3a17337ca557564affaec2312b850ce11156628125fa1832114d4a",
+  "timestamp_salvamento": "2026-12-12T20:29:19.644591",
   "fonte": "ifdata_web",
   "total_registros": 29726,
   "colunas": [
@@ -97,14 +97,17 @@
       "unidade": "R$; razões em decimal",
       "registros_periodo": 1612
     },
-    "operacao": "Inclusão de 3/2026"
+    "operacao": "Inclusão de 3/2026",
+    "lucro_liquido": "Semestral em Lucro Líquido. YTD do segundo semestre requer junho da mesma instituição.",
+    "base_roe": "PL atual"
   },
-  "baseline_publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v1",
   "integridade": {
     "versao": 1,
-    "geracao": "1aa0dbcb4aab46c2921156fc8b923737",
+    "geracao": "66518acce4c14c54832b7eb308df3912",
     "arquivo_dados": "dados.parquet",
-    "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
-    "tamanho_bytes": 2374208
-  }
+    "sha256": "825005eb0a3a17337ca557564affaec2312b850ce11156628125fa1832114d4a",
+    "tamanho_bytes": 2261804
+  },
+  "supersedes_sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887"
 }

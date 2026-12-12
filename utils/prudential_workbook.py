@@ -16,7 +16,7 @@ import xlsxwriter
 from .prudential_analysis import Analysis, DRE_WINDOW_NOTE, col_name
 from .prudential_presentation import (PERIODS_PER_PAGE, ZERO_EPSILON, committee_panel, reference_note, display_rows, institution_label, period_chunks,
                                       row_tier)
-from .financial_statement_style import (FONT, INK, MUTED, GRID, RULE, ACCENT, NEGATIVE, BAND_NEGATIVE, BAND_MUTED, MISSING,
+from .financial_statement_style import (FONT, INK, MUTED, GRID, RULE, ACCENT, NEGATIVE, BAND_NEGATIVE, BAND_MUTED,
                                         EXCEL_STYLES as STYLES, excel_amount_width, excel_label_width,
                                         excel_number_format, excel_visible_format)
 
@@ -87,7 +87,6 @@ def _value_rules(wb, ws, cells, *, band=False):
     runs = {kind: _runs((r, c) for r, c, k in cells if k == kind) for kind in ("money", "share", "ratio")}
     every = runs["money"] + runs["share"] + runs["ratio"]
     # Literal formats need both sections: Excel prefixes a sign to a single-section format.
-    rule(every, "==", '"N/D"', stop=True, font_color=muted, num_format=f';;;"{MISSING}"')
     rule(runs["money"], "between", (-ZERO_EPSILON, ZERO_EPSILON), stop=True, font_color=muted, num_format='"0";"0"')
     rule(runs["money"], "between", (-.4999999, -ZERO_EPSILON), stop=True, font_color=red, num_format='"<1";"-<1"')
     rule(runs["money"], "between", (ZERO_EPSILON, .4999999), stop=True, num_format='"<1";"-<1"')
@@ -158,13 +157,13 @@ def _committee_sheet(wb, fmt, analysis):
                             cell = None
                         destination = start_col + 1 + 2 * i + extra
                         f = fmt(look, excel_visible_format(cell.fmt) if cell else None, True, edge=extra == 1, share=extra == 1)
-                        if cell is not None and cell.value is not None:
+                        if cell is not None and cell.value not in (None, "N/D"):
                             committee.write_formula(target_row, destination, f"='{name}'!{source_col}{source_row}", f, cell.value)
                             (band if tier == "key" else light).append((target_row, destination, _value_kind(cell.fmt)))
                         else:
                             committee.write_blank(target_row, destination, None, f)
         note_row = top + HEADER_ROWS + body_rows + 1
-        committee.merge_range(note_row, 1, note_row, end_col, f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {DRE_WINDOW_NOTE} " + f"{MISSING}: dado não disponível. {reference_note(analysis)}".rstrip(), fmt("note"))
+        committee.merge_range(note_row, 1, note_row, end_col, f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {DRE_WINDOW_NOTE} " + f"Células vazias indicam dados indisponíveis. {reference_note(analysis)}".rstrip(), fmt("note"))
         if reference_note(analysis):
             committee.set_row(note_row, 38)
     _value_rules(wb, committee, light)
@@ -250,7 +249,7 @@ def _portfolio_sheet(wb, fmt, analysis, model):
                     number_format = excel_visible_format(ratio if percent else money)
                     f = fmt(look, number_format, True, edge=percent)
                     if number is None:
-                        ws.write_string(row, column, "N/D", f)
+                        ws.write_blank(row, column, None, f)
                     else:
                         # O modelo guarda reais; a tela e esta aba mostram R$ milhões.
                         ws.write_number(row, column, number if percent else number / 1e6, f)
@@ -302,7 +301,7 @@ def _evolution_sheet(wb, fmt, analysis, evolution):
         number_format = excel_visible_format("#,##0.0;-#,##0.0;0.0" if decimals else "#,##0;-#,##0;0")
         for i, value in enumerate(frame[column].tolist()):
             if value is None or value != value:
-                ws.write_string(row, 2 + i, "N/D", fmt("body", number_format, True))
+                ws.write_blank(row, 2 + i, None, fmt("body", number_format, True))
             else:
                 ws.write_number(row, 2 + i, float(value) / divisor, fmt("body", number_format, True))
             cells.append((row, 2 + i, "money" if decimals == 0 else "ratio"))
@@ -312,7 +311,10 @@ def _evolution_sheet(wb, fmt, analysis, evolution):
         ws.write(row, 1, METRIC_LABELS.get(metric, metric), fmt("body"))
         for i, period in enumerate(periods):
             text = str(line[period])
-            ws.write_string(row, 2 + i, MISSING if text.startswith("-") and len(text) <= 2 else text, fmt("body", None, True))
+            if text in ("N/D", "-", "--", "–", "—"):
+                ws.write_blank(row, 2 + i, None, fmt("body", None, True))
+            else:
+                ws.write_string(row, 2 + i, text, fmt("body", None, True))
         row += 1
     _value_rules(wb, ws, cells)
     ws.freeze_panes(5, 2)
@@ -418,7 +420,7 @@ def render_xlsx(analysis: Analysis, *, portfolio=None, evolution=None) -> bytes:
             labels["B5"] = "Fonte"
             labels["B6"] = "R$ milhões"
             note = DRE_WINDOW_NOTE + " " if name == "DRE" else ""
-            labels.update({address: f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {note}{MISSING}: dado não disponível. {reference_note(analysis) if name == 'DRE' else ''}".rstrip()
+            labels.update({address: f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {note}Células vazias indicam dados indisponíveis. {reference_note(analysis) if name == 'DRE' else ''}".rstrip()
                            for address, cell in s.cells.items() if cell.style == "note" and address != "B3"})
         values = []
         for address, cell in s.cells.items():
@@ -431,8 +433,10 @@ def render_xlsx(analysis: Analysis, *, portfolio=None, evolution=None) -> bytes:
             share = statement and ident is not None and letters != "B" and (ord(letters[-1]) - ord("C")) % 2 == 1
             header_label = statement and address in {"B5", "B6"}
             style = fmt(look, number_format, numeric, edge=share, share=share, left=header_label, wrap=address in unmerged) if statement else fmt(look, number_format, numeric)
-            if cell.formula:
-                ws.write_formula(address, cell.formula, style, cell.value)
+            if cell.value == "N/D":
+                ws.write_blank(address, None, style)
+            elif cell.formula:
+                ws.write_formula(address, cell.formula.replace('"N/D"', '""'), style, cell.value)
             elif cell.fmt == "[$-416]mmm-yy" and isinstance(cell.value, str):
                 ws.write_datetime(address, datetime.fromisoformat(cell.value), style)
             elif isinstance(cell.value, str):

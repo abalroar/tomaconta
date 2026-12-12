@@ -51,6 +51,44 @@ def value(a,sheet,row_id,col="C"):
     return a.sheets[sheet].cells[f"{col}{a.rows[sheet][row_id]}"].value
 
 
+@pytest.mark.parametrize("doc", ["4010", "4060"])
+def test_dre_incompleta_nao_transforma_receita_em_lucro(doc):
+    receita = records([("7000000003", "Credor", 1e6), ("7110000003", "Crédito", 1e6)], doc=doc)
+    parcial = build_analysis(receita, {}, "C1", ["202606"], result_doc=doc)
+    assert value(parcial, "DRE", "credit") == 1
+    for linha in ("expenses", "gross", "provision", "after_pdd", "operating", "net"):
+        assert value(parcial, "DRE", linha) == "N/D"
+    assert value(parcial, "Balanço", "net") == "N/D"
+    # Saldos publicados em zero são suficientes para apurar o resultado líquido.
+    devedor = records([("8000000002", "Devedor", 0)], doc=doc)
+    completo = build_analysis(pd.concat([receita, devedor]), {}, "C1", ["202606"], result_doc=doc)
+    assert value(completo, "DRE", "net") == 1
+    assert value(completo, "DRE", "operating") == "N/D"
+
+
+def test_dre_exige_os_dois_grupos_em_cada_janela(simple_sources):
+    setembro = simple_sources[simple_sources.CONTA.str.startswith("7")].assign(DATA_BASE="202609")
+    analise = build_analysis(pd.concat([simple_sources, setembro]), {}, "C1", ["202609"])
+    for linha in ("gross", "operating", "net"):
+        assert value(analise, "DRE", linha) == "N/D"
+    assert value(analise, "Balanço", "roe") == "N/D"
+
+    setembro = simple_sources[simple_sources.CONTA.ne("8110000002")].assign(DATA_BASE="202609")
+    analise = build_analysis(pd.concat([simple_sources, setembro]), {}, "C1", ["202609"])
+    assert value(analise, "DRE", "net") == pytest.approx(100 / 1e6)
+    assert value(analise, "DRE", "expenses") == "N/D"
+    assert value(analise, "DRE", "gross") == "N/D"
+
+
+def test_resultado_divulgado_e_conferencia_da_abertura_independentes(simple_sources):
+    incompleto = simple_sources[simple_sources.CONTA.ne("8110000002")]
+    analise = build_analysis(incompleto, {}, "C1", ["202606"])
+    assert value(analise, "DRE", "after_pdd") == "N/D"
+    assert value(analise, "DRE", "operating") == pytest.approx(50 / 1e6)
+    assert value(analise, "DRE", "net") == pytest.approx(50 / 1e6)
+    assert any(c["check"].startswith("DRE: resultado da composição") and c["status"] == "Divergência" for c in analise.checks)
+
+
 def test_4066_is_not_added_to_4060_and_preclosing_equity_is_bridged(simple_sources):
     a=build_analysis(simple_sources,{},"C1",["202606"])
     assert value(a,"Balanço","assets")==.001
@@ -318,7 +356,7 @@ def test_presentation_keeps_negative_small_zero_and_missing_distinct():
     from utils.prudential_analysis import Cell
     from utils.prudential_presentation import format_cell, value_tone
     money = "#,##0;[Red]-#,##0;0"
-    assert [format_cell(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, .3, -1234.4, "N/D")] == ["0", "0", "-<1", "<1", "-1.234", "–"]
+    assert [format_cell(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, .3, -1234.4, "N/D")] == ["0", "0", "-<1", "<1", "-1.234", "N/D"]
     assert [value_tone(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, -5, 5, "N/D")] == ["zero", "zero", "negative", "negative", "", "missing"]
     assert format_cell(Cell(-.001, fmt="0%;[Red]-0%;0%")) == "0%"
     assert format_cell(Cell(.003, fmt="0.00%")) == "0,30%"
@@ -360,11 +398,16 @@ def test_default_periods_are_last_four_closed_consecutive_quarters():
     assert default_periods(["202604", "202605"], date(2026, 10, 31)) == ["202605", "202604"]
 
 
-def test_workbook_prints_unavailable_as_dash_but_keeps_the_value(simple_sources):
-    a = build_analysis(simple_sources, {}, "C1", ["202606"])
-    wb = load_workbook(BytesIO(render_xlsx(a)), data_only=True)
-    ws = wb["Balanço"]
-    assert any(cell.value == "N/D" and cell.number_format.endswith(';"–"') for row in ws.iter_rows(min_row=7) for cell in row)
+@pytest.mark.parametrize("data_only", [False, True])
+def test_workbook_keeps_unavailable_cells_blank_even_in_committee(simple_sources, data_only):
+    a = build_analysis(simple_sources[~simple_sources.CONTA.str.startswith("8")], {}, "C1", ["202606"])
+    wb = load_workbook(BytesIO(render_xlsx(a)), data_only=data_only)
+    for sheet, key in (("Balanço", "net"), ("DRE", "gross"), ("DRE", "net"), ("DRE", "after_pdd")):
+        assert wb[sheet][f"C{a.rows[sheet][key]}"].value is None
+    cells = [cell.value for row in wb["Comitê"].iter_rows() for cell in row]
+    assert "N/D" not in cells
+    assert f"='DRE'!C{a.rows['DRE']['net']}" not in cells
+    assert wb["DRE"][f"C{a.rows['DRE']['credit']}"].value is not None
 
 
 def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
@@ -373,7 +416,8 @@ def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
     periods = ["202512", "202606"]
     assert prior_periods(periods) == ["202412"]
     assert required_periods(["202609"]) == ["202512", "202606", "202609"]
-    analysis = build_analysis(pd.concat([simple_sources.assign(DATA_BASE=p) for p in periods]), {}, "C1", periods)
+    sources = pd.concat([simple_sources, records([("1600000000", "Crédito", 100)])])
+    analysis = build_analysis(pd.concat([sources.assign(DATA_BASE=p) for p in periods]), {}, "C1", periods)
     add_nim_rows(analysis, {"202412": 40.0})
     sheet, rows = analysis.sheets["DRE"], analysis.rows["DRE"]
     assert rows["nim_gross"] == rows["net"] + 1 and rows["nim_after_pdd"] == rows["net"] + 2
@@ -385,7 +429,7 @@ def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
     wb = load_workbook(BytesIO(render_xlsx(analysis)))
     assert "AVERAGE" in wb["DRE"][f"E{rows['nim_gross']}"].value
     # A nota desce sem cobrir as métricas: nenhuma mesclagem pode ocupar suas linhas.
-    assert wb["DRE"][f"C{rows['nim_after_pdd']}"].value is not None
+    assert wb["DRE"][f"C{rows['nim_after_pdd']}"].value is None
     merged = [m for m in wb["DRE"].merged_cells.ranges if m.min_row > 6]
     assert all(m.min_row > rows["nim_after_pdd"] for m in merged)
 

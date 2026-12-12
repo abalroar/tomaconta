@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from grandes_bancos.gdes import exportar, extrair, quadros
+from grandes_bancos.gdes import mascara, vistas
 from grandes_bancos.gdes import painel as PN
 
 FIXTURE = yaml.safe_load((Path(__file__).parent / "slide_painel.yaml").read_text(encoding="utf-8"))
@@ -48,9 +49,14 @@ def test_confere_com_o_slide(slide):
     assert documentadas - achadas == set(), f"passaram a bater (atualize a tabela): {sorted(documentadas - achadas)}"
 
 
-def test_banco_em_foco_confere_em_todo_ponto(slide):
-    for chave in ("npl90_pf", "npl90_mpme", "cc_pb", "cobertura_npl90"):
+def test_banco_em_foco_respeita_a_cobertura_das_safras(slide, base):
+    for chave in ("npl90_pf", "npl90_mpme"):
         assert not any(c == chave and b == "bradesco" for c, b, _ in _divergencias(slide)), chave
+    revisada = PN.montar(base, ["bradesco"], "bradesco", "2T25", 12, "revisada")
+    for chave in ("cc_pb", "cobertura_npl90"):
+        assert slide.valores[chave]["bradesco"] == [None] * 12
+        assert not any(c == chave and b == "bradesco" for c, b, _ in _divergencias(revisada)), chave
+    assert slide.valores["cc_pb"]["bb"][-1] is None
 
 
 def test_ausencia_fica_none_e_nao_zero(base):
@@ -95,6 +101,32 @@ def test_modo_original_guarda_o_divulgado_na_epoca(base):
     orig = PN.montar(base, ["bb"], "bb", "2T25", 4, "original").valores["renegociada"]["bb"][-1]
     rev = PN.montar(base, ["bb"], "bb", "2T25", 4, "revisada").valores["renegociada"]["bb"][-1]
     assert round(orig) == 74 and rev > orig                           # o BB reapresentou o 2T25 depois
+
+
+def test_original_respeita_primeira_aparicao_de_cada_item(base):
+    colunas = ["3T25", "4T25", "FY2025"]
+    original = mascara.montar(base, colunas, "original")["santander"]
+    revisada = mascara.montar(base, colunas, "revisada")["santander"]
+    assert original["3T25"]["lucro_liquido"] is None
+    assert revisada["3T25"]["lucro_liquido"] == pytest.approx(4.009, abs=.0005)
+    assert original["4T25"]["lucro_liquido"] is not None
+    assert original["FY2025"]["lucro_liquido"] is not None
+    vista = vistas.resultado(vistas.Dados(base).com(["santander"]), colunas, "original")
+    lucro = next(l for l in vista.tabela.linhas if l.rotulo == "Lucro Líquido Gerencial")
+    assert vistas.texto(lucro.cels[0], vista.tabela.vazio) == "N/D"
+
+
+def test_painel_original_nao_importa_celulas_futuras():
+    base = [extrair.Registro("bb", "renegociada", "2T25", 10, "3T25", "RI")]
+    original = PN.montar(base, ["bb"], "bb", "2T25", 1, "original")
+    revisada = PN.montar(base, ["bb"], "bb", "2T25", 1, "revisada")
+    assert original.valores["renegociada"]["bb"] == [None]
+    assert revisada.valores["renegociada"]["bb"] == [10]
+
+
+def test_total_original_exige_todos_os_bancos_com_abertura(slide):
+    assert slide.valores["renegociada"]["santander"] == [None] * 12
+    assert slide.total("renegociada") == [None] * 12
 
 
 def test_escala_do_eixo():

@@ -20,7 +20,7 @@ _SOBRESCRITO = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 def fmt(v, formato: str) -> str:
     if v is None or (isinstance(v, float) and v != v):
-        return "–"
+        return "N/D"
     br = lambda s: s.replace(",", "§").replace(".", ",").replace("§", ".").replace("-", "−")
     if formato == "mi":
         return br(f"{v:,.0f}")
@@ -51,7 +51,6 @@ class Tab:
     linhas: list[Linha]
     grupos: list[tuple[str, int]] = field(default_factory=list)   # (nome da instituição, nº de colunas)
     chaves: list[str | None] = field(default_factory=list)        # chave de cada grupo (cor do cabeçalho)
-    vazio: str = "–"
 
 
 @dataclass
@@ -78,7 +77,7 @@ class Vista:
 
 def texto(c: Cel | None) -> str:
     if c is None or c.v is None:
-        return "–"
+        return "N/D"
     if isinstance(c.v, str):
         return c.v
     return fmt(c.v, c.f)
@@ -135,8 +134,8 @@ def _linhas(d: Dados, chaves: list[str], colunas: list[Coluna], blocos: list[str
 
 def _fonte(d: Dados) -> str:
     return ("Fonte: IF.data/BCB (API Olinda ou, quando ela cai, os arquivos do site, com os mesmos valores), "
-            "conglomerado prudencial, visão " + d.modo + ". Leiaute COSIF antigo até dez/24 e "
-            "da Res. 4.966 a partir de mar/25; \"–\" quando a linha não existe no leiaute ou não foi publicada.")
+            "conglomerado prudencial, visão " + d.modo + ". Capital regulatório pelo Relatório 5. Leiaute COSIF antigo até dez/24 e "
+            "da Res. 4.966 a partir de mar/25; \"N/D\" (célula vazia no Excel) quando a linha não existe no leiaute ou não foi publicada.")
 
 
 def _lacunas(chaves: list[str], periodos: set[str]) -> list[str]:

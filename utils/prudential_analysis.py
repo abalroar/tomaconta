@@ -20,6 +20,11 @@ COSIF_METHOD_URL = "https://dadosabertos.bcb.gov.br/dataset/ifs-balancetes"
 DRE_WINDOW_NOTE = "DRE acumulada no ano. Em setembro, jan–set = jan–jun + jul–set. Sem base de resultado em uma das duas competências, o acumulado fica N/D."
 ND = "N/D"
 INTERMEDIATION_FIELD = "Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j)"
+INTERMEDIATION_ROWS = {
+    "revenue": ("credit", "leasing", "sale", "tvm", "other_inter"),
+    "expenses": ("funding", "other_funding"),
+    "provision": ("provision",),
+}
 MONEY = '#,##0;[Red]-#,##0;0'
 PCT = '0%;[Red]-0%;0%'
 
@@ -447,22 +452,39 @@ class Builder:
                 labels[p] = f"COSIF {self.result_doc} · jan–jun + jul–{month}"
         s=self.header("DRE",labels)
         definitions=dre_definitions(self.overrides)
+        coverage = {}
         for id,label,style,rule in definitions:
             row=self.add_row(s,id,label,style)
             for i,p in enumerate(self.a.periods):
                 c=col_name(3+i*2)
                 if rule is not None:
-                    terms=[(r,k) for q in self._ytd_periods(p) for prefix,k in rule for r in self.account(q,self.result_doc,prefix)]
+                    by_period = {q: [(r,k) for prefix,k in rule for r in self.account(q,self.result_doc,prefix)]
+                                 for q in self._ytd_periods(p)}
+                    coverage[id,p] = {q for q, items in by_period.items() if any(r.value is not None for r,_ in items)}
+                    terms = [item for items in by_period.values() for item in items]
+                    if id == "provision" and coverage[id,p] != set(by_period):
+                        terms = []
                     self.output[(s.name,id,p)]=self.sum_refs(s,row,c,terms,style)
-        formulas={"revenue":["credit","leasing","sale","tvm","other_inter"],"expenses":["funding","other_funding"],
+        formulas={"revenue":INTERMEDIATION_ROWS["revenue"], "expenses":INTERMEDIATION_ROWS["expenses"],
                   "gross":["revenue","expenses"],"after_pdd":["gross","provision"],
-                  "other_op":["services","admin","people","tax","other_exp","recovery","equity_result","other_rec"],
-                  "operating":["gross","provision","other_op"],"net":["operating","non_op","profit_share","tax_income","other_close"]}
+                  "other_op":["services","admin","people","tax","other_exp","recovery","equity_result","other_rec"]}
         for id,parts in formulas.items():
             row=self.a.rows[s.name][id];style=next(d[2] for d in definitions if d[0]==id)
             for i,p in enumerate(self.a.periods):
                 refs=[self.output[(s.name,x,p)] for x in parts]
-                self.output[(s.name,id,p)]=self.sum_refs(s,row,col_name(3+2*i),refs,style,scale=1,strict=id=="after_pdd")
+                if id in INTERMEDIATION_ROWS or id == "other_op":
+                    # A composição interna pode mudar, mas cada janela deve ter saldo para o grupo.
+                    if set.union(*(coverage[x,p] for x in parts)) != set(self._ytd_periods(p)):
+                        refs = []
+                self.output[(s.name,id,p)]=self.sum_refs(s,row,col_name(3+2*i),refs,style,scale=1,strict=id in {"gross", "after_pdd"})
+        for i, p in enumerate(self.a.periods):
+            # Rubricas de detalhe podem ser inaplicáveis. Os pares sintéticos
+            # publicados fecham o resultado em cada janela, inclusive com saldo zero.
+            for ident, groups in (("operating", ("71", "81")), ("net", ("7", "8"))):
+                refs = self._reported_result(self._ytd_periods(p), groups)
+                self.output[(s.name, ident, p)] = self.sum_refs(
+                    s, self.a.rows[s.name][ident], col_name(3 + 2 * i), refs, "total", strict=True
+                )
         for id,label,style,rule in definitions:
             row=self.a.rows[s.name][id]
             for i,p in enumerate(self.a.periods):
@@ -470,21 +492,15 @@ class Builder:
             if id in {"leasing","other_inter","other_close"} and all(self.output[(s.name,id,p)].value in (None,0) for p in self.a.periods):
                 s.hidden_rows.append(row)
         for i,p in enumerate(self.a.periods):
-            # A full COSIF result is an independent control, never an output plug.
-            raw=self._control_ytd(p,["7","8"],f"Resultado {self.result_doc} acumulado")
             net=self.output[(s.name,"net",p)]
-            self.check("DRE: resultado apresentado x grupos 7 + 8",p,Ref(net.address+"*1000000",None if net.value is None else net.value*1e6),raw)
+            classified = self._classified_result(self._ytd_periods(p), definitions, f"{p} · composição acumulada")
+            self.check("DRE: resultado da composição x grupos 7 + 8", p, classified,
+                       Ref(net.address+"*1000000",None if net.value is None else net.value*1e6))
             # O Rel. 4 publica a janela do semestre: a comparação usa essa mesma janela.
-            window=self._control(p,self.result_doc,["7","8"],f"Resultado {self.result_doc} na janela do Rel. 4")
+            window = self._result_window(p)
             if p in self.ytd_base and p in self.result_periods:
                 # Reconcile the standalone second-semester window even when June is absent.
-                terms = [(r, sign) for _, _, style, rule in definitions if rule and style != "detail"
-                         for prefix, sign in rule for r in self.account(p, self.result_doc, prefix)]
-                audit = self.a.sheets["Mapa COSIF"]
-                row = self.map_row
-                self.map_row += 1
-                audit.put(f"D{row}", f"{p} · composição do resultado desde julho")
-                classified = self.sum_refs(audit, row, "I", terms, scale=1)
+                classified = self._classified_result([p], definitions, f"{p} · composição do resultado desde julho")
                 self.check("DRE: composição da janela x grupos 7 + 8", p, classified, window,
                            note="Contas de resultado da própria competência, desde julho.")
             report=self.metric(p,"dre",["Lucro Líquido (z) = (w) + (x) + (y)","Lucro Líquido (aa) = (x) + (y) + (z)","Lucro Líquido (j) = (g) + (h) + (i)"])
@@ -496,9 +512,14 @@ class Builder:
 
     def _window_after_pdd(self,p,definitions):
         """Intermediação após provisão só na janela da competência, em R$ milhões."""
-        parts={"credit","leasing","sale","tvm","other_inter","funding","other_funding","provision"}
-        values=[r.value*k for id,_,_,rule in definitions if id in parts and rule for prefix,k in rule for r in self.account(p,self.result_doc,prefix) if r.value is not None]
-        return sum(values)/1e6 if values else None
+        total = 0.0
+        for parts in INTERMEDIATION_ROWS.values():
+            values = [r.value * k for ident, _, _, rule in definitions if ident in parts
+                      for prefix, k in rule for r in self.account(p, self.result_doc, prefix) if r.value is not None]
+            if not values:
+                return None
+            total += sum(values)
+        return total / 1e6
 
     def _ytd_periods(self,p):
         """Competências que compõem o acumulado; sem junho ou sem o mês, a DRE fica N/D em vez de parcial."""
@@ -508,12 +529,33 @@ class Builder:
         # Sem o mês, a soma repetiria junho como se fosse a competência pedida.
         return [base,p] if {base,p} <= self.result_periods else []
 
-    def _control_ytd(self,p,prefixes,label):
-        s=self.a.sheets["Mapa COSIF"]
-        row=self.map_row;self.map_row+=1
-        for j,val in enumerate([self.a.code,p,self.result_doc,label,"","Controle reportado","Soma de grupos independentes",""],1):s.put(f"{col_name(j)}{row}",val)
-        refs=[r for q in self._ytd_periods(p) for prefix in prefixes for r in self.account(q,self.result_doc,prefix)]
-        return self.sum_refs(s,row,"I",refs,scale=1)
+    def _reported_result(self, periods, groups):
+        """Exige os dois totais publicados por janela. Abertura parcial não supre o total."""
+        refs = []
+        for period in periods:
+            index = self.indexes.get((period, self.result_doc))
+            if index is None or any(group not in index.by_stem for group in groups):
+                return []
+            for group in groups:
+                refs.extend(self.account(period, self.result_doc, group))
+        return refs
+
+    def _result_window(self, period):
+        sheet = self.a.sheets["Mapa COSIF"]
+        row = self.map_row
+        self.map_row += 1
+        sheet.put(f"D{row}", f"{period} · resultado {self.result_doc} na janela do Rel. 4")
+        return self.sum_refs(sheet, row, "I", self._reported_result([period], ("7", "8")), scale=1, strict=True)
+
+    def _classified_result(self, periods, definitions, label):
+        """Confronta as rubricas mapeadas com o resultado dos grupos 7 e 8."""
+        terms = [(ref, sign) for p in periods for _, _, style, rule in definitions if rule and style != "detail"
+                 for prefix, sign in rule for ref in self.account(p, self.result_doc, prefix)]
+        sheet = self.a.sheets["Mapa COSIF"]
+        row = self.map_row
+        self.map_row += 1
+        sheet.put(f"D{row}", label)
+        return self.sum_refs(sheet, row, "I", terms, scale=1)
 
     def _control(self,p,doc,prefixes,label):
         s=self.a.sheets["Mapa COSIF"]
@@ -727,7 +769,7 @@ class Builder:
             "Mapa: código exato, depois conta sintética ou fronteira de contas-filhas sem sobreposição. A descrição original permanece nos dados.",
             "Hierarquia: os totalizadores 3.9.9.99.99 e 9.9.9.99.99 não são filhas dos grupos de compensação 3 e 9 (BCB, Críticas COSIF, regra G7). Permanecem nos dados brutos.",
             "Reclassificações: cartão pós-pago e sua provisão em Crédito; TVM livres em Ativos Líquidos; TVM vinculados em linha própria.",
-            "Histórico: a estrutura COSIF muda em 2025. Detalhes não publicados no regime anterior ficam N/D; resultados agregados seguem as contas disponíveis.",
+            "A DRE usa os grupos 7.1 e 8.1 para o resultado operacional e os grupos 7 e 8 para o líquido. Cada janela requer os dois saldos publicados. A composição por rubricas é conferida separadamente.",
             "DRE: pessoal e tributos segregados das despesas administrativas; D&A incluída em administração. Venda e recuperação segregadas de outras receitas/despesas.",
             "Ausência de conta permanece N/D. Somas de ramos disponíveis são confrontadas com os grupos reportados em Validações.",
             "Carteira: Rel. 16 inclui C1–C5, não informada/não aplicável, exterior e não individualizado. Componentes negativos reportados são preservados.",

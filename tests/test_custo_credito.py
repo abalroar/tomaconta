@@ -136,8 +136,8 @@ def test_regra_de_anualizacao_por_trimestre(periodo):
     assert math.isclose(float(valores[periodo]), esperado, rel_tol=TOL)
 
 
-def test_numerador_usa_valor_absoluto():
-    """PDD publicada como negativa e como positiva devem gerar o mesmo custo."""
+def test_reversao_reduz_o_custo_de_credito():
+    """O custo é positivo para despesa e negativo para reversão."""
     negativa, _ = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4), _df_principal(), df_ativo=_df_ativo()
     )
@@ -146,7 +146,7 @@ def test_numerador_usa_valor_absoluto():
     )
     assert math.isclose(
         float(_custo_credito(negativa)["1/2025"]),
-        float(_custo_credito(positiva)["1/2025"]),
+        -float(_custo_credito(positiva)["1/2025"]),
         rel_tol=TOL,
     )
 
@@ -168,7 +168,7 @@ def test_nd_quando_junho_ausente():
     assert pd.isna(valores["4/2025"])
 
 
-@pytest.mark.parametrize("carteira", [0.0, float("nan")])
+@pytest.mark.parametrize("carteira", [-10.0, 0.0, float("nan")])
 def test_nd_quando_carteira_zero_ou_ausente(carteira):
     df_resultado, _ = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4),
@@ -207,14 +207,19 @@ def test_nd_quando_instituicao_nao_tem_carteira_no_relatorio_2():
 # ------------------------------------------------------------ denominador
 
 
-def test_fallback_para_carteira_do_principal_sem_relatorio_2():
+def test_visao_prudencial_recusa_carteira_generica_sem_relatorio_2():
     df_resultado, stats = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4),
         _df_principal(carteira=[200.0] * 4),
         df_ativo=None,
     )
-    assert stats.carteira_fonte == "fallback_principal:Carteira de Crédito"
-    assert math.isclose(float(_custo_credito(df_resultado)["1/2025"]), 0.04, rel_tol=TOL)
+    assert stats.carteira_fonte == "indisponivel"
+    assert pd.isna(_custo_credito(df_resultado)["1/2025"])
+
+
+def test_carteira_sem_competencia_nao_assume_layout_vcb():
+    ativo = _df_ativo().assign(Período="inválido")
+    assert _resolve_carteira_credito_bruta_series(ativo).isna().all()
 
 
 def test_sem_carteira_em_nenhuma_fonte_resulta_em_nd():
@@ -349,3 +354,31 @@ def test_boot_nao_depende_de_simbolo_novo_no_pacote():
         for alias in node.names
     }
     assert "METRIC_CUSTO_CREDITO" not in importados_do_pacote
+
+
+@pytest.mark.parametrize("mesmo_codigo", [True, False])
+def test_dre_reune_saldos_por_codigo_no_ytd_e_na_media_de_captacoes(mesmo_codigo):
+    from utils.ifdata_cache.critical_screens import _build_dre_ratios_lookup
+
+    periodos = PERIODOS[:3]
+    dre = _df_dre(periodos=periodos, f3=[-1., -4., -2.])
+    principal = _df_principal(periodos=periodos)
+    ativo = _df_ativo(periodos=periodos)
+    for df in (dre, principal, ativo):
+        df["CodInst"] = ["C1234567", "C1234567", "C1234567" if mesmo_codigo else "C0000012"]
+        if mesmo_codigo:
+            df.loc[2, "Instituição"] = "Banco B"
+    principal["Captações"] = [100., 200., 300.]
+    resultado, _ = build_derived_metrics(dre, principal, df_ativo=ativo)
+    setembro = resultado[resultado["Período"] == "3/2025"].set_index("Métrica").Valor
+    memoria = next(linha for (_, periodo), linha in _build_dre_ratios_lookup(dre, principal, {}).items()
+                   if periodo == "3/2025")
+    if mesmo_codigo:
+        assert setembro[METRIC_CUSTO_CREDITO] == pytest.approx(.08)
+        assert setembro["Desp Captação / Captação"] == pytest.approx((2 * 12 / 9) / 200)
+        assert memoria["Trace::Desp Captação::Captações Média YTD"] == pytest.approx(200.)
+        assert memoria["Trace::Custo de Crédito::PDD Crédito YTD"] == pytest.approx(-6.)
+    else:
+        assert pd.isna(setembro[METRIC_CUSTO_CREDITO])
+        assert pd.isna(setembro["Desp Captação / Captação"])
+        assert memoria["Trace::Desp Captação::Captações Média YTD"] == pytest.approx(300.)

@@ -27,6 +27,8 @@ from typing import Dict, List, Optional
 import pandas as pd
 import requests
 
+from .availability import api_period_to_display
+
 # Configuração de logging
 logger = logging.getLogger("ifdata_extractor")
 
@@ -106,6 +108,23 @@ CAMPOS_CAPITAL = {
     "Índice de Imobilização (p)": "Índice de Imobilização Capital",
     "Patrimônio de Referência para Comparação com o RWA (e)": "Patrimônio de Referência",
     "Patrimônio de Referência para Comparação com o RWA": "Patrimônio de Referência",
+}
+
+
+# Contas do Relatório 5 comuns aos leiautes (i) e (j). O nome impresso muda
+# entre safras. A compatibilidade por rótulo atende também ao Olinda legado.
+CONTAS_CAPITAL = {
+    79645: "Capital Principal",
+    79646: "Capital Complementar",
+    79647: "Patrimônio de Referência Nível I",
+    79648: "Capital Nível II",
+    79649: "Patrimônio de Referência",
+    79659: "Índice de Capital Principal",
+    79660: "Índice de Capital Nível I",
+    79661: "Razão de Alavancagem",
+    79662: "Índice de Imobilização Capital",
+    79664: "Índice de Basileia Capital",
+    79665: "RWA Total",
 }
 
 
@@ -292,14 +311,10 @@ def periodo_api_para_exibicao(periodo_api: str) -> str:
     Returns:
         "4/2023" (trimestre 4 de 2023)
     """
-    ano = periodo_api[:4]
-    mes = periodo_api[4:6]
-
-    # Mapear mês para trimestre
-    trimestre_map = {"03": "1", "06": "2", "09": "3", "12": "4"}
-    trimestre = trimestre_map.get(mes, "1")
-
-    return f"{trimestre}/{ano}"
+    periodo = api_period_to_display(periodo_api)
+    if not periodo:
+        raise ValueError(f"Competência IF.data inválida: {periodo_api!r}")
+    return periodo
 
 
 # =============================================================================
@@ -371,7 +386,9 @@ def extrair_resumo(
     df_pivot["Período"] = periodo_api_para_exibicao(periodo)
 
     # 8. Calcular métricas derivadas
-    df_pivot = _calcular_metricas_derivadas(df_pivot, periodo)
+    df_pivot = _calcular_metricas_derivadas(
+        df_pivot, periodo, individual=tipo_instituicao == TIPO_INSTITUICAO_INDIVIDUAL,
+    )
 
     # 9. Remover CodInst quando não for necessário preservar chave estável
     if not manter_codinst and "CodInst" in df_pivot.columns:
@@ -394,32 +411,16 @@ def extrair_resumo(
 
 
 
-def _calcular_metricas_derivadas(df: pd.DataFrame, periodo: str) -> pd.DataFrame:
-    """Calcula métricas derivadas (ROE, ratios, etc.)."""
+def _calcular_metricas_derivadas(
+    df: pd.DataFrame, periodo: str, *, individual: bool = False,
+) -> pd.DataFrame:
+    """Extrai uma competência. Acumulados incompletos aguardam o histórico."""
+    from .derived_metrics import atualizar_resultado_resumo
+
     df = df.copy()
-
-    # Lucro Líquido Acumulado YTD
-    if "Lucro Líquido" in df.columns:
-        mes = periodo[4:6]
-        mes_int = int(mes) if str(mes).isdigit() else None
-        fator = 12 / mes_int if mes_int else 1
-        df["Lucro Líquido Acumulado YTD"] = df["Lucro Líquido"]
-        # Nota: o Lucro Líquido já vem acumulado do BCB
-
-    # ROE Acumulado YTD Anualizado (%)
-    if "Lucro Líquido" in df.columns and "Patrimônio Líquido" in df.columns:
-        mes = periodo[4:6]
-        mes_int = int(mes) if str(mes).isdigit() else None
-        fator = 12 / mes_int if mes_int else 1
-
-        # ROE = (Lucro / PL) * fator_anualização
-        # Armazenado como decimal (0-1), não percentual
-        df["ROE Ac. YTD an. (%)"] = df.apply(
-            lambda row: (row["Lucro Líquido"] / row["Patrimônio Líquido"] * fator)
-            if pd.notna(row["Patrimônio Líquido"]) and row["Patrimônio Líquido"] != 0
-            else None,
-            axis=1
-        )
+    if "Período" not in df:
+        df["Período"] = periodo_api_para_exibicao(periodo)
+    df = atualizar_resultado_resumo(df, individual=individual)
 
     # Crédito/Captações (%)
     if "Carteira de Crédito" in df.columns and "Captações" in df.columns:
@@ -448,7 +449,7 @@ def _calcular_metricas_derivadas(df: pd.DataFrame, periodo: str) -> pd.DataFrame
             axis=1
         )
 
-    # O IF.data informa razões em decimal, inclusive acima de 100%.
+    # As razões do IF.data já vêm em decimal e podem ultrapassar 100%.
     for col in ["Índice de Basileia", "Índice de Imobilização"]:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -486,11 +487,14 @@ def extrair_capital(
     if "NomeColuna" in df_val.columns:
         df_val["NomeColuna"] = df_val["NomeColuna"].apply(_normalizar_nome_coluna)
 
-    # Criar mapeamento normalizado para filtrar e renomear
-    campos_api_normalizados = {_normalizar_nome_coluna(k): v for k, v in CAMPOS_CAPITAL.items()}
-
-    # Filtrar campos desejados
-    df_filtrado = df_val[df_val["NomeColuna"].isin(campos_api_normalizados.keys())].copy()
+    campos = df_val["NomeColuna"].map(CAMPOS_CAPITAL)
+    if "Conta" in df_val:
+        codigos = pd.to_numeric(df_val["Conta"], errors="coerce")
+        campos = codigos.map(CONTAS_CAPITAL).fillna(campos)
+    df_filtrado = df_val.loc[campos.notna()].copy()
+    df_filtrado["NomeColuna"] = campos.loc[df_filtrado.index]
+    if df_filtrado.duplicated(["CodInst", "NomeColuna"]).any():
+        raise ValueError("Mais de uma conta para a mesma métrica de capital no Relatório 5.")
 
     if df_filtrado.empty:
         logger.warning(f"Nenhum campo de capital encontrado para {periodo}")
@@ -509,10 +513,6 @@ def extrair_capital(
     ).reset_index()
     df_pivot.columns.name = None
 
-    # Renomear colunas usando o mapeamento normalizado
-    rename_map = {k: v for k, v in campos_api_normalizados.items() if k in df_pivot.columns}
-    df_pivot = df_pivot.rename(columns=rename_map)
-
     # Adicionar nomes
     from .institution_registry import attach_institution_names
     df_pivot = attach_institution_names(df_pivot, df_cad, periodo)
@@ -520,7 +520,7 @@ def extrair_capital(
     # Adicionar período
     df_pivot["Período"] = periodo_api_para_exibicao(periodo)
 
-    # Os índices do relatório 5 seguem a mesma unidade do Resumo.
+    # As razões do IF.data já vêm em decimal e podem ultrapassar 100%.
     for col in ["Índice de Capital Principal", "Índice de Capital Nível I",
                 "Índice de Basileia Capital", "Razão de Alavancagem",
                 "Índice de Imobilização Capital"]:

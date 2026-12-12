@@ -8,6 +8,8 @@ de grandeza e o botão Exportar no canto. As séries saem de
 """
 from __future__ import annotations
 
+import logging
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -155,6 +157,13 @@ def _figura(
     sufixo: str = "", secundarias: tuple[str, ...] = (), eixo_direito: str = "",
     faixa: tuple[float, float] | None = None, formato: tuple[str, float] | None = None,
 ) -> go.Figure:
+    # Plotly recebe os pontos do eixo. Os dois exportadores partem desta mesma unidade.
+    if sufixo == "%" or eixo == "p.p.":
+        wide = wide * 100
+        if faixa is not None:
+            faixa = (faixa[0] * 100, faixa[1] * 100)
+        if formato is None:
+            formato = ("0.0%", 0.01)
     fig = line_figure(
         wide, list(wide.columns), title=titulo, y_title=eixo, decimals=decimais, suffix=sufixo,
         compacto=True, secundarios=[s for s in secundarias if s in wide.columns],
@@ -238,19 +247,30 @@ def cards_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Ca
     return cards
 
 
-def conclusao_visao_geral(series: Mapping[str, pd.DataFrame]) -> str:
-    qtd = P.nucleo_por_grupo(series.get("nucleo_tri_quantidade", pd.DataFrame()))
-    val = P.nucleo_por_grupo(series.get("nucleo_tri_valor", pd.DataFrame()))
-    if qtd.empty or val.empty or "Pix" not in qtd.columns:
+def _ultima_data_comum(a: pd.DataFrame, b: pd.DataFrame, coluna: str) -> pd.Timestamp | None:
+    if coluna not in a or coluna not in b:
+        return None
+    datas = a[coluna].dropna().index.intersection(b[coluna].dropna().index)
+    return None if datas.empty else datas.max()
+
+
+def conclusao_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    mensal = op.frequencia == "Mensal"
+    qtd = _janela(_nucleo(series, op, "quantidade"), op, mensal)
+    val = _janela(_nucleo(series, op, "valor"), op, mensal)
+    participacoes = P.participacao(qtd)
+    data = _ultima_data_comum(participacoes, val, "Pix")
+    if data is None:
         return ""
-    data = qtd.index.max()
     q, v = qtd.loc[data], val.loc[data]
-    parte = q["Pix"] / q.sum() * 100
-    texto = (f"No {P.rotulo_trimestre(data)}, o Pix fez <b>{formatar_numero(q['Pix'], 1)}&nbsp;bi de "
-             f"transações</b>, {formatar_numero(parte, 0)}% do total, e movimentou "
+    parte = participacoes.loc[data, "Pix"] * 100
+    periodo = _rotulo_periodo(data, trimestral=not mensal)
+    texto = (f"Em {periodo}, o Pix fez <b>{formatar_numero(q['Pix'], 1)}&nbsp;bi de "
+             f"transações</b>, {formatar_numero(parte, 2)}% da seleção, e movimentou "
              f"R$&nbsp;{formatar_numero(v['Pix'], 1)}&nbsp;tri")
     if "Cartões" in q.index and pd.notna(q["Cartões"]):
-        texto += f"; os cartões somaram {formatar_numero(q['Cartões'], 1)}&nbsp;bi de transações"
+        texto += f". Os cartões somaram {formatar_numero(q['Cartões'], 1)}&nbsp;bi de transações"
     return texto + "."
 
 
@@ -300,15 +320,16 @@ def cards_cartoes(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Card]:
     return cards
 
 
-def conclusao_cartoes(series: Mapping[str, pd.DataFrame]) -> str:
-    mdr, inter = series.get("mdr", pd.DataFrame()), series.get("intercambio", pd.DataFrame())
-    if mdr.empty or inter.empty or "Crédito" not in mdr.columns:
+def conclusao_cartoes(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    mdr, inter = _janela(series.get("mdr"), op), _janela(series.get("intercambio"), op)
+    data = _ultima_data_comum(mdr, inter, "Crédito")
+    if data is None:
         return ""
-    data = min(mdr["Crédito"].dropna().index.max(), inter["Crédito"].dropna().index.max())
     m, i = mdr.loc[data, "Crédito"], inter.loc[data, "Crédito"]
     return (f"No {P.rotulo_trimestre(data)}, o MDR médio do cartão de crédito foi "
-            f"<b>{formatar_numero(m, 2)}%</b> e o intercâmbio, {formatar_numero(i, 2)}%: "
-            f"sobram {formatar_numero(m - i, 2)}&nbsp;p.p. ao credenciador, que ainda paga a bandeira.")
+            f"<b>{formatar_numero(100 * m, 2)}%</b> e o intercâmbio, {formatar_numero(100 * i, 2)}%: "
+            f"sobram {formatar_numero(100 * (m - i), 2)}&nbsp;p.p. ao credenciador, que ainda paga a bandeira.")
 
 
 # ---------------------------------------------------------------------------
@@ -353,17 +374,18 @@ def cards_canais(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Card]:
     return cards
 
 
-def conclusao_canais(series: Mapping[str, pd.DataFrame]) -> str:
-    qtd = P.participacao(series.get("canais|Transações financeiras|quantidade", pd.DataFrame()))
-    val = P.participacao(series.get("canais|Transações financeiras|valor", pd.DataFrame()))
-    if qtd.empty or val.empty or "Celular" not in qtd.columns:
+def conclusao_canais(series: Mapping[str, pd.DataFrame], op: Opcoes | None = None) -> str:
+    op = op or Opcoes()
+    qtd = P.participacao(_janela(series.get(f"canais|{op.produto}|quantidade"), op))
+    val = P.participacao(_janela(series.get(f"canais|{op.produto}|valor"), op))
+    data = _ultima_data_comum(qtd, val, "Celular")
+    if data is None:
         return ""
-    data = qtd.index.max()
-    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(qtd.loc[data, 'Celular'], 1)}% das "
-             f"transações financeiras</b> passaram pelo celular, que respondeu por "
-             f"{formatar_numero(val.loc[data, 'Celular'], 1)}% do valor")
+    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(100 * qtd.loc[data, 'Celular'], 1)}% "
+             f"das operações em {op.produto}</b> passaram pelo celular, que respondeu por "
+             f"{formatar_numero(100 * val.loc[data, 'Celular'], 1)}% do valor")
     if "Agências" in val.columns and pd.notna(val.loc[data, "Agências"]):
-        texto += f"; as agências ainda concentram {formatar_numero(val.loc[data, 'Agências'], 1)}% do valor"
+        texto += f". As agências concentraram {formatar_numero(100 * val.loc[data, 'Agências'], 1)}% do valor"
     return texto + "."
 
 
@@ -438,18 +460,25 @@ def excel(cards: list[Card]) -> bytes:
                 linhas[nome] = pd.Series(list(trace.y), index=pd.to_datetime(list(trace.x)),
                                          dtype="float64").dropna()
             quadro = pd.DataFrame(linhas).sort_index().T
+            percentual = card.unidade.startswith("%")
+            if percentual:
+                quadro /= 100
             quadro.columns = [_rotulo_periodo(d, card.trimestral) for d in quadro.columns]
             quadro.index.name = f"{card.titulo} ({card.unidade})"
-            nome_aba = card.titulo[:31]
-            while nome_aba in usados:
-                nome_aba = nome_aba[:28] + f" {len(usados)}"
-            usados.add(nome_aba)
+            base = re.sub(r"[:\\/?*\[\]]", " ", card.titulo).strip(" '") or "Série"
+            nome_aba = base[:31].rstrip(" '")
+            numero = 1
+            while nome_aba.casefold() in usados:
+                numero += 1
+                sufixo = f" {numero}"
+                nome_aba = base[:31 - len(sufixo)] + sufixo
+            usados.add(nome_aba.casefold())
             quadro.to_excel(escritor, sheet_name=nome_aba)
             planilha = escritor.sheets[nome_aba]
             planilha.column_dimensions["A"].width = 34
             for linha in planilha.iter_rows(min_row=2, min_col=2):
                 for celula in linha:
-                    celula.number_format = "#,##0.00"
+                    celula.number_format = "0.00%" if percentual else "#,##0.00"
     return buffer.getvalue()
 
 
@@ -544,6 +573,23 @@ def _grade(cards: list[Card]) -> None:
                     st.caption(f"Dados até {_rotulo_periodo(max(datas), card.trimestral)}")
 
 
+def _carregar_series(cache) -> tuple[dict[str, pd.DataFrame], list[str]]:
+    bases = {}
+    falhas = []
+    for chave in DATASETS:
+        try:
+            resultado = cache.carregar() if chave == "nucleo_trimestral" else cache.carregar_dataset(chave)
+        except Exception as exc:
+            logging.getLogger(__name__).exception("Falha ao carregar %s", chave)
+            falhas.append(f"{chave} ({type(exc).__name__})")
+            continue
+        if resultado.sucesso and resultado.dados is not None:
+            bases[chave] = resultado.dados
+        else:
+            falhas.append(f"{chave} ({resultado.mensagem})")
+    return montar_series(bases), falhas
+
+
 def render(api) -> None:
     get_cache_manager = api["get_cache_manager"]
     revision_cache_data = api["revision_cache_data"]
@@ -557,24 +603,21 @@ def render(api) -> None:
     render_module_help(CHAVE)
 
     @revision_cache_data(ttl=1800, show_spinner="Carregando as estatísticas de pagamentos...")
-    def _series(cache_token: str) -> dict[str, pd.DataFrame]:
+    def _series(cache_token: str) -> tuple[dict[str, pd.DataFrame], list[str]]:
         manager = get_cache_manager()
         cache = manager.get_cache("spb_meios_pagamento") if manager else None
         if cache is None:
-            return {}
-        bases = {}
-        for chave in DATASETS:
-            try:
-                resultado = cache.carregar() if chave == "nucleo_trimestral" else cache.carregar_dataset(chave)
-            except Exception:
-                continue
-            if resultado.sucesso and resultado.dados is not None:
-                bases[chave] = resultado.dados
-        return montar_series(bases)
+            return {}, ["cache de pagamentos indisponível"]
+        return _carregar_series(cache)
 
-    series = _series(_cache_version_token("spb_meios_pagamento"))
+    token = _cache_version_token("spb_meios_pagamento")
+    series, falhas = _series(token)
+    if falhas:
+        st.warning("Falha ao carregar dados de pagamentos — " + ", ".join(falhas))
+        _series.clear(token)
     if not series or all(w.empty for w in series.values()):
-        st.warning("As estatísticas de pagamentos ainda não foram carregadas. Atualize a base em Atualizar Base.")
+        if not falhas:
+            st.warning("As estatísticas de pagamentos ainda não foram carregadas. Atualize a base em Atualizar Base.")
         return
 
     with st.container(key="spb_pagina"):
@@ -584,7 +627,7 @@ def render(api) -> None:
                 st.markdown(METODOLOGIA)
             return
         op = _controles(series, area)
-        conclusao = CONCLUSOES[area](series)
+        conclusao = CONCLUSOES[area](series, op)
         if conclusao:
             st.html(f'<p class="spb-conclusao">{conclusao}</p>')
         cards = CONSTRUTORES[area](series, op)

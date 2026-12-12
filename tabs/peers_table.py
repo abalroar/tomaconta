@@ -247,7 +247,7 @@ def variation_rows(query, key, bank):
                 return f"{value:.4f}".replace(".", ",").replace("-", "−")
             if metric.unit == "%":
                 subtraction = f"{precise(a * 100)}% − {precise(b * 100)}%"
-                formula = f"({subtraction}) × 100" if metric.delta_kind == "bps" else subtraction
+                formula = subtraction
             elif metric.unit == "x":
                 formula = f"{precise(a)}x − {precise(b)}x"
             elif b > 0:

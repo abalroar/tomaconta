@@ -13,7 +13,10 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, 
 import numpy as np
 import pandas as pd
 
-from .availability import display_period_to_api, filter_supported_periods
+from utils.periodos import ano_mes
+
+from .availability import api_period_to_display, display_period_to_api, filter_supported_periods
+from .capital import normalizar_capital
 from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
 from .bloprudencial import load_bloprudencial_df_cached
@@ -24,6 +27,10 @@ from .derived_metrics import (
     _media_captacoes_ytd,
     _prepare_base_dre,
     _prepare_base_principal,
+    normalizar_resultado as _normalize_principal_metrics,
+    custo_credito_assinado,
+    componentes_carteira,
+    CARTEIRA_LEGACY_COLUMNS,
 )
 from .institutions import (
     build_institution_to_conglomerate_map,
@@ -142,6 +149,7 @@ CRITICAL_TRACE_COLUMNS = [
     "InstituiçãoRaw",
     "Trace::PL Dez Ano Anterior",
     "Trace::Fator Anualização",
+    "Trace::Lucro Líquido Semestral",
     "Trace::Ativos Líquidos::Disponibilidades (a)",
     "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)",
     "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)",
@@ -191,6 +199,7 @@ CRITICAL_TRACE_COLUMNS = [
     "Trace::Capital::Capital Principal",
     "Trace::Capital::Capital Complementar",
     "Trace::Capital::Capital Nível II",
+    "Trace::Capital::Patrimônio de Referência",
     "Trace::Capital::RWA Total",
     "Trace::Capital::Índice CET1 Publicado",
     "Trace::Capital::Índice Basileia Publicado",
@@ -481,15 +490,6 @@ def get_critical_screens_runtime_status(
     }
 
 
-def _api_to_display_period(periodo_api: str) -> str:
-    ano = periodo_api[:4]
-    mes = periodo_api[4:6]
-    trimestre = {"03": "1", "06": "2", "09": "3", "12": "4"}.get(mes)
-    if trimestre is not None:
-        return f"{trimestre}/{ano}"
-    return f"{mes}/{ano}"
-
-
 def _pick_col(df: Optional[pd.DataFrame], candidates: Sequence[str]) -> Optional[str]:
     if df is None or df.empty:
         return None
@@ -624,15 +624,16 @@ def _derive_runtime_compatible_metrics(df: pd.DataFrame) -> pd.DataFrame:
     assign_ratio("Inadimplência / Carteira de Crédito", inadimplencia, carteira_bruta)
     assign_ratio("Inadimplência / Carteira Total", inadimplencia_4966, carteira_total_4966)
     assign_ratio("Ativos Problemáticos / Carteira Total", ativos_problematicos_4966, carteira_total_4966)
-    # As duas razões de custo de crédito só são recomponíveis se o bundle legado já
-    # trouxer os traces do Rel. 4. Sem eles a coluna permanece N/D — nunca zero.
-    assign_ratio("Custo de Crédito (%)", pdd_credito_anual, carteira_bruta, abs_num=True)
-    assign_ratio(
-        "Custo de Crédito / Receita de Crédito (%)",
-        pdd_credito_ytd,
-        rec_credito_ytd.mask(rec_credito_ytd <= 0),
-        abs_num=True,
-    )
+    # Slices estreitos podem projetar somente o índice já calculado. Quando
+    # os componentes vêm no recorte, a ausência de um valor impede a divisão.
+    for coluna, trace, base, fluxo, denominador in (
+        ("Custo de Crédito (%)", "Trace::Custo de Crédito::PDD Crédito Anualizada",
+         "Carteira de Crédito Bruta", pdd_credito_anual, carteira_bruta),
+        ("Custo de Crédito / Receita de Crédito (%)", "Trace::Custo de Crédito::PDD Crédito YTD",
+         "Trace::Custo de Crédito::Receita de Crédito YTD", pdd_credito_ytd, rec_credito_ytd),
+    ):
+        if coluna not in out or (trace in out and base in out):
+            out[coluna] = custo_credito_assinado(fluxo, denominador)
     assign_ratio("Ativos Estágio 3 / Carteira de Crédito", estagio3, carteira_bruta)
     assign_ratio("Perda Esperada / Carteira de Crédito Bruta", perda_esperada, carteira_bruta, abs_num=True)
     assign_ratio("Perda Esperada / Carteira de Crédito*", perda_esperada, carteira_bruta, abs_num=True)
@@ -756,38 +757,17 @@ def resolve_carteira_credito_bruta_value(
         _coerce_numeric_value(net_pagamentos_value),
     ]
 
-    legacy_sum = _sum_required_values(legacy_values)
-    vcb_sum = _sum_required_values(vcb_values)
-    net_sum = _sum_required_values(net_values)
-    any_partial = any(any(v is not None for v in values) for values in (legacy_values, vcb_values, net_values))
-
-    if year_ref is not None and year_ref <= 2024:
-        if legacy_sum is not None:
+    campos = componentes_carteira(year_ref)
+    legado = campos == CARTEIRA_LEGACY_COLUMNS
+    if campos:
+        valor = _sum_required_values(legacy_values if legado else vcb_values)
+        if valor is not None:
             return {
-                "value": legacy_sum,
-                "source_kind": "official_legacy_components",
-                "source_field": "Operações de Crédito (d1) + Arrendamento Mercantil a Receber (e1) + Outros Créditos - Líquido de Provisão (f)",
+                "value": valor,
+                "source_kind": "official_legacy_components" if legado else "official_vcb_components",
+                "source_field": " + ".join(campos),
             }
-        if net_sum is not None:
-            return {
-                "value": net_sum,
-                "source_kind": "fallback_net_components",
-                "source_field": "Operações de Crédito (e) + Operações de Arrendamento Financeiro (f) + Outras Operações com Características de Concessão de Crédito (g) + Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-            }
-    else:
-        if vcb_sum is not None:
-            return {
-                "value": vcb_sum,
-                "source_kind": "official_vcb_components",
-                "source_field": "Valor Contábil Bruto (e1) + Valor Contábil Bruto (f1) + Valor Contábil Bruto (g1) + Valor Contábil Bruto (h1)",
-            }
-        if net_sum is not None:
-            return {
-                "value": net_sum,
-                "source_kind": "fallback_net_components",
-                "source_field": "Operações de Crédito (e) + Operações de Arrendamento Financeiro (f) + Outras Operações com Características de Concessão de Crédito (g) + Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-            }
-
+    any_partial = any(v is not None for v in legacy_values + vcb_values + net_values)
     return {
         "value": None,
         "source_kind": "missing_required_component" if any_partial else "missing",
@@ -795,43 +775,12 @@ def resolve_carteira_credito_bruta_value(
     }
 
 
-def _period_part_to_quarter_idx(value) -> Optional[int]:
-    parte_txt = str(value).strip()
-    if parte_txt == "03":
-        return 1
-    if parte_txt == "06":
-        return 2
-    if parte_txt == "09":
-        return 3
-    if parte_txt == "12":
-        return 4
-    try:
-        parte = int(parte_txt)
-    except Exception:
-        return None
-    if parte in (1, 2, 3, 4):
-        return parte
-    if parte == 6:
-        return 2
-    if parte == 9:
-        return 3
-    if parte == 12:
-        return 4
-    return None
-
-
-def _annualization_factor(months) -> float | pd.Series:
-    if isinstance(months, pd.Series):
-        return pd.to_numeric(months, errors="coerce").map(_annualization_factor)
-    if months == 3:
-        return 4.0
-    if months == 6:
-        return 2.0
-    if months == 9:
-        return 12 / 9
-    if months == 12:
-        return 1.0
-    return 12 / months if months and months > 0 else 1.0
+def filtrar_4060(df, documento):
+    """PDD e estágios das telas críticas usam o balancete 4060."""
+    if not documento:
+        return df
+    docs = pd.to_numeric(df[documento].replace({"4.060": "4060", "4.066": "4066"}), errors="coerce")
+    return df.loc[docs.eq(4060)]
 
 
 def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> Dict[str, Dict[str, bool]]:
@@ -844,23 +793,17 @@ def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> 
     if not col_data_base or not col_conta:
         return {}
 
-    df_work = df_bloprudencial.copy()
-    if col_documento:
-        docs = pd.to_numeric(df_work[col_documento], errors="coerce")
-        mask_4060 = docs == 4060
-        if mask_4060.any():
-            df_work = df_work.loc[mask_4060].copy()
-
+    df_work = filtrar_4060(df_bloprudencial, col_documento).copy()
     if df_work.empty:
         return {}
 
-    df_work["_yyyymm"] = df_work[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+    df_work["_yyyymm"] = df_work[col_data_base].map(display_period_to_api)
     df_work["_conta"] = df_work[col_conta].astype(str).str.replace(r"\D", "", regex=True)
     grouped = df_work.groupby("_yyyymm", dropna=False)["_conta"].agg(lambda values: set(values.dropna().tolist()))
 
     out: Dict[str, Dict[str, bool]] = {}
     for yyyymm, contas in grouped.items():
-        if not yyyymm or str(yyyymm) == "None":
+        if pd.isna(yyyymm) or not yyyymm or str(yyyymm) == "None":
             continue
         contas_set = {str(conta) for conta in contas}
         out[str(yyyymm)] = {
@@ -968,78 +911,6 @@ def _validate_critical_screens_semantics(df: Optional[pd.DataFrame]) -> Dict[str
             issues["qualidade_available_without_perda"] = invalid_quality
 
     return issues
-
-
-def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
-    if df is None or df.empty:
-        return df
-
-    out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_idx_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_period_part_to_quarter_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    out["_mes_tmp"] = out["_tri_idx_tmp"].map({1: 3, 2: 6, 3: 9, 4: 12}).fillna(12)
-
-    ll_col = "Lucro Líquido Acumulado YTD"
-    pl_col = "Patrimônio Líquido"
-    if ll_col in out.columns:
-        ll_ytd_ajustado = pd.Series(np.nan, index=out.index, dtype="float64")
-        ll_trimestral = pd.Series(np.nan, index=out.index, dtype="float64")
-        for (_, _), idx in out.groupby(["InstituiçãoKey", "_ano_tmp"], dropna=False, observed=False).groups.items():
-            grupo = out.loc[idx].copy().sort_values("_tri_idx_tmp")
-            raw_map = pd.to_numeric(grupo[ll_col], errors="coerce")
-            raw_map = pd.Series(raw_map.to_numpy(), index=grupo["_tri_idx_tmp"].to_numpy()).to_dict()
-            for row_idx, tri_idx in zip(grupo.index, grupo["_tri_idx_tmp"]):
-                tri = int(tri_idx) if pd.notna(tri_idx) else None
-                ll_db = raw_map.get(tri)
-                if tri is None or pd.isna(ll_db):
-                    continue
-                if tri in (1, 2):
-                    ll_ytd_ajustado.at[row_idx] = float(ll_db)
-                elif tri in (3, 4):
-                    ll_jun = raw_map.get(2)
-                    if pd.notna(ll_jun):
-                        ll_ytd_ajustado.at[row_idx] = float(ll_jun) + float(ll_db)
-                if tri in (1, 3):
-                    ll_trimestral.at[row_idx] = float(ll_db)
-                elif tri == 2:
-                    ll_mar = raw_map.get(1)
-                    if pd.notna(ll_mar):
-                        ll_trimestral.at[row_idx] = float(ll_db) - float(ll_mar)
-                elif tri == 4:
-                    ll_set = raw_map.get(3)
-                    if pd.notna(ll_set):
-                        ll_trimestral.at[row_idx] = float(ll_db) - float(ll_set)
-        out[ll_col] = ll_ytd_ajustado.where(ll_ytd_ajustado.notna(), pd.to_numeric(out[ll_col], errors="coerce"))
-        out["Lucro Líquido Trimestral"] = ll_trimestral
-
-    if {ll_col, pl_col}.issubset(out.columns):
-        ll_num = pd.to_numeric(out[ll_col], errors="coerce")
-        pl_num = pd.to_numeric(out[pl_col], errors="coerce")
-        pl_dez = (
-            out[out["_tri_idx_tmp"] == 4]
-            .dropna(subset=["_ano_tmp"])
-            .sort_values(["InstituiçãoKey", "_ano_tmp", "Período"])
-            .drop_duplicates(subset=["InstituiçãoKey", "_ano_tmp"], keep="last")
-            .set_index(["InstituiçãoKey", "_ano_tmp"])[pl_col]
-        )
-        idx_prev = pd.MultiIndex.from_arrays(
-            [out["InstituiçãoKey"].values, (out["_ano_tmp"] - 1).values],
-            names=["InstituiçãoKey", "_ano_tmp"],
-        )
-        pl_dez_prev = pd.to_numeric(pl_dez.reindex(idx_prev).to_numpy(), errors="coerce")
-        pl_medio = (pl_num + pl_dez_prev) / 2
-        fator_anualizacao = _annualization_factor(out["_mes_tmp"])
-        roe = (fator_anualizacao * ll_num) / pl_medio.where(pl_medio > 0, np.nan)
-        out["ROE Ac. Anualizado (%)"] = roe
-        out["ROE Ac. YTD an. (%)"] = roe
-        out["Trace::PL Dez Ano Anterior"] = pl_dez_prev
-        out["Trace::Fator Anualização"] = fator_anualizacao
-        ll_trimestral = pd.to_numeric(out.get("Lucro Líquido Trimestral"), errors="coerce")
-        roe_tri = (ll_trimestral * 4.0) / pl_medio.where(pl_medio > 0, np.nan)
-        out["ROE trimestral anualizado (%)"] = roe_tri
-
-    return out.drop(columns=["_tri_idx_tmp", "_ano_tmp", "_mes_tmp"], errors="ignore")
 
 
 def _prepare_frame(
@@ -1155,38 +1026,10 @@ def _normalize_bloprud_frame(
         col_data_base = _pick_col(out, ["DATA_BASE", "Data_Base", "data_base"])
         if not col_data_base:
             return pd.DataFrame()
-        periodos_api = out[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-        out["Período"] = periodos_api.map(_api_to_display_period)
+        out["Período"] = out[col_data_base]
 
     def normalize_period_value(value: Any) -> str:
-        if value is None or pd.isna(value):
-            return ""
-
-        text = str(value).strip()
-        if not text:
-            return ""
-
-        numeric_period = re.fullmatch(r"(\d{6})(?:\.0+)?", text)
-        if numeric_period:
-            return _api_to_display_period(numeric_period.group(1))
-
-        api_period = display_period_to_api(text)
-        if api_period:
-            return _api_to_display_period(api_period)
-
-        try:
-            parsed = pd.Timestamp(value)
-        except (TypeError, ValueError, OverflowError):
-            parsed = pd.NaT
-        if pd.notna(parsed):
-            return _api_to_display_period(f"{parsed.year:04d}{parsed.month:02d}")
-
-        period_reference = normalize_period_reference(text)
-        if re.fullmatch(r"\d{6}", period_reference):
-            month = int(period_reference[4:6])
-            if 1 <= month <= 12:
-                return _api_to_display_period(period_reference)
-        return text
+        return api_period_to_display(value) or ""
 
     out["Período"] = out["Período"].map(normalize_period_value)
     periodos_validos = {
@@ -1252,7 +1095,7 @@ def _load_bloprud_periods(base_dir: Path, periodos_display: Sequence[str]) -> pd
         if df_periodo is None or df_periodo.empty:
             continue
         df_periodo = df_periodo.copy()
-        df_periodo["Período"] = _api_to_display_period(periodo_api)
+        df_periodo["Período"] = api_period_to_display(periodo_api)
         dfs.append(df_periodo)
 
     if not dfs:
@@ -1372,15 +1215,12 @@ def _build_bloprud_lookup(df_bloprudencial: Optional[pd.DataFrame], catalog_map:
     if not col_conta or not col_saldo or (not col_nome_inst and not col_nome_congl):
         return {}
 
-    if col_documento:
-        docs = pd.to_numeric(df[col_documento], errors="coerce")
-        mask_4060 = docs == 4060
-        if mask_4060.any():
-            df = df.loc[mask_4060].copy()
-
+    df = filtrar_4060(df, col_documento).copy()
+    if df.empty:
+        return {}
     col_data_base = _pick_col(df, ["DATA_BASE", "Data_Base", "data_base"])
     if col_data_base:
-        df["PeríodoApi"] = df[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+        df["PeríodoApi"] = df[col_data_base].map(display_period_to_api)
     else:
         df["PeríodoApi"] = df["Período"].map(display_period_to_api)
 
@@ -1411,7 +1251,7 @@ def _build_bloprud_lookup(df_bloprudencial: Optional[pd.DataFrame], catalog_map:
     }
     df["_instituicao_canonica"] = nomes_canonicos.map(mapa_canonico).fillna(nomes_canonicos)
     df["InstituiçãoKey"] = df["_instituicao_canonica"].map(normalize_institution_name)
-    df = df[df["InstituiçãoKey"].astype(bool)].copy()
+    df = df[df["InstituiçãoKey"].astype(bool) & df["PeríodoApi"].notna()].copy()
     if df.empty:
         return {}
 
@@ -1478,17 +1318,7 @@ def _build_dre_ratios_lookup(
             df_dre_base, pd.to_numeric(df_dre_base[col_desp_captacao], errors="coerce")
         )
         desp_anualizada = _anualizar_serie_por_periodo(desp_ytd, periodos)
-        df_merge = df_dre_base[["Instituição", "Período"]].copy().merge(
-            df_principal_base,
-            on=["Instituição", "Período"],
-            how="left",
-            suffixes=("", "_principal"),
-        )
-        capt_media_ytd = _media_captacoes_ytd(
-            df_merge["Instituição"],
-            df_merge["Período"],
-            df_merge["Captações"],
-        )
+        capt_media_ytd = _media_captacoes_ytd(df_dre_base, df_principal_base)
         denominador_valido = capt_media_ytd.notna() & (capt_media_ytd != 0)
         ratio_capt = desp_anualizada.where(denominador_valido) / capt_media_ytd.where(denominador_valido)
     else:
@@ -1498,25 +1328,20 @@ def _build_dre_ratios_lookup(
     # tipo de ativo e as duas métricas de custo de crédito permanecem N/D.
     col_pdd_credito = colunas_dre.get("desp_pdd_credito")
     col_rec_credito = colunas_dre.get("rec_credito")
-    if (
-        col_pdd_credito
-        and col_pdd_credito in df_dre_base.columns
-        and col_rec_credito
-        and col_rec_credito in df_dre_base.columns
-    ):
+    if col_pdd_credito and col_pdd_credito in df_dre_base.columns:
         pdd_credito_ytd = _acumular_dre_ytd_por_periodo(
             df_dre_base, pd.to_numeric(df_dre_base[col_pdd_credito], errors="coerce")
         )
         pdd_credito_anualizada = _anualizar_serie_por_periodo(pdd_credito_ytd, periodos)
+    else:
+        pdd_credito_ytd = pdd_credito_anualizada = vazio
+    if col_rec_credito and col_rec_credito in df_dre_base.columns:
         rec_credito_ytd = _acumular_dre_ytd_por_periodo(
             df_dre_base, pd.to_numeric(df_dre_base[col_rec_credito], errors="coerce")
         )
-        # Receita nula ou negativa não é denominador válido: quem não opera crédito
-        # fica N/D em vez de produzir uma razão sem interpretação.
-        rec_credito_positiva = rec_credito_ytd.where(rec_credito_ytd > 0)
-        ratio_pdd_receita = pdd_credito_ytd.abs() / rec_credito_positiva
     else:
-        pdd_credito_ytd = pdd_credito_anualizada = rec_credito_ytd = ratio_pdd_receita = vazio
+        rec_credito_ytd = vazio
+    ratio_pdd_receita = custo_credito_assinado(pdd_credito_ytd, rec_credito_ytd)
 
     df_lookup = pd.DataFrame(
         {
@@ -1627,24 +1452,22 @@ def build_critical_screens_dataframe(
     blop_lookup = _build_bloprud_lookup(df_bloprudencial, catalog_map)
     desp_capt_lookup = _build_dre_ratios_lookup(df_dre, df_principal, catalog_map)
 
-    col_disp_ativo = _pick_col(ativo, ["Disponibilidades (a)", "Disponibilidades", "Disponibilidades (a) ="])
-    col_aplic_ativo = _pick_col(
-        ativo,
-        [
-            "Aplicações Interfinanceiras de Liquidez (b)",
-            "Aplicacoes Interfinanceiras de Liquidez (b)",
-            "Aplicações Interfinanceiras de Liquidez",
-        ],
+    def rubrica_liquidez(*nomes: str) -> Optional[str]:
+        # Aceitar só nomes equivalentes. O antigo agregado de TVM e derivativos
+        # inclui outra exposição e não permite isolar a parcela de TVM.
+        colunas = _pick_exact_cols(ativo, nomes)
+        if not colunas:
+            return None
+        principal = colunas[0]
+        for alternativa in colunas[1:]:
+            ativo[principal] = ativo[principal].combine_first(ativo[alternativa])
+        return principal
+
+    col_disp_ativo = rubrica_liquidez("Disponibilidades (a)", "Disponibilidades", "Disponibilidades (a) =")
+    col_aplic_ativo = rubrica_liquidez(
+        "Aplicações Interfinanceiras de Liquidez (b)", "Aplicações Interfinanceiras de Liquidez",
     )
-    col_tvm_ativo = _pick_col(
-        ativo,
-        [
-            "Títulos e Valores Mobiliários (c)",
-            "Titulos e Valores Mobiliarios (c)",
-            "Títulos e Valores Mobiliários e Instrumentos Financeiros Derivativos (c)",
-            "Títulos e Valores Mobiliários",
-        ],
-    )
+    col_tvm_ativo = rubrica_liquidez("Títulos e Valores Mobiliários (c)", "Títulos e Valores Mobiliários")
     cols_depositos_passivo = _pick_exact_cols(passivo, DEPOSITOS_TOTAIS_AGGREGATE_CANDIDATES)
     col_dep_a1 = _pick_col(passivo, ["Depósitos à Vista (a1)", "Depositos a Vista (a1)", "Depósitos à Vista", "Depositos a Vista"])
     col_dep_a2 = _pick_col(passivo, ["Depósitos de Poupança (a2)", "Depositos de Poupanca (a2)", "Depósitos de Poupança"])
@@ -1743,38 +1566,6 @@ def build_critical_screens_dataframe(
     col_instr_inad = _pick_col(carteira_instr, ["Inadimplência", "Inadimplencia"])
     col_instr_prob = _pick_col(carteira_instr, ["Ativos problemáticos", "Ativos problematicos"])
 
-    col_cap_principal = _pick_col(capital, ["Capital Principal", "Capital Principal para Comparação com RWA (a)"])
-    col_cap_complementar = _pick_col(capital, ["Capital Complementar", "Capital Complementar (b)"])
-    col_cap_nivel2 = _pick_col(capital, ["Capital Nível II", "Capital Nível II (d)", "Capital Nivel II"])
-    col_rwa_total = _pick_col(
-        capital,
-        [
-            "RWA Total",
-            "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)",
-            "Ativos Ponderados pelo Risco (RWA) (j)",
-            "Ativos Ponderados pelo Risco (RWA) (i) = (f) + (g) + (h)",
-            "Ativos Ponderados pelo Risco (RWA) (i)",
-            "RWA",
-        ],
-    )
-    col_indice_cap_principal = _pick_col(
-        capital,
-        [
-            "Índice de Capital Principal",
-            "Índice de Capital Principal (l) = (a) / (j)",
-            "Índice de Capital Principal (k) = (a) / (i)",
-        ],
-    )
-    col_indice_basileia_precalc = _pick_col(
-        capital,
-        [
-            "Índice de Basileia",
-            "Índice de Basileia Capital",
-            "Índice de Basileia (n) = (e) / (j)",
-            "Índice de Basileia (m) = (e) / (i)",
-        ],
-    )
-
     lk_ativo = _prepare_lookup(
         ativo,
         [
@@ -1800,8 +1591,13 @@ def build_critical_screens_dataframe(
         [*cols_depositos_passivo, col_dep_a1, col_dep_a2, col_dep_a3, col_dep_a4, col_dep_a5, col_dep_a6, col_capt_passivo, col_instr_passivo],
     )
     lk_capital = _prepare_lookup(
-        capital,
-        [col_cap_principal, col_cap_complementar, col_cap_nivel2, col_rwa_total, col_indice_cap_principal, col_indice_basileia_precalc],
+        normalizar_capital(capital),
+        [
+            "Capital Principal", "Capital Complementar", "Capital Nível II",
+            "Patrimônio de Referência", "RWA Total", "Índice de Capital Principal",
+            "Índice de Basileia Capital", "Índice de Capital Principal (CET1)",
+            "Índice de Basileia Total (%)",
+        ],
     )
     lk_pf = _prepare_lookup(carteira_pf, [col_pf_total])
     lk_pj = _prepare_lookup(carteira_pj, [col_pj_total])
@@ -1842,13 +1638,6 @@ def build_critical_screens_dataframe(
             trace_cart_f1 = None
             trace_cart_g1 = None
             trace_cart_h1 = None
-            carteira_bruta = _sum_values(
-                [
-                    trace_cart_d1,
-                    trace_cart_e1_alt,
-                    trace_cart_f_old,
-                ]
-            )
         else:
             trace_cart_d1 = None
             trace_cart_e1_alt = None
@@ -1879,7 +1668,7 @@ def build_critical_screens_dataframe(
         carteira_status = str(carteira_resolution["source_kind"] or "")
         carteira_field = str(carteira_resolution["source_field"] or "")
 
-        ativos_liquidos = _sum_values(
+        ativos_liquidos = _sum_required_values(
             [
                 trace_disp,
                 trace_aplic,
@@ -1971,29 +1760,9 @@ def build_critical_screens_dataframe(
         else:
             blop_status = "source_structurally_unavailable"
 
-        indice_cap_principal = None
-        val_cp = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_principal))
-        val_rwa = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_rwa_total))
-        val_cet1_publicado = None
-        if val_cp is not None and val_rwa is not None and val_rwa != 0:
-            indice_cap_principal = val_cp / val_rwa
-        if indice_cap_principal is None:
-            val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_cap_principal))
-            if val_precalc is not None:
-                indice_cap_principal = val_precalc
-                val_cet1_publicado = indice_cap_principal
-
-        indice_basileia = None
-        val_cc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_complementar))
-        val_n2 = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_cap_nivel2))
-        val_bas_publicado = None
-        if None not in (val_cp, val_cc, val_n2, val_rwa) and val_rwa not in (None, 0):
-            indice_basileia = (val_cp + val_cc + val_n2) / val_rwa
-        if indice_basileia is None:
-            val_precalc = _coerce_numeric_value(_lk_get(lk_capital, institution_key, periodo, col_indice_basileia_precalc))
-            if val_precalc is not None:
-                indice_basileia = val_precalc
-                val_bas_publicado = indice_basileia
+        cap = lk_capital.get((institution_key, periodo), {})
+        indice_cap_principal = cap.get("Índice de Capital Principal (CET1)")
+        indice_basileia = cap.get("Índice de Basileia Total (%)")
 
         desp_capt_row = desp_capt_lookup.get((institution_key, periodo), {})
         desp_capt = _coerce_numeric_value(desp_capt_row.get("Desp Captação / Captação"))
@@ -2012,7 +1781,7 @@ def build_critical_screens_dataframe(
         )
         # Divide pela mesma Carteira de Crédito* renderizada na linha acima, para que a
         # memória de cálculo feche com o valor exibido em vez de com um denominador paralelo.
-        custo_credito = _calc_ratio(pdd_credito_anual, carteira_bruta, abs_num=True)
+        custo_credito = custo_credito_assinado(pdd_credito_anual, carteira_bruta)
         credito_capt = _calc_ratio(carteira_bruta, core_funding)
         if perda_esperada is None:
             qualidade_status = "loss_source_unavailable"
@@ -2078,6 +1847,7 @@ def build_critical_screens_dataframe(
                 "Índice de Basileia Total (%)": indice_basileia,
                 "Trace::PL Dez Ano Anterior": pl_dez_anterior,
                 "Trace::Fator Anualização": fator_anualizacao,
+                "Trace::Lucro Líquido Semestral": item.get("Trace::Lucro Líquido Semestral"),
                 "Trace::Ativos Líquidos::Disponibilidades (a)": trace_disp,
                 "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)": trace_aplic,
                 "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)": trace_tvm,
@@ -2124,12 +1894,13 @@ def build_critical_screens_dataframe(
                 "Trace::Core Funding::Instrumentos de Dívida Elegíveis a Capital (h)": trace_instr_h,
                 "Trace::Core Funding::Status": core_funding_status,
                 "Trace::Core Funding::Campo Selecionado": core_funding_field,
-                "Trace::Capital::Capital Principal": val_cp,
-                "Trace::Capital::Capital Complementar": val_cc,
-                "Trace::Capital::Capital Nível II": val_n2,
-                "Trace::Capital::RWA Total": val_rwa,
-                "Trace::Capital::Índice CET1 Publicado": val_cet1_publicado,
-                "Trace::Capital::Índice Basileia Publicado": val_bas_publicado,
+                "Trace::Capital::Capital Principal": cap.get("Capital Principal"),
+                "Trace::Capital::Capital Complementar": cap.get("Capital Complementar"),
+                "Trace::Capital::Capital Nível II": cap.get("Capital Nível II"),
+                "Trace::Capital::Patrimônio de Referência": cap.get("Patrimônio de Referência"),
+                "Trace::Capital::RWA Total": cap.get("RWA Total"),
+                "Trace::Capital::Índice CET1 Publicado": cap.get("Índice de Capital Principal"),
+                "Trace::Capital::Índice Basileia Publicado": cap.get("Índice de Basileia Capital"),
                 "Trace::Desp Captação::Despesa YTD": desp_capt_ytd,
                 "Trace::Desp Captação::Despesa Anualizada": desp_capt_anual,
                 "Trace::Desp Captação::Captações Média YTD": capt_media_ytd,

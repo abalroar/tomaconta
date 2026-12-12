@@ -594,7 +594,11 @@ def normalizar_csv_scr(df: pd.DataFrame) -> pd.DataFrame:
 
     for coluna in METRIC_MONETARIAS:
         if coluna in out.columns:
-            out[coluna] = pd.to_numeric(out[coluna], errors="coerce").fillna(0.0)
+            valores = out[coluna]
+            # Uma célula ilegível pode fazer o leitor devolver a coluna toda em texto.
+            if not pd.api.types.is_numeric_dtype(valores):
+                valores = valores.astype("string").str.replace(",", ".", regex=False)
+            out[coluna] = pd.to_numeric(valores, errors="coerce").astype("float64")
 
     suprimidas = out["numero_de_operacoes"] == -1
     out["ops_suprimidas"] = suprimidas.astype("int32")
@@ -617,16 +621,24 @@ def _tipar_saida(df: pd.DataFrame, dimensoes: Sequence[str]) -> pd.DataFrame:
     return out
 
 
+def somar_com_cobertura(df: pd.DataFrame, chaves: Sequence[str], colunas: Sequence[str]) -> pd.DataFrame:
+    """O total exige todos os saldos do recorte para aquela coluna."""
+    if not chaves:
+        return df[list(colunas)].sum(skipna=False).to_frame().T
+    grupos = df.groupby(list(chaves), observed=True)[list(colunas)]
+    totais = grupos.sum()
+    if any(df[coluna].hasnans for coluna in colunas):
+        totais = totais.where(grupos.count().eq(grupos.size(), axis="index"))
+    return totais.reset_index()
+
+
 def agregar_fato(df: pd.DataFrame) -> pd.DataFrame:
     """Agrega um CSV normalizado no grão do fato anual.
 
     Descarta CNAE/ocupação, origem de recursos e indexador. ``origem`` já
     cumpriu sua função no de-para de ``modalidade_bcb``.
     """
-    agregado = (
-        df.groupby(FACT_DIM_COLUMNS, as_index=False, observed=True)[METRIC_COLUMNS]
-        .sum()
-    )
+    agregado = somar_com_cobertura(df, FACT_DIM_COLUMNS, METRIC_COLUMNS)
     agregado = agregado.sort_values(FACT_DIM_COLUMNS, kind="stable").reset_index(drop=True)
     return _tipar_saida(agregado, FACT_DIM_COLUMNS)
 
@@ -643,10 +655,7 @@ def agregar_resumo(df_fato: pd.DataFrame) -> pd.DataFrame:
     for coluna in METRIC_MONETARIAS:
         out[coluna] = out[coluna].astype("float64") * ESCALA_MONETARIA
 
-    agregado = (
-        out.groupby(RESUMO_DIM_COLUMNS, as_index=False, observed=True)[METRIC_COLUMNS]
-        .sum()
-    )
+    agregado = somar_com_cobertura(out, RESUMO_DIM_COLUMNS, METRIC_COLUMNS)
     agregado = agregado.sort_values(RESUMO_DIM_COLUMNS, kind="stable").reset_index(drop=True)
     return _tipar_saida(agregado, RESUMO_DIM_COLUMNS)
 
@@ -876,9 +885,10 @@ def validar_fato_anual(
     avisos: List[str] = []
 
     por_data = (
-        df.groupby("data_base", observed=True)["carteira_ativa"].sum().sort_index()
+        somar_com_cobertura(df, ["data_base"], ["carteira_ativa"])
+        .set_index("data_base")["carteira_ativa"].sort_index()
     )
-    variacao = por_data.pct_change().abs()
+    variacao = por_data.pct_change(fill_method=None).abs()
     suspeitas = variacao[variacao > variacao_maxima_mensal]
     for data_base, valor in suspeitas.items():
         avisos.append(

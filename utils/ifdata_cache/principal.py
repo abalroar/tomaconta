@@ -112,6 +112,19 @@ class PrincipalCache(BaseCache):
             return self.bundled_metadata_file
         return self.coherent_read_paths()[1]
 
+    def salvar_local(
+        self, dados: pd.DataFrame, fonte: str = "desconhecida",
+        info_extra: Optional[Dict] = None, metadata_extra: Optional[Dict] = None,
+    ) -> CacheResult:
+        # A extração acontece por competência. Somente aqui há contexto para
+        # recompor o segundo semestre e obter o PL de abertura do prudencial.
+        from .derived_metrics import atualizar_resultado_resumo
+
+        historico = atualizar_resultado_resumo(
+            dados, individual=self.tipo_instituicao == TIPO_INSTITUICAO_INDIVIDUAL,
+        )
+        return super().salvar_local(historico, fonte, info_extra, metadata_extra)
+
     def baixar_remoto(self) -> CacheResult:
         """Baixa dados do GitHub (tenta múltiplas fontes em ordem de prioridade)."""
         self._log("info", f"Tentando baixar do GitHub (repo={self.release_repo}, tag={self.release_tag})...")

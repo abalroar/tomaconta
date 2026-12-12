@@ -411,7 +411,7 @@ def test_resolve_core_funding_value_requires_all_components_post_2025():
     assert post_2025_missing["source_kind"] == "missing_required_component"
 
 
-def test_resolve_carteira_credito_bruta_value_prefers_canonical_components_and_marks_fallbacks():
+def test_resolve_carteira_credito_bruta_value_requires_canonical_components():
     legacy = resolve_carteira_credito_bruta_value(
         year_ref=2024,
         legacy_credito_value=100.0,
@@ -460,8 +460,8 @@ def test_resolve_carteira_credito_bruta_value_prefers_canonical_components_and_m
         net_outras_ops_value=5.0,
         net_pagamentos_value=3.0,
     )
-    assert fallback["value"] == 108.0
-    assert fallback["source_kind"] == "fallback_net_components"
+    assert fallback["value"] is None
+    assert fallback["source_kind"] == "missing_required_component"
 
     missing = resolve_carteira_credito_bruta_value(
         year_ref=2025,
@@ -525,7 +525,7 @@ def test_supplement_runtime_missing_funding_creates_trace_columns_when_bundle_is
     assert row["Trace::Core Funding::Campo Selecionado"] == "Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h)"
 
 
-def test_build_critical_screens_dataframe_marks_carteira_fallback_when_only_net_components_are_complete():
+def test_build_critical_screens_dataframe_rejects_net_only_carteira():
     principal = pd.DataFrame(
         [
             {
@@ -567,9 +567,10 @@ def test_build_critical_screens_dataframe_marks_carteira_fallback_when_only_net_
     )
 
     row = result.iloc[0]
-    assert row["Carteira de Crédito Bruta"] == 515.0
-    assert row["Trace::Carteira::Status"] == "fallback_net_components"
-    assert row["Trace::Carteira::Campo Selecionado"] == "Operações de Crédito (e) + Operações de Arrendamento Financeiro (f) + Outras Operações com Características de Concessão de Crédito (g) + Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)"
+    assert pd.isna(row["Carteira de Crédito Bruta"])
+    assert pd.isna(row["Carteira de Crédito*"])
+    assert row["Trace::Carteira::Status"] == "missing_required_component"
+    assert row["Trace::Carteira::Campo Selecionado"] == ""
 
 
 def test_build_critical_screens_dataframe_marks_core_funding_missing_when_post_2025_component_is_missing():
@@ -1384,3 +1385,33 @@ def test_dre_ratios_align_filtered_indices_with_funding_denominator():
     june = next(value for key, value in lookup.items() if key[1] == "2/2026")
     assert june["Trace::Desp Captação::Captações Média YTD"] == 150.
     assert abs(june["Desp Captação / Captação"] - (-40. / 150.)) < 1e-12
+
+
+def test_liquidez_exige_tres_rubricas_comparaveis_na_linha(tmp_path):
+    principal = pd.DataFrame({
+        "Instituição": ["ITAU - PRUDENCIAL"] * 4,
+        "Período": ["4/2024", "1/2025", "2/2025", "3/2025"],
+    })
+    ativo = principal.assign(**{
+        "Disponibilidades (a)": [10, 10, None, 0],
+        "Aplicações Interfinanceiras de Liquidez (b)": [20, 20, 20, 20],
+        "Títulos e Valores Mobiliários e Instrumentos Financeiros Derivativos (c)": [30, None, None, None],
+        "Títulos e Valores Mobiliários (c)": [None, 30, 30, None],
+        "Títulos e Valores Mobiliários": [None, None, None, 0],
+    })
+
+    def liquidez(ativos):
+        curado = build_critical_screens_dataframe(
+            df_principal=principal, df_ativo=ativos, df_capital=None, df_passivo=None,
+            df_dre=None, df_carteira_pf=None, df_carteira_pj=None, base_dir=tmp_path,
+            df_carteira_instrumentos=None, df_bloprudencial=None,
+        )
+        return curado.set_index("Período")["Ativos Líquidos"]
+
+    serie = liquidez(ativo)
+    assert pd.isna(serie["4/2024"])
+    assert serie["1/2025"] == 60
+    assert pd.isna(serie["2/2025"])
+    assert serie["3/2025"] == 20
+    somente_legado = ativo.iloc[:1, :5]
+    assert pd.isna(liquidez(somente_legado)["4/2024"])

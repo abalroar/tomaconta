@@ -38,28 +38,36 @@ LINHAS = [
     ("cobertura_estagio3", "Provisão Estágio 3 / Estágio 3", "", "pct1"),
 ]
 _BRUTOS = ["cm_pf", "cm_cartao", "cm_pessoal", "cm_veiculos", "cm_consignado", "cm_imobiliario", "cm_rural", "cm_pf_outros",
-           "cm_mpme", "cm_gdes", "cm_avais", "cm_titulos", "cm_outros", "cm_exterior", "cm_reportado",
+           "cm_mpme", "cm_gdes", "cm_avais", "cm_titulos", "cm_tvm_garantias", "cm_outros", "cm_exterior", "cm_reportado",
            "estagio3_carteira", "cobertura_estagio3"]
 
 
 def coluna(itens: dict, periodo: str) -> dict:
-    """Uma coluna da máscara de carteira (R$ bi). Linha que o banco não divulga fica None ('n.a.')."""
+    """Uma coluna da máscara de carteira (R$ bi). Linha sem divulgação fica None."""
     c = {k: itens.get(k, {}).get(periodo) for k in _BRUTOS}
     z = lambda v: v or 0.0
     for k in ("cm_pf_pme", "cm_op_credito", "cm_grandes", "cm_total_brasil", "cm_total", "dif_reportado",
               "pct_pf", "pct_mpme", "pct_grandes", "pct_exterior"):
         c[k] = None
+    c["cm_total"] = c["cm_reportado"]
     if c["cm_pf"] is None:
         return c
     c["cm_pf_pme"] = c["cm_pf"] + z(c["cm_mpme"])
-    if c["cm_gdes"] is not None:
+    if "cm_tvm_garantias" in itens:
+        # O RI divulga o agregado mesmo em trimestres sem a abertura de avais.
+        c["cm_grandes"] = mascara._soma(c["cm_gdes"], c["cm_tvm_garantias"])
+        c["cm_op_credito"] = mascara._soma(c["cm_gdes"], c["cm_avais"])
+    elif c["cm_gdes"] is not None:
         c["cm_op_credito"] = c["cm_gdes"] + z(c["cm_avais"])
         c["cm_grandes"] = c["cm_op_credito"] + z(c["cm_titulos"])
-    c["cm_total_brasil"] = c["cm_pf_pme"] + z(c["cm_grandes"]) + z(c["cm_outros"])
-    c["cm_total"] = c["cm_total_brasil"] + z(c["cm_exterior"])
-    if c["cm_reportado"] is not None:   # "valor PRECISA bater com o reportado"
-        c["dif_reportado"] = c["cm_total"] - c["cm_reportado"]
+    if "cm_tvm_garantias" not in itens or c["cm_grandes"] is not None:
+        c["cm_total_brasil"] = c["cm_pf_pme"] + z(c["cm_grandes"]) + z(c["cm_outros"])
+        c["cm_total"] = c["cm_total_brasil"] + z(c["cm_exterior"])
+        if c["cm_reportado"] is not None:
+            c["dif_reportado"] = c["cm_total"] - c["cm_reportado"]
     t = c["cm_total"]
+    if not t:
+        return c
     c["pct_pf"], c["pct_mpme"] = c["cm_pf"] / t, (c["cm_mpme"] / t if c["cm_mpme"] is not None else None)
     c["pct_grandes"] = c["cm_grandes"] / t if c["cm_grandes"] is not None else None
     c["pct_exterior"] = c["cm_exterior"] / t if c["cm_exterior"] is not None else None

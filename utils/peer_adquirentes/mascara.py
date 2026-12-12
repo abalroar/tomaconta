@@ -1,7 +1,7 @@
 """Máscara do Peer de Adquirentes: cada linha aponta para contas do IF.data (código `Conta`) ou para outras linhas.
 
 `novo` vale do leiaute da Res. 4.966 (mar/25 em diante); `antigo`, do leiaute anterior (até dez/24). Linha sem
-fórmula num leiaute sai como "–" naquele período, com a nota explicando. Mudar uma linha é editar esta lista.
+fórmula num leiaute sai como "N/D" naquele período, com a nota explicando. Mudar uma linha é editar esta lista.
 
 Vocabulário das fórmulas: `c<conta>` é uma conta do IF.data (ex.: c141870 = Lucro Líquido); qualquer outro nome é
 o `id` de uma linha anterior; operadores + - * /.
@@ -32,14 +32,14 @@ class Item:
     den: str | None = None
     anualizar: bool = False
     media: bool = False
-    den_positivo: bool = False   # "–" quando o denominador é negativo (alíquota com prejuízo antes de IR)
+    den_positivo: bool = False   # "N/D" quando o denominador é negativo (alíquota com prejuízo antes de IR)
 
 
 NOTAS = {
     "transacoes": "Resultado com transações de pagamento: linha criada no leiaute da Res. 4.966 (mar/25). Vem líquido dos custos "
                   "de transação (intercâmbio e bandeiras); no leiaute antigo receitas e custos de transação ficavam brutos em "
                   "Prestação de serviços, Outras receitas e Outras despesas operacionais, sem equivalência linha a linha. Por isso "
-                  "\"–\" até dez/24.",
+                  "\"N/D\" até dez/24.",
     "receita": "Receita líquida (aproximação regulatória do faturamento líquido): transações de pagamento antes da perda esperada "
                "+ crédito + aplicações e TVM + serviços e tarifas + outras receitas + derivativos e demais resultados financeiros. "
                "Não é o faturamento gerencial do RI. Sem equivalente no leiaute antigo (ver nota de transações).",

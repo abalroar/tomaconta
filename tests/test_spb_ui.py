@@ -43,7 +43,7 @@ def test_nucleo_converte_unidades_agrupa_e_trimestre_vira_ultimo_mes():
     grupos = P.nucleo_por_grupo(largo["quantidade"])
     assert grupos.loc["2026-06-01", "Pix"] == 22.0  # bilhões
     assert grupos.loc["2026-06-01", "Cartões"] == 10.0
-    assert P.participacao(grupos).sum(axis=1).round(6).eq(100).all()
+    assert P.participacao(grupos).sum(axis=1).round(6).eq(1).all()
     assert P.rotulo_trimestre(pd.Timestamp("2026-06-01")) == "2T26"
 
 
@@ -173,3 +173,70 @@ def test_pagina_percorre_as_areas_sem_erro():
     app.radio(key="spb_janela").set_value("Datas").run()
     assert not app.exception
     assert app.selectbox(key="spb_de_Visão geral_Mensal").value is not None
+
+
+def test_participacoes_e_taxas_sao_decimais_no_quadro_e_no_excel(series):
+    import openpyxl
+
+    op = T.Opcoes(janela="Datas", de=pd.Timestamp("2023-01-01"), ate=pd.Timestamp("2023-12-01"))
+    cards = T.cards_visao_geral(series, op) + T.cards_cartoes(series, op)
+    planilha = openpyxl.load_workbook(BytesIO(T.excel(cards)))
+    pix = planilha["Participação na quantidade"]["E2"]
+    assert pix.value == pytest.approx(.439688, abs=1e-6)
+    assert pix.number_format == "0.00%"
+    assert cards[2].fig.data[0].y[-1] == pytest.approx(pix.value * 100)
+    mdr = series["mdr"].loc["2023-12-01", "Crédito"]
+    assert 0 < mdr < .10
+    assert planilha["Taxa de desconto (MDR)"]["E2"].value == pytest.approx(mdr)
+    assert planilha["MDR menos intercâmbio"]["E2"].value == pytest.approx(
+        100 * (mdr - series["intercambio"].loc["2023-12-01", "Crédito"]))
+
+
+def test_conclusoes_usam_a_janela_os_instrumentos_e_o_produto(series):
+    op = T.Opcoes(janela="Datas", de=pd.Timestamp("2023-01-01"), ate=pd.Timestamp("2023-12-01"))
+    texto = T.conclusao_visao_geral(series, op)
+    assert "4T23" in texto and "13,0" in texto and "43,97%" in texto
+    assert "4T23" in T.conclusao_cartoes(series, op)
+    op.produto = "Pix"
+    canais = T.conclusao_canais(series, op)
+    assert "4T23" in canais and "Pix" in canais
+    op.abertura = "Por instrumento"
+    op.instrumentos = ("Boleto", "TED")
+    assert T.conclusao_visao_geral(series, op) == ""
+    op.frequencia = "Mensal"
+    assert "dez/23" in T.conclusao_visao_geral(series, op)
+
+
+def test_cartoes_sem_coluna_ou_competencia_comum():
+    mdr = pd.DataFrame({"Crédito": [.02]}, index=[pd.Timestamp("2024-03-01")])
+    outra = pd.DataFrame({"Débito": [.01]}, index=[pd.Timestamp("2024-06-01")])
+    assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra}) == ""
+    assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra.rename(columns={"Débito": "Crédito"})}) == ""
+
+
+def test_carga_parcial_identifica_falha_e_preserva_bases_validas():
+    from types import SimpleNamespace
+
+    def ler(chave):
+        if chave == "desconto":
+            raise OSError("parquet ilegível")
+        return SimpleNamespace(sucesso=False, mensagem="arquivo ausente")
+
+    nucleo = pd.DataFrame({"trimestre": ["20261"], "quantidade_pix": [5]})
+    cache = SimpleNamespace(carregar=lambda: SimpleNamespace(sucesso=True, dados=nucleo), carregar_dataset=ler)
+    series, falhas = T._carregar_series(cache)
+    assert not series["nucleo_tri_quantidade"].empty
+    assert any("desconto" in f and "OSError" in f for f in falhas)
+    assert any("cartoes" in f and "arquivo ausente" in f for f in falhas)
+
+
+def test_titulos_de_pagamentos_geram_abas_validas_e_unicas(series):
+    from dataclasses import replace
+    import openpyxl
+
+    original = T.cards_visao_geral(series, T.Opcoes())[0]
+    titulo = "Pix: quantidade / valor? [grupo]" * 2
+    cards = [replace(original, titulo=t) for t in (titulo, titulo.lower(), titulo)]
+    abas = openpyxl.load_workbook(BytesIO(T.excel(cards))).sheetnames
+    assert len(set(n.casefold() for n in abas)) == 3
+    assert all(len(n) <= 31 for n in abas)

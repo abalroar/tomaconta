@@ -13,6 +13,103 @@ import re
 import streamlit as st
 import time
 
+from utils.formatting import formatar_delta_br
+from utils.snapshot_delta import compute_delta
+
+
+REFERENCIA_BASILEIA = 0.105
+
+
+def delta_taxa(atual, anterior):
+    """Taxas em decimal, diferença e rótulo em pontos percentuais."""
+    valor = compute_delta(atual, anterior, "pp", "dec")
+    return valor, formatar_delta_br(valor, "p.p.", casas=2)
+
+
+def excel_tabela(tabela, periodo):
+    quadro = tabela.copy()
+    quadro.insert(0, "Período", periodo)
+    buffer = BytesIO()
+    with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
+        quadro.to_excel(writer, index=False, sheet_name="ranking_tabela")
+        percentual = writer.book.add_format({"num_format": "0.00%"})
+        for indice, coluna in enumerate(quadro.columns):
+            if coluna.endswith("(%)"):
+                writer.sheets["ranking_tabela"].set_column(indice, indice, 18, percentual)
+    return buffer.getvalue()
+
+
+HOVER_CAPITAL = (
+    "<b>%{x}</b><br>Período: %{customdata[0]}<br>"
+    "CET1: %{customdata[1]}<br>AT1: %{customdata[2]}<br>"
+    "T2: %{customdata[3]}<br>Total: %{customdata[4]}<extra></extra>"
+)
+
+
+def hover_capital(quadro, formatar_periodo):
+    """A série plotada já está em pontos percentuais. Lacunas não recebem o sufixo %."""
+    def percentual(valor):
+        return "N/D" if pd.isna(valor) else f"{valor:.2f}%".replace(".", ",")
+
+    colunas = ["CET1 (%)", "AT1 (%)", "T2 (%)", "Índice de Basileia Total (%)"]
+    return np.column_stack([quadro["Período"].map(formatar_periodo),
+                            *(quadro[coluna].map(percentual) for coluna in colunas)])
+
+
+def texto_diferenca_media(comparacao):
+    """Apresenta a coluna que a mesma comparação entrega à planilha."""
+    formatos = {
+        "Diferença vs Média (p.p.)": (1, " p.p."),
+        "Diferença vs Média (%)": (100, "%"),
+        "Diferença vs Média (x)": (1, "x"),
+    }
+    coluna = next(nome for nome in formatos if nome in comparacao)
+    fator, unidade = formatos[coluna]
+    return comparacao[coluna].map(
+        lambda v: "N/D" if pd.isna(v) else f"{v * fator:+.2f}".replace(".", ",") + unidade
+    )
+
+
+def dados_capital_excel(quadro):
+    """As coordenadas do gráfico estão em pontos percentuais."""
+    saida = quadro.rename(columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
+    for coluna in saida:
+        if coluna.endswith("(%)"):
+            saida[coluna] = saida[coluna] / 100
+    saida["Referência comparativa (%)"] = REFERENCIA_BASILEIA
+    return saida
+
+
+def ordenar_comparacao(dados, periodo_base, indicador, crescente):
+    base = dados.loc[dados["Período"].eq(periodo_base)]
+    nomes = base.sort_values(indicador, ascending=crescente, kind="stable")["Instituição"]
+    ordem = pd.concat([nomes, dados["Instituição"]]).dropna().drop_duplicates()
+    categorias = pd.Categorical(dados["Instituição"], categories=ordem, ordered=True)
+    return dados.assign(Instituição=categorias).sort_values(["Instituição", "Período"])
+
+
+def recorte_indicador(dados, periodos, bancos, indicador):
+    """O período-base ordena. A disponibilidade considera todas as posições selecionadas."""
+    fonte = dados[dados["Período"].isin(periodos) & dados["Instituição"].isin(bancos)].copy()
+    if indicador not in fonte:
+        return fonte, fonte.iloc[:0].copy()
+    fonte[indicador] = pd.to_numeric(fonte[indicador], errors="coerce")
+    return fonte, fonte.dropna(subset=[indicador]).copy()
+
+
+def tabela_indicador(dados, indicador, periodos):
+    """O gráfico e a tabela partem da mesma série numérica em unidade de origem."""
+    ordem = dados["Instituição"].dropna().unique()
+    return (dados.pivot_table(index="Instituição", columns="Período", values=indicador,
+                              aggfunc="first", observed=True)
+            .reindex(index=ordem, columns=periodos))
+
+
+def exibir_diagnostico(diagnostico):
+    if diagnostico is not None and not diagnostico.empty:
+        with st.expander("Diagnóstico das fontes", expanded=False):
+            st.dataframe(diagnostico, width="stretch", hide_index=True)
+
 
 def render(api):
     METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA = api["METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA"]
@@ -49,6 +146,7 @@ def render(api):
     _perf_start = api["_perf_start"]
     _periodo_mais_recente = api["_periodo_mais_recente"]
     _popover_exportar = api["_popover_exportar"]
+    _comparar_media_rankings = api["_comparar_media_rankings"]
     _rankings_diagnostico_fontes = api["_rankings_diagnostico_fontes"]
     _rankings_principal_cache_disponivel = api["_rankings_principal_cache_disponivel"]
     _resolve_rankings_source_request = api["_resolve_rankings_source_request"]
@@ -58,8 +156,6 @@ def render(api):
     _timer_store_elapsed = api["_timer_store_elapsed"]
     calcular_media_ponderada = api["calcular_media_ponderada"]
     carregar_dados_capital = api["carregar_dados_capital"]
-    compute_delta = api["compute_delta"]
-    formatar_delta_br = api["formatar_delta_br"]
     formatar_monetario_br_auto_reais = api["formatar_monetario_br_auto_reais"]
     formatar_numero_br = api["formatar_numero_br"]
     formatar_percentual_br = api["formatar_percentual_br"]
@@ -328,15 +424,8 @@ def render(api):
                 st.error(
                     f"não foi possível montar a base de **{indicador_label}** para {_periodos_pedidos}."
                 )
-                st.caption(
-                    "O cache `principal` não retornou dados para esse recorte. "
-                    "Verifique em **Atualizar Base** se o cache está íntegro "
-                    "(≈62 mil registros e 45 períodos) e reprocesse se necessário."
-                )
-                _rankings_diag = _rankings_diagnostico_fontes(_periodos_rankings_filter)
-                if _rankings_diag:
-                    with st.expander("Diagnóstico das fontes", expanded=False):
-                        st.dataframe(_rankings_diag, width="stretch", hide_index=True)
+                st.caption("Confira a cobertura dos períodos nas fontes e a situação em **Atualizar Base**.")
+                exibir_diagnostico(_rankings_diagnostico_fontes(_periodos_rankings_filter))
                 st.stop()
 
             # Re-resolve indicator column after enrichment (handles column name variants)
@@ -406,7 +495,7 @@ def render(api):
 
             def _usar_escala_dinamica_memoria(indicador_ref: str | None, coluna_ref: str | None = None) -> bool:
                 texto = " ".join([str(indicador_ref or ""), str(coluna_ref or "")]).lower()
-                if not texto:
+                if not texto or _is_variavel_percentual(coluna_ref):
                     return False
                 alvos = (
                     "ativo total",
@@ -657,11 +746,11 @@ def render(api):
                                 "Capital Principal (R$ MM)",
                                 "Capital Complementar (R$ MM)",
                                 "Capital Nível II (R$ MM)",
-                                "PR = CP + CC + N2 (R$ MM)",
+                                "PR informado ou recomposto (R$ MM)",
                                 "RWA Total (R$ MM)",
-                                "= PR ÷ RWA Total",
+                                "= PR ÷ RWA Total ou índice publicado",
                             ],
-                            componente_formula="= PR ÷ RWA Total",
+                            componente_formula="= PR ÷ RWA Total ou índice publicado",
                         )
                         return
 
@@ -751,6 +840,9 @@ def render(api):
                                     {"Passo": "Δ %", "Valor": linha.get("variacao_texto")},
                                 ]
                             )
+                            if _is_variavel_percentual(_col_ref):
+                                mem_df = mem_df.iloc[:3].copy()
+                                mem_df.loc[2, "Passo"] = "Δ (p.p.)"
                             usar_escala_dinamica = _usar_escala_dinamica_memoria(indicador_atual, _col_ref)
                             mem_df["Valor"] = mem_df["Valor"].apply(
                                 lambda v: (
@@ -870,16 +962,6 @@ def render(api):
                 trace.textposition = "outside"
                 trace.textfont = dict(size=12, color="#185FA5")
 
-            if bancos_selecionados:
-                df_selecionado = df_periodo[df_periodo['Instituição'].isin(bancos_selecionados)].copy()
-            else:
-                df_selecionado = pd.DataFrame()
-
-            if indicador_col in df_selecionado.columns:
-                df_selecionado = df_selecionado.dropna(subset=[indicador_col])
-            else:
-                df_selecionado = pd.DataFrame()
-
             if grafico_base == "Ranking":
                 if indicador_label == "Índice de Basileia Total (%)":
                     periodos_capital = periodo_resumo if len(periodo_resumo) > 1 else [periodo_resumo_base]
@@ -890,11 +972,9 @@ def render(api):
                     if df_periodo_cap.empty:
                         st.info("dados de capital não disponíveis para o ranking.")
                     else:
-                        if "Índice de Basileia Total (%)_display" in df_periodo_cap.columns:
-                            df_periodo_cap["Índice de Basileia Total (%)"] = pd.to_numeric(
-                                df_periodo_cap["Índice de Basileia Total (%)_display"],
-                                errors="coerce",
-                            )
+                        componentes = ["CET1 (%)", "AT1 (%)", "T2 (%)"]
+                        total_capital = "Índice de Basileia Total (%)"
+                        df_periodo_cap[componentes + [total_capital]] *= 100
 
                         if not df_periodo_cap.empty:
                             colunas_peso_possiveis = [v for v in VARIAVEIS_PONDERACAO.values() if v is not None]
@@ -936,21 +1016,8 @@ def render(api):
                                 )
                             comparar_periodos_basileia = len(periodo_resumo) > 1
                             if comparar_periodos_basileia:
-                                ordem_base = (
-                                    df_selecionado_cap[df_selecionado_cap["Período"] == periodo_resumo_base]
-                                    .sort_values(
-                                        "Índice de Basileia Total (%)",
-                                        ascending=ordenar_asc
-                                    )["Instituição"]
-                                    .tolist()
-                                )
-                                if not ordem_base and bancos_selecionados:
-                                    ordem_base = bancos_selecionados
-                                if ordem_base:
-                                    df_selecionado_cap["Instituição"] = pd.Categorical(
-                                        df_selecionado_cap["Instituição"], categories=ordem_base, ordered=True
-                                    )
-                                    df_selecionado_cap = df_selecionado_cap.sort_values(["Instituição", "Período"])
+                                df_selecionado_cap = ordenar_comparacao(
+                                    df_selecionado_cap, periodo_resumo_base, total_capital, ordenar_asc)
                             else:
                                 if modo_ordenacao == "Ordenar por valor":
                                     df_selecionado_cap = df_selecionado_cap.sort_values(
@@ -1085,6 +1152,11 @@ def render(api):
                                 'T2 (%)': '#b7b7b7'     # cinza intermediário
                             }
 
+                            soma = df_selecionado_cap[componentes].sum(axis=1, min_count=3)
+                            exibir_composicao = np.allclose(soma, df_selecionado_cap[total_capital], atol=0.005)
+                            if not exibir_composicao:
+                                cores_componentes = {total_capital: "#ff5a00"}
+                                st.caption("Basileia total. A composição está incompleta ou diverge do total em parte da seleção.")
                             fig_basileia = go.Figure()
                             cores_label_componentes = {
                                 'CET1 (%)': '#ffffff',
@@ -1098,16 +1170,7 @@ def render(api):
                                         df_comp = df_selecionado_cap[df_selecionado_cap["Período"] == p].copy()
                                         if df_comp.empty:
                                             continue
-                                        customdata_comp = np.stack(
-                                            [
-                                                df_comp["Período"].apply(periodo_para_exibicao).values,
-                                                df_comp["CET1 (%)"].round(2).values,
-                                                df_comp["AT1 (%)"].round(2).values,
-                                                df_comp["T2 (%)"].round(2).values,
-                                                df_comp["Índice de Basileia Total (%)"].round(2).values,
-                                            ],
-                                            axis=-1,
-                                        )
+                                        customdata_comp = hover_capital(df_comp, periodo_para_exibicao)
                                         bar_trace = go.Bar(
                                             x=df_comp['Instituição'],
                                             y=df_comp[componente],
@@ -1121,16 +1184,9 @@ def render(api):
                                             textfont=dict(size=11, color=cores_label_componentes.get(componente, '#111111')),
                                             customdata=customdata_comp,
                                             meta={"periodo": p, "componente": componente},
-                                            hovertemplate=(
-                                                "<b>%{x}</b><br>"
-                                                "Período: %{customdata[0]}<br>"
-                                                "CET1: %{customdata[1]:.2f}%<br>"
-                                                "AT1: %{customdata[2]:.2f}%<br>"
-                                                "T2: %{customdata[3]:.2f}%<br>"
-                                                "Total: %{customdata[4]:.2f}%<extra></extra>"
-                                            )
+                                            hovertemplate=HOVER_CAPITAL
                                         )
-                                        if mostrar_data_labels:
+                                        if mostrar_data_labels and exibir_composicao:
                                             _configurar_labels_basileia_comparativo(
                                                 bar_trace,
                                                 df_comp,
@@ -1139,16 +1195,7 @@ def render(api):
                                             )
                                         fig_basileia.add_trace(bar_trace)
                                 else:
-                                    customdata_comp = np.stack(
-                                        [
-                                            df_selecionado_cap["Período"].fillna(periodo_resumo_base).apply(formatar_periodo_mm_yyyy).values,
-                                            df_selecionado_cap["CET1 (%)"].round(2).values,
-                                            df_selecionado_cap["AT1 (%)"].round(2).values,
-                                            df_selecionado_cap["T2 (%)"].round(2).values,
-                                            df_selecionado_cap["Índice de Basileia Total (%)"].round(2).values,
-                                        ],
-                                        axis=-1,
-                                    )
+                                    customdata_comp = hover_capital(df_selecionado_cap, formatar_periodo_mm_yyyy)
                                     fig_basileia.add_trace(go.Bar(
                                         x=df_selecionado_cap['Instituição'],
                                         y=df_selecionado_cap[componente],
@@ -1159,17 +1206,10 @@ def render(api):
                                         textfont=dict(size=11, color=cores_label_componentes.get(componente, '#111111')),
                                         customdata=customdata_comp,
                                         meta={"periodo": periodo_resumo_base, "componente": componente},
-                                        hovertemplate=(
-                                            "<b>%{x}</b><br>"
-                                            "Período: %{customdata[0]}<br>"
-                                            "CET1: %{customdata[1]:.2f}%<br>"
-                                            "AT1: %{customdata[2]:.2f}%<br>"
-                                            "T2: %{customdata[3]:.2f}%<br>"
-                                            "Total: %{customdata[4]:.2f}%<extra></extra>"
-                                        )
+                                        hovertemplate=HOVER_CAPITAL
                                     ))
 
-                            MINIMO_REGULATORIO = 10.5
+                            referencia_display = REFERENCIA_BASILEIA * 100
 
                             fig_basileia.update_layout(
                                 title=(
@@ -1196,9 +1236,10 @@ def render(api):
                             y_max_raw = pd.to_numeric(df_selecionado_cap['Índice de Basileia Total (%)'], errors='coerce').max() * 1.25
                             y_max = int(math.ceil((y_max_raw if pd.notna(y_max_raw) else 0) / 5.0) * 5.0)
                             y_max = max(y_max, 15)
-                            fig_basileia.update_yaxes(range=[0, y_max])
+                            y_min = min(0, df_selecionado_cap[total_capital].min() * 1.25)
+                            fig_basileia.update_yaxes(range=[y_min, y_max])
 
-                            if mostrar_data_labels and not comparar_periodos_basileia:
+                            if mostrar_data_labels and exibir_composicao and not comparar_periodos_basileia:
                                 _adicionar_labels_basileia_v2(
                                     fig_basileia,
                                     df_selecionado_cap,
@@ -1226,11 +1267,11 @@ def render(api):
                                     annotation_position='right',
                                 )
                             fig_basileia.add_hline(
-                                y=MINIMO_REGULATORIO,
+                                y=referencia_display,
                                 line_dash='solid',
                                 line_color='#E24B4A',
                                 line_width=1,
-                                annotation_text=f"Mín. reg.: {_formatar_br(MINIMO_REGULATORIO, 1, '%')}",
+                                annotation_text=f"Referência comparativa {_formatar_br(referencia_display, 1, '%')}",
                                 annotation_position='right',
                             )
 
@@ -1262,22 +1303,21 @@ def render(api):
                                 df_export_capital['Média AT1 (%)'] = media_at1
                                 df_export_capital['Média T2 (%)'] = media_t2
                                 df_export_capital['Média Basileia (%)'] = media_basileia
-                            df_export_capital['Mínimo Regulatório (%)'] = MINIMO_REGULATORIO
-
-                            for col in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)']:
-                                df_export_capital[col] = df_export_capital[col].apply(
-                                    lambda x: round(x, 2) if pd.notna(x) else None
-                                )
+                            df_export_capital['Referência comparativa (%)'] = referencia_display
 
                             with st.expander("Tabela dos dados do gráfico", expanded=False):
                                 df_tabela_capital = df_export_capital.copy()
                                 if "Período" in df_tabela_capital.columns:
                                     df_tabela_capital["Período"] = df_tabela_capital["Período"].apply(formatar_periodo_mm_yyyy)
-                                for col_fmt in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)', 'Média CET1 (%)', 'Média AT1 (%)', 'Média T2 (%)', 'Média Basileia (%)', 'Mínimo Regulatório (%)']:
+                                for col_fmt in ['CET1 (%)', 'AT1 (%)', 'T2 (%)', 'Índice de Basileia Total (%)', 'Diferença vs Média (%)', 'Média CET1 (%)', 'Média AT1 (%)', 'Média T2 (%)', 'Média Basileia (%)', 'Referência comparativa (%)']:
                                     if col_fmt in df_tabela_capital.columns:
                                         df_tabela_capital[col_fmt] = df_tabela_capital[col_fmt].apply(
                                             lambda v: _formatar_br(v, 2, "%") if pd.notna(v) else "N/D"
                                         )
+                                df_tabela_capital = df_tabela_capital.rename(
+                                    columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
+                                df_tabela_capital["Diferença vs Média (p.p.)"] = df_export_capital["Diferença vs Média (%)"].map(
+                                    lambda v: _formatar_br(v, 2, " p.p.") if pd.notna(v) else "N/D")
                                 st.dataframe(df_tabela_capital, width="stretch", hide_index=True)
                             if medias_capital_periodo:
                                 df_medias_capital = pd.DataFrame(medias_capital_periodo)
@@ -1293,7 +1333,7 @@ def render(api):
                             _popover_exportar("rankings_basileia", [(
                                 "Excel, dados",
                                 lambda: _gerar_excel_rankings_capital_dados_puros(
-                                    df_export=df_export_capital,
+                                    df_export=dados_capital_excel(df_export_capital),
                                     periodos_ref=list(periodo_resumo),
                                     bancos_referencia=list(bancos_selecionados),
                                     df_source=df_periodo_cap,
@@ -1302,27 +1342,15 @@ def render(api):
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             )])
                 else:
-                    if df_selecionado.empty:
+                    df_multiperiodo_source, df_multiperiodo = recorte_indicador(
+                        df, periodo_resumo, bancos_selecionados, indicador_col)
+                    if df_multiperiodo.empty:
                         st.info("selecione instituições ou ajuste os filtros para visualizar o ranking.")
                     else:
-                        df_multiperiodo = df[
-                            (df["Período"].isin(periodo_resumo))
-                            & (df["Instituição"].isin(bancos_selecionados))
-                        ].copy()
-                        df_multiperiodo_source = df_multiperiodo.copy()
-                        if indicador_col in df_multiperiodo.columns:
-                            bancos_com_dado_rankings = set(
-                                df_multiperiodo.loc[
-                                    pd.to_numeric(df_multiperiodo[indicador_col], errors='coerce').notna(),
-                                    "Instituição",
-                                ].dropna().astype(str).tolist()
-                            )
-                        else:
-                            bancos_com_dado_rankings = set()
+                        bancos_com_dado_rankings = set(df_multiperiodo["Instituição"].dropna().astype(str))
                         bancos_sem_dado_rankings = [
                             banco for banco in bancos_selecionados if str(banco) not in bancos_com_dado_rankings
                         ]
-                        df_multiperiodo = df_multiperiodo.dropna(subset=[indicador_col])
                         if bancos_sem_dado_rankings:
                             bancos_sem_dado_txt = ", ".join(bancos_sem_dado_rankings[:8])
                             if len(bancos_sem_dado_rankings) > 8:
@@ -1338,15 +1366,8 @@ def render(api):
                         )
 
                         if len(periodo_resumo) > 1:
-                            df_plot = df_multiperiodo.copy()
-                            ordem_base = (
-                                df_plot[df_plot["Período"] == periodo_resumo_base]
-                                .sort_values("valor_display", ascending=(direcao_top == "Menor → Maior"))["Instituição"]
-                                .tolist()
-                            )
-                            if ordem_base:
-                                df_plot["Instituição"] = pd.Categorical(df_plot["Instituição"], categories=ordem_base, ordered=True)
-                                df_plot = df_plot.sort_values(["Instituição", "Período"])
+                            df_plot = ordenar_comparacao(
+                                df_multiperiodo, periodo_resumo_base, indicador_col, direcao_top == "Menor → Maior")
 
                             fig_resumo = go.Figure()
                             medias_periodo: list[dict[str, object]] = []
@@ -1399,17 +1420,13 @@ def render(api):
                             _perf_start("rankings_plot_render_multi")
                             st.plotly_chart(fig_resumo, width='stretch', config={'displayModeBar': 'hover', 'displaylogo': False})
                             print(_perf_log("rankings_plot_render_multi"))
-                            tabela_wide = (
-                                df_plot[["Período", "Instituição", "valor_display"]]
-                                .pivot_table(index="Instituição", columns="Período", values="valor_display", aggfunc="first")
-                                .reset_index()
-                            )
+                            tabela_wide = tabela_indicador(df_plot, indicador_col, periodo_resumo).reset_index()
                             colunas_periodo = [c for c in tabela_wide.columns if c != "Instituição"]
                             mapa_colunas = {c: formatar_periodo_mm_yyyy(c) for c in colunas_periodo}
                             tabela_wide = tabela_wide.rename(columns=mapa_colunas)
                             for col_fmt in [c for c in tabela_wide.columns if c != "Instituição"]:
                                 tabela_wide[col_fmt] = tabela_wide[col_fmt].apply(
-                                    lambda v: _formatar_br(v, casas_labels, format_info.get('ticksuffix', ''))
+                                    lambda v: _formatar_valor_ranking(v, indicador_col)
                                 )
                             with st.expander("Dados do gráfico", expanded=False):
                                 st.dataframe(tabela_wide, width="stretch", hide_index=True)
@@ -1465,20 +1482,14 @@ def render(api):
                                 df_selecionado = df_selecionado.sort_values('ordem')
 
                             df_selecionado['ranking'] = df_selecionado['valor_display'].rank(method='first', ascending=ordenar_asc).astype(int)
-                            df_selecionado['diff_media'] = df_selecionado['valor_display'] - media_display
-                            df_selecionado['diff_media_raw'] = df_selecionado[indicador_col] - media_raw
-
-                            if media_display and media_display != 0:
-                                df_selecionado['diff_pct'] = (df_selecionado['valor_display'] / media_display - 1) * 100
-                                df_selecionado['diff_pct_text'] = df_selecionado['diff_pct'].map(lambda v: f"{v:,.1f}%".replace(",", "X").replace(".", ",").replace("X", "."))
-                            else:
-                                df_selecionado['diff_pct_text'] = "N/D"
-
+                            comparacao = _comparar_media_rankings(
+                                pd.DataFrame({"Valor": df_selecionado[indicador_col], "Média do Grupo": media_raw}),
+                                indicador_col,
+                            )
+                            df_selecionado["diff_text"] = texto_diferenca_media(comparacao)
+                            df_selecionado["media_text"] = _formatar_valor_ranking(media_raw, indicador_col)
                             df_selecionado['valor_text'] = df_selecionado[indicador_col].map(
                                 lambda v: formatar_numero(v, format_info, variavel_ref=indicador_col)
-                            )
-                            df_selecionado['diff_text'] = df_selecionado['diff_media_raw'].map(
-                                lambda v: formatar_numero(v, format_info, incluir_sinal=True, variavel_ref=indicador_col)
                             )
 
                             n_bancos = len(df_selecionado)
@@ -1520,15 +1531,15 @@ def render(api):
                                 customdata=np.stack([
                                     df_plot_chart['ranking'],
                                     df_plot_chart['diff_text'],
-                                    df_plot_chart['diff_pct_text'],
+                                    df_plot_chart['media_text'],
                                     df_plot_chart['valor_text'],
                                 ], axis=-1),
                                 hovertemplate=(
                                     f"<b>{banco_hover}</b><br>"
                                     f"{indicador_label}: %{{customdata[3]}}<br>"
                                     "Ranking: %{customdata[0]}<br>"
-                                    "Diferença vs média: %{customdata[1]}<br>"
-                                    "Diferença vs média (%): %{customdata[2]}"
+                                    "Média da seleção: %{customdata[2]}<br>"
+                                    "Diferença vs média: %{customdata[1]}"
                                     "<extra></extra>"
                                 )
                             ))
@@ -1636,23 +1647,7 @@ def render(api):
                                 'Diferença vs Média'
                             ]].rename(columns={'ranking': 'Ranking'})
 
-                            df_plotado = df_selecionado[[
-                                'Instituição',
-                                'ranking',
-                                'valor_display',
-                                'diff_media',
-                                'diff_pct_text',
-                            ]].rename(columns={
-                                'ranking': 'Ranking',
-                                'valor_display': 'Valor Plotado',
-                                'diff_media': 'Diferença vs Média',
-                                'diff_pct_text': 'Diferença vs Média (%)',
-                            })
-                            tabela_wide = (
-                                df_multiperiodo[["Período", "Instituição", "valor_display"]]
-                                .pivot_table(index="Instituição", columns="Período", values="valor_display", aggfunc="first")
-                                .reset_index()
-                            )
+                            tabela_wide = tabela_indicador(df_selecionado, indicador_col, periodo_resumo).reset_index()
                             colunas_periodo = [c for c in tabela_wide.columns if c != "Instituição"]
                             mapa_colunas = {c: formatar_periodo_mm_yyyy(c) for c in colunas_periodo}
                             tabela_wide = tabela_wide.rename(columns=mapa_colunas)
@@ -1719,6 +1714,9 @@ def render(api):
                 _indicador_incompativel = False
                 if periodo_valido:
                     tipo_par = _classificar_par_periodos(periodo_inicial_delta, periodo_subsequente_delta)
+                    periodo_valido = tipo_par != "invalido"
+                    if not periodo_valido:
+                        st.warning("Selecione dois fechamentos trimestrais distintos.")
 
                 col_tipo_comp, col_tipo_var = st.columns([1.2, 1.0])
                 with col_tipo_comp:
@@ -1752,13 +1750,14 @@ def render(api):
                         f"⚠ O indicador **{indicador_label}** é trimestral e não é compatível com "
                         f"comparação acumulada. Selecione um indicador acumulado ou altere os períodos."
                     )
-                if periodo_valido and indicador_label == "Lucro Líquido Acumulado YTD" and periodo_inicial_delta.split('/')[0] != periodo_subsequente_delta.split('/')[0]:
+                if (periodo_valido and not _indicador_incompativel
+                        and indicador_label in _INDICADORES_SOMENTE_ACUM and tipo_par != "coincidente"):
                     _indicador_incompativel = True
-                    st.warning("Lucro YTD requer janelas de igual duração: selecione o mesmo trimestre em anos diferentes, ou use lucro trimestral.")
+                    st.warning("A comparação de acumulados exige o mesmo trimestre em anos diferentes.")
 
                 with col_tipo_var:
                     delta_coluna = delta_colunas_map.get(indicador_label, indicador_label)
-                    delta_opcoes = ["Δ (bps)"] if _is_variavel_percentual(delta_coluna) else ["Δ absoluto", "Δ %"]
+                    delta_opcoes = ["Δ (p.p.)"] if _is_variavel_percentual(delta_coluna) else ["Δ absoluto", "Δ %"]
                     if st.session_state.get("tipo_variacao_delta") not in delta_opcoes:
                         st.session_state.pop("tipo_variacao_delta", None)
                     tipo_variacao = st.radio(
@@ -1769,8 +1768,7 @@ def render(api):
                         horizontal=True,
                         format_func=lambda v: "Δ relativo (%)" if v == "Δ %" else v,
                     )
-                    if tipo_variacao == "Δ (bps)":
-                        tipo_variacao = "Δ %"
+                    ordenar_variacao = tipo_variacao != "Δ absoluto"
                 if periodo_subsequente_delta and periodo_inicial_delta:
                     periodo_inicial_delta_fmt = formatar_periodo_mm_yyyy(periodo_inicial_delta)
                     periodo_subsequente_delta_fmt = formatar_periodo_mm_yyyy(periodo_subsequente_delta)
@@ -1813,33 +1811,23 @@ def render(api):
                                 continue
 
                             if _is_variavel_percentual(coluna_variavel):
-                                delta_texto = formatar_delta_br(delta_absoluto * 10_000, "bps", casas=0)
-                            elif coluna_variavel in VARS_MOEDAS:
-                                delta_texto = f"R$ {delta_absoluto/1e6:+,.0f}MM".replace(",", ".")
-                            else:
-                                delta_texto = f"{delta_absoluto:+.2f}"
-
-                            # Taxas: subtração em bps. Montantes: crescimento sobre base positiva.
-                            if _is_variavel_percentual(coluna_variavel):
-                                variacao_pct = delta_absoluto * 10_000
+                                variacao_pct, delta_texto = delta_taxa(v_sub, v_ini)
                                 variacao_texto = delta_texto
+                                detalhes = f"Δ: {delta_texto}"
                             else:
+                                if coluna_variavel in VARS_MOEDAS:
+                                    delta_texto = f"R$ {delta_absoluto/1e6:+,.0f}MM".replace(",", ".")
+                                else:
+                                    delta_texto = _formatar_br(delta_absoluto, 2, incluir_sinal=True)
                                 variacao_pct = compute_delta(v_sub, v_ini, "pct")
                                 variacao_texto = "N/D: base ≤ 0" if variacao_pct is None else formatar_numero_br(variacao_pct, casas=1, sufixo="%", com_sinal=True) + (" (inversão de sinal)" if v_sub < 0 else "")
+                                detalhes = f"Δ abs: {delta_texto}<br>Δ %: {variacao_texto}"
 
-                            if _is_variavel_percentual(coluna_variavel):
-                                memoria_calculo = (
-                                    f"{periodo_subsequente_delta}: {v_sub * 100:.2f}%\n"
-                                    f"{periodo_inicial_delta}: {v_ini * 100:.2f}%\n"
-                                    f"Δ: {delta_texto}\n"
-                                ).replace(".", ",")
-                            else:
-                                memoria_calculo = (
-                                    f"{periodo_subsequente_delta}: R$ {v_sub/1e6:,.1f}MM\n"
-                                    f"{periodo_inicial_delta}: R$ {v_ini/1e6:,.1f}MM\n"
-                                    f"Δ abs: {delta_texto}\n"
-                                    f"Δ %: {variacao_texto}"
-                                ).replace(',', '.')
+                            memoria_calculo = (
+                                f"{periodo_subsequente_delta}: {_formatar_valor_ranking(v_sub, coluna_variavel)}<br>"
+                                f"{periodo_inicial_delta}: {_formatar_valor_ranking(v_ini, coluna_variavel)}<br>"
+                                f"{detalhes}"
+                            )
 
                             dados_grafico.append({
                                 'instituicao': instituicao,
@@ -1856,7 +1844,7 @@ def render(api):
                             st.info(f"sem dados disponíveis para '{variavel}' nos períodos selecionados")
                             continue
 
-                        if tipo_variacao == "Δ %":
+                        if ordenar_variacao:
                             sem_base = sum(d['variacao_pct'] is None for d in dados_grafico)
                             if sem_base:
                                 st.caption(f"{sem_base} instituições sem crescimento relativo calculável (base ≤ 0). A diferença em valor está disponível em Δ absoluto.")
@@ -1870,25 +1858,20 @@ def render(api):
 
                         valores_finitos = []
                         for dado in dados_grafico:
-                            if tipo_variacao == "Δ %":
+                            if ordenar_variacao:
                                 if np.isfinite(dado['variacao_pct']):
                                     valores_finitos.append(abs(dado['variacao_pct']))
 
                         cap_visual = (max(valores_finitos) * 1.2) if valores_finitos else 1
 
                         for dado in dados_grafico:
-                            if tipo_variacao == "Δ %":
+                            if ordenar_variacao:
                                 if np.isfinite(dado['variacao_pct']):
                                     dado['valor_plot'] = dado['variacao_pct']
                                 else:
                                     dado['valor_plot'] = cap_visual if dado['variacao_pct'] > 0 else -cap_visual
                             else:
-                                # Os insumos já foram normalizados antes da subtração.
-                                delta_plot = dado['delta']
-                                if _is_variavel_percentual(coluna_variavel):
-                                    dado['valor_plot'] = delta_plot * 10_000
-                                else:
-                                    dado['valor_plot'] = delta_plot * format_info['multiplicador']
+                                dado['valor_plot'] = dado['delta'] * format_info['multiplicador']
 
                         n_bancos = len(dados_grafico)
                         orientacao_horizontal = n_bancos > 15
@@ -1897,25 +1880,21 @@ def render(api):
                         valores_plot = [d['valor_plot'] for d in dados_grafico]
                         cores_barras = ['#2E7D32' if d['delta'] > 0 else '#7B1E3A' for d in dados_grafico]
 
-                        if tipo_variacao == "Δ %" and _is_variavel_percentual(coluna_variavel):
-                            eixo_tickformat = '.0f'
-                            eixo_ticksuffix = ' bps'
-                            eixo_titulo = "Δ (bps)"
-                        elif tipo_variacao == "Δ %":
+                        if _is_variavel_percentual(coluna_variavel):
+                            eixo_tickformat = '.2f'
+                            eixo_ticksuffix = ' p.p.'
+                            eixo_titulo = "Δ (p.p.)"
+                        elif ordenar_variacao:
                             eixo_tickformat = '.1f'
                             eixo_ticksuffix = '%'
                             eixo_titulo = "Δ %"
-                        elif _is_variavel_percentual(coluna_variavel):
-                            eixo_tickformat = '.0f'
-                            eixo_ticksuffix = ' bps'
-                            eixo_titulo = "Δ absoluto (bps)"
                         else:
                             eixo_tickformat = format_info['tickformat']
                             eixo_ticksuffix = format_info['ticksuffix']
                             eixo_titulo = "Δ absoluto"
 
                         labels_barras_delta = [
-                            d['variacao_texto'] if tipo_variacao == "Δ %" else d['delta_texto']
+                            d['variacao_texto'] if ordenar_variacao else d['delta_texto']
                             for d in dados_grafico
                         ]
 
@@ -1929,14 +1908,10 @@ def render(api):
                             textposition='outside' if mostrar_data_labels else 'none',
                             textfont=dict(size=12, color='#1A1A1A'),
                             cliponaxis=False,
-                            customdata=np.stack([
-                                [d['delta_texto'] for d in dados_grafico],
-                                [d['variacao_texto'] for d in dados_grafico],
-                                [d['memoria_calculo'] for d in dados_grafico],
-                            ], axis=-1),
+                            customdata=[d['memoria_calculo'] for d in dados_grafico],
                             hovertemplate=(
                                 "<b>%{y}</b><br>" if orientacao_horizontal else "<b>%{x}</b><br>"
-                            ) + "Δ: %{customdata[0]}<br>Variação: %{customdata[1]}<br>%{customdata[2]}<extra></extra>"
+                            ) + "%{customdata}<extra></extra>"
                         ))
 
                         fig_barras.update_layout(
@@ -2088,14 +2063,18 @@ def render(api):
                             'valor_ini': periodo_inicial_delta,
                             'valor_sub': periodo_subsequente_delta,
                             'delta_texto': 'Delta',
-                            'variacao_texto': 'Variação (bps)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
+                            'variacao_texto': 'Variação (p.p.)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
                         })
-                        variacao_coluna = 'Variação (bps)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
-                        df_resumo = df_resumo[['Instituição', periodo_inicial_delta, periodo_subsequente_delta, 'Delta', variacao_coluna]]
+                        variacao_coluna = 'Variação (p.p.)' if _is_variavel_percentual(coluna_variavel) else 'Variação relativa (%)'
+                        colunas = ['Instituição', periodo_inicial_delta, periodo_subsequente_delta]
+                        if not _is_variavel_percentual(coluna_variavel):
+                            colunas.append('Delta')
+                        df_resumo = df_resumo[colunas + [variacao_coluna]]
                         df_resumo_exibicao = df_resumo.copy()
                         for col_periodo in [periodo_inicial_delta, periodo_subsequente_delta]:
                             df_resumo_exibicao[col_periodo] = df_resumo_exibicao[col_periodo].apply(
-                                lambda v: _formatar_br(v, 2)
+                                lambda v: (_formatar_valor_ranking(v, coluna_variavel)
+                                           if _is_variavel_percentual(coluna_variavel) else _formatar_br(v, 2))
                             )
                         with st.expander("Tabela de dados brutos (delta)", expanded=False):
                             st.dataframe(df_resumo_exibicao, width="stretch")
@@ -2247,11 +2226,9 @@ def render(api):
                             for label_col, col_real in colunas_tabela.items():
                                 if label_col not in df_formatado.columns:
                                     continue
-                                if _is_variavel_percentual(col_real):
+                                if label_col.endswith("(%)"):
                                     df_formatado[label_col] = df_formatado[label_col].apply(
-                                        lambda v: formatar_percentual_br(v * 100, casas=2) if pd.notna(v) and abs(v) <= 1 else (
-                                            formatar_percentual_br(v, casas=2) if pd.notna(v) else "N/D"
-                                        )
+                                        lambda v: formatar_percentual_br(v * 100, casas=2) if pd.notna(v) else "N/D"
                                     )
                                 elif col_real in VARS_MOEDAS:
                                     df_formatado[label_col] = df_formatado[label_col].apply(
@@ -2286,17 +2263,9 @@ def render(api):
                             if bancos_adicionados_set:
                                 st.caption("linhas em *itálico* = instituições adicionadas individualmente (fora do pool).")
 
-                            def _excel_tabela_ranking():
-                                df_export_tab = df_display.copy()
-                                df_export_tab.insert(0, "Período", formatar_periodo_mm_yyyy(periodo_tabela))
-                                buffer_tab = BytesIO()
-                                with pd.ExcelWriter(buffer_tab, engine="xlsxwriter") as writer:
-                                    df_export_tab.to_excel(writer, index=False, sheet_name="ranking_tabela")
-                                return buffer_tab.getvalue()
-
                             _popover_exportar("rankings_tabela", [(
                                 "Excel, tabela",
-                                _excel_tabela_ranking,
+                                lambda: excel_tabela(df_display, formatar_periodo_mm_yyyy(periodo_tabela)),
                                 f"ranking_tabela_{formatar_periodo_mm_yyyy(periodo_tabela).replace('/', '-')}.xlsx",
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             )])

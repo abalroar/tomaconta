@@ -10,6 +10,8 @@ from typing import Optional, Sequence
 
 import pandas as pd
 
+from utils.periodos import referencia
+
 from .base import BaseCache, CacheConfig, CacheResult
 from .bloprudencial import load_bloprudencial_df
 from .release_config import get_release_config
@@ -109,11 +111,7 @@ def load_bloprudencial_parquet_slice(
     ou strings canônicas nos parquets legados.
     """
     parquet_path = cache.arquivo_dados
-    requested_periods = tuple(
-        value
-        for value in ("".join(ch for ch in str(item) if ch.isdigit())[:6] for item in periodos_yyyymm)
-        if len(value) == 6
-    )
+    requested_periods = {referencia(item) for item in periodos_yyyymm} - {""}
     requested_accounts = tuple(
         value
         for value in ("".join(ch for ch in str(item) if ch.isdigit()) for item in (contas_cosif or ()))
@@ -171,14 +169,10 @@ def load_bloprudencial_parquet_slice(
         batch: pa.RecordBatch,
         column_name: str,
         accepted: Sequence[str],
-        *,
-        max_length: Optional[int] = None,
     ):
         values = batch.column(batch.schema.get_field_index(column_name))
         as_text = pc.cast(values, pa.string())
         canonical = pc.replace_substring_regex(as_text, pattern=r"\D", replacement="")
-        if max_length is not None:
-            canonical = pc.utf8_slice_codeunits(canonical, start=0, stop=int(max_length))
         return pc.is_in(canonical, value_set=pa.array(list(accepted), type=pa.string()))
 
     frames: list[pd.DataFrame] = []
@@ -187,7 +181,12 @@ def load_bloprudencial_parquet_slice(
         columns=read_columns,
         use_threads=False,
     ):
-        mask = _digits_mask(batch, period_column, requested_periods, max_length=6)
+        # Converter apenas as competências distintas. A máscara mantém o tipo físico do parquet.
+        valores = batch.column(batch.schema.get_field_index(period_column))
+        aceitos = [v for v in pc.unique(valores).to_pylist() if referencia(v) in requested_periods]
+        if not aceitos:
+            continue
+        mask = pc.is_in(valores, value_set=pa.array(aceitos, type=valores.type))
         if requested_accounts and account_column is not None:
             mask = pc.and_(mask, _digits_mask(batch, account_column, requested_accounts))
         if requested_documents and document_column is not None:

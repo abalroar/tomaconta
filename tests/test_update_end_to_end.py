@@ -144,3 +144,51 @@ def test_checkpoint_controls_read_only_selected_cache(tmp_path):
     assert checkpoint("capital")["run_id"] == capital["run_id"]
     store.create("spb_meios_pagamento", ["materialization"])
     assert checkpoint("spb_meios_pagamento") == {}
+
+
+def test_retomada_da_tela_independe_do_checkpoint_global(pipeline):
+    from utils.ifdata_cache.update_service import checkpoint_view, resumable_run
+
+    manager, source = pipeline
+    store, run = prepare_run(manager, "test_cache", ["202603", "202606"], "overwrite", {"batch_size": 1})
+    ler = app_helper("_carregar_checkpoint_atualizacao", APP_DIR=manager.base_dir, UpdateRunStore=UpdateRunStore,
+                     resumable_run=resumable_run, checkpoint_view=checkpoint_view)
+
+    def legado_indisponivel(_):
+        raise OSError("update_checkpoint.json não gravável")
+
+    # Executa um lote em cada caminho da tela, sem iniciar Streamlit nem publicar.
+    tela = Path(__file__).parents[1] / "tabs" / "atualizar_base.py"
+    chamadas = [n for n in ast.walk(ast.parse(tela.read_text())) if isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Name) and n.func.id == "run_quarterly_update"]
+    assert len(chamadas) == 2
+    for i, chamada in enumerate(chamadas):
+        contexto = dict(run_quarterly_update=run_quarterly_update, cache_manager=manager, update_store=store,
+                        update_record=run, record_bg=run, publicar_auto=False, publicar_auto_bg=False,
+                        callback_progresso_bg=None, callback_progresso=None, callback_salvamento=None,
+                        callback_erro=None, materialize_cycle=None, materialize_bg=None, status_bg=lambda *_: None,
+                        _salvar_checkpoint_atualizacao=legado_indisponivel)
+        resultado, run = eval(compile(ast.Expression(chamada), str(tela), "eval"), contexto)
+        assert resultado.sucesso, resultado.mensagem
+        if i == 0:
+            assert ler("test_cache")["pendentes"] == ["202606"]
+            run = store.load(ler("test_cache")["run_id"])
+    assert run["status"] == "saved" and ler("test_cache") == {}
+    assert source.calls == ["202603", "202606"]
+
+
+def test_reiniciar_um_cache_preserva_outros_e_ignora_arquivo_legado(tmp_path):
+    from utils.ifdata_cache.update_service import resumable_run
+    from utils.ifdata_cache.update_state import mutation_lock
+
+    store = UpdateRunStore(tmp_path)
+    principal = store.create("principal", ["202603"])
+    capital = store.create("capital", ["202606"])
+    legado = tmp_path / "data/cache/update_checkpoint.json"
+    legado.write_text("legado de outra execução")
+    reiniciar = app_helper("_limpar_checkpoint_atualizacao", APP_DIR=tmp_path, UpdateRunStore=UpdateRunStore,
+                           resumable_run=resumable_run, mutation_lock=mutation_lock, CHECKPOINT_ATUALIZACAO_PATH=legado)
+    reiniciar("principal", supersede=True)
+    assert store.load(principal["run_id"])["status"] == "superseded"
+    assert store.load(capital["run_id"])["status"] == "prepared"
+    assert legado.exists()

@@ -222,37 +222,63 @@ def to_wide(frame: pd.DataFrame, aliases: Sequence[str] | None = None) -> pd.Dat
     return long.pivot(index="data", columns="serie", values="valor").sort_index()
 
 
+def _competencias(indice: pd.Index) -> pd.PeriodIndex:
+    if pd.api.types.is_integer_dtype(indice.dtype):
+        # Vetores mensais sem rótulos de data usam a posição como número do mês.
+        return pd.PeriodIndex.from_ordinals(indice.to_numpy(), freq="M")
+    return indice.asfreq("M") if isinstance(indice, pd.PeriodIndex) else pd.DatetimeIndex(indice).to_period("M")
+
+
+def defasagem_mensal(valores: pd.Series, meses: int, indice: pd.Index | None = None) -> pd.Series:
+    """Obtém t − meses pela competência, mesmo se a origem omitir meses ou usar fim de mês."""
+    destino = valores.index if indice is None else indice
+    origem = pd.to_numeric(valores, errors="coerce").set_axis(_competencias(valores.index))
+    return origem.reindex(_competencias(destino) - meses).set_axis(destino)
+
+
+def _fatores_ipca(taxas: pd.Series) -> pd.Series:
+    fatores = 1 + pd.to_numeric(taxas, errors="coerce") / 100
+    fatores.index = _competencias(taxas.index)
+    if fatores.empty:
+        return fatores
+    return fatores.reindex(pd.period_range(fatores.index.min(), fatores.index.max(), freq="M"))
+
+
 def build_ipca_index(ipca_monthly_pct: pd.Series, base: float = 100.0) -> pd.Series:
-    """Constrói o índice encadeado usado para deflacionar os estoques."""
-    inflation = pd.to_numeric(ipca_monthly_pct, errors="coerce")
-    valid = inflation.dropna()
-    result = pd.Series(index=inflation.index, dtype="float64", name="ipca_index")
-    if valid.empty:
-        return result
-    result.loc[valid.index] = base * (1.0 + valid / 100.0).cumprod()
-    return result
+    """Uma lacuna interrompe o nível encadeado até a recomposição da base."""
+    fatores = _fatores_ipca(ipca_monthly_pct)
+    inicio = fatores.first_valid_index()
+    if inicio is not None:
+        fatores = fatores.loc[inicio:]
+    nivel = base * fatores.cumprod(skipna=False)
+    return defasagem_mensal(nivel, 0, ipca_monthly_pct.index).rename("ipca_index")
 
 
-def real_yoy(nominal: pd.Series, ipca_index: pd.Series) -> pd.Series:
-    """Variação real em 12 meses: (X/IPCA)/(X[-12]/IPCA[-12]) - 1."""
-    aligned = pd.concat(
-        [pd.to_numeric(nominal, errors="coerce"), pd.to_numeric(ipca_index, errors="coerce")],
-        axis=1,
-    )
-    aligned.columns = ["nominal", "deflator"]
-    real_level = aligned["nominal"] / aligned["deflator"]
-    return (real_level / real_level.shift(12) - 1.0) * 100.0
+def fator_12m(valores: pd.Series) -> pd.Series:
+    anterior = defasagem_mensal(valores, 12)
+    return pd.to_numeric(valores, errors="coerce") / anterior.where(anterior.ne(0))
+
+
+def real_yoy(nominal: pd.Series, ipca_index: pd.Series | None = None, *, ipca_12m_pct: pd.Series | None = None) -> pd.Series:
+    """Variação em %, com índice encadeado ou taxas de 12 meses de uma janela íntegra."""
+    if ipca_12m_pct is not None:
+        fator = 1 + defasagem_mensal(ipca_12m_pct, 0, nominal.index) / 100
+    elif ipca_index is not None:
+        fator = defasagem_mensal(fator_12m(ipca_index), 0, nominal.index)
+    else:
+        raise ValueError("Informe o índice de preços ou a inflação acumulada em 12 meses.")
+    return (fator_12m(nominal) / fator.where(fator.gt(0)) - 1) * 100
 
 
 def yoy_pp(values: pd.Series) -> pd.Series:
     """Diferença em pontos percentuais contra o mesmo mês do ano anterior."""
-    return pd.to_numeric(values, errors="coerce").diff(12)
+    return pd.to_numeric(values, errors="coerce") - defasagem_mensal(values, 12)
 
 
 def ipca_12m(ipca_monthly_pct: pd.Series) -> pd.Series:
-    """IPCA acumulado em 12 meses, em %."""
-    fator = 1.0 + pd.to_numeric(ipca_monthly_pct, errors="coerce") / 100.0
-    return (fator.rolling(12, min_periods=12).apply(np.prod, raw=True) - 1.0) * 100.0
+    """Acumula apenas doze taxas consecutivas, independentemente do histórico anterior."""
+    fator = _fatores_ipca(ipca_monthly_pct).rolling(12, min_periods=12).apply(np.prod, raw=True)
+    return (defasagem_mensal(fator, 0, ipca_monthly_pct.index) - 1) * 100
 
 
 def correlacao_por_defasagem(
@@ -263,11 +289,11 @@ def correlacao_por_defasagem(
     Variação contra variação tira a tendência comum das duas séries, que em nível daria
     correlação alta por construção. Devolve uma linha por defasagem, com o r e a amostra.
     """
-    y = pd.to_numeric(resposta, errors="coerce").diff(12)
-    x = pd.to_numeric(causa, errors="coerce").diff(12)
+    y = yoy_pp(resposta)
+    x = yoy_pp(causa)
     linhas = []
     for k in defasagens:
-        par = pd.concat([y, x.shift(k)], axis=1).dropna()
+        par = pd.concat([y, defasagem_mensal(x, k, y.index)], axis=1).dropna()
         r = float(par.iloc[:, 0].corr(par.iloc[:, 1])) if len(par) >= 24 else float("nan")
         linhas.append({"defasagem": int(k), "r": r, "n": len(par)})
     return pd.DataFrame(linhas).set_index("defasagem")
@@ -890,6 +916,7 @@ def line_figure(
     compacto: bool = False,
     secundarios: Sequence[str] | None = None,
     y_title_secundario: str = "",
+    pp_aliases: Sequence[str] = (),
 ) -> go.Figure:
     """Gráfico de linhas com hierarquia de espessura e rótulo no fim da linha.
 
@@ -898,6 +925,9 @@ def line_figure(
     resto fica na espessura de contexto.
     """
     presentes = [alias for alias in aliases if alias in wide.columns]
+    em_pp = set(pp_aliases)
+    if "p.p." in y_title.lower() and "%" not in y_title:
+        em_pp.update(presentes)
     # Acima de cinco séries a legenda separada obriga o olho a ir e voltar
     # comparando cores parecidas; o nome vai para a ponta da linha. Em card de
     # meia largura vale a partir da terceira, porque a legenda horizontal já
@@ -936,6 +966,7 @@ def line_figure(
         else:
             width = LARGURA_LINHA_CONTEXTO
         secundario = alias in no_secundario
+        sufixo = " p.p." if alias in em_pp else suffix
         traco = go.Scatter(
             x=wide.index,
             y=values,
@@ -946,10 +977,11 @@ def line_figure(
             line={"color": color, "width": width, "dash": dash or "solid"},
             meta={
                 "series_alias": alias,
+                "em_pp": alias in em_pp,
                 "eixo": "secundario" if secundario else "primario",
                 "rotulo_limpo": label,
             },
-            hovertemplate="%{y:.2f}" + (suffix or "") + "<extra>%{fullData.name}</extra>",
+            hovertemplate="%{y:.2f}" + (sufixo or "") + "<extra>%{fullData.name}</extra>",
         )
         if no_secundario:
             fig.add_trace(traco, secondary_y=secundario)
@@ -958,7 +990,7 @@ def line_figure(
         valid = values.dropna()
         if not valid.empty:
             value = float(valid.iloc[-1])
-            numero = formatar_numero(value, decimals, suffix)
+            numero = formatar_numero(value, decimals, sufixo)
             if not rotulo_direto:
                 texto = numero
             elif compacto:

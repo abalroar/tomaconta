@@ -68,7 +68,7 @@ RELATORIOS = ("1", "2", "3", "4", "5")
 # Lacunas da própria fonte, mostradas na nota da tabela e na página Fontes (não são erro de extração).
 LACUNAS = {
     ("sumup", "202512"): "SumUp: o IF.data publica o conglomerado prudencial de dez/25 só com capital (balanço e DRE nulos). "
-                         "Ficam \"–\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
+                         "Ficam \"N/D\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
     ("fiserv", "202512"): "Fiserv: o IF.data publica o conglomerado prudencial de dez/25 só com capital (balanço e DRE nulos). "
-                          "Ficam \"–\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
+                          "Ficam \"N/D\" dez/25, o 4T25, o acumulado de 2025 e as razões que usam o PL de dez/25.",
 }

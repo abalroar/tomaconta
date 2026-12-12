@@ -36,34 +36,36 @@ def sample(banks=("A", "B", "C"), periods=("4/2025", "1/2026", "2/2026"), metric
 def test_delta_baseline_units_rounding_and_ytd_guard():
     assert reference("1/2026", "quarter") == "4/2025"
     assert reference("2/2026", "year") == "2/2025"
-    assert delta(.030843, .030776, BY_KEY["Custo de Crédito (%)"], "year") == ("up", "↑ +1 bps")
-    assert delta(.03, .030001, BY_KEY["Custo de Crédito (%)"], "year") == ("down", "↓ <1 bp")
+    assert delta(.030843, .030776, BY_KEY["Custo de Crédito (%)"], "year") == ("up", "↑ +0,01 p.p.")
+    assert delta(.03, .030001, BY_KEY["Custo de Crédito (%)"], "year") == ("down", "↓ <0,01 p.p.")
     assert delta(3, -2, BY_KEY["Ativo Total"], "year")[0] is None
     assert delta(3, 2, BY_KEY["Lucro Líquido Acumulado"], "quarter")[1] == "YTD: janelas diferentes"
     assert formatar_delta_br(11.34, "bps", 0) == "+11 bps"
     assert formatar_delta_br(-11.34, "bps", 0) == "−11 bps"
-    assert delta(.03005, .03, BY_KEY["Custo de Crédito (%)"], "year") == ("up", "↑ +1 bps")
-    assert delta(.03, .03, BY_KEY["Custo de Crédito (%)"], "year") == ("flat", "= 0 bps")
+    assert delta(.03005, .03, BY_KEY["Custo de Crédito (%)"], "year") == ("up", "↑ +0,01 p.p.")
+    assert delta(.03, .03, BY_KEY["Custo de Crédito (%)"], "year") == ("flat", "= 0,00 p.p.")
 
 
 @pytest.mark.parametrize("metric", [m for m in BY_KEY.values() if m.unit == "%"], ids=lambda m: m.key)
 def test_every_percentage_metric_uses_subtraction_in_the_declared_unit(metric):
     for mode in ("quarter", "year"):
-        if metric.delta_unit == "p.p.":
-            assert delta(.0225,.0218,metric,mode) == ("up", "↑ +0,07 p.p.")
-            assert delta(.1477,.1518,metric,mode) == ("down", "↓ −0,41 p.p.")
-            assert delta(1.8741,1.9354,metric,mode) == ("down", "↓ −6,13 p.p.")
-        else:
-            assert delta(.0225,.0218,metric,mode) == ("up", "↑ +7 bps")
-            assert delta(.1477,.1518,metric,mode) == ("down", "↓ −41 bps")
-            assert delta(1.8741,1.9354,metric,mode) == ("down", "↓ −613 bps")
+        assert metric.delta_unit == "p.p."
+        if metric.ytd and mode == "quarter":
+            assert delta(.0225, .0218, metric, mode) == (None, "YTD: janelas diferentes")
+            continue
+        assert delta(.0225,.0218,metric,mode) == ("up", "↑ +0,07 p.p.")
+        assert delta(.1477,.1518,metric,mode) == ("down", "↓ −0,41 p.p.")
+        assert delta(1.8741,1.9354,metric,mode) == ("down", "↓ −6,13 p.p.")
 
 
 @pytest.mark.parametrize("key", ["PDD / Inadimplência (arrasto)", "Perda Esperada / Estágio 3", "Perda Esperada / Est2+3", "Custo de Crédito / Receita de Crédito (%)", "Perda Esperada / Carteira de Crédito*"])
 def test_coverage_and_expense_shares_use_percentage_point_differences(key):
     metric = BY_KEY[key]
     assert metric.delta_unit == "p.p."
-    assert delta(1.935, 1.931, metric, "quarter") == ("up", "↑ +0,40 p.p.")
+    if metric.ytd:
+        assert delta(1.935, 1.931, metric, "quarter") == (None, "YTD: janelas diferentes")
+    else:
+        assert delta(1.935, 1.931, metric, "quarter") == ("up", "↑ +0,40 p.p.")
     assert delta(1.935, 1.971, metric, "year") == ("down", "↓ −3,60 p.p.")
 
 
@@ -88,12 +90,12 @@ ECONOMIC_DELTA_CASES = {
     **{key: (110, 100, "↑ +10,00 %", "attention") for key in (
         "Inadimplência", "Ativos Estágio 2", "Ativos Estágio 3",
     )},
-    **{key: (.0225, .0218, "↑ +7 bps", "attention") for key in (
+    **{key: (.0225, .0218, "↑ +0,07 p.p.", "attention") for key in (
         "Custo de Crédito (%)", "Ativos Problemáticos / Carteira Total",
         "Inadimplência / Carteira Total", "Ativos Estágio 3 / Carteira de Crédito",
         "Inadimplência / Carteira de Crédito",
     )},
-    **{key: (.1477, .1518, "↓ −41 bps", "attention") for key in (
+    **{key: (.1477, .1518, "↓ −0,41 p.p.", "attention") for key in (
         "Índice de Capital Principal (CET1)", "Índice de Basileia Total (%)", "ROE Acumulado YTD (%)",
     )},
     **{key: (1.935, 1.931, "↑ +0,40 p.p.", "favorable") for key in (
@@ -125,9 +127,9 @@ def test_economic_case_has_expected_operation_precision_and_credit_interpretatio
 
 @pytest.mark.parametrize("key", [key for key in ECONOMIC_DELTA_CASES if BY_KEY[key].unit == "%"])
 def test_zero_percent_reference_is_valid_for_subtraction_and_does_not_mean_missing(key):
-    direction, display = delta(.0225, 0, BY_KEY[key], "quarter")
+    direction, display = delta(.0225, 0, BY_KEY[key], "year")
     assert direction == "up"
-    assert display == ("↑ +225 bps" if BY_KEY[key].delta_unit == "bps" else "↑ +2,25 p.p.")
+    assert display == "↑ +2,25 p.p."
 
 
 def test_reference_and_numeric_delta_are_auditable_in_ui_and_excel():
@@ -136,21 +138,21 @@ def test_reference_and_numeric_delta_are_auditable_in_ui_and_excel():
     values={("Índice de Basileia Total (%)","A","4/2025"):.1518,("Índice de Basileia Total (%)","A","1/2026"):.1477,("Índice de Basileia Total (%)","A","1/2025"):.16}
     common=dict(base=q["base"],cache_token=q["cache_token"],scale=q["scale"],queried_at=q["queried_at"])
     q=build_query(df,["A"],["1/2026"],q["metrics"],values,{},mode="quarter",**common)
-    assert q["cells"][0]["delta_value"] == pytest.approx(-41)
-    assert q["cells"][0]["delta_unit"] == "bps"
+    assert q["cells"][0]["delta_value"] == pytest.approx(-.41)
+    assert q["cells"][0]["delta_unit"] == "p.p."
     assert "14,77%" in table_html(q)
     assert "QoQ vs Dez/25" in table_html(q)
     memo=variation_rows(q,q["metrics"][0],"A").iloc[0]
     assert memo["Referência"] == "Dez/25"
     assert "14,7700% − 15,1800%" in memo["Cálculo"]
     yoy=build_query(df,["A"],["1/2026"],q["metrics"],values,{},mode="year",**common)
-    assert yoy["cells"][0]["delta_value"] == pytest.approx(-123)
+    assert yoy["cells"][0]["delta_value"] == pytest.approx(-1.23)
     assert "YoY vs Mar/25" in table_html(yoy)
     ws=load_workbook(BytesIO(export_excel(q)))["Dados e status"]
     records=list(ws.values); headers=records[0]
-    assert records[1][headers.index("Delta numérico")] == pytest.approx(-41)
-    assert records[1][headers.index("Unidade delta")] == "bps"
-    assert methodology_rows(q)[0]["Variação"] == "(razão decimal atual − razão decimal de referência) × 10.000; bps arredondados ao inteiro"
+    assert records[1][headers.index("Delta numérico")] == pytest.approx(-.41)
+    assert records[1][headers.index("Unidade delta")] == "p.p."
+    assert methodology_rows(q)[0]["Variação"] == "(razão decimal atual − razão decimal de referência) × 100 em p.p."
 
 
 @pytest.mark.parametrize("reference_status", ["warning", "critical"])
@@ -165,8 +167,8 @@ def test_reference_quality_alert_preserves_subtraction_and_neutralizes_all_rende
     cell = query["cells"][0]
     assert cell["status"] == "available"
     assert cell["reference_status"] == reference_status
-    assert cell["delta_value"] == pytest.approx(-41)
-    assert cell["variation"] == "↓ −41 bps"
+    assert cell["delta_value"] == pytest.approx(-.41)
+    assert cell["variation"] == "↓ −0,41 p.p."
     rendered = table_html(query)
     assert 'class="delta down neutral"' in rendered
     assert "referência com alerta: RWA da referência requer validação" in rendered
@@ -174,7 +176,7 @@ def test_reference_quality_alert_preserves_subtraction_and_neutralizes_all_rende
     assert workbook["Comparativo"].cell(7, 3).font.color.rgb == "FF666666"
     rows = list(workbook["Dados e status"].values)
     assert rows[1][rows[0].index("Status referência")] == reference_status
-    assert rows[1][rows[0].index("Delta numérico")] == pytest.approx(-41)
+    assert rows[1][rows[0].index("Delta numérico")] == pytest.approx(-.41)
     deck = Presentation(BytesIO(export_powerpoint(query)))
     table = next(shape.table for shape in deck.slides[0].shapes if shape.has_table)
     assert str(table.cell(2, 1).text_frame.paragraphs[1].font.color.rgb) == "666666"
@@ -519,7 +521,7 @@ def test_arrasto_uses_rel16_total_and_only_four_expected_losses_from_2025():
     assert cells["Inadimplência"]["value"] == 20e6
     assert cells["Inadimplência / Carteira Total"]["value"] == .02
     assert cells["PDD / Inadimplência (arrasto)"]["value"] == 1
-    assert cells["Inadimplência / Carteira Total"]["variation"] == "↑ +100 bps"
+    assert cells["Inadimplência / Carteira Total"]["variation"] == "↑ +1,00 p.p."
     assert cells["PDD / Inadimplência (arrasto)"]["variation"] == "↓ −100,00 p.p."
     html = table_html(q)
     assert "↓ −100,00 p.p." in html and "(razão decimal atual − razão decimal de referência) × 100" in html

@@ -53,7 +53,9 @@ def _passivo_trimestre(aaaamm: str, ids: set[str]) -> dict[str, dict[str, float]
     for item in valores:
         cod = str(item["CodInst"]).zfill(8)
         if cod in ids and item["Conta"] in conta_para_var:
-            saida.setdefault(cod, {})[conta_para_var[item["Conta"]]] = float(item["Saldo"] or 0)
+            linha = saida.setdefault(cod, {})
+            if pd.notna(item.get("Saldo")) and item["Saldo"] != "":
+                linha[conta_para_var[item["Conta"]]] = float(item["Saldo"])
     return saida
 
 

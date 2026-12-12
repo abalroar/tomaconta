@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from utils.periodos import ano_mes as _parse_periodo
+
 from .base import BaseCache, CacheConfig, CacheResult
 from .metric_registry import (
     get_derived_metric_labels,
@@ -95,18 +97,16 @@ CARTEIRA_VCB_COLUMNS = (
     "Valor Contábil Bruto (g1)",
     "Valor Contábil Bruto (h1)",
 )
-CARTEIRA_NET_COLUMNS = (
-    "Operações de Crédito (e)",
-    "Operações de Arrendamento Financeiro (f)",
-    "Outras Operações com Características de Concessão de Crédito (g)",
-    "Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h)",
-)
-# Fallback no cache principal (Rel. 1) quando o Relatório 2 não estiver disponível.
-CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS = (
-    "Carteira de Crédito*",
-    "Carteira de Crédito Bruta",
-    "Carteira de Crédito",
-)
+# O Resumo individual divulga seu próprio denominador. No prudencial,
+# somente campos identificados explicitamente como brutos são elegíveis.
+CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS = ("Carteira de Crédito Bruta", "Carteira de Crédito*")
+
+
+def componentes_carteira(ano):
+    """Escolhe as rubricas exigidas pelo leiaute da competência do Relatório 2."""
+    if pd.isna(ano):
+        return ()
+    return CARTEIRA_LEGACY_COLUMNS if ano <= 2024 else CARTEIRA_VCB_COLUMNS
 
 
 DERIVED_CACHE_CONFIG = CacheConfig(
@@ -343,93 +343,170 @@ def _find_column(df: pd.DataFrame, label: str) -> Optional[str]:
 def _coerce_numeric(series: pd.Series) -> pd.Series:
     if series is None:
         return series
-    if series.dtype == object:
-        cleaned = (
-            series.astype(str)
-            .str.replace(".", "", regex=False)
-            .str.replace(",", ".", regex=False)
-        )
-        return pd.to_numeric(cleaned, errors="coerce")
-    return pd.to_numeric(series, errors="coerce")
+    if pd.api.types.is_numeric_dtype(series):
+        return pd.to_numeric(series, errors="coerce")
+    # O IF.data usa ponto decimal. Só remover pontos de milhar em textos
+    # brasileiros completos, com agrupamento válido e vírgula decimal.
+    texto = series.astype("string").str.strip()
+    local = texto.str.fullmatch(r"[+-]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+", na=False)
+    padrao = texto.loc[local].str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+    normalizado = texto.where(~local, padrao)
+    return pd.to_numeric(normalizado, errors="coerce").astype("float64")
 
 
-def _parse_periodo(periodo_val: str) -> Tuple[Optional[int], Optional[int]]:
-    """Retorna (ano, mes) a partir do formato '1/2025' ou '202503'."""
-    if periodo_val is None:
-        return None, None
-    texto = str(periodo_val).strip()
-    if "/" in texto:
-        partes = texto.split("/")
-        if len(partes) >= 2 and partes[0].isdigit() and partes[1].isdigit():
-            parte1 = int(partes[0])
-            ano = int(partes[1])
-            if 1 <= parte1 <= 4:
-                mes = {1: 3, 2: 6, 3: 9, 4: 12}.get(parte1)
-            else:
-                mes = parte1
-            return ano, mes
-    if texto.isdigit():
-        if len(texto) == 6:
-            ano = int(texto[:4])
-            mes = int(texto[4:])
-            return ano, mes
-        if len(texto) == 8:
-            ano = int(texto[:4])
-            mes = int(texto[4:6])
-            return ano, mes
-    return None, None
+def _base_fluxo_semestral(df: pd.DataFrame, valores: pd.Series) -> pd.DataFrame:
+    periodo = df["Período"].astype(str).map(_parse_periodo)
+    nome = df["InstituiçãoKey"] if "InstituiçãoKey" in df else df["Instituição"]
+    identidade = nome.astype(str)
+    if "CodInst" in df:
+        # Há anos de transição com o código só no fim do ano. Só completar a
+        # chave pelo nome se houver um único código conhecido naquele exercício.
+        codigo = df["CodInst"].astype("string").str.strip().replace("", pd.NA)
+        grupo = codigo.groupby([identidade, periodo.str[0]])
+        unico = grupo.transform("first").where(grupo.transform("nunique").eq(1))
+        identidade = codigo.fillna(unico).fillna(identidade)
+    return pd.DataFrame({
+        "Instituição": identidade, "Ano": periodo.str[0], "Mes": periodo.str[1],
+        "Valor": pd.to_numeric(valores, errors="coerce").astype("float64"),
+    })
 
 
-def _acumular_dre_ytd_por_periodo(
-    df_base: pd.DataFrame,
-    serie_valor: pd.Series,
-) -> pd.Series:
-    """Converte série DRE para acumulado YTD quando necessário.
+def _valor_no_mes(base: pd.DataFrame, mes) -> pd.Series:
+    chaves = ["Instituição", "Ano", "Mes"]
+    dados = base.dropna(subset=chaves).drop_duplicates(chaves, keep=False)
+    lookup = dados.set_index(chaves)["Valor"]
+    destino = base[chaves].assign(Mes=mes)
+    valores = lookup.reindex(pd.MultiIndex.from_frame(destino))
+    return pd.Series(valores.to_numpy(), index=base.index)
 
-    Relatório 4 (DRE) do BCB é semestral no 2º semestre:
-      - 3/AAAA (Set): Jul-Set, precisa somar 2/AAAA (Jan-Jun)
-      - 4/AAAA (Dez): Jul-Dez, precisa somar 2/AAAA (Jan-Jun)
 
-    Para períodos no formato mensal:
-      - MM=09 ou MM=12, soma MM=06 do mesmo ano.
-    """
-    out = serie_valor.astype("float64").copy()
+def _acumulado_semestral(base: pd.DataFrame) -> pd.Series:
+    # No segundo semestre o IF.data recomeça a acumulação em julho.
+    valor = base["Valor"].where(base["Mes"].notna())
+    return valor.where(base["Mes"] <= 6, valor + _valor_no_mes(base, 6))
 
-    if out.empty:
+
+def _acumular_dre_ytd_por_periodo(df_base: pd.DataFrame, serie_valor: pd.Series) -> pd.Series:
+    """Recompõe os fluxos de janeiro até a competência, exigindo junho após julho."""
+    return _acumulado_semestral(_base_fluxo_semestral(df_base, serie_valor))
+
+
+def normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
+    """Separa resultado publicado, acumulado anual e trimestre isolado."""
+    acumulado = "Lucro Líquido Acumulado YTD"
+    if df is None or df.empty or acumulado not in df:
+        return df
+    out = df.copy()
+    # Nos recortes antigos sem a coluna bruta, guardar a primeira leitura
+    # impede somar junho novamente ao reprocessar o mesmo DataFrame.
+    semestral = "Trace::Lucro Líquido Semestral"
+    out[semestral] = out.get("Lucro Líquido", out.get(semestral, out[acumulado]))
+    base = _base_fluxo_semestral(out, out[semestral])
+    mes = base["Mes"]
+    anterior = _valor_no_mes(base, mes - 3)
+    trimestral = base["Valor"].where(mes.isin([3, 9]), base["Valor"] - anterior)
+    out["Lucro Líquido Trimestral"] = trimestral.where(mes.isin([3, 6, 9, 12]))
+    out[acumulado] = _acumulado_semestral(base)
+    return out
+
+
+def _nome_roe(df: pd.DataFrame) -> pd.Series:
+    coluna = "InstituiçãoKey" if "InstituiçãoKey" in df else "Instituição"
+    return df[coluna].astype("string").str.strip().replace("", pd.NA)
+
+
+def identidade_roe(df: pd.DataFrame) -> pd.Series:
+    """Mantém códigos e nomes legados em espaços de identificação distintos."""
+    nome = "nome:" + _nome_roe(df)
+    if "CodInst" not in df:
+        return nome
+    from .institutions import normalize_institution_code
+
+    codigo = df["CodInst"].map(normalize_institution_code).astype("string").replace("", pd.NA)
+    return ("codigo:" + codigo).fillna(nome)
+
+
+def pl_abertura_roe(atual: pd.DataFrame, dezembro: Optional[pd.DataFrame] = None) -> pd.Series:
+    """Localiza o PL do dezembro anterior em um histórico ou no par já separado."""
+    historico = dezembro is None
+    if historico:
+        dezembro = atual
+
+    def chaves(df):
+        base = pd.DataFrame({"nome": _nome_roe(df), "id": identidade_roe(df)})
+        if historico:
+            periodo = df["Período"].astype(str).map(_parse_periodo)
+            base["ano"] = periodo.str[0]
+            base["mes"] = periodo.str[1]
+        else:
+            base["ano"] = base["mes"] = 0
+        return base.reset_index(drop=True)
+
+    destino = chaves(atual)
+    origem = destino.copy() if historico else chaves(dezembro)
+    origem["PL"] = _coerce_numeric(dezembro["Patrimônio Líquido"]).to_numpy()
+    if historico:
+        origem = origem[origem["mes"].eq(12)].copy()
+        origem["ano"] = origem["ano"] + 1
+
+    def buscar(campo):
+        chave = [campo, "ano"]
+        indice = pd.MultiIndex.from_frame(destino[chave])
+        dados = origem.dropna(subset=chave).drop_duplicates(chave, keep=False)
+        return dados.set_index(chave, drop=False)[["id", "PL"]].reindex(indice).reset_index(drop=True)
+
+    por_id = buscar("id")
+    por_nome = buscar("nome")
+    # A ponte nominal só vale na transição do acervo sem código e se o
+    # nome identifica uma única linha em cada uma das duas competências.
+    mesmo_codigo = por_id["id"].str.startswith("codigo:", na=False)
+    ponte = (
+        ~mesmo_codigo
+        & ~destino.duplicated(["nome", "ano", "mes"], keep=False)
+        & (destino["id"].str.startswith("nome:") | por_nome["id"].str.startswith("nome:"))
+    )
+    pl = por_id["PL"].where(mesmo_codigo).mask(ponte.fillna(False), por_nome["PL"])
+    return pl.set_axis(atual.index)
+
+
+def normalizar_resultado(df: pd.DataFrame, *, individual: bool = False) -> pd.DataFrame:
+    """Normaliza lucro e ROE do Resumo pelo histórico do perímetro selecionado."""
+    if df is None or df.empty or "Lucro Líquido Acumulado YTD" not in df:
+        return df
+    out = normalizar_lucro_liquido(df)
+    if "Patrimônio Líquido" not in out:
         return out
 
-    df_aux = pd.DataFrame(
-        {
-            "Instituição": df_base["Instituição"],
-            "Período": df_base["Período"].astype(str),
-            "Valor": out,
-        }
-    )
-    ano_mes = df_aux["Período"].apply(_parse_periodo)
-    df_aux["Ano"] = ano_mes.str[0]
-    df_aux["Mes"] = ano_mes.str[1]
+    periodo = out["Período"].astype(str).map(_parse_periodo)
+    mes = pd.to_numeric(periodo.str[1], errors="coerce")
+    fator = 12 / mes.where(mes.isin([3, 6, 9, 12]))
+    pl = _coerce_numeric(out["Patrimônio Líquido"])
+    if individual:
+        base = pl
+    else:
+        # O ROE prudencial exige dezembro do ano anterior e PL atual da mesma IF.
+        anterior = pl_abertura_roe(out)
+        out["Trace::PL Dez Ano Anterior"] = anterior
+        base = (pl + anterior) / 2
+    base = base.where(base > 0)
+    out["Trace::Fator Anualização"] = fator
+    out["ROE Ac. Anualizado (%)"] = out["Lucro Líquido Acumulado YTD"] * fator / base
+    out["ROE Ac. YTD an. (%)"] = out["ROE Ac. Anualizado (%)"]
+    out["ROE trimestral anualizado (%)"] = out["Lucro Líquido Trimestral"] * 4 / base
+    return out
 
-    base_lookup = (
-        df_aux[["Instituição", "Ano", "Mes", "Valor"]]
-        .dropna(subset=["Ano", "Mes"])
-        .drop_duplicates(subset=["Instituição", "Ano", "Mes"], keep="last")
-        .rename(columns={"Valor": "Valor_lookup"})
-    )
 
-    precisa_acumular = df_aux["Mes"].isin([9, 12])
-    if not precisa_acumular.any():
-        return out
-
-    idx = df_aux.index[precisa_acumular]
-    chave = df_aux.loc[idx, ["Instituição", "Ano"]].copy()
-    chave["Mes"] = 6
-    jun_lookup = chave.merge(
-        base_lookup,
-        on=["Instituição", "Ano", "Mes"],
-        how="left",
-    )["Valor_lookup"]
-
-    out.loc[idx] = out.loc[idx] + jun_lookup.values
+def atualizar_resultado_resumo(df: pd.DataFrame, *, individual: bool) -> pd.DataFrame:
+    """Recalcula só as colunas derivadas do Rel. 1, mantendo a rubrica semestral."""
+    if not isinstance(df, pd.DataFrame) or not {"Lucro Líquido", "Período", "Instituição"}.issubset(df):
+        return df
+    out = df.copy()
+    ytd = "Lucro Líquido Acumulado YTD"
+    out[ytd] = out["Lucro Líquido"]
+    calculado = normalizar_resultado(out, individual=individual)
+    out[ytd] = calculado[ytd]
+    if "Patrimônio Líquido" in out:
+        out["ROE Ac. YTD an. (%)"] = calculado["ROE Ac. YTD an. (%)"]
     return out
 
 
@@ -441,22 +518,15 @@ def _anualizar_serie_por_periodo(serie_valor: pd.Series, periodos: pd.Series) ->
     return serie_valor * fator_anualizacao
 
 
-def _media_captacoes_ytd(
-    instituicoes: pd.Series,
-    periodos: pd.Series,
-    captacoes: pd.Series,
-) -> pd.Series:
-    """Calcula média simples YTD das captações por instituição/ano."""
-    df_aux = pd.DataFrame(
-        {
-            "Instituição": instituicoes,
-            "Período": periodos.astype(str),
-            "Captações": _coerce_numeric(captacoes),
-        }
+def _media_captacoes_ytd(df_dre: pd.DataFrame, principal: pd.DataFrame) -> pd.Series:
+    """Alinha o saldo na competência e usa a identidade do fluxo para a média do ano."""
+    chaves = ["Instituição", "Período"]
+    saldos = df_dre[chaves].merge(
+        principal.drop_duplicates(chaves, keep=False), on=chaves, how="left", validate="many_to_one"
     )
-    ano_mes = df_aux["Período"].apply(_parse_periodo)
-    df_aux["Ano"] = ano_mes.str[0]
-    df_aux["Mes"] = ano_mes.str[1]
+    saldos.index = df_dre.index
+    df_aux = _base_fluxo_semestral(df_dre, saldos["Captações"]).rename(columns={"Valor": "Captações"})
+    df_aux["Período"] = df_dre["Período"].astype(str)
     df_aux["_ord"] = range(len(df_aux))
     df_aux["Captações_Média_YTD"] = pd.NA
 
@@ -496,6 +566,19 @@ def _safe_ratio(
     return resultado
 
 
+def custo_credito_assinado(f3, denominador, metrica=None, contadores=None):
+    """Inverte o sinal contábil de f3 e exige uma carteira ou receita positiva."""
+    if isinstance(denominador, pd.Series):
+        base = pd.to_numeric(denominador, errors="coerce")
+        base = base.where(base > 0)
+        if contadores is not None:
+            contadores[metrica] = int(base.isna().sum())
+        return -f3 / base
+    if pd.isna(f3) or pd.isna(denominador) or denominador <= 0:
+        return np.nan
+    return -f3 / denominador
+
+
 def _prepare_base_dre(df_dre: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, str]]:
     col_periodo = _find_column(df_dre, "Período") or _find_column(df_dre, "Periodo")
     col_inst = _find_column(df_dre, "Instituição") or _find_column(df_dre, "Instituicao")
@@ -516,6 +599,8 @@ def _prepare_base_dre(df_dre: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, str
             continue
         df_base[col] = _coerce_numeric(df_base[col])
 
+    if "CodInst" in df_dre:
+        df_base["CodInst"] = df_dre["CodInst"]
     return df_base, colunas
 
 
@@ -538,41 +623,25 @@ def _soma_obrigatoria(df: pd.DataFrame, colunas: Tuple[str, ...]) -> Optional[pd
 
 
 def _resolve_carteira_credito_bruta_series(df_ativo: pd.DataFrame) -> pd.Series:
-    """Reconstrói `Carteira de Crédito*` do Relatório 2 na mesma regra do app.
-
-    Espelha `critical_screens.resolve_carteira_credito_bruta_value` de forma
-    vetorizada (a versão escalar é a fonte canônica da regra e o teste
-    `test_custo_credito.py` trava a equivalência entre as duas):
-
-    - até 2024: componentes legados (d1 + e1 + f); fallback líquido (e + f + g + h);
-    - 2025+: Valor Contábil Bruto (e1 + f1 + g1 + h1); fallback líquido.
-
-    Em qualquer cenário, componente ausente invalida a soma (não imputa zero).
-    """
+    """Reconstrói a composição do ano apenas com todos os campos disponíveis."""
     if df_ativo is None or df_ativo.empty:
         return pd.Series(dtype="float64")
 
-    anos = df_ativo["Período"].astype(str).apply(lambda p: _parse_periodo(p)[0])
-    anos = pd.to_numeric(anos, errors="coerce")
-
-    legacy = _soma_obrigatoria(df_ativo, CARTEIRA_LEGACY_COLUMNS)
-    vcb = _soma_obrigatoria(df_ativo, CARTEIRA_VCB_COLUMNS)
-    net = _soma_obrigatoria(df_ativo, CARTEIRA_NET_COLUMNS)
-
-    vazio = pd.Series(np.nan, index=df_ativo.index, dtype="float64")
-    legacy = vazio if legacy is None else legacy
-    vcb = vazio if vcb is None else vcb
-    net = vazio if net is None else net
-
-    # Ano ausente cai no ramo 2025+ para acompanhar o `else` da versão escalar.
-    mask_legado = anos.notna() & (anos <= 2024)
-    principal_por_ano = vcb.where(~mask_legado, legacy)
-    return principal_por_ano.combine_first(net)
+    anos = df_ativo["Período"].astype(str).map(lambda p: _parse_periodo(p)[0])
+    saida = pd.Series(np.nan, index=df_ativo.index, dtype="float64")
+    for ano in anos.dropna().unique():
+        mascara = anos.eq(ano)
+        valores = _soma_obrigatoria(df_ativo.loc[mascara], componentes_carteira(ano))
+        if valores is not None:
+            saida.loc[mascara] = valores
+    return saida
 
 
 def _carteira_credito_lookup(
     df_principal: pd.DataFrame,
     df_ativo: Optional[pd.DataFrame],
+    *,
+    individual: bool = False,
 ) -> Tuple[pd.DataFrame, str]:
     """Retorna (lookup Instituição+Período -> Carteira de Crédito*, fonte usada)."""
     if df_ativo is not None and not df_ativo.empty:
@@ -597,7 +666,8 @@ def _carteira_credito_lookup(
     col_inst = _find_column(df_principal, "Instituição") or _find_column(df_principal, "Instituicao")
     col_periodo = _find_column(df_principal, "Período") or _find_column(df_principal, "Periodo")
     if col_inst and col_periodo:
-        for candidato in CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS:
+        candidatos = ("Carteira de Crédito",) if individual else CARTEIRA_PRINCIPAL_FALLBACK_COLUMNS
+        for candidato in candidatos:
             if candidato not in df_principal.columns:
                 continue
             lookup = pd.DataFrame(
@@ -685,12 +755,14 @@ def build_derived_metrics(
     df_principal: pd.DataFrame,
     df_ativo: Optional[pd.DataFrame] = None,
     df_carteira_instrumentos: Optional[pd.DataFrame] = None,
+    *,
+    individual: bool = False,
 ) -> Tuple[pd.DataFrame, DerivedMetricsStats]:
     """Calcula métricas derivadas no formato LONG/TIDY.
 
     `df_ativo` (Relatório 2) é opcional e serve apenas ao denominador de
-    `Custo de Crédito (%)`. Sem ele, o denominador cai para a carteira do cache
-    principal e a fonte usada fica registrada em `DerivedMetricsStats.carteira_fonte`.
+    `Custo de Crédito (%)`. No prudencial a reserva requer carteira explicitamente
+    bruta. A visão individual usa a carteira do seu próprio Resumo.
 
     `df_carteira_instrumentos` (Relatório 16) é opcional e alimenta apenas
     `Ativos Problemáticos / Carteira Total`. Sem ele a métrica fica NaN em toda a
@@ -746,14 +818,6 @@ def build_derived_metrics(
     desp_captacao_ytd = _acumular_dre_ytd_por_periodo(df_base, desp_captacao)
     desp_captacao_anualizada = _anualizar_serie_por_periodo(desp_captacao_ytd, periodos)
 
-    df_merge = df_base[["Instituição", "Período"]].copy()
-    df_merge = df_merge.merge(
-        df_principal_base,
-        on=["Instituição", "Período"],
-        how="left",
-        suffixes=("", "_principal"),
-    )
-
     dados_metricas = []
 
     serie_metric_2 = _safe_ratio(
@@ -766,16 +830,16 @@ def build_derived_metrics(
 
     serie_metric_3 = _safe_ratio(
         desp_captacao_anualizada,
-        _media_captacoes_ytd(df_merge["Instituição"], df_merge["Período"], df_merge["Captações"]),
+        _media_captacoes_ytd(df_base, df_principal_base),
         METRIC_DESP_CAPT,
         denominador_counts,
     )
     dados_metricas.append((METRIC_DESP_CAPT, serie_metric_3))
 
-    # Custo de Crédito: |PDD de crédito (f3)| anualizada ÷ Carteira de Crédito*.
+    # Custo de Crédito: −f3 anualizada ÷ Carteira de Crédito*.
     # f3 só existe no layout IFData 2025+; períodos anteriores permanecem NaN
     # (o layout antigo tem apenas o PDD total b5, sem abertura por tipo de ativo).
-    carteira_lookup, carteira_fonte = _carteira_credito_lookup(df_principal, df_ativo)
+    carteira_lookup, carteira_fonte = _carteira_credito_lookup(df_principal, df_ativo, individual=individual)
     if desp_pdd_credito is None:
         serie_custo_credito = pd.Series(np.nan, index=df_base.index, dtype="float64")
         denominador_counts[METRIC_CUSTO_CREDITO] = int(len(df_base))
@@ -793,15 +857,15 @@ def build_derived_metrics(
                 how="left",
             )["Carteira de Crédito*"]
             carteira_serie.index = df_base.index
-        serie_custo_credito = _safe_ratio(
-            desp_pdd_credito_anualizada.abs(),
-            pd.to_numeric(carteira_serie, errors="coerce"),
+        serie_custo_credito = custo_credito_assinado(
+            desp_pdd_credito_anualizada,
+            carteira_serie,
             METRIC_CUSTO_CREDITO,
             denominador_counts,
         )
     dados_metricas.append((METRIC_CUSTO_CREDITO, serie_custo_credito))
 
-    # Custo de Crédito / Receita de Crédito: |f3| YTD ÷ (c) YTD.
+    # Custo de Crédito / Receita de Crédito: −f3 YTD ÷ (c) YTD.
     # Numerador e denominador são fluxos do mesmo período, então nenhum fator de
     # anualização é aplicado — ele se cancelaria na razão. Receita nula, negativa ou
     # ausente devolve NaN: é o caso das instituições que não operam crédito.
@@ -810,11 +874,9 @@ def build_derived_metrics(
         denominador_counts[METRIC_CUSTO_CREDITO_RECEITA] = int(len(df_base))
     else:
         rec_credito_ytd = _acumular_dre_ytd_por_periodo(df_base, rec_credito)
-        rec_credito_ytd_positiva = pd.to_numeric(rec_credito_ytd, errors="coerce")
-        rec_credito_ytd_positiva = rec_credito_ytd_positiva.where(rec_credito_ytd_positiva > 0)
-        serie_custo_credito_receita = _safe_ratio(
-            desp_pdd_credito_ytd.abs(),
-            rec_credito_ytd_positiva,
+        serie_custo_credito_receita = custo_credito_assinado(
+            desp_pdd_credito_ytd,
+            rec_credito_ytd,
             METRIC_CUSTO_CREDITO_RECEITA,
             denominador_counts,
         )
@@ -880,7 +942,7 @@ def build_individual_derived_metrics(df_dre, df_principal, df_ativo=None, df_car
     if "CodInst" not in df_dre or "CodInst" not in df_principal:
         if df_dre.duplicated(["Instituição", "Período"]).any() or df_principal.duplicated(["Instituição", "Período"]).any():
             raise ValueError("Base individual sem CodInst e com identidades homônimas; cálculo indisponível.")
-        return build_derived_metrics(df_dre, df_principal, df_ativo=None, df_carteira_instrumentos=None)
+        return build_derived_metrics(df_dre, df_principal, individual=True)
     dre, principal = df_dre.copy(), df_principal.copy()
     for frame in (dre, principal):
         frame["CodInst"] = frame["CodInst"].map(normalize_institution_code)
@@ -890,7 +952,7 @@ def build_individual_derived_metrics(df_dre, df_principal, df_ativo=None, df_car
              for row in dre.to_dict("records")}
     dre["Instituição"] = dre["CodInst"]
     principal["Instituição"] = principal["CodInst"]
-    result, stats = build_derived_metrics(dre, principal, df_ativo=None, df_carteira_instrumentos=None)
+    result, stats = build_derived_metrics(dre, principal, individual=True)
     result["CodInst"] = result["Instituição"].astype(str)
     result["Instituição"] = [names[(str(code), str(period))] for code, period in zip(result["CodInst"], result["Período"])]
     result["Instituição"] = result["Instituição"].astype("category")

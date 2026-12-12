@@ -25,7 +25,7 @@ _OPS = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv}
 
 
 def avaliar(expr: str, nomes: dict[str, float | None]) -> float | None:
-    """Expressão com + - * / e nomes. Qualquer nome ausente ou None devolve None (o "–" da tabela)."""
+    """Expressão com + - * / e nomes. Qualquer nome ausente ou None devolve None (o "N/D" da tabela)."""
     def ev(n):
         if isinstance(n, ast.Expression):
             return ev(n.body)
@@ -97,8 +97,11 @@ class Peer:
 
     def __init__(self, visao: pd.DataFrame):
         self.contas: dict[tuple[str, str], dict[str, float | None]] = {}
+        self.resumo: dict[tuple[str, str], dict[str, float]] = {}
         for (chave, periodo), g in visao.groupby(["chave", "periodo"]):
             self.contas[(chave, periodo)] = {f"c{c}": (None if pd.isna(v) else float(v)) for c, v in zip(g["conta"], g["valor"])}
+            if "valor_resumo" in g:
+                self.resumo[(chave, periodo)] = g.set_index("conta").valor_resumo.dropna().to_dict()
         self.periodos = sorted({p for _, p in self.contas})
         self._pontos: dict[tuple[str, str], dict[str, float | None]] = {}
 
@@ -222,6 +225,14 @@ class Peer:
                 d = pr / rwa - ib
                 out.append({"chave": chave, "periodo": periodo, "conferencia": "Basileia: PR / RWA = índice informado",
                             "status": "ok" if abs(d) <= tol_pct else "diferença", "diferenca": d})
+            resumo = self.resumo.get((chave, periodo), {})
+            for conta, nome, valor, tolerancia in (("79649", "PR", pr, tol_rs), ("79664", "Basileia", ib, tol_pct)):
+                if conta in resumo:
+                    d = valor - resumo[conta] if valor is not None else None
+                    out.append({"chave": chave, "periodo": periodo,
+                                "conferencia": f"{nome}: Relatório 5 (Capital) − Relatório 1 (Resumo)",
+                                "status": "sem dado" if d is None else "ok" if abs(d) <= tolerancia else "diferença",
+                                "diferenca": d})
         return out
 
 

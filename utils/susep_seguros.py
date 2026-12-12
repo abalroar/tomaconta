@@ -149,7 +149,9 @@ def ranking_grupos(cia: pd.DataFrame, cias: pd.DataFrame, fim: int, n: int = 15)
 
 def lucro_12m(balanco: pd.DataFrame, fim: int) -> pd.Series:
     """Desacumula a DRE: 12M = acumulado no mês + dezembro anterior − mesmo mês do ano anterior."""
-    lucro = balanco.pivot_table(index="coenti", columns="damesano", values="lucro_liquido", aggfunc="sum")
+    # Bases antigas podem repetir o mesmo balanço após o cruzamento com a margem.
+    por_mes = balanco.groupby(["coenti", "damesano"])["lucro_liquido"]
+    lucro = por_mes.first().where(por_mes.nunique() == 1).unstack("damesano")
     if fim % 100 == 12:
         return lucro.get(fim, pd.Series(dtype=float))
     dez = (fim // 100 - 1) * 100 + 12

@@ -11,6 +11,8 @@ import plotly.graph_objects as go
 from .scr_pptx_export import exportar_deck_por_secao, exportar_paineis_pptx
 from .sgs_credit_analytics import ITAU_MID_GRAY, PALETA_LINHA, PALETA_PREENCHIMENTO, escala_de_eixo
 
+FORMATO_PP = '0.0" p.p."'
+
 
 def _meta(fig: Any) -> dict:
     return fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
@@ -45,7 +47,9 @@ def _formato_e_escala(fig: Any) -> tuple[str, float]:
     eixo_y = getattr(fig.layout, "yaxis", None)
     titulo_y = str(getattr(getattr(eixo_y, "title", None), "text", None) or "")
     texto = titulo_y.lower()
-    if "%" in texto or "p.p." in texto or "percent" in texto:
+    if "p.p." in texto and "%" not in texto:
+        return FORMATO_PP, 1.0
+    if "%" in texto or "percent" in texto:
         return "0.0%", 0.01
     return "0.0", 1.0
 
@@ -90,6 +94,11 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         if getattr(trace, "x", None) is not None and getattr(trace, "y", None) is not None
     ]
     empilhado = {str(getattr(t, "type", "scatter")) for t in traces} == {"bar"}
+    formatos_series = {}
+    em_pp = [isinstance(t.meta, dict) and t.meta.get("em_pp", False) for t in traces]
+    if any(em_pp):
+        # Um eixo misto usa a mesma escala visual para 20% e 2 p.p.
+        formato, escala = (FORMATO_PP if all(em_pp) else "0.0"), 1.0
 
     for posicao, trace in enumerate(traces):
         meta_trace = trace.meta if isinstance(trace.meta, dict) else {}
@@ -103,6 +112,8 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         if nome in ordem:
             nome = f"{nome} ({posicao + 1})"
         ordem.append(nome)
+        if any(em_pp):
+            formatos_series[nome] = FORMATO_PP if em_pp[posicao] else '0.0"%"'
         cores[nome] = _cor_trace(trace, posicao, empilhado=empilhado)
         tipos.add(str(getattr(trace, "type", "scatter")))
         if meta_trace.get("eixo") == "secundario" or (not taxas and
@@ -168,6 +179,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         metrica="sgs",
         carteira_final_rs_mil=0.0,
         formato_numero=str(meta.get("formato_primario") or formato),
+        formatos_series=formatos_series,
         formato_secundario=str(meta.get("formato_secundario") or formato),
         series_secundarias=secundarias,
         tipo_grafico=tipo_grafico,

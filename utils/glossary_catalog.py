@@ -435,14 +435,13 @@ TERMS = (
         "A mudança da carteira em 2025 também afeta a comparação histórica.",
         ("ifdata",), REPORTS, formula="Carteira de Crédito* ÷ Patrimônio Líquido", aliases=("Crédito/PL", "alavancagem de crédito")),
     GlossaryTerm("credit_loss_cost", "Custo de Crédito (%)", "Carteira e perdas", "",
-        "É um fluxo da DRE dividido por um estoque do balanço. Snapshot e Rankings usam o valor sem o sinal; "
-        "a tabela Peers preserva a distinção entre despesa positiva e reversão negativa ao inverter o sinal da DRE. "
+        "É um fluxo da DRE dividido por um estoque do balanço. A inversão do sinal contábil "
+        "apresenta despesa positiva e reversão negativa. "
         "O cálculo depende da linha específica de operações de crédito disponível desde 2025.",
         ("ifdata",), REPORTS, aliases=("cost of risk", "f3", "custo do risco"), metric_key="custo_credito"),
     GlossaryTerm("credit_loss_revenue", "Custo de Crédito / Receita de Crédito (%)", "Carteira e perdas", "",
         "Ambos os valores usam a mesma janela acumulada. A receita deve ser positiva e "
-        "as rubricas precisam estar disponíveis. Confira o sinal na DRE: Peers apresenta despesa positiva "
-        "e reversão negativa, enquanto os indicadores que usam valor absoluto retiram essa distinção.",
+        "as rubricas precisam estar disponíveis. Despesa positiva e reversão negativa seguem a inversão do sinal da DRE.",
         ("ifdata",), REPORTS, metric_key="custo_credito_receita"),
     GlossaryTerm("provision_income", "Despesa com perdas / Resultado de intermediação bruto", "Carteira e perdas",
         "Compara o resultado com perdas esperadas às rendas financeiras agregadas usadas pelo app. "
@@ -613,9 +612,9 @@ TERMS = (
         "QoQ compara com o trimestre anterior. YoY compara com o mesmo período do ano anterior. "
         "Pontos percentuais medem a diferença direta entre duas taxas. Um ponto-base (bp) equivale a 0,01 ponto percentual; 100 bps = 1 p.p.",
         "Confira se a variação usa um saldo, um fluxo do trimestre ou YTD. "
-        "Deltas usam os valores sem arredondamento. Em Peers, taxas de capital, retorno e risco usam bps inteiros; coberturas e custo/receita usam p.p. "
+        "Deltas usam os valores sem arredondamento. Indicadores percentuais variam em pontos percentuais (p.p.). "
         "Movimentos pequenos preservam a direção com <1 bp. Crescimento relativo é (atual − base) ÷ base e requer base positiva nas comparações financeiras do app.",
-        modules=REPORTS, example="De 2,18% para 2,25%: +7 bps. De 15,18% para 14,77%: −41 bps. Cobertura de 193,1% para 193,5%: +0,4 p.p. Uma taxa de 10% para 12% subiu 2 p.p.; seu crescimento relativo foi 20%.",
+        modules=REPORTS, example="De 2,18% para 2,25%, a variação é de +0,07 p.p. De 15,18% para 14,77%, é de −0,41 p.p. Cobertura de 193,1% para 193,5%: +0,4 p.p. Uma taxa de 10% para 12% subiu 2 p.p.; seu crescimento relativo foi 20%.",
         aliases=("p.p.", "bps", "basis points", "pontos-base", "delta", "variação", "trimestre contra trimestre", "ano contra ano")),
     GlossaryTerm("peers", "Peers e comparação entre instituições", "Comparações e leitura",
         "Peers são instituições escolhidas como referências para comparação. "

@@ -182,7 +182,10 @@ class Painel:
 
     def total(self, chave: str) -> list:
         """Soma por trimestre dos bancos do quadro; None se algum deles não tem o número (não completa com zero)."""
-        ser = self.series(chave)
+        # Uma safra anterior pode omitir toda a série de um banco que abre a métrica.
+        previstos = POR_CHAVE[chave].composicao
+        ser = [(b, vs) for b, vs in self.valores[chave].items()
+               if b in previstos or any(v is not None for v in vs)]
         out = []
         for i in range(len(self.tris)):
             vs = [vals[i] for _, vals in ser]
@@ -199,14 +202,15 @@ class Painel:
 def montar(base, bancos: list[str], foco: str = FOCO_PADRAO, fim: str | None = None, n: int = JANELA_PADRAO,
            modo: str = "revisada", idx: dict | None = None) -> Painel:
     """Painel do trimestre `fim` (padrão: o mais novo que a maioria dos bancos já divulgou), `n` trimestres para trás.
-    modo 'original': cada número como estava na base até a safra `fim` (o que se sabia naquele trimestre); o que a safra
-    da época não trazia, completa com o mais recente, como no modo original da máscara de resultado."""
-    idx = idx if idx is not None else extrair.visao(base)
+    modo 'original': usa exclusivamente as informações disponíveis até a safra `fim`."""
     if fim is None:
-        fim = mascara.colunas_padrao(idx)[0]
+        fim = mascara.colunas_padrao(idx if idx is not None else extrair.visao(base))[0]
     tris = janela(fim, n)
     ext = janela(fim, n + 4)
-    epoca = extrair.visao(base, fim) if modo == "original" else None
+    if modo == "original":
+        idx = extrair.visao(base, fim)
+    elif idx is None:
+        idx = extrair.visao(base)
     ordem_b = [b for b in quadros.ORDEM_GRAFICO if b in bancos] + [b for b in bancos if b not in quadros.ORDEM_GRAFICO]
     valores, previos = {}, {}
     for m in METRICAS:
@@ -214,9 +218,7 @@ def montar(base, bancos: list[str], foco: str = FOCO_PADRAO, fim: str | None = N
         for b in ordem_b:
             vals = []
             for p in ext:
-                v = valor(epoca, b, p, m.chave) if epoca is not None else None
-                if v is None:
-                    v = valor(idx, b, p, m.chave)
+                v = valor(idx, b, p, m.chave)
                 vals.append(None if v is None else m.sinal * v)
             previos[m.chave][b], valores[m.chave][b] = vals[:4], vals[4:]
     quebra = next((i for i, p in enumerate(tris) if not antes(p)), None)
@@ -266,7 +268,7 @@ def nota(p: Painel) -> str:
         "Os dois trechos não são diretamente comparáveis; a linha tracejada marca a troca.",
     ]
     if p.modo == "original":
-        partes.append(f"Números como divulgados até o {p.fim}; o que os arquivos da época não traziam vem do mais recente.")
+        partes.append(f"Números divulgados até o {p.fim}. N/D indica ausência nos arquivos disponíveis até essa data.")
     for m in METRICAS:
         falta = [quadros.NOMES[b] for b in p.sem_dado(m.chave)]
         if falta:

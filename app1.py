@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, Optional, List, Sequence, Mapping, Itera
 import streamlit as st
 import pandas as pd
 import os
+import logging
 import requests
 import json
 import threading
@@ -205,6 +206,8 @@ from utils.ifdata_cache import (
     filter_supported_periods,
     describe_support_window,
 )
+from utils.ifdata_cache.capital import normalizar_capital
+from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
@@ -214,10 +217,11 @@ _official_revision_id = _official_read_snapshot.revision_id if _official_read_sn
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
         "dados_periodos", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
-        "dados_capital", "capital_cache_fonte", "_dados_capital_mesclados",
+        "dados_capital", "dados_capital_erro", "_capital_falha", "capital_cache_fonte", "_dados_capital_mesclados",
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
         "bloprudencial_yyyymm", "bloprudencial_yyyymm_list", "cache_manager",
+        "_bloprudencial_sincronizado",
     ):
         st.session_state.pop(_revision_state_key, None)
 st.session_state["_official_revision_id"] = _official_revision_id
@@ -651,6 +655,22 @@ build_taxas_juros_display_frame = getattr(
     lambda df: df.copy() if isinstance(df, pd.DataFrame) else pd.DataFrame(),
 )
 
+def _buscar_taxa_instituicao(buscar, instituicao, parametros):
+    from inspect import signature
+    try:
+        signature(buscar).bind(instituicao=instituicao, **parametros)
+    except TypeError:
+        # Versão antiga do extrator, sem o argumento instituicao.
+        signature(buscar).bind(**parametros)
+        quadro, meta = buscar(**parametros)
+        if "Instituição Financeira" not in quadro and not quadro.empty:
+            raise ValueError("Taxas sem identificação da instituição")
+        if not quadro.empty:
+            quadro = quadro[quadro["Instituição Financeira"] == instituicao].copy()
+        return quadro, {**meta, "rows_returned": len(quadro)}
+    return buscar(instituicao=instituicao, **parametros)
+
+
 if hasattr(taxas_juros_module, "fetch_taxas_juros_for_institutions"):
     fetch_taxas_juros_for_institutions = taxas_juros_module.fetch_taxas_juros_for_institutions
 else:
@@ -676,35 +696,12 @@ else:
         per_institution = []
 
         for instituicao in instituicoes:
-            try:
-                df_inst, meta_inst = fetch_taxas_juros_scoped(
-                    data_inicio=data_inicio,
-                    data_fim=data_fim,
-                    segmento=segmento,
-                    modalidade=modalidade,
-                    instituicao=instituicao,
-                    select_fields=select_fields,
-                    page_size=page_size,
-                    max_pages=max_pages_per_institution,
-                    timeout=timeout,
-                )
-            except TypeError:
-                df_inst, meta_inst = fetch_taxas_juros_scoped(
-                    data_inicio=data_inicio,
-                    data_fim=data_fim,
-                    segmento=segmento,
-                    modalidade=modalidade,
-                    select_fields=select_fields,
-                    page_size=page_size,
-                    max_pages=max_pages_per_institution,
-                    timeout=timeout,
-                )
-                if not df_inst.empty and 'Instituição Financeira' in df_inst.columns:
-                    df_inst = df_inst[df_inst['Instituição Financeira'] == instituicao].copy()
-                    meta_inst = {
-                        **meta_inst,
-                        "rows_returned": int(len(df_inst)),
-                    }
+            df_inst, meta_inst = _buscar_taxa_instituicao(
+                fetch_taxas_juros_scoped, instituicao,
+                dict(data_inicio=data_inicio, data_fim=data_fim, segmento=segmento,
+                     modalidade=modalidade, select_fields=select_fields, page_size=page_size,
+                     max_pages=max_pages_per_institution, timeout=timeout),
+            )
             if not df_inst.empty:
                 frames.append(df_inst)
 
@@ -1157,35 +1154,19 @@ def calcular_media_ponderada(df, coluna_valor, coluna_peso=None):
     Returns:
         float: Média calculada
     """
-    if df.empty or coluna_valor not in df.columns:
-        return 0
-
-    valores = df[coluna_valor].dropna()
-    if valores.empty:
-        return 0
-
-    # Média simples se não houver coluna de peso
+    if df.empty or coluna_valor not in df:
+        return np.nan
+    valores = pd.to_numeric(df[coluna_valor], errors="coerce")
     if coluna_peso is None:
-        return valores.mean()
+        return valores.mean() if valores.notna().any() else np.nan
+    if coluna_peso not in df:
+        return np.nan
+    pesos = pd.to_numeric(df[coluna_peso], errors="coerce")
+    validos = valores.notna() & pesos.gt(0)
+    if not validos.any():
+        return np.nan
+    return np.average(valores[validos], weights=pesos[validos])
 
-    if coluna_peso not in df.columns:
-        return valores.mean()
-
-    # Filtrar apenas registros com peso e valor válidos
-    mask = df[coluna_valor].notna() & df[coluna_peso].notna() & (df[coluna_peso] > 0)
-    df_valid = df[mask]
-
-    if df_valid.empty:
-        return valores.mean()
-
-    # Calcular média ponderada: sum(valor * peso) / sum(peso)
-    soma_ponderada = (df_valid[coluna_valor] * df_valid[coluna_peso]).sum()
-    soma_pesos = df_valid[coluna_peso].sum()
-
-    if soma_pesos == 0:
-        return valores.mean()
-
-    return soma_ponderada / soma_pesos
 
 def get_label_media(coluna_peso):
     """Retorna o label descritivo do tipo de média."""
@@ -1254,6 +1235,8 @@ def _fator_anualizacao(mes: int) -> float:
     """Retorna fator de anualização por mês: Mar=4, Jun=2, Set=12/9, Dez=1."""
     if isinstance(mes, pd.Series):
         return pd.to_numeric(mes, errors='coerce').map(_fator_anualizacao)
+    if pd.isna(mes) or not 1 <= mes <= 12:
+        return np.nan
     if mes == 3:
         return 4.0
     elif mes == 6:
@@ -1341,8 +1324,6 @@ def recalcular_metricas_derivadas(dados_periodos):
         if 'Período' in df_atualizado.columns and len(df_atualizado) > 0:
             periodo_str = df_atualizado['Período'].iloc[0]
         mes = _extrair_mes_periodo(periodo_str, periodo)
-        if mes is None:
-            mes = 12
 
         # ROE Anualizado com PL Médio - SEMPRE recalcular
         # Fórmula: (LL_YTD × fator) / ((PL_t + PL_Dez_ano_anterior) / 2)
@@ -1364,10 +1345,7 @@ def recalcular_metricas_derivadas(dados_periodos):
                 per_dez = _periodo_dez_ano_anterior(periodo_str or periodo)
                 df_dez = dados_atualizados.get(per_dez, dados_periodos.get(per_dez)) if per_dez else None
                 if df_dez is not None and pl_col in df_dez.columns and "Instituição" in df_dez.columns:
-                    df_dez_dedup = df_dez.drop_duplicates(subset=["Instituição"], keep="first")
-                    pl_dez_anterior = df_atualizado["Instituição"].map(
-                        df_dez_dedup.set_index("Instituição")[pl_col]
-                    )
+                    pl_dez_anterior = _pl_abertura_roe(df_atualizado, df_dez)
 
             df_atualizado["ROE Ac. YTD an. (%)"] = _calcular_roe_anualizado(
                 ll_ytd, pl_t, pl_dez_anterior, mes
@@ -1378,7 +1356,9 @@ def recalcular_metricas_derivadas(dados_periodos):
             df_atualizado[ll_col] = ll_ytd
 
         # Carteira de Crédito Bruta / PL - SEMPRE recalcular
-        base_credito_col = "Carteira de Crédito Bruta" if "Carteira de Crédito Bruta" in df_atualizado.columns else "Carteira de Crédito"
+        base_credito_col = "Carteira de Crédito Bruta"
+        if base_credito_col not in df_atualizado:
+            df_atualizado[base_credito_col] = np.nan
         if base_credito_col in df_atualizado.columns and "Patrimônio Líquido" in df_atualizado.columns:
             serie_credito = pd.to_numeric(df_atualizado[base_credito_col], errors="coerce")
             df_atualizado["Carteira de Crédito Bruta / PL"] = (
@@ -1451,8 +1431,6 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
             if 'Período' in df_atualizado.columns and len(df_atualizado) > 0:
                 periodo_str = df_atualizado['Período'].iloc[0]
             mes = _extrair_mes_periodo(periodo_str, periodo)
-            if mes is None:
-                mes = 12
 
             ll_ytd = pd.to_numeric(df_atualizado["Lucro Líquido Acumulado YTD"], errors="coerce")
             pl_t = pd.to_numeric(df_atualizado["Patrimônio Líquido"], errors="coerce")
@@ -1463,10 +1441,7 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
                 per_dez = _periodo_dez_ano_anterior(periodo_str or periodo)
                 df_dez = dados_out.get(per_dez, dados_periodos.get(per_dez)) if per_dez else None
                 if df_dez is not None and not df_dez.empty and {"Instituição", "Patrimônio Líquido"}.issubset(df_dez.columns):
-                    df_dez_dedup = df_dez.drop_duplicates(subset=["Instituição"], keep="first")
-                    pl_dez_anterior = df_atualizado["Instituição"].map(
-                        pd.to_numeric(df_dez_dedup.set_index("Instituição")["Patrimônio Líquido"], errors="coerce")
-                    )
+                    pl_dez_anterior = _pl_abertura_roe(df_atualizado, df_dez)
 
             roe = _calcular_roe_anualizado(ll_ytd, pl_t, pl_dez_anterior, mes)
             df_atualizado["ROE Ac. Anualizado (%)"] = roe
@@ -1478,25 +1453,7 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
 
 
 def _extrair_mes_periodo(periodo_preferencial: Optional[str], periodo_fallback: Optional[str]) -> Optional[int]:
-    for periodo_raw in (periodo_preferencial, periodo_fallback):
-        if not periodo_raw:
-            continue
-        periodo_str = str(periodo_raw)
-        if "/" in periodo_str:
-            parte = periodo_str.split("/")[0].strip()
-            if parte.isdigit():
-                parte_int = int(parte)
-                if 1 <= parte_int <= 4:
-                    return {1: 3, 2: 6, 3: 9, 4: 12}.get(parte_int)
-                if 1 <= parte_int <= 12:
-                    return parte_int
-        if periodo_str.isdigit() and len(periodo_str) >= 6:
-            mes = periodo_str[4:6]
-            if mes.isdigit():
-                return int(mes)
-    return None
-
-# Variáveis de capital que serão mescladas com os dados principais
+    return ano_mes(periodo_preferencial)[1] or ano_mes(periodo_fallback)[1]
 
 def normalizar_colunas_capital(df_capital: pd.DataFrame) -> pd.DataFrame:
     mapa_colunas = {
@@ -1552,16 +1509,6 @@ def forcar_recarregar_cache():
     dados = carregar_cache()
     if dados:
         dados = recalcular_metricas_derivadas(dados)
-        if 'dict_aliases' in st.session_state:
-            mapa_codigos = None
-            periodos_disponiveis = sorted(dados.keys())
-            if periodos_disponiveis:
-                mapa_codigos = construir_mapa_codinst(periodos_disponiveis[-1])
-            dados = aplicar_aliases_em_periodos(
-                dados,
-                st.session_state['dict_aliases'],
-                mapa_codigos=mapa_codigos,
-            )
         st.session_state['dados_periodos'] = dados
         st.session_state['cache_fonte'] = 'local (recarregado)'
         return True
@@ -1578,7 +1525,7 @@ def _get_sgs_credit_cache(cache_manager=None):
     if cache is None:
         from utils.ifdata_cache.sgs_credit import SGSCreditCache
 
-        cache = SGSCreditCache(Path.cwd())
+        cache = SGSCreditCache(manager.base_dir if manager is not None else APP_DIR)
         if manager is not None:
             manager.registrar(cache)
     return cache
@@ -2111,56 +2058,8 @@ def _parsear_conglomerados_csv(texto: str) -> list[dict]:
 
 
 def _carregar_conglomerados_bloprudencial_fallback() -> list[dict]:
-    """Monta lista de conglomerados a partir dos CSVs BLOPRUDENCIAL de reserva."""
-    candidatos = sorted((APP_DIR / "data" / "bundled" / "conglomerados_reserva").glob("*BLOPRUDENCIAL*.CSV"), reverse=True)
-    if not candidatos:
-        return []
-
-    conglomerados = {}
-    for caminho in candidatos:
-        try:
-            with caminho.open("r", encoding="latin1", errors="ignore") as fp:
-                for linha in fp:
-                    if not linha or linha.startswith("Balancete") or linha.startswith("Data de geracao") or linha.startswith("Fonte:"):
-                        continue
-                    if linha.startswith("#"):
-                        continue
-
-                    partes = [p.strip() for p in linha.split(";")]
-                    if len(partes) < 7:
-                        continue
-
-                    cnpj = re.sub(r"\D", "", partes[2]).zfill(14)
-                    nome_inst = partes[4].strip()
-                    cod_congl = partes[5].strip()
-                    nome_congl = partes[6].strip()
-                    if not cod_congl or not nome_congl:
-                        continue
-
-                    codigo = re.sub(r"\D", "", cod_congl)
-                    if not codigo:
-                        continue
-
-                    chave = codigo
-                    if chave not in conglomerados:
-                        conglomerados[chave] = {
-                            "codigo": int(codigo),
-                            "nome": nome_congl,
-                            "participacoes": [],
-                        }
-
-                    if cnpj and nome_inst:
-                        reg = {"cnpj": cnpj, "nome": nome_inst, "condicao": "PARTICIPANTE"}
-                        if reg not in conglomerados[chave]["participacoes"]:
-                            conglomerados[chave]["participacoes"].append(reg)
-        except Exception:
-            continue
-
-    resultado = sorted(conglomerados.values(), key=lambda x: x.get("codigo", 0))
-    for item in resultado:
-        if item.get("participacoes"):
-            item["participacoes"][0]["condicao"] = "LIDER"
-    return resultado
+    from utils.ifdata_cache.institutions import _load_conglomerados_bloprudencial_fallback
+    return _load_conglomerados_bloprudencial_fallback(APP_DIR)
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)
@@ -2168,10 +2067,13 @@ def carregar_conglomerados() -> list[dict]:
     """Carrega conglomerados com fallback progressivo (CSV local -> API -> BLOPRUDENCIAL)."""
     arquivo_local = APP_DIR / "conglomerados.csv"
     if arquivo_local.exists():
-        conteudo = arquivo_local.read_text(encoding="utf-8", errors="ignore")
-        dados_csv = _parsear_conglomerados_csv(conteudo)
-        if dados_csv:
-            return dados_csv
+        try:
+            dados_csv = _parsear_conglomerados_csv(arquivo_local.read_text(encoding="utf-8"))
+            if dados_csv:
+                return dados_csv
+            st.warning("conglomerados.csv sem participantes válidos. Consultando o BCB.")
+        except (OSError, ValueError) as exc:
+            st.warning(f"Falha ao ler conglomerados.csv. Consultando o BCB. {exc}")
 
     url = "https://www3.bcb.gov.br/informes/rest/conglomerados"
     headers = {
@@ -2189,9 +2091,9 @@ def carregar_conglomerados() -> list[dict]:
             dados_api = payload.get("content", []) if isinstance(payload, dict) else payload
             if dados_api:
                 return dados_api
-        except Exception:
-            continue
-
+        except (requests.RequestException, ValueError) as exc:
+            logging.getLogger(__name__).warning("Cadastro de conglomerados via %s indisponível: %s", metodo, exc)
+    st.warning("Cadastro do BCB indisponível. Consultando os participantes do BLOPRUDENCIAL de reserva.")
     fallback = _carregar_conglomerados_bloprudencial_fallback()
     if fallback:
         return fallback
@@ -2358,7 +2260,7 @@ def gerar_excel_orgaos_estatutarios(
     data_extracao: str = "",
 ) -> bytes:
     output = io.BytesIO()
-    data_txt = data_extracao or datetime.now().strftime("%d/%m/%Y")
+    data_txt = data_extracao or datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y")
 
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df_export = df_orgaos[["Nome", "Cargo"]].copy() if {"Nome", "Cargo"}.issubset(df_orgaos.columns) else df_orgaos.copy()
@@ -2438,7 +2340,7 @@ def _filtrar_instituicoes_cdsfn(df_instituicoes: pd.DataFrame, termo: str) -> pd
 def _formatar_valor_cdsfn(valor) -> str:
     valor_num = pd.to_numeric(valor, errors="coerce")
     if pd.isna(valor_num):
-        return "—"
+        return "N/D"
     casas = 0 if float(valor_num).is_integer() else 2
     return formatar_numero_br(float(valor_num), casas=casas)
 
@@ -2590,7 +2492,7 @@ def render_tab_cdsfn() -> None:
     )
 
     try:
-        df_instituicoes = load_instituicoes_csv_cdsfn(Path("JSON_Lista_Completa.csv"))
+        df_instituicoes = load_instituicoes_csv_cdsfn(APP_DIR / "JSON_Lista_Completa.csv")
     except Exception as exc:
         st.error(f"Erro ao carregar a base local de instituições para o Caderno 9011: {exc}")
         return
@@ -3139,49 +3041,11 @@ def _validar_token_release_github(repo: str, token: Optional[str], tag: Optional
 
 
 def ordenar_periodos(periodos, reverso=False):
-    def chave_periodo(valor):
-        try:
-            mes, ano = valor.split('/')
-            return (int(ano), int(mes))
-        except (ValueError, AttributeError):
-            return (0, 0)
-
-    return sorted(periodos, key=chave_periodo, reverse=reverso)
-
+    return sorted(periodos, key=_periodo_sort_key_geral, reverse=reverso)
 
 def _periodo_sort_key_geral(valor) -> tuple[int, int, str]:
-    texto = str(valor or "").strip()
-    if not texto:
-        return (0, 0, "")
-
-    if "/" in texto:
-        partes = texto.split("/")
-        if len(partes) == 2:
-            parte_txt, ano_txt = partes
-            try:
-                parte = int(parte_txt)
-                ano = int(ano_txt)
-                if ano < 100:
-                    ano += 2000
-                mes = parte * 3 if 1 <= parte <= 4 else parte
-                return (ano, mes, texto)
-            except ValueError:
-                return (0, 0, texto)
-
-    if texto.isdigit():
-        if len(texto) >= 6:
-            try:
-                return (int(texto[:4]), int(texto[4:6]), texto)
-            except ValueError:
-                return (0, 0, texto)
-        if len(texto) == 5:
-            try:
-                return (int(texto[:4]), int(texto[4:5]), texto)
-            except ValueError:
-                return (0, 0, texto)
-
-    return (0, 0, texto)
-
+    ano, mes = ano_mes(valor)
+    return ano or 0, mes or 0, str(valor)
 
 def _periodos_ordenados_mais_recentes(periodos) -> list:
     valores = list(dict.fromkeys([p for p in periodos if p is not None]))
@@ -3208,74 +3072,17 @@ def _periodos_mais_recentes(periodos, quantidade: int) -> list:
 
 
 def periodo_para_exibicao(periodo_trimestre: str) -> str:
-    """Converte período trimestral para formato mês abreviado (Mar/25).
-
-    Args:
-        periodo_trimestre: Período no formato "trimestre/ano" (ex: "1/2025")
-
-    Returns:
-        Período no formato "Mês/AA" (ex: "Mar/25")
-    """
-    if not periodo_trimestre or '/' not in str(periodo_trimestre):
+    ano, mes = ano_mes(periodo_trimestre)
+    if not ano:
         return str(periodo_trimestre)
-    try:
-        trimestre, ano = str(periodo_trimestre).split('/')
-        trimestre_norm = trimestre.strip().lstrip("0") or "0"
-        meses_map = {
-            '1': 'Mar', '2': 'Jun', '3': 'Set', '4': 'Dez',
-            '03': 'Mar', '06': 'Jun', '09': 'Set', '12': 'Dez',
-        }
-        mes = meses_map.get(trimestre_norm, trimestre.strip())
-        ano_curto = ano[-2:] if len(ano) == 4 else ano
-        return f"{mes}/{ano_curto}"
-    except Exception:
-        return str(periodo_trimestre)
-
+    meses = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+    return f"{meses[mes - 1]}/{ano % 100:02d}"
 
 def formatar_periodo_mm_yyyy(periodo_val: object, trimestral_para_mes_final: bool = True) -> str:
-    """Normaliza rótulos de período para MM/YYYY (ex.: 03/2025).
-
-    Quando `trimestral_para_mes_final=True`, entradas no formato trimestre/ano
-    (ex.: 1/2025, 2/2025, 3/2025, 4/2025) são convertidas para mês final do
-    trimestre (03/2025, 06/2025, 09/2025, 12/2025).
-    """
-    if periodo_val is None:
-        return ""
-    periodo_str = str(periodo_val).strip()
-    if not periodo_str:
-        return ""
-
-    if trimestral_para_mes_final:
-        m_tri = re.fullmatch(r"([1-4])(?:\s*[Tt])?/(\d{4})", periodo_str)
-        if m_tri:
-            trimestre = int(m_tri.group(1))
-            ano = m_tri.group(2)
-            return f"{trimestre * 3:02d}/{ano}"
-
-    m_iso = re.fullmatch(r"(\d{4})-(\d{1,2})", periodo_str)
-    if m_iso:
-        ano, mes = m_iso.group(1), int(m_iso.group(2))
-        if 1 <= mes <= 12:
-            return f"{mes:02d}/{ano}"
-
-    m_br = re.fullmatch(r"(\d{1,2})/(\d{4})", periodo_str)
-    if m_br:
-        mes, ano = int(m_br.group(1)), m_br.group(2)
-        if trimestral_para_mes_final and mes in (1, 2, 4) and periodo_str.startswith("0"):
-            return f"{mes * 3:02d}/{ano}"
-        if 1 <= mes <= 12:
-            return f"{mes:02d}/{ano}"
-
-    yyyymm = _validar_yyyymm_str(periodo_str)
-    if yyyymm:
-        return f"{yyyymm[4:6]}/{yyyymm[:4]}"
-
-    dt = pd.to_datetime(periodo_str, errors="coerce")
-    if not pd.isna(dt):
-        return dt.strftime("%m/%Y")
-
-    return periodo_str
-
+    ano, mes = ano_mes(periodo_val, mensal=not trimestral_para_mes_final)
+    if ano:
+        return f"{mes:02d}/{ano}"
+    return "" if periodo_val is None else str(periodo_val).strip()
 
 def _prox_periodo_api(periodo_exib: str) -> str:
     if not periodo_exib or "/" not in str(periodo_exib):
@@ -3294,7 +3101,6 @@ def _prox_periodo_api(periodo_exib: str) -> str:
     except Exception:
         return ""
 
-CHECKPOINT_ATUALIZACAO_PATH = APP_DIR / "data/cache/update_checkpoint.json"
 STATUS_ATUALIZACAO_PATH = APP_DIR / "data/cache/update_job_status.json"
 
 def _carregar_checkpoint_atualizacao(cache_tipo: str = None) -> dict:
@@ -3304,18 +3110,15 @@ def _carregar_checkpoint_atualizacao(cache_tipo: str = None) -> dict:
         return checkpoint_view(record)
     return {}
 
-def _salvar_checkpoint_atualizacao(payload: dict) -> None:
+def _limpar_checkpoint_atualizacao(cache_tipo: str, *, supersede: bool) -> None:
+    """O serviço persiste cada lote. Só o reinício manual encerra uma execução pendente."""
+    if not supersede:
+        return
     with mutation_lock(APP_DIR):
-        _write_json_atomic(CHECKPOINT_ATUALIZACAO_PATH, payload)
-
-def _limpar_checkpoint_atualizacao(cache_tipo: str = None, *, supersede: bool = False) -> None:
-    with mutation_lock(APP_DIR):
-        if supersede:
-            store = UpdateRunStore(APP_DIR)
-            record = store.latest(cache_tipo)
-            if record and resumable_run(record, record["cache_type"]):
-                store.finish(record, "superseded")
-        CHECKPOINT_ATUALIZACAO_PATH.unlink(missing_ok=True)
+        store = UpdateRunStore(APP_DIR)
+        record = store.latest(cache_tipo)
+        if record and resumable_run(record, cache_tipo):
+            store.finish(record, "superseded")
 
 def _carregar_status_atualizacao() -> dict:
     try:
@@ -3384,46 +3187,10 @@ def _status_cache_atualizacao(info_local: dict, info_github: dict) -> str:
     return "Ausente"
 
 def _periodo_exibicao_para_api_local(periodo_exib: str) -> str:
-    """Converte período T/YYYY para YYYYMM (local, sem depender do extrator)."""
-    if not periodo_exib or "/" not in str(periodo_exib):
-        return ""
-    try:
-        tri, ano = str(periodo_exib).split("/")
-        tri = tri.strip()
-        mes_map = {"1": "03", "2": "06", "3": "09", "4": "12"}
-        mes = mes_map.get(tri, "03")
-        return f"{ano.strip()}{mes}"
-    except Exception:
-        return ""
-
+    return referencia(periodo_exib)
 
 def _normalizar_periodo_cache(periodo_raw) -> str:
-    """Normaliza período do metadata para formato YYYYMM."""
-    if periodo_raw is None:
-        return ""
-    texto = str(periodo_raw).strip()
-    if not texto:
-        return ""
-
-    if len(texto) == 6 and texto.isdigit():
-        return texto
-
-    if "/" in texto:
-        parte1, parte2 = texto.split("/", 1)
-        parte1 = parte1.strip()
-        parte2 = parte2.strip()
-
-        if len(parte1) == 4 and parte1.isdigit() and len(parte2) == 2 and parte2.isdigit():
-            return f"{parte1}{parte2}"
-
-        if len(parte2) == 4 and parte2.isdigit():
-            mes_map = {"1": "03", "2": "06", "3": "09", "4": "12"}
-            mes = mes_map.get(parte1, "")
-            if mes:
-                return f"{parte2}{mes}"
-
-    return ""
-
+    return referencia(periodo_raw)
 
 def _periodo_yyyymm_para_exibicao(periodo_yyyymm: str) -> str:
     """Converte YYYYMM para MM/YYYY."""
@@ -3433,12 +3200,7 @@ def _periodo_yyyymm_para_exibicao(periodo_yyyymm: str) -> str:
 
 
 def _periodo_ref_cache(periodo_raw) -> str:
-    """Normaliza período para comparação cronológica YYYYMM."""
-    ref = normalize_period_reference(periodo_raw)
-    if ref and len(str(ref)) == 6 and str(ref).isdigit():
-        return str(ref)
-    return _normalizar_periodo_cache(periodo_raw)
-
+    return referencia(periodo_raw)
 
 def _periodo_sort_key_cache(periodo_raw) -> tuple[int, int, str]:
     ref = _periodo_ref_cache(periodo_raw)
@@ -3506,23 +3268,31 @@ def _manifest_official_cache() -> Optional[dict]:
     if snapshot is None:
         return None
     manager = get_cache_manager()
-    caches = {}
+    caches, erros = {}, {}
     for name in manager.listar_caches():
         cache = manager.get_cache(name)
-        info = cache.get_info()
-        if not info.get("existe"):
+        try:
+            info = cache.get_info()
+            if not info.get("existe"):
+                continue
+            data, _ = cache.coherent_read_paths()
+            logical = Path(data).relative_to(snapshot.root).as_posix()
+            digest = snapshot.manifest["files"][logical]["sha256"]
+            if not digest:
+                raise ValueError("sha256 ausente")
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            erros[name] = str(exc)
+            logging.getLogger(__name__).warning("Entrada oficial incompleta para %s: %s", name, exc)
             continue
-        data, _ = cache.coherent_read_paths()
-        logical = data.relative_to(snapshot.root).as_posix()
         periods = [str(value) for value in (info.get("periodos") or [])]
         refs = [value for value in (_periodo_ref_cache(period) for period in periods) if value]
-        caches[name] = {"sha256": snapshot.manifest["files"][logical]["sha256"],
+        caches[name] = {"sha256": digest,
                         "max_period": max(refs) if refs else "",
                         "period_count": info.get("total_periodos", len(set(periods))),
                         "record_count": info.get("total_registros", 0),
                         "timestamp_salvamento": info.get("timestamp_salvamento")}
     return {"official_revision_id": snapshot.revision_id,
-            "generated_at_utc": snapshot.manifest.get("created_at_utc"), "caches": caches}
+            "generated_at_utc": snapshot.manifest.get("created_at_utc"), "caches": caches, "erros": erros}
 
 
 @revision_cache_data(ttl=300, show_spinner=False)
@@ -4403,21 +4173,17 @@ _BANCOS_DEFAULT_SLUGS = [
 
 
 def _encontrar_bancos_default(bancos_disponiveis: list, slugs=None) -> list:
-    """Encontra bancos nos disponíveis por matching fuzzy de substrings."""
+    """Prioriza nomes completos e exige palavras inteiras para os atalhos."""
     if slugs is None:
         slugs = _BANCOS_DEFAULT_SLUGS
     resultado = []
     for grupo in slugs:
-        encontrado = None
-        for slug in grupo:
-            for banco in bancos_disponiveis:
-                if slug == banco.lower() or slug in banco.lower():
-                    encontrado = banco
-                    break
-            if encontrado:
-                break
-        if encontrado and encontrado not in resultado:
-            resultado.append(encontrado)
+        opcoes = [nome for nome in bancos_disponiveis if nome.casefold() in grupo]
+        if not opcoes:
+            opcoes = [nome for nome in bancos_disponiveis
+                      if any(re.search(rf"(?<!\w){re.escape(slug)}(?!\w)", nome.casefold()) for slug in grupo)]
+        if opcoes and opcoes[0] not in resultado:
+            resultado.append(opcoes[0])
     return resultado
 
 
@@ -4458,21 +4224,21 @@ def _to_ptbr_decimal(texto: str) -> str:
 
 def _formatar_numero_ptbr(valor, decimais: int = 2) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     try:
         valor_float = float(valor)
     except Exception:
-        return "N/A"
+        return "N/D"
     return _to_ptbr_decimal(f"{valor_float:.{decimais}f}")
 
 
 def _formatar_percentual(valor, decimais: int = 2) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     try:
         valor_float = float(valor)
     except Exception:
-        return "N/A"
+        return "N/D"
     # Métricas percentuais curadas usam escala interna decimal. Não inferir
     # escala por magnitude: coberturas > 100% são valores válidos.
     valor_float *= 100
@@ -4514,8 +4280,8 @@ def _formatar_monetario_br_inteligente(valor, decimais: int = 1, usar_sufixo_mm_
 
 
 def formatar_valor(valor, variavel):
-    if pd.isna(valor) or valor == 0:
-        return "N/A"
+    if pd.isna(valor):
+        return "N/D"
 
     if _is_variavel_percentual(variavel):
         return _formatar_percentual(valor)
@@ -4542,16 +4308,8 @@ def get_axis_format(variavel, serie: Optional[pd.Series] = None):
 
 
 def _normalizar_valor_indicador(valor, variavel: Optional[str]):
-    """Mantém a unidade do cache para os cálculos de variação."""
-    if valor is None or pd.isna(valor):
-        return np.nan
-
-    try:
-        valor_num = float(valor)
-    except Exception:
-        return np.nan
-
-    return valor_num
+    """A unidade pertence ao produtor do indicador."""
+    return pd.to_numeric(valor, errors="coerce")
 
 
 def _selecionar_valor_delta(df_periodo: pd.DataFrame, instituicao: str, coluna_variavel: str):
@@ -4563,34 +4321,28 @@ def _selecionar_valor_delta(df_periodo: pd.DataFrame, instituicao: str, coluna_v
         df_periodo.loc[df_periodo['Instituição'] == instituicao, coluna_variavel],
         errors='coerce'
     ).dropna()
-    if serie.empty:
+    unicos = serie.unique()
+    if len(unicos) != 1:
         return np.nan
-
-    # Em períodos com linhas duplicadas para a instituição, prioriza maior |valor|,
-    # reduzindo chance de capturar registro parcial/stale.
-    idx = serie.abs().idxmax()
-    return _normalizar_valor_indicador(serie.loc[idx], coluna_variavel)
+    return _normalizar_valor_indicador(unicos[0], coluna_variavel)
 
 
 def _classificar_par_periodos(p1: str, p2: str) -> str:
     """Classifica par de períodos para lógica de comparação delta.
 
     Retorna:
+        'invalido' — períodos iguais, inválidos ou fora do fechamento
         'coincidente' — mesmo trimestre, anos diferentes (ex: 3/2025 vs 3/2024)
         'consecutivo' — trimestres consecutivos, exatamente 3 meses de distância
         'nao_consecutivo' — trimestres não-consecutivos (> 3 meses, trimestres diferentes)
     """
-    t1, a1 = int(p1.split('/')[0]), int(p1.split('/')[1])
-    t2, a2 = int(p2.split('/')[0]), int(p2.split('/')[1])
-
-    if t1 == t2 and a1 != a2:
-        return 'coincidente'
-
-    meses_map = {1: 3, 2: 6, 3: 9, 4: 12}
-    m1 = a1 * 12 + meses_map[t1]
-    m2 = a2 * 12 + meses_map[t2]
-    dist = abs(m1 - m2)
-
+    a1, m1 = ano_mes(p1)
+    a2, m2 = ano_mes(p2)
+    if m1 not in (3, 6, 9, 12) or m2 not in (3, 6, 9, 12) or (a1, m1) == (a2, m2):
+        return "invalido"
+    if m1 == m2:
+        return "coincidente"
+    dist = abs((a2 - a1) * 12 + m2 - m1)
     if dist == 3:
         return 'consecutivo'
     return 'nao_consecutivo'
@@ -4610,25 +4362,14 @@ _INDICADORES_SOMENTE_ACUM = {
 }
 
 
-def _is_indice_capital_display(variavel: Optional[str]) -> bool:
-    if not variavel:
-        return False
-    return any(
-        token in variavel
-        for token in ("Capital Principal", "CET1")
-    )
-
-
 def _calcular_valores_display(serie: pd.Series, variavel: str, format_info: dict) -> pd.Series:
-    if variavel in {'Carteira de Crédito / PL', 'Carteira de Crédito Bruta / PL', 'Crédito/PL (%)', 'Crédito/PL', 'Ativo/PL'}:
-        return serie * format_info['multiplicador']
-    if _is_indice_capital_display(variavel) or _is_variavel_percentual(variavel):
-        return pd.to_numeric(serie, errors="coerce") * 100
-    return serie * format_info['multiplicador']
+    """A escala da coluna é independente dos valores e da seleção."""
+    if "multiplicador" not in format_info:
+        format_info = get_axis_format(variavel)
+    return pd.to_numeric(serie, errors="coerce") * format_info["multiplicador"]
 
 
 def _normalizar_indice_para_decimal(serie: pd.Series) -> pd.Series:
-    """Preserva as razões do IF.data. Por exemplo, 1,25 corresponde a 125%."""
     return pd.to_numeric(serie, errors="coerce")
 
 
@@ -4811,14 +4552,14 @@ def _formatar_valor_peers(valor, format_key: str, coluna_origem: Optional[str] =
 def _fmt_tooltip_mm(valor) -> str:
     """Formata valor numérico em pt-BR com escala monetária automática para tooltip."""
     if valor is None:
-        return "N/A"
+        return "N/D"
     try:
         v = float(valor)
         if pd.isna(v):
-            return "N/A"
+            return "N/D"
         return _formatar_monetario_br_inteligente(v, decimais=2, usar_sufixo_mm_maiusculo=True)
     except Exception:
-        return "N/A"
+        return "N/D"
 
 
 def _tooltip_ll_peers(df, banco, periodo, coluna, valor):
@@ -4860,7 +4601,7 @@ def _tooltip_ratio_peers(label, valor_num, valor_den, valor_ratio):
         else:
             lines.append(f"= {_formatar_percentual(float(valor_ratio), decimais=PEERS_PERCENT_DECIMALS.get(label, 2))}")
     else:
-        lines.append("= N/A")
+        lines.append("= N/D")
     return "\n".join(lines)
 
 
@@ -5139,11 +4880,11 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
                 tabela = dataset.to_table(columns=[col_periodo])
                 valores_unicos = pc.unique(tabela[col_periodo]).to_pylist()
                 for valor in valores_unicos:
-                    canonico = re.sub(r"\D", "", str(valor or ""))[:6]
+                    canonico = referencia(valor)
                     if _validar_yyyymm_str(canonico):
                         periodos.add(canonico)
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Parquet COSIF indisponível: %s", exc)
 
     if official is not None:
         return sorted(periodos)
@@ -5161,14 +4902,14 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
                     ym = _validar_yyyymm_str(match.group(1))
                     if ym:
                         periodos.add(ym)
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Arquivos mensais COSIF indisponível: %s", exc)
 
     try:
         candidatos_bcb = _candidatos_sondagem_bloprudencial(periodos)
         periodos.update(_sondar_periodos_bloprudencial_bcb(candidatos_bcb))
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Sondagem COSIF no BCB indisponível: %s", exc)
 
     return sorted(periodos)
 
@@ -5218,7 +4959,7 @@ def _carregar_bloprud_conta_por_periodos(
         tmp["VALOR_CONTA"] = pd.to_numeric(tmp[col_saldo], errors="coerce")
 
         if col_data_base:
-            tmp["DATA_BASE"] = tmp[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+            tmp["DATA_BASE"] = tmp[col_data_base].map(referencia)
         else:
             tmp["DATA_BASE"] = str(yyyymm_fallback)
 
@@ -5257,7 +4998,7 @@ def _carregar_bloprud_conta_por_periodos(
         if base is None or base.empty:
             return pd.DataFrame(columns=colunas_saida)
         base = base.copy()
-        base["DATA_BASE"] = base["DATA_BASE"].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+        base["DATA_BASE"] = base["DATA_BASE"].map(referencia)
         if "DOCUMENTO" in base.columns:
             base["DOCUMENTO"] = base["DOCUMENTO"].map(lambda v: _normalizar_documento_bloprudencial(v) or "")
         else:
@@ -5313,7 +5054,7 @@ def _carregar_bloprud_conta_por_periodos(
     for base_norm in bases_norm:
         if base_norm is not None and not base_norm.empty and "DATA_BASE" in base_norm.columns:
             periodos_cobertos.update(
-                p for p in base_norm["DATA_BASE"].astype(str).str.replace(r"\D", "", regex=True).str[:6].tolist()
+                p for p in base_norm["DATA_BASE"].map(referencia).tolist()
                 if _validar_yyyymm_str(p)
             )
     periodos_para_carregar = sorted(periodos_validos - periodos_cobertos)
@@ -5325,10 +5066,11 @@ def _carregar_bloprud_conta_por_periodos(
         try:
             df_ym = load_bloprudencial_df_cached(
                 yyyymm=yyyymm,
-                cache_dir="data/cache/bcb_bloprudencial",
+                cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
-        except Exception:
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Falha na carga COSIF de %s: %s", yyyymm, exc)
             continue
         tmp = _normalizar_bloprud_frame(df_ym, yyyymm_fallback=yyyymm)
         if tmp.empty:
@@ -6021,37 +5763,7 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
 
 
 def _parte_periodo_para_trimestre_idx(valor) -> Optional[int]:
-    """Normaliza parte do período para índice trimestral (1..4).
-
-    Aceita formatos com trimestre (1/2/3/4) e mensal trimestral (03/06/09/12).
-    """
-    parte_txt = str(valor).strip()
-
-    # Primeiro resolve formatos mensais trimestrais com zero à esquerda.
-    if parte_txt == "03":
-        return 1
-    if parte_txt == "06":
-        return 2
-    if parte_txt == "09":
-        return 3
-    if parte_txt == "12":
-        return 4
-
-    try:
-        parte = int(parte_txt)
-    except Exception:
-        return None
-
-    if parte in (1, 2, 3, 4):
-        return parte
-    if parte == 6:
-        return 2
-    if parte == 9:
-        return 3
-    if parte == 12:
-        return 4
-    return None
-
+    return trimestre_final(valor)
 
 def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
     """Retorna período de dezembro do ano anterior respeitando formato da parte.
@@ -6072,7 +5784,7 @@ def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
         return None
 
     parte_txt = str(parte).strip()
-    if parte_txt in ("03", "06", "09", "12"):
+    if len(parte_txt) == 2 and 1 <= parte_int <= 12:
         parte_dez = "12"
     elif parte_int in (1, 2, 3, 4):
         parte_dez = "4"
@@ -6089,32 +5801,8 @@ def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
 
 # Conversão de período usada pela DRE do conglomerado e por _aplicar_base_trimestral_dre.
 def extrair_ano_mes_periodo(serie_periodo: pd.Series) -> pd.DataFrame:
-    """Extrai ano/mês de períodos em formatos `T/AAAA`, `AAAAMM` e `AAAAMMDD`."""
-    texto = serie_periodo.astype(str).str.strip()
-    ano = pd.Series(pd.NA, index=serie_periodo.index, dtype="Float64")
-    mes = pd.Series(pd.NA, index=serie_periodo.index, dtype="Float64")
-
-    mask_slash = texto.str.contains("/", na=False)
-    if mask_slash.any():
-        partes = texto[mask_slash].str.split("/", expand=True)
-        p1 = pd.to_numeric(partes[0], errors="coerce")
-        p2 = pd.to_numeric(partes[1], errors="coerce")
-        ano.loc[mask_slash] = p2
-        mes_calc = p1.copy()
-        tri_mask = p1.between(1, 4, inclusive="both")
-        mes_calc.loc[tri_mask] = p1.loc[tri_mask].map({1: 3, 2: 6, 3: 9, 4: 12})
-        mes.loc[mask_slash] = mes_calc
-
-    mask_num = ~mask_slash & texto.str.match(r"^\d{6,8}$", na=False)
-    if mask_num.any():
-        nums = texto[mask_num]
-        ano_num = pd.to_numeric(nums.str.slice(0, 4), errors="coerce")
-        mes_num = pd.to_numeric(nums.str.slice(4, 6), errors="coerce")
-        ano.loc[mask_num] = ano_num
-        mes.loc[mask_num] = mes_num
-
-    return pd.DataFrame({"ano": ano.astype("Int64"), "mes": mes.astype("Int64")})
-
+    return pd.DataFrame(serie_periodo.map(ano_mes).tolist(), index=serie_periodo.index,
+                        columns=["ano", "mes"], dtype="Int64")
 
 def _aplicar_base_trimestral_dre(df: pd.DataFrame, df_valores_raw: pd.DataFrame) -> pd.DataFrame:
     """Converte linhas da DRE para base trimestral usando valores brutos (pré-YTD).
@@ -6184,171 +5872,73 @@ def _aplicar_base_trimestral_dre(df: pd.DataFrame, df_valores_raw: pd.DataFrame)
 
 
 def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
-    """Normaliza LL para YTD consistente e calcula LL Trimestral.
+    return _ifdata_derived_metrics.normalizar_lucro_liquido(df)
 
-    Regras (IF.data com acumulação semestral):
-      - Q1 (Mar): LL_trimestral = LL(03)
-      - Q2 (Jun): LL_trimestral = LL(06) - LL(03)
-      - Q3 (Set): LL_trimestral = LL(09)
-      - Q4 (Dez): LL_trimestral = LL(12) - LL(09)
-    """
-    def _calcular_ll_ytd(raw_map: dict[int, float], tri_idx: int) -> float:
-        ll_db = raw_map.get(tri_idx)
-        if pd.isna(ll_db):
-            return np.nan
-        if tri_idx in (1, 2):
-            return ll_db
-        if tri_idx in (3, 4):
-            ll_jun = raw_map.get(2)
-            return ll_jun + ll_db if pd.notna(ll_jun) else np.nan
-        return np.nan
 
-    def _calcular_ll_trimestral(raw_map: dict[int, float], tri_idx: int) -> float:
-        ll_db = raw_map.get(tri_idx)
-        if pd.isna(ll_db):
-            return np.nan
-        if tri_idx in (1, 3):
-            return ll_db
-        if tri_idx == 2:
-            ll_mar = raw_map.get(1)
-            return ll_db - ll_mar if pd.notna(ll_mar) else np.nan
-        if tri_idx == 4:
-            ll_set = raw_map.get(3)
-            return ll_db - ll_set if pd.notna(ll_set) else np.nan
-        return np.nan
+def _pl_abertura_roe(atual, dezembro):
+    return _ifdata_derived_metrics.pl_abertura_roe(atual, dezembro)
 
-    col_ll = "Lucro Líquido Acumulado YTD"
-    if df is None or df.empty or col_ll not in df.columns:
-        return df
 
-    out = df.copy()
-    out["Lucro Líquido Trimestral"] = np.nan
-    ll_ytd_ajustado = pd.Series(np.nan, index=out.index, dtype="float64")
-
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce")
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
-
-    for (_, _), idx in out.groupby(["Instituição", "_ano_tmp"], dropna=False, observed=False).groups.items():
-        g = out.loc[idx].copy().sort_values("_tri_idx_tmp")
-        raw_map = g.set_index("_tri_idx_tmp")[col_ll].to_dict()
-
-        for row_idx, tri in zip(g.index, g["_tri_idx_tmp"]):
-            tri_int = int(tri) if pd.notna(tri) else None
-            if tri_int is None:
-                out.at[row_idx, "Lucro Líquido Trimestral"] = np.nan
-                ll_ytd_ajustado.at[row_idx] = out.at[row_idx, col_ll]
-                continue
-
-            out.at[row_idx, "Lucro Líquido Trimestral"] = _calcular_ll_trimestral(raw_map, tri_int)
-            ll_ytd_ajustado.at[row_idx] = _calcular_ll_ytd(raw_map, tri_int)
-
-    out[col_ll] = ll_ytd_ajustado.where(out["_tri_idx_tmp"].notna(), out[col_ll])
-    out = out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp"], errors="ignore")
-    return out
+def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
+    """Alinha o PL de abertura por instituição e exercício, inclusive com anos faltantes."""
+    datas = extrair_ano_mes_periodo(df["Período"])
+    base = df[["Instituição", "Período"]].copy()
+    base["Ano"] = datas.ano
+    base["Tri"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
+    base["pl_db"] = pd.to_numeric(df["Patrimônio Líquido"], errors="coerce")
+    base["pl_dez_ant"] = _ifdata_derived_metrics.pl_abertura_roe(df)
+    return base
 
 
 def _recalcular_roe_anualizado_df(df: pd.DataFrame) -> pd.DataFrame:
-    """Recalcula ROE anualizado no dataframe consolidado (multi-períodos).
-
-    Pré-condição recomendada: LL já normalizado para YTD consistente
-    via ``_normalizar_lucro_liquido``.
-    """
-    if df is None or df.empty:
+    colunas = {"Instituição", "Período", "Lucro Líquido Acumulado YTD", "Patrimônio Líquido"}
+    if df is None or df.empty or not colunas.issubset(df):
         return df
-    if not {"Instituição", "Período", "Lucro Líquido Acumulado YTD", "Patrimônio Líquido"}.issubset(df.columns):
-        return df
-
     out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    tri = pd.to_numeric(periodo_split[0], errors="coerce")
-    ano = pd.to_numeric(periodo_split[1], errors="coerce")
-
-    out["_tri_tmp"] = tri
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = ano
-    out["_mes_tmp"] = out["_tri_idx_tmp"].map({1: 3, 2: 6, 3: 9, 4: 12}).fillna(12)
-
-    pl_num = pd.to_numeric(out["Patrimônio Líquido"], errors="coerce")
-    ll_num = pd.to_numeric(out["Lucro Líquido Acumulado YTD"], errors="coerce")
-
-    # PL de dezembro do ano anterior por instituição/ano.
-    pl_dez = (
-        out[out["_tri_idx_tmp"] == 4]
-        .dropna(subset=["_ano_tmp"])
-        .sort_values(["Instituição", "_ano_tmp", "Período"])
-        .drop_duplicates(subset=["Instituição", "_ano_tmp"], keep="last")
-        .set_index(["Instituição", "_ano_tmp"])["Patrimônio Líquido"]
-    )
-
-    idx_prev = pd.MultiIndex.from_arrays(
-        [out["Instituição"].values, (out["_ano_tmp"] - 1).values],
-        names=["Instituição", "_ano_tmp"],
-    )
-    pl_dez_prev = pd.to_numeric(pl_dez.reindex(idx_prev).to_numpy(), errors="coerce")
-
-    roe = _calcular_roe_anualizado(ll_num, pl_num, pl_dez_prev, out["_mes_tmp"])
+    base = _base_roe(df)
+    lucro = pd.to_numeric(df["Lucro Líquido Acumulado YTD"], errors="coerce")
+    roe = _calcular_roe_anualizado(lucro, base.pl_db, base.pl_dez_ant, base.Tri * 3)
     out["ROE Ac. Anualizado (%)"] = roe
     out["ROE Ac. YTD an. (%)"] = roe
-
-    return out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp", "_mes_tmp"], errors="ignore")
+    return out
 
 
 def _recalcular_roe_trimestral_df(df: pd.DataFrame) -> pd.DataFrame:
-    """Calcula ROE trimestral anualizado com PL médio (Dez ano anterior vs período)."""
-    if df is None or df.empty:
+    colunas = {"Instituição", "Período", "Lucro Líquido Trimestral", "Patrimônio Líquido"}
+    if df is None or df.empty or not colunas.issubset(df):
         return df
-    cols_obrig = {"Instituição", "Período", "Lucro Líquido Trimestral", "Patrimônio Líquido"}
-    if not cols_obrig.issubset(df.columns):
-        return df
-
     out = df.copy()
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce")
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
-
-    out["ROE trimestral anualizado (%)"] = np.nan
-
-    for instituicao, idx in out.groupby("Instituição", dropna=False, observed=False).groups.items():
-        _ = instituicao
-        g = out.loc[idx].copy().sort_values(["_ano_tmp", "_tri_idx_tmp", "Período"])
-        pl_atual = pd.to_numeric(g["Patrimônio Líquido"], errors="coerce")
-
-        pl_dez_por_ano = (
-            g[g["_tri_idx_tmp"] == 4]
-            .dropna(subset=["_ano_tmp"])
-            .sort_values(["_ano_tmp", "Período"])
-            .drop_duplicates(subset=["_ano_tmp"], keep="last")
-            .set_index("_ano_tmp")["Patrimônio Líquido"]
-        )
-        idx_prev_ano = (g["_ano_tmp"] - 1).values
-        pl_dez_anterior = pd.to_numeric(pl_dez_por_ano.reindex(idx_prev_ano).to_numpy(), errors="coerce")
-
-        ll_trimestral = pd.to_numeric(g["Lucro Líquido Trimestral"], errors="coerce")
-        pl_medio = (pl_atual + pl_dez_anterior) / 2
-        ll_anualizado = ll_trimestral * 4
-        roe_tri = ll_anualizado / pl_medio.where(pl_medio > 0, np.nan) * 100
-        out.loc[g.index, "ROE trimestral anualizado (%)"] = roe_tri.to_numpy()
-
-    return out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp"], errors="ignore")
+    base = _base_roe(df)
+    lucro = pd.to_numeric(df["Lucro Líquido Trimestral"], errors="coerce")
+    out["ROE trimestral anualizado (%)"] = _calcular_roe_anualizado(
+        lucro, base.pl_db, base.pl_dez_ant, 3
+    ).where(base.Tri.notna())
+    return out
 
 
 def _formatar_ptbr_memoria_roe(valor, tipo: str = "monetario") -> str:
     """Formata valores da memória de cálculo em padrão pt-BR."""
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     try:
         valor_f = float(valor)
     except Exception:
-        return "—"
+        return "N/D"
 
     if tipo == "percentual":
-        base = f"{valor_f:,.2f}%"
+        base = f"{valor_f * 100:,.2f}%"
         return base.replace(",", "X").replace(".", ",").replace("X", ".")
 
     return _formatar_monetario_br_inteligente(valor_f, decimais=2, usar_sufixo_mm_maiusculo=True)
+
+
+def _recorte_historico_roe(df, instituicoes):
+    selecionados = df["Instituição"].isin(instituicoes)
+    if "CodInst" in df:
+        codigos = df["CodInst"].map(normalize_institution_code)
+        mesmos = set(codigos[selecionados].dropna()) - {""}
+        selecionados = selecionados | codigos.isin(mesmos)
+    return df.loc[selecionados].copy()
 
 
 def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: list[str], periodos: list[str]) -> pd.DataFrame:
@@ -6360,60 +5950,11 @@ def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: lis
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[
-        (df_base["Instituição"].isin(instituicoes))
-        & (df_base["Período"].isin(periodos))
-    ].copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["_tri_idx"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte["_ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte = recorte.dropna(subset=["_tri_idx", "_ano"]).copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    recorte["_tri_idx"] = recorte["_tri_idx"].astype(int)
-    recorte["_ano"] = recorte["_ano"].astype(int)
-    recorte["ll_reportado"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    recorte["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce") if "Lucro Líquido Trimestral" in recorte.columns else np.nan
-    recorte["pl_db"] = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    idx_last = recorte.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_last].copy()
-
-    lookup = recorte.set_index(["Instituição", "_ano", "_tri_idx"])
-
-    # --- Lookup auxiliar: incluir períodos de dezembro do ano anterior, buscando de
-    # df_base (sem filtro de período) para que pl_dez_ant não fique NaN.
-    periodos_auxiliares: set[str] = set()
-    for _per in periodos:
-        per_dez = _periodo_dez_ano_anterior(_per)
-        if per_dez:
-            periodos_auxiliares.add(per_dez)
-    periodos_auxiliares -= set(periodos)
-
-    if periodos_auxiliares:
-        _aux = df_base[
-            df_base["Instituição"].isin(instituicoes)
-            & df_base["Período"].isin(periodos_auxiliares)
-        ].copy()
-        if not _aux.empty:
-            _ps = _aux["Período"].astype(str).str.split("/", expand=True)
-            _aux["_tri_idx"] = pd.to_numeric(_ps[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-            _aux["_ano"] = pd.to_numeric(_ps[1], errors="coerce")
-            _aux = _aux.dropna(subset=["_tri_idx", "_ano"]).copy()
-            _aux["_tri_idx"] = _aux["_tri_idx"].astype(int)
-            _aux["_ano"] = _aux["_ano"].astype(int)
-            _aux["ll_reportado"] = pd.to_numeric(_aux.get("Lucro Líquido Acumulado YTD"), errors="coerce")
-            _aux["ll_trimestral"] = pd.to_numeric(_aux.get("Lucro Líquido Trimestral"), errors="coerce") if "Lucro Líquido Trimestral" in _aux.columns else np.nan
-            _aux["pl_db"] = pd.to_numeric(_aux["Patrimônio Líquido"], errors="coerce")
-            _idx_last_aux = _aux.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-            _aux = _aux.loc[_idx_last_aux].copy()
-            _lookup_aux = _aux.set_index(["Instituição", "_ano", "_tri_idx"])
-            lookup = pd.concat([_lookup_aux, lookup])
-            lookup = lookup[~lookup.index.duplicated(keep="last")]
+    recorte = _recorte_historico_roe(df_base, instituicoes)
+    base = _base_roe(recorte)
+    base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
+    base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
+    lookup = base.drop_duplicates(["Instituição", "Período"], keep="last").set_index(["Instituição", "Período"])
 
     componentes_ordem = [
         "LL acumulado YTD (R$)",
@@ -6427,31 +5968,19 @@ def _build_memoria_calculo_roe_rankings(df_base: pd.DataFrame, instituicoes: lis
     rows = []
     for instituicao in instituicoes:
         for periodo in periodos:
-            partes = str(periodo).split("/")
-            if len(partes) != 2:
+            _, mes = ano_mes(periodo)
+            if (instituicao, periodo) not in lookup.index:
                 continue
-            tri = _parte_periodo_para_trimestre_idx(partes[0])
-            ano = pd.to_numeric(partes[1], errors="coerce")
-            if tri is None or pd.isna(ano):
-                continue
-            ano = int(ano)
-
-            if (instituicao, ano, tri) in lookup.index:
-                base = lookup.loc[(instituicao, ano, tri)]
-                ll_reportado = pd.to_numeric(base.get("ll_reportado"), errors="coerce")
-                ll_tri = pd.to_numeric(base.get("ll_trimestral"), errors="coerce") if "ll_trimestral" in lookup.columns else np.nan
-                pl_db = pd.to_numeric(base.get("pl_db"), errors="coerce")
-            else:
-                ll_reportado = np.nan
-                ll_tri = np.nan
-                pl_db = np.nan
-
+            registro = lookup.loc[(instituicao, periodo)]
+            pl_dez_ant = registro["pl_dez_ant"]
+            pl_db = registro["pl_db"]
+            ll_reportado = registro["ll_ytd"]
+            ll_tri = registro["ll_trimestral"]
             ll_x4 = ll_tri * 4 if pd.notna(ll_tri) else np.nan
-            pl_dez_ant = pd.to_numeric(lookup["pl_db"].get((instituicao, ano - 1, 4), np.nan), errors="coerce")
             pl_medio = (pl_dez_ant + pl_db) / 2 if pd.notna(pl_dez_ant) and pd.notna(pl_db) else np.nan
             roe_formula = np.nan
             if pd.notna(pl_medio) and pl_medio > 0 and pd.notna(ll_x4):
-                roe_formula = (ll_x4 / pl_medio) * 100
+                roe_formula = ll_x4 / pl_medio
 
             valores = [
                 ll_reportado,
@@ -6503,7 +6032,7 @@ def _build_memoria_calculo_cet1_rankings(
         per = row["Período"]
         cp = pd.to_numeric(row.get("Capital Principal"), errors="coerce")
         rwa = pd.to_numeric(row.get("RWA Total"), errors="coerce")
-        cet1 = (cp / rwa * 100) if pd.notna(cp) and pd.notna(rwa) and rwa > 0 else np.nan
+        cet1 = (cp / rwa) if pd.notna(cp) and pd.notna(rwa) and rwa > 0 else np.nan
         valores = [cp, rwa, cet1]
         for ordem, (comp, val) in enumerate(zip(componentes_ordem, valores), start=1):
             rows.append({"Instituição": inst, "Período": per, "componente": comp, "valor": val, "ordem": ordem})
@@ -6532,24 +6061,23 @@ def _build_memoria_calculo_basileia_rankings(
         "Capital Principal (R$ MM)",
         "Capital Complementar (R$ MM)",
         "Capital Nível II (R$ MM)",
-        "PR = CP + CC + N2 (R$ MM)",
+        "PR informado ou recomposto (R$ MM)",
         "RWA Total (R$ MM)",
-        "= PR ÷ RWA Total",
+        "= PR ÷ RWA Total ou índice publicado",
     ]
     rows = []
     for _, row in recorte.iterrows():
         inst = row["Instituição"]
         per = row["Período"]
         cp = pd.to_numeric(row.get("Capital Principal"), errors="coerce")
-        cc = pd.to_numeric(row.get("Capital Complementar", 0), errors="coerce")
-        n2 = pd.to_numeric(row.get("Capital Nível II", 0), errors="coerce")
+        cc = pd.to_numeric(row.get("Capital Complementar"), errors="coerce")
+        n2 = pd.to_numeric(row.get("Capital Nível II"), errors="coerce")
         rwa = pd.to_numeric(row.get("RWA Total"), errors="coerce")
-        if pd.isna(cc):
-            cc = 0.0
-        if pd.isna(n2):
-            n2 = 0.0
-        pr = (cp + cc + n2) if pd.notna(cp) else np.nan
-        basileia = (pr / rwa * 100) if pd.notna(pr) and pd.notna(rwa) and rwa > 0 else np.nan
+        pr = pd.to_numeric(row.get("Patrimônio de Referência"), errors="coerce")
+        if pd.isna(pr):
+            nivel1 = pd.to_numeric(row.get("Patrimônio de Referência Nível I"), errors="coerce")
+            pr = (cp + cc if pd.isna(nivel1) else nivel1) + n2
+        basileia = row.get("Índice de Basileia Total (%)", np.nan)
         valores = [cp, cc, n2, pr, rwa, basileia]
         for ordem, (comp, val) in enumerate(zip(componentes_ordem, valores), start=1):
             rows.append({"Instituição": inst, "Período": per, "componente": comp, "valor": val, "ordem": ordem})
@@ -6566,56 +6094,12 @@ def _build_memoria_calculo_roe_ac_rankings(
     if not cols_req.issubset(df_base.columns):
         return pd.DataFrame()
 
-    recorte = df_base[
-        (df_base["Instituição"].isin(instituicoes)) & (df_base["Período"].isin(periodos))
-    ].copy()
-    if recorte.empty:
-        return pd.DataFrame()
+    recorte = _recorte_historico_roe(df_base, instituicoes)
+    base = _base_roe(recorte)
+    base["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
+    base["ll_trimestral"] = pd.to_numeric(recorte.get("Lucro Líquido Trimestral"), errors="coerce")
+    lookup = base.drop_duplicates(["Instituição", "Período"], keep="last").set_index(["Instituição", "Período"])
 
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["_tri_idx"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte["_ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte = recorte.dropna(subset=["_tri_idx", "_ano"]).copy()
-    if recorte.empty:
-        return pd.DataFrame()
-
-    recorte["_tri_idx"] = recorte["_tri_idx"].astype(int)
-    recorte["_ano"] = recorte["_ano"].astype(int)
-    recorte["ll_ytd"] = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    recorte["pl_db"] = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    idx_last = recorte.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_last].copy()
-    lookup = recorte.set_index(["Instituição", "_ano", "_tri_idx"])
-
-    # Lookup auxiliar: incluir dezembro do ano anterior
-    periodos_auxiliares: set[str] = set()
-    for _per in periodos:
-        per_dez = _periodo_dez_ano_anterior(_per)
-        if per_dez:
-            periodos_auxiliares.add(per_dez)
-    periodos_auxiliares -= set(periodos)
-
-    if periodos_auxiliares:
-        _aux = df_base[
-            df_base["Instituição"].isin(instituicoes) & df_base["Período"].isin(periodos_auxiliares)
-        ].copy()
-        if not _aux.empty:
-            _ps = _aux["Período"].astype(str).str.split("/", expand=True)
-            _aux["_tri_idx"] = pd.to_numeric(_ps[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-            _aux["_ano"] = pd.to_numeric(_ps[1], errors="coerce")
-            _aux = _aux.dropna(subset=["_tri_idx", "_ano"]).copy()
-            _aux["_tri_idx"] = _aux["_tri_idx"].astype(int)
-            _aux["_ano"] = _aux["_ano"].astype(int)
-            _aux["ll_ytd"] = pd.to_numeric(_aux.get("Lucro Líquido Acumulado YTD"), errors="coerce")
-            _aux["pl_db"] = pd.to_numeric(_aux["Patrimônio Líquido"], errors="coerce")
-            _idx_last_aux = _aux.groupby(["Instituição", "_ano", "_tri_idx"], observed=False).tail(1).index
-            _aux = _aux.loc[_idx_last_aux].copy()
-            _lookup_aux = _aux.set_index(["Instituição", "_ano", "_tri_idx"])
-            lookup = pd.concat([_lookup_aux, lookup])
-            lookup = lookup[~lookup.index.duplicated(keep="last")]
-
-    _mes_map = {1: 3, 2: 6, 3: 9, 4: 12}
     componentes_ordem = [
         "LL acumulado YTD (R$)",
         "Fator de anualização",
@@ -6628,31 +6112,19 @@ def _build_memoria_calculo_roe_ac_rankings(
     rows = []
     for instituicao in instituicoes:
         for periodo in periodos:
-            partes = str(periodo).split("/")
-            if len(partes) != 2:
+            _, mes = ano_mes(periodo)
+            if (instituicao, periodo) not in lookup.index:
                 continue
-            tri = _parte_periodo_para_trimestre_idx(partes[0])
-            ano = pd.to_numeric(partes[1], errors="coerce")
-            if tri is None or pd.isna(ano):
-                continue
-            ano = int(ano)
-            mes = _mes_map.get(tri, 12)
-
-            if (instituicao, ano, tri) in lookup.index:
-                base = lookup.loc[(instituicao, ano, tri)]
-                ll_ytd = pd.to_numeric(base.get("ll_ytd"), errors="coerce")
-                pl_db = pd.to_numeric(base.get("pl_db"), errors="coerce")
-            else:
-                ll_ytd = np.nan
-                pl_db = np.nan
-
+            registro = lookup.loc[(instituicao, periodo)]
+            pl_dez_ant = registro["pl_dez_ant"]
+            pl_db = registro["pl_db"]
+            ll_ytd = registro["ll_ytd"]
             fator = _fator_anualizacao(mes)
             ll_anualizado = ll_ytd * fator if pd.notna(ll_ytd) else np.nan
-            pl_dez_ant = pd.to_numeric(lookup["pl_db"].get((instituicao, ano - 1, 4), np.nan), errors="coerce")
             pl_medio = (pl_dez_ant + pl_db) / 2 if pd.notna(pl_dez_ant) and pd.notna(pl_db) else np.nan
             roe_formula = np.nan
             if pd.notna(pl_medio) and pl_medio > 0 and pd.notna(ll_anualizado):
-                roe_formula = (ll_anualizado / pl_medio) * 100
+                roe_formula = ll_anualizado / pl_medio
 
             # Fator formatado como texto (e.g. "4× (12/3)")
             fator_val = fator
@@ -6678,62 +6150,21 @@ def _calcular_roe_alinhado_peers_para_instituicao(df_base: pd.DataFrame, institu
     if not cols_obrig.issubset(df_base.columns):
         return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
 
-    recorte = df_base[df_base["Instituição"] == instituicao].copy()
+    recorte = _recorte_historico_roe(df_base, [instituicao])
     if recorte.empty:
         return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
 
-    periodo_split = recorte["Período"].astype(str).str.split("/", expand=True)
-    recorte["Ano"] = pd.to_numeric(periodo_split[1], errors="coerce")
-    recorte["Tri"] = pd.to_numeric(periodo_split[0], errors="coerce").map(_parte_periodo_para_trimestre_idx)
-    recorte = recorte.dropna(subset=["Ano", "Tri"]).copy()
-    if recorte.empty:
-        return pd.DataFrame(columns=["Ano", "Tri", "ROE Ac. Anualizado (%)"])
-
-    recorte["Ano"] = recorte["Ano"].astype(int)
-    recorte["Tri"] = recorte["Tri"].astype(int)
-
-    idx_ult = recorte.groupby(["Ano", "Tri"], observed=False).tail(1).index
-    recorte = recorte.loc[idx_ult].sort_values(["Ano", "Tri"]).copy()
-
-    ll = pd.to_numeric(recorte["Lucro Líquido Acumulado YTD"], errors="coerce")
-    pl_t = pd.to_numeric(recorte["Patrimônio Líquido"], errors="coerce")
-
-    pl_dez_prev = (
-        recorte.assign(_pl=pl_t)
-        .loc[recorte["Tri"] == 4]
-        .groupby("Ano", observed=False)["_pl"]
-        .last()
-        .shift(1)
-        .rename("_pl_dez_prev")
-    )
-    recorte = recorte.merge(pl_dez_prev, left_on="Ano", right_index=True, how="left")
-
-    mes = pd.to_numeric(recorte["Tri"], errors="coerce").map({1: 3, 2: 6, 3: 9, 4: 12})
-    recorte["ROE Ac. Anualizado (%)"] = pd.to_numeric(
-        _calcular_roe_anualizado(ll, pl_t, recorte["_pl_dez_prev"], mes),
-        errors="coerce",
-    )
-
-    return recorte[["Ano", "Tri", "ROE Ac. Anualizado (%)"]]
+    base = _base_roe(recorte)
+    base["ROE Ac. Anualizado (%)"] = _recalcular_roe_anualizado_df(recorte)["ROE Ac. Anualizado (%)"]
+    base = base[base["Instituição"].eq(instituicao)]
+    return (base.dropna(subset=["Ano", "Tri"]).drop_duplicates(["Ano", "Tri"], keep="last")
+            .sort_values(["Ano", "Tri"])[["Ano", "Tri", "ROE Ac. Anualizado (%)"]])
 
 
 def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
-    """Cria índice rápido (Instituição, Período) -> linha para lookups repetidos.
-
-    Esta função evita filtros booleanos O(n) em cada célula da tabela de peers.
-    O lookup é armazenado em ``df.attrs`` e reutilizado enquanto o DataFrame
-    não muda (mesmo shape e mesmas colunas).
-    """
-    if df is None or df.empty:
+    """Monta o índice uma vez para o quadro da consulta atual."""
+    if df is None or df.empty or not {"Instituição", "Período"}.issubset(df):
         return {}
-    if "Instituição" not in df.columns or "Período" not in df.columns:
-        return {}
-
-    meta_nova = (len(df), tuple(df.columns))
-    meta_existente = df.attrs.get("_peers_lookup_meta")
-    lookup_existente = df.attrs.get("_peers_lookup")
-    if meta_existente == meta_nova and isinstance(lookup_existente, dict):
-        return lookup_existente
 
     lookup = {}
     lookup_por_codigo = {}
@@ -6775,10 +6206,8 @@ def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
                     if inst_norm:
                         instituicao_para_codigos.setdefault(inst_norm, set()).add(cod_norm)
 
-    df.attrs["_peers_lookup"] = lookup
     df.attrs["_peers_lookup_por_codigo"] = lookup_por_codigo
     df.attrs["_peers_inst_to_codigos"] = instituicao_para_codigos
-    df.attrs["_peers_lookup_meta"] = meta_nova
     return lookup
 
 
@@ -6899,12 +6328,9 @@ def _periodo_ano_int(periodo_txt: str) -> Optional[int]:
 
 
 def _prefer_carteira_bruta(colunas: list) -> str:
-    if "Carteira de Crédito" in colunas:
-        return "Carteira de Crédito"
     if "Carteira de Crédito Bruta" in colunas:
         return "Carteira de Crédito Bruta"
-    return "Carteira de Crédito"
-
+    return "Carteira de Crédito*"
 
 def _ajustar_colunas_core_funding(colunas: list) -> list:
     """Remove Captações quando Core Funding estiver disponível na lista de seleção."""
@@ -7043,7 +6469,7 @@ def _scatter_colunas_preparadas(colunas_base: Sequence[str]) -> list[str]:
 
 def _format_scatter_label_value(valor, format_info: dict, usar_mm_numeral: bool = False) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     tickformat = format_info.get('tickformat', '.2f')
     tickprefix = format_info.get('tickprefix', '')
     ticksuffix = format_info.get('ticksuffix', '')
@@ -7342,33 +6768,6 @@ def _carregar_cache_relatorio_slice(
     codinsts: tuple = (),
 ) -> Optional[pd.DataFrame]:
     """Carrega recorte de cache por período/instituição para reduzir I/O e RAM."""
-    def _periodos_to_yyyymm(periodos_src: tuple) -> tuple[str, ...]:
-        out = []
-        for p in (periodos_src or ()):
-            if not isinstance(p, str) or "/" not in p:
-                continue
-            mm, yyyy = p.split("/", 1)
-            mm = mm.strip().zfill(2)
-            yyyy = yyyy.strip()
-            if len(yyyy) == 4 and mm.isdigit():
-                out.append(f"{yyyy}{mm}")
-        return tuple(sorted(set(out)))
-
-    def _periodos_to_data_base_candidates(periodos_src: tuple) -> tuple:
-        vals = set()
-        for ym in _periodos_to_yyyymm(periodos_src):
-            vals.add(ym)
-            vals.add(int(ym))
-            ano = ym[:4]
-            mes = ym[4:6]
-            vals.add(f"{ano}-{mes}")
-            for dia in range(1, 32):
-                dd = f"{dia:02d}"
-                vals.add(f"{ym}{dd}")
-                vals.add(int(f"{ym}{dd}"))
-                vals.add(f"{ano}-{mes}-{dd}")
-        return tuple(sorted(vals, key=lambda x: str(x)))
-
     manager = get_cache_manager()
     if manager is None:
         return None
@@ -7401,16 +6800,8 @@ def _carregar_cache_relatorio_slice(
             dataset = ds.dataset(cache.arquivo_dados)
             schema_names = {str(n) for n in dataset.schema.names}
             filtro = None
-            if periodos:
-                if "Período" in schema_names:
-                    f = ds.field("Período").isin(list(periodos))
-                    filtro = f if filtro is None else filtro & f
-                elif tipo_cache == "bloprudencial":
-                    yyyymm_needed = _periodos_to_data_base_candidates(tuple(periodos))
-                    if yyyymm_needed and "DATA_BASE" in schema_names:
-                        # DATA_BASE pode vir como YYYYMM, YYYYMMDD, int ou data string.
-                        f = ds.field("DATA_BASE").isin(list(yyyymm_needed))
-                        filtro = f if filtro is None else filtro & f
+            if periodos and tipo_cache != "bloprudencial" and "Período" in schema_names:
+                filtro = ds.field("Período").isin(list(periodos))
             if codinsts and "CodInst" in schema_names:
                 f = ds.field("CodInst").isin(list(codinsts))
                 filtro = f if filtro is None else filtro & f
@@ -7420,39 +6811,44 @@ def _carregar_cache_relatorio_slice(
             if tipo_cache == "bloprudencial":
                 cols_blop = [
                     c for c in [
-                        "DATA_BASE", "Período", "DOCUMENTO", "CONTA", "SALDO",
+                        "DATA_BASE", "Data_Base", "data_base", "Período", "DOCUMENTO", "CONTA", "SALDO", "CodInst",
                         "NOME_INSTITUICAO", "NOME_CONGL", "COD_CONGL",
                         "Instituição", "Instituicao", "Documento", "Conta", "Saldo",
                         "Nome_Congl", "Cod_Congl",
                     ] if c in schema_names
                 ]
+                if periodos:
+                    from utils.ifdata_cache.bloprudencial_cache import load_bloprudencial_parquet_slice
+                    referencias = {referencia(p) for p in periodos} - {""}
+                    if not referencias:
+                        return pd.DataFrame(columns=cols_blop)
+                    df = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=tuple(referencias),
+                                                           columns=cols_blop or None)
+                    if codinsts and "CodInst" in df.columns:
+                        df = df[df["CodInst"].map(normalize_institution_code).isin(codinsts)]
+                    return _normalizar_nomes_carteira(df)
                 tabela = dataset.to_table(columns=cols_blop or None, filter=filtro) if filtro is not None else dataset.to_table(columns=cols_blop or None)
             else:
                 tabela = dataset.to_table(filter=filtro) if filtro is not None else dataset.to_table()
             return _normalizar_nomes_carteira(tabela.to_pandas())
         except Exception:
-            pass
+            logging.getLogger(__name__).warning("Recorte Parquet de %s indisponível. Tentando pandas.", tipo_cache, exc_info=True)
 
-    # Fallback: carregar e filtrar em pandas
     resultado = manager.carregar(tipo_cache)
     if not resultado.sucesso or resultado.dados is None:
         return None
 
     df = _normalizar_nomes_carteira(resultado.dados)
     if periodos:
-        if "Período" in df.columns:
+        if "Período" in df.columns and tipo_cache != "bloprudencial":
             df = df[df["Período"].isin(periodos)]
         elif tipo_cache == "bloprudencial":
-            col_data_base = next((c for c in ["DATA_BASE", "Data_Base", "data_base"] if c in df.columns), None)
+            col_data_base = next((c for c in ["DATA_BASE", "Data_Base", "data_base", "Período"] if c in df.columns), None)
             if col_data_base:
-                periodos_yyyymm = {
-                    str(p).split("/")[1] + str(p).split("/")[0].zfill(2)
-                    for p in periodos
-                    if isinstance(p, str) and "/" in p
-                }
-                if periodos_yyyymm:
-                    base_txt = df[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-                    df = df[base_txt.isin(periodos_yyyymm)]
+                referencias = {referencia(p) for p in periodos} - {""}
+                df = df[df[col_data_base].map(referencia).isin(referencias)]
+            else:
+                return df.iloc[:0]
     if codinsts and "CodInst" in df.columns:
         codigos_df = df["CodInst"].map(normalize_institution_code)
         df = df[codigos_df.isin(codinsts)]
@@ -7627,7 +7023,8 @@ def _carregar_bloprudencial_fallback_periodos(yyyymm_needed: tuple) -> pd.DataFr
         return pd.DataFrame()
     try:
         from utils.ifdata_cache import load_bloprudencial_df_cached
-    except Exception:
+    except ImportError as exc:
+        logging.getLogger(__name__).warning("Leitor COSIF indisponível: %s", exc)
         return pd.DataFrame()
 
     dfs_blop = []
@@ -7638,10 +7035,11 @@ def _carregar_bloprudencial_fallback_periodos(yyyymm_needed: tuple) -> pd.DataFr
         try:
             df_ym = load_bloprudencial_df_cached(
                 yyyymm=ym_txt,
-                cache_dir="data/cache/bcb_bloprudencial",
+                cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
-        except Exception:
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Falha na carga COSIF de %s: %s", ym_txt, exc)
             continue
         if df_ym is None or df_ym.empty:
             continue
@@ -7772,18 +7170,7 @@ def _preparar_metricas_extra_peers(
         return pivot_src.get((banco, str(periodo), coluna))
 
     def _periodo_to_yyyymm(periodo: str) -> Optional[str]:
-        parsed = _parse_periodo(periodo)
-        if not parsed:
-            return None
-        parte, ano, _ = parsed
-        tri_idx = _parte_periodo_para_trimestre_idx(parte)
-        if tri_idx is None:
-            return None
-        mes_map = {1: "03", 2: "06", 3: "09", 4: "12"}
-        mes = mes_map.get(tri_idx)
-        if mes is None:
-            return None
-        return f"{ano:04d}{mes}"
+        return referencia(periodo) or None
 
     def _bloprud_norm_name(valor: str) -> str:
         if valor is None:
@@ -7872,10 +7259,8 @@ def _preparar_metricas_extra_peers(
     col_blop_documento = _bloprud_pick_col(cache_bloprudencial, ["DOCUMENTO", "Documento", "doc", "cadoc"])
 
     blop_lookup: dict[tuple[str, str, str], float] = {}
-    blop_lookup_por_mes_conta: dict[tuple[str, str], dict[str, float]] = {}
     blop_lookup_cod: dict[tuple[str, str, str], float] = {}
-    blop_nome_para_codigos: dict[str, set[str]] = {}
-    blop_cod_para_inst_keys: dict[str, set[str]] = {}
+    blop_nome_para_codigos: dict[tuple[str, str], set[str]] = {}
     contas_blop_necessarias = {"1490000004", "1890000006", "3311000002", "3312000001", "3313000000"}
     yyyymm_blop_necessarios = {
         ym for ym in (_periodo_to_yyyymm(p) for p in periodos_ext)
@@ -7896,16 +7281,10 @@ def _preparar_metricas_extra_peers(
         if "Período" not in df_blop.columns:
             col_data_base = _bloprud_pick_col(df_blop, ["DATA_BASE", "Data_Base", "data_base"])
             if col_data_base:
-                base_txt = df_blop[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-                df_blop["Período"] = base_txt.str[4:6] + "/" + base_txt.str[:4]
-        if col_blop_documento:
-            docs_num = pd.to_numeric(df_blop[col_blop_documento], errors="coerce")
-            mask_4060 = docs_num == 4060
-            # Jun/Dez podem vir com 4060 e 4066 no mesmo arquivo mensal; para contas
-            # prudenciais usadas em Peers/Snapshot (PDD + estágios) manter apenas Cadoc 4060
-            # evita duplicação exata (~2x) ao agregar por instituição/conta.
-            if mask_4060.any():
-                df_blop = df_blop.loc[mask_4060].copy()
+                base_txt = df_blop[col_data_base].map(referencia)
+                df_blop["Período"] = (base_txt.str[4:6] + "/" + base_txt.str[:4]).where(base_txt.ne(""))
+        from utils.ifdata_cache.critical_screens import filtrar_4060
+        df_blop = filtrar_4060(df_blop, col_blop_documento).copy()
         if col_blop_nome_inst:
             df_blop["_inst_norm"] = df_blop[col_blop_nome_inst].map(_bloprud_norm_name)
         else:
@@ -7926,17 +7305,14 @@ def _preparar_metricas_extra_peers(
             df_blop["_cod_congl"] = ""
         col_data_base = _bloprud_pick_col(df_blop, ["DATA_BASE", "Data_Base", "data_base"])
         if col_data_base:
-            df_blop["_yyyymm"] = df_blop[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+            df_blop["_yyyymm"] = df_blop[col_data_base].map(referencia)
             if yyyymm_blop_necessarios:
                 mask_ym = df_blop["_yyyymm"].isin(yyyymm_blop_necessarios)
-                if mask_ym.any():
-                    df_blop = df_blop.loc[mask_ym].copy()
+                df_blop = df_blop.loc[mask_ym].copy()
         else:
             df_blop["_yyyymm"] = None
 
-        # Mapa de nomes->código usa o conjunto de períodos (não restringir por conta),
-        # para preservar cobertura de bancos menores sem reabrir varredura global.
-        df_blop_map = df_blop[["_inst_norm", "_congl_norm", "_cod_congl"]].copy()
+        df_blop_map = df_blop[["_inst_norm", "_congl_norm", "_cod_congl", "_yyyymm"]].drop_duplicates()
 
         if col_blop_conta:
             contas_num = df_blop[col_blop_conta].astype(str).str.replace(r"\D", "", regex=True)
@@ -7983,7 +7359,6 @@ def _preparar_metricas_extra_peers(
                 val_f = float(val)
                 for inst_variant in _cached_variants(inst_norm):
                     blop_lookup[(yyyymm, inst_variant, conta)] = val_f
-                    blop_lookup_por_mes_conta.setdefault((yyyymm, conta), {}).setdefault(inst_variant, val_f)
 
         ag_congl = (
             df_blop.groupby(["_yyyymm", "_congl_norm", "_conta"], dropna=False)["_saldo"]
@@ -8001,7 +7376,6 @@ def _preparar_metricas_extra_peers(
                 val_f = float(val)
                 for congl_variant in _cached_variants(congl_norm):
                     blop_lookup[(yyyymm, congl_variant, conta)] = val_f
-                    blop_lookup_por_mes_conta.setdefault((yyyymm, conta), {}).setdefault(congl_variant, val_f)
 
         if col_blop_cod_congl:
             ag_cod = (
@@ -8023,20 +7397,16 @@ def _preparar_metricas_extra_peers(
                 cod = str(row[2]).strip().upper()
                 if not cod or cod == "None":
                     continue
-                inst_norm = str(row[0]).strip()
-                if inst_norm and inst_norm != "None":
-                    for inst_variant in _cached_variants(inst_norm):
-                        blop_cod_para_inst_keys.setdefault(cod, set()).add(inst_variant)
                 for nome in (row[0], row[1]):
                     nome_norm = str(nome).strip()
                     if not nome_norm:
                         continue
                     for nome_variant in _cached_variants(nome_norm):
-                        blop_nome_para_codigos.setdefault(nome_variant, set()).add(cod)
+                        blop_nome_para_codigos.setdefault((row[3], nome_variant), set()).add(cod)
 
     _blop_query_cache: dict[tuple[str, str, str], Optional[float]] = {}
     _blop_banco_variants_cache: dict[str, set[str]] = {}
-    _blop_banco_codigos_cache: dict[str, set[str]] = {}
+    _blop_banco_codigos_cache: dict[tuple[str, str], set[str]] = {}
 
     def _blop_get_sum_periodo_conta(banco: str, periodo: str, conta: str) -> Optional[float]:
         query_key = (str(banco), str(periodo), str(conta))
@@ -8053,101 +7423,27 @@ def _preparar_metricas_extra_peers(
         if banco_variants is None:
             banco_variants = _bloprud_name_variants(banco)
             _blop_banco_variants_cache[str(banco)] = banco_variants
-        diag_alvo = (yyyymm == "202509" and str(conta) == "3313000000")
 
         # Prioridade: lookup por código estável do conglomerado prudencial.
-        codigos = _blop_banco_codigos_cache.get(str(banco))
+        chave_nome = (str(banco), yyyymm)
+        codigos = _blop_banco_codigos_cache.get(chave_nome)
         if codigos is None:
             codigos = set()
             for variant in banco_variants:
-                codigos.update(blop_nome_para_codigos.get(variant, set()))
-            _blop_banco_codigos_cache[str(banco)] = codigos
-        for cod in codigos:
-            val_cod = blop_lookup_cod.get((yyyymm, cod, conta))
-            if val_cod is not None and not pd.isna(val_cod):
-                if diag_alvo:
-                    inst_keys = sorted(blop_cod_para_inst_keys.get(cod, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "COD_CONGL",
-                            "cod_congl": cod,
-                            "inst_key": inst_keys[0] if inst_keys else "",
-                            "inst_keys_count": len(inst_keys),
-                            "saldo_bruto": float(val_cod),
-                        },
-                    )
-                _blop_query_cache[query_key] = float(val_cod)
-                return float(val_cod)
+                codigos.update(blop_nome_para_codigos.get((yyyymm, variant), set()))
+            _blop_banco_codigos_cache[chave_nome] = codigos
+        if codigos:
+            valor = blop_lookup_cod.get((yyyymm, next(iter(codigos)), conta)) if len(codigos) == 1 else None
+            _blop_query_cache[query_key] = valor
+            return valor
 
         for variant in banco_variants:
             val = blop_lookup.get((yyyymm, variant, conta))
             if val is not None and not pd.isna(val):
-                if diag_alvo:
-                    cods_variant = sorted(blop_nome_para_codigos.get(variant, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "NOME_EXATO",
-                            "cod_congl": cods_variant[0] if cods_variant else "",
-                            "inst_key": variant,
-                            "inst_keys_count": 1,
-                            "saldo_bruto": float(val),
-                        },
-                    )
                 _blop_query_cache[query_key] = float(val)
                 return float(val)
 
-        # fallback: compatibilizar por inclusão textual entre variantes e chaves do lookup
-        # já indexadas por (yyyymm, conta) para evitar varredura global.
-        val_fallback = None
-        inst_map = blop_lookup_por_mes_conta.get((yyyymm, str(conta)), {})
-        for inst_key, saldo in inst_map.items():
-            if any(
-                v and (
-                    v == inst_key
-                    or (len(v) >= 4 and f" {v} " in f" {inst_key} ")
-                    or (len(inst_key) >= 4 and f" {inst_key} " in f" {v} ")
-                )
-                for v in banco_variants
-            ):
-                if saldo is None or pd.isna(saldo):
-                    continue
-                val_fallback = float(saldo)
-                if diag_alvo:
-                    cods_inst = sorted(blop_nome_para_codigos.get(inst_key, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "FALLBACK_TEXTUAL",
-                            "cod_congl": cods_inst[0] if cods_inst else "",
-                            "inst_key": inst_key,
-                            "inst_keys_count": 1,
-                            "saldo_bruto": float(saldo),
-                        },
-                    )
-                break
-
-        val = val_fallback
-        out = None if val is None or pd.isna(val) else float(val)
-        if out is None and banco_variants:
-            print(
-                f"[BLOP_MISS] banco={banco}, periodo={periodo}, conta={conta}, "
-                f"variants={sorted(banco_variants)[:5]}, codigos={sorted(codigos)[:3]}, "
-                f"lookup_keys_sample={len(blop_lookup)}, cod_keys_sample={len(blop_lookup_cod)}"
-            )
+        out = None
         _blop_query_cache[query_key] = out
         return out
 
@@ -8331,47 +7627,8 @@ def _preparar_metricas_extra_peers(
     col_instr_inad = _resolver_coluna_peers(cache_carteira_instr, ["Inadimplência", "Inadimplencia"])
     col_instr_prob = _resolver_coluna_peers(cache_carteira_instr, ["Ativos problemáticos", "Ativos problematicos"])
 
-    # Capital: colunas para Índice de Capital Principal e Índice de Basileia Total
-    col_cap_principal = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Principal", "Capital Principal para Comparação com RWA (a)"],
-    )
-    col_cap_complementar = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Complementar", "Capital Complementar (b)"],
-    )
-    col_cap_nivel2 = _resolver_coluna_peers(
-        cache_capital,
-        ["Capital Nível II", "Capital Nível II (d)", "Capital Nivel II"],
-    )
-    col_rwa_total = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "RWA Total",
-            "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)",
-            "Ativos Ponderados pelo Risco (RWA) (j)",
-            "Ativos Ponderados pelo Risco (RWA) (i) = (f) + (g) + (h)",
-            "Ativos Ponderados pelo Risco (RWA) (i)",
-            "RWA",
-        ],
-    )
-    col_indice_cap_principal = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "Índice de Capital Principal",
-            "Índice de Capital Principal (l) = (a) / (j)",
-            "Índice de Capital Principal (k) = (a) / (i)",
-        ],
-    )
-    col_indice_basileia_precalc = _resolver_coluna_peers(
-        cache_capital,
-        [
-            "Índice de Basileia",
-            "Índice de Basileia Capital",
-            "Índice de Basileia (n) = (e) / (j)",
-            "Índice de Basileia (m) = (e) / (i)",
-        ],
-    )
+    if cache_capital is not None and not cache_capital.empty:
+        cache_capital = normalizar_capital(cache_capital)
 
     cols_ativo_pivot = [
         col_credito_bruta_e1, col_credito_bruta_f1, col_credito_bruta_g1, col_credito_bruta_h1,
@@ -8383,10 +7640,7 @@ def _preparar_metricas_extra_peers(
         *cols_depositos_passivo, col_dep_a1, col_dep_a2, col_dep_a3, col_dep_a4, col_dep_a5, col_dep_a6,
         col_capt_passivo, col_instr_passivo,
     ]
-    cols_capital_pivot = [
-        col_cap_principal, col_cap_complementar, col_cap_nivel2, col_rwa_total,
-        col_indice_cap_principal, col_indice_basileia_precalc,
-    ]
+    cols_capital_pivot = ["Índice de Capital Principal (CET1)", "Índice de Basileia Total (%)"]
     cols_pf_pivot = [col_pf_total]
     cols_pj_pivot = [col_pj_total]
     cols_instr_pivot = [col_c4, col_c5, col_instr_total, col_instr_inad, col_instr_prob]
@@ -8533,53 +7787,8 @@ def _preparar_metricas_extra_peers(
             )
 
             # Capital: Índice de Capital Principal e Índice de Basileia Total
-            # Prioridade: calcular da composição (Capital Principal / RWA);
-            # fallback: usar valor pré-calculado do cache de capital.
-            indice_cap_principal = None
-            if col_cap_principal and col_rwa_total:
-                val_cp = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_principal)
-                )
-                val_rwa = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_rwa_total)
-                )
-                if val_cp is not None and val_rwa is not None and not pd.isna(val_cp) and not pd.isna(val_rwa) and float(val_rwa) != 0:
-                    indice_cap_principal = float(val_cp) / float(val_rwa)
-            if indice_cap_principal is None and col_indice_cap_principal:
-                val_precalc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_indice_cap_principal)
-                )
-                if val_precalc is not None and not pd.isna(val_precalc):
-                    indice_cap_principal = float(val_precalc)
-            extra["Índice de Capital Principal (CET1)"][chave] = indice_cap_principal
-
-            indice_basileia = None
-            if col_cap_principal and col_cap_complementar and col_cap_nivel2 and col_rwa_total:
-                val_cp = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_principal)
-                )
-                val_cc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_complementar)
-                )
-                val_n2 = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_cap_nivel2)
-                )
-                val_rwa = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_rwa_total)
-                )
-                if (
-                    val_cp is not None and val_cc is not None and val_n2 is not None and val_rwa is not None
-                    and not pd.isna(val_cp) and not pd.isna(val_cc) and not pd.isna(val_n2) and not pd.isna(val_rwa)
-                    and float(val_rwa) != 0
-                ):
-                    indice_basileia = (float(val_cp) + float(val_cc) + float(val_n2)) / float(val_rwa)
-            if indice_basileia is None and col_indice_basileia_precalc:
-                val_precalc = _coerce_numeric_value(
-                    _lk_get(lk_capital, banco, periodo, col_indice_basileia_precalc)
-                )
-                if val_precalc is not None and not pd.isna(val_precalc):
-                    indice_basileia = float(val_precalc)
-            extra["Índice de Basileia Total (%)"][chave] = indice_basileia
+            for indice in cols_capital_pivot:
+                extra[indice][chave] = _coerce_numeric_value(_lk_get(lk_capital, banco, periodo, indice))
 
     return extra
 
@@ -8832,15 +8041,15 @@ def _find_dre_source_column(df: pd.DataFrame, source_name: str) -> Optional[str]
 
 @revision_cache_data(ttl=3600, show_spinner=False)
 def _load_dre_mapping_payload():
-    caminho = Path("data/dre_mapping.json")
-    if not caminho.exists():
-        return []
+    caminho = APP_DIR / "data/dre_mapping.json"
     try:
         payload = json.loads(caminho.read_text(encoding="utf-8"))
-    except Exception:
+        if not isinstance(payload, list) or any(not isinstance(item, dict) for item in payload):
+            raise ValueError("lista de rubricas inválida")
+        return payload
+    except (OSError, ValueError) as exc:
+        st.warning(f"Mapeamento da DRE indisponível ({caminho.name}): {exc}")
         return []
-    return payload if isinstance(payload, list) else []
-
 
 def _build_dre_consolidated_mapping_entries() -> list[dict]:
     payload = _load_dre_mapping_payload()
@@ -8915,8 +8124,8 @@ def _resolve_dre_entry_values_period_aware(
     new_values = _family_values(entry.get("sources_new"))
     q4_values = _family_values(entry.get("sources_new_q4"))
 
-    old_mask = df["ano"].fillna(0) <= 2024
-    new_mask = df["ano"].fillna(0) >= 2025
+    old_mask = df["ano"].le(2024).fillna(False)
+    new_mask = df["ano"].ge(2025).fillna(False)
     # O layout introduzido em dez/2025 permanece nos arquivos de 2026.
     q4_2025_mask = (df["ano"].eq(2025) & df["mes"].eq(12)) | df["ano"].ge(2026)
 
@@ -8981,27 +8190,9 @@ def _calcular_metrica_extra_curada_peers(metric: str, row: Mapping[str, Any]) ->
         recomputed = _calcular_ratio_peers(row.get("Ativos Problemáticos 4.966"), row.get("Carteira Total 4.966"))
         return recomputed if recomputed is not None else valor
 
-    if metric == "Custo de Crédito (%)":
-        recomputed = _calcular_ratio_peers(
-            row.get("Trace::Custo de Crédito::PDD Crédito Anualizada"),
-            row.get("Carteira de Crédito Bruta"),
-            abs_num=True,
-        )
-        return recomputed if recomputed is not None else (abs(valor) if valor is not None and not pd.isna(valor) else valor)
-
-    if metric == "Custo de Crédito / Receita de Crédito (%)":
-        receita = _coerce_numeric_value(row.get("Trace::Custo de Crédito::Receita de Crédito YTD"))
-        # Receita nula ou negativa não é denominador válido: preserva o valor curado
-        # (que já é N/D nesse caso) em vez de inventar uma razão sem interpretação.
-        if receita is not None and not pd.isna(receita) and receita > 0:
-            recomputed = _calcular_ratio_peers(
-                row.get("Trace::Custo de Crédito::PDD Crédito YTD"),
-                receita,
-                abs_num=True,
-            )
-            if recomputed is not None:
-                return recomputed
-        return abs(valor) if valor is not None and not pd.isna(valor) else valor
+    if metric in {"Custo de Crédito (%)", "Custo de Crédito / Receita de Crédito (%)"}:
+        from utils.peers_table_model import custo_credito
+        return custo_credito(row, metric)
 
     if metric in {"Perda Esperada / Carteira de Crédito Bruta", "Perda Esperada / Carteira de Crédito*"}:
         recomputed = _calcular_ratio_peers(
@@ -9177,7 +8368,7 @@ def _montar_tabela_peers(
                                 row_cap.get("Índice de Basileia Total (%)")
                             )
 
-    coluna_credito = _resolver_coluna_peers(df, ["Carteira de Crédito Bruta", "Carteira de Crédito"])
+    coluna_credito = "Carteira de Crédito Bruta" if "Carteira de Crédito Bruta" in df else None
 
     t_calc = time.perf_counter()
     for section in PEERS_TABELA_LAYOUT:
@@ -9185,7 +8376,7 @@ def _montar_tabela_peers(
             label = row["label"]
             candidatos = row.get("data_keys", [])
             coluna = _resolver_coluna_peers(df, candidatos) if candidatos else None
-            if label == "Ativo Total / PL":
+            if label in {"Ativo Total / PL", "Carteira de Crédito* / PL"}:
                 coluna = None
             colunas_usadas[label] = coluna
             if coluna is None and row.get("todo"):
@@ -9216,9 +8407,9 @@ def _montar_tabela_peers(
                             if valor is not None and not pd.isna(valor):
                                 tip = f"{label}: {_formatar_percentual(float(valor), decimais=2)}"
                             else:
-                                tip = f"{label}: N/A"
+                                tip = f"{label}: N/D"
                         else:
-                            tip = f"{label}: {_fmt_tooltip_mm(valor)}" if valor is not None else ""
+                            tip = f"{label}: {_fmt_tooltip_mm(valor)}"
                     elif label == "Ativo Total / PL":
                         valor_ativo = _lk_main_get(banco, periodo, coluna_ativo)
                         valor_pl = _lk_main_get(banco, periodo, coluna_pl)
@@ -9243,7 +8434,7 @@ def _montar_tabela_peers(
                                 except Exception:
                                     tip = ""
                             else:
-                                tip = f"{coluna}: {_fmt_tooltip_mm(valor)}" if valor is not None else ""
+                                tip = f"{coluna}: {_fmt_tooltip_mm(valor)}"
                     valores[chave] = valor
                     tooltips[chave] = tip
 
@@ -9578,8 +8769,8 @@ def _build_memoria_calculo_curado_metrica(
                 "Ativos Estágio 3 / Carteira de Crédito": ("Ativos Estágio 3", "Carteira de Crédito Bruta", "Ativos Estágio 3 ÷ Carteira de Crédito Bruta"),
                 "Inadimplência / Carteira Total": ("Inadimplência 4.966", "Carteira Total 4.966", "Inadimplência ÷ Carteira Total (IFData Rel. 16)"),
                 "Ativos Problemáticos / Carteira Total": ("Ativos Problemáticos 4.966", "Carteira Total 4.966", "Ativos problemáticos ÷ Total Geral (IFData Rel. 16)"),
-                "Custo de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito Anualizada", "Carteira de Crédito Bruta", "|PDD de crédito (f3) YTD anualizada| ÷ Carteira de Crédito*"),
-                "Custo de Crédito / Receita de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito YTD", "Trace::Custo de Crédito::Receita de Crédito YTD", "|PDD de crédito (f3) YTD| ÷ Rendas de Op. de Crédito (c) YTD"),
+                "Custo de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito Anualizada", "Carteira de Crédito Bruta", "−PDD de crédito (f3) YTD anualizada ÷ Carteira de Crédito*"),
+                "Custo de Crédito / Receita de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito YTD", "Trace::Custo de Crédito::Receita de Crédito YTD", "−PDD de crédito (f3) YTD ÷ Rendas de Op. de Crédito (c) YTD"),
                 "Inadimplência / Carteira de Crédito": ("Inadimplência", "Carteira de Crédito Bruta", "Inadimplência ÷ Carteira de Crédito Bruta"),
                 "Perda Esperada / Estágio 3": ("Perda Esperada", "Ativos Estágio 3", "|Perda Esperada| ÷ Estágio 3"),
                 "Perda Esperada / Carteira de Crédito*": ("Perda Esperada", "Carteira de Crédito*", "|Perda Esperada| ÷ Carteira de Crédito*"),
@@ -9594,6 +8785,8 @@ def _build_memoria_calculo_curado_metrica(
                 row.get(den_col),
                 abs_num=metrica in PEERS_ALLOWANCE_RATIO_METRICS,
             )
+            if metrica.startswith("Custo de Crédito"):
+                ratio_result = _calcular_metrica_extra_curada_peers(metrica, row)
             if metrica.startswith("Perda Esperada /"):
                 qualidade_status = str(row.get("Trace::Qualidade Carteira::Status") or "").strip()
                 if (resultado is None or pd.isna(resultado)) and qualidade_status:
@@ -9609,10 +8802,19 @@ def _build_memoria_calculo_curado_metrica(
             add("Resultado renderizado", "Snapshot/Peers", metrica, formula, _memoria_fmt_resultado(metrica, ratio_result if ratio_result is not None else resultado))
             continue
 
+        if metrica in {"Índice de Capital Principal (CET1)", "CET1", "Índice de Basileia Total (%)", "Índice de Basileia"}:
+            indice = "Basileia" if "Basileia" in metrica else "CET1"
+            publicado = _coerce_numeric_value(row.get(f"Trace::Capital::Índice {indice} Publicado"))
+            if pd.notna(resultado) and pd.notna(publicado) and abs(resultado - publicado) > 1e-8:
+                add("Conferência", "BCB IFData Rel. 5", f"Índice {indice} publicado",
+                    "Índice informado", _memoria_fmt_resultado(metrica, publicado))
+                add("Conferência", "BCB IFData Rel. 5", "Diferença em p.p.",
+                    "Índice calculado menos publicado", formatar_delta_br((resultado - publicado) * 100, "p.p.", casas=2))
+
         if metrica in {"Índice de Capital Principal (CET1)", "CET1"}:
             cp = row.get("Trace::Capital::Capital Principal")
             rwa = row.get("Trace::Capital::RWA Total")
-            if cp is not None and not pd.isna(cp) and rwa is not None and not pd.isna(rwa):
+            if pd.notna(cp) and pd.notna(rwa) and rwa > 0:
                 add("Numerador", "BCB IFData Rel. 5", "Capital Principal", "Valor publicado", _memoria_fmt_monetario(cp))
                 add("Denominador", "BCB IFData Rel. 5", "RWA Total", "Valor publicado", _memoria_fmt_monetario(rwa))
                 add("Resultado renderizado", "Snapshot/Peers", "Índice de Capital Principal (CET1)", "Capital Principal ÷ RWA Total", _memoria_fmt_resultado(metrica, resultado))
@@ -9626,7 +8828,12 @@ def _build_memoria_calculo_curado_metrica(
             cc = row.get("Trace::Capital::Capital Complementar")
             n2 = row.get("Trace::Capital::Capital Nível II")
             rwa = row.get("Trace::Capital::RWA Total")
-            if all(v is not None and not pd.isna(v) for v in [cp, cc, n2, rwa]):
+            pr = row.get("Trace::Capital::Patrimônio de Referência")
+            if pd.notna(pr) and pd.notna(rwa) and rwa > 0:
+                add("Numerador", "BCB IFData Rel. 5", "PR", "Valor publicado", _memoria_fmt_monetario(pr))
+                add("Denominador", "BCB IFData Rel. 5", "RWA Total", "Valor publicado", _memoria_fmt_monetario(rwa))
+                add("Resultado renderizado", "Snapshot/Peers", metrica, "PR ÷ RWA Total", _memoria_fmt_resultado(metrica, resultado))
+            elif all(pd.notna(v) for v in [cp, cc, n2, rwa]) and rwa > 0:
                 add("Componente", "BCB IFData Rel. 5", "Capital Principal", "Soma para PR", _memoria_fmt_monetario(cp))
                 add("Componente", "BCB IFData Rel. 5", "Capital Complementar", "Soma para PR", _memoria_fmt_monetario(cc))
                 add("Componente", "BCB IFData Rel. 5", "Capital Nível II", "Soma para PR", _memoria_fmt_monetario(n2))
@@ -9990,18 +9197,18 @@ def _snapshot_normalize_cmp_values(valor_atual, valor_base, higher_is_better: bo
 # ---------------------------------------------------------------------------
 
 SNAPSHOT_METRICS = {
-    "Índice de Basileia":                                {"tipo_delta": "bps", "escala": "dec"},
-    "ROE trim. anualizado":                              {"tipo_delta": "bps",  "escala": "dec"},
-    "ROE Ac. Anualizado":                                {"tipo_delta": "bps",  "escala": "dec"},
+    "Índice de Basileia":                                {"tipo_delta": "pp", "escala": "dec"},
+    "ROE trim. anualizado":                              {"tipo_delta": "pp",  "escala": "dec"},
+    "ROE Ac. Anualizado":                                {"tipo_delta": "pp",  "escala": "dec"},
     "Crédito / Captações":                               {"tipo_delta": "pp",  "escala": "dec"},
-    "Desp. Anualizada Captação / Volume Captação":       {"tipo_delta": "bps",  "escala": "dec"},
-    "Desp. Anualizada Captações / Volume Captações":     {"tipo_delta": "bps",  "escala": "dec"},
+    "Desp. Anualizada Captação / Volume Captação":       {"tipo_delta": "pp",  "escala": "dec"},
+    "Desp. Anualizada Captações / Volume Captações":     {"tipo_delta": "pp",  "escala": "dec"},
     "Perda Esperada / Estágio 3":                        {"tipo_delta": "pp",  "escala": "dec"},
     "Perda Esperada / Carteira":                         {"tipo_delta": "pp",  "escala": "dec"},
-    "Custo anualizado de captação":                      {"tipo_delta": "bps", "escala": "dec"},
-    "Inadimplência >90 dias":                            {"tipo_delta": "bps", "escala": "dec"},
+    "Custo anualizado de captação":                      {"tipo_delta": "pp", "escala": "dec"},
+    "Inadimplência >90 dias":                            {"tipo_delta": "pp", "escala": "dec"},
     "Cobertura dos vencidos >90 dias":                   {"tipo_delta": "pp", "escala": "dec"},
-    "CET1":                                              {"tipo_delta": "bps", "escala": "dec"},
+    "CET1":                                              {"tipo_delta": "pp", "escala": "dec"},
 }
 
 
@@ -10289,12 +9496,7 @@ def _snap_metric_favorable_direction(metric_cfg: dict) -> Optional[str]:
         "Cobertura dos vencidos >90 dias": "up",
     }
     label = str(metric_cfg.get("label") or "")
-    if label in policies:
-        return policies[label]
-    if not metric_cfg.get("is_pct", False):
-        return None  # Saldos e resultados monetários exigem contexto de crédito.
-    favorable = metric_cfg.get("favorable_direction")
-    return favorable if favorable in {"up", "down"} else None
+    return policies.get(label)
 
 
 def _snapshot_card_delta(
@@ -10330,7 +9532,8 @@ def _snapshot_card_delta(
             display="Quebra em 2025", suffix="—", tone="neutral", direction=None, valido=False,
             reason="O formato e a base contábil do IFData mudaram em 2025; a comparação cruza essa mudança.",
         )
-    if metric_cfg.get("comparison_basis") == "ytd" and str(label).startswith("QoQ"):
+    if (metric_cfg.get("comparison_basis") == "ytd" and reference_period
+            and (ano_mes(current_period)[1] is None or ano_mes(current_period)[1] != ano_mes(reference_period)[1])):
         payload.update(
             display="Janelas YTD diferentes", suffix="—", tone="neutral", direction=None, valido=False,
             reason="Acumulados no ano têm janelas de duração diferente. Compare o mesmo trimestre do ano anterior.",
@@ -10432,7 +9635,7 @@ def _render_snap_grid(cards_html: list, grid_class: str) -> str:
 
 _SNAPSHOT_PROVENANCE = [
     ("Ativo Total", "BCB IFData Rel. 1 — Balanço Patrimonial", "Valor direto", "Mostra porte contábil; a qualidade depende da composição e do risco dos ativos."),
-    ("Carteira de Crédito", "BCB IFData Rel. 2 — Ativo Detalhado", "Até 2024: Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão; 2025+: Valor Contábil Bruto (e1+f1+g1+h1). Se a regra canônica do período ficar incompleta, o fallback líquido e+f+g+h é explicitamente sinalizado.", "Aumento do saldo contábil; composição, risco e mudanças de base em 2025 afetam a leitura."),
+    ("Carteira de Crédito", "BCB IFData Rel. 2 — Ativo Detalhado", "Até 2024: Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão; 2025+: Valor Contábil Bruto (e1+f1+g1+h1). Componentes incompletos deixam a carteira bruta indisponível.", "Aumento do saldo contábil; composição, risco e mudanças de base em 2025 afetam a leitura."),
     ("Patrimônio Líquido", "BCB IFData Rel. 1 — Balanço Patrimonial", "Valor direto", "Aportes, dividendos e ajustes contábeis também alteram o patrimônio."),
     ("Índice de Basileia", "BCB IFData Rel. 5 — Patrimônio de Referência", "(CP + CC + N2) ÷ RWA Total", "Maior capital por risco ponderado; a folga depende dos requisitos aplicáveis à instituição."),
     ("Lucro Líquido Trimestral", "BCB IFData Rel. 1 + decomposição semestral", "LL_YTD(t) − LL_YTD(t−1) conforme regime Bacen", "Resultado de três meses, sujeito a sazonalidade e itens extraordinários."),
@@ -10934,6 +10137,14 @@ def _audit_deltas_snapshot(
     return anomalias
 
 
+def _instrucao_cache_snapshot(periodo):
+    fim = referencia(periodo)
+    if not fim:
+        return "1. Verifique a competência selecionada antes de atualizar a base."
+    return ("1. Rode `python tools/update_caches_cli.py --all --ano-inicial 2015 --mes-inicial 03 "
+            f"--ano-final {fim[:4]} --mes-final {fim[4:]} --mensal-inicio 201503 --mensal-fim {fim}`.")
+
+
 def pagina_snapshot():
     st.markdown(_SNAPSHOT_V2_CSS, unsafe_allow_html=True)
 
@@ -11400,7 +10611,7 @@ def pagina_snapshot():
         )
         st.caption("Snapshot, histórico trimestral e Carteira 4.966.")
         individual_comite = base == "Individual"
-        codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco)
+        codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco, periodo_atual)
         periodos_comite = _periodos_comite_snapshot(codigo_comite, individual_comite) if codigo_comite else []
         if periodos_comite:
             from utils.prudential_presentation import period_label
@@ -11479,7 +10690,7 @@ def pagina_snapshot():
             st.markdown(
                 "\n".join(
                     [
-                        "1. Rode `python tools/update_caches_cli.py --all --ano-inicial 2015 --mes-inicial 03 --ano-final 2025 --mes-final 09 --mensal-inicio 201503 --mensal-fim 202509`.",
+                        _instrucao_cache_snapshot(periodo_atual),
                         "2. Verifique se o processo concluiu a materialização de `critical_screens` sem erro.",
                         "3. Se apenas o BLOPRUDENCIAL faltar, confira se o conglomerado existe com nome oficial equivalente no arquivo mensal.",
                         "",
@@ -11783,7 +10994,7 @@ def _gerar_excel_evolucao_dados_puros(
             {
                 "nota": [
                     "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão (base líquida, sem detalhamento — comparação imprecisa).",
-                    "2025+ = Valor Contábil Bruto (e1+f1+g1+h1), onde: e = Operações de Crédito; f = Arrendamento; g = Outras Ops.; h = Transações de Pagamentos. Se os componentes canônicos ficarem incompletos, o status analítico explicita eventual fallback líquido e+f+g+h.",
+                    "2025+ = Valor Contábil Bruto (e1+f1+g1+h1), onde: e = Operações de Crédito; f = Arrendamento; g = Outras Ops.; h = Transações de Pagamentos. Componentes incompletos deixam a carteira bruta indisponível.",
                     "Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h) no Relatório de Passivo (Rel. 3), sem tratar componente ausente como zero. Se o Rel. 3 falhar inteiro nesta aba, há fallback explícito para Captações.",
                     "A aba `status_analitico` lista a origem e o status dos indicadores quando houver fallback, indisponibilidade ou derivação relevante.",
                 ]
@@ -11867,6 +11078,21 @@ def _build_rankings_export_status_rows(
     return rows
 
 
+def _comparar_media_rankings(df_export: pd.DataFrame, indicador_col: str) -> pd.DataFrame:
+    if not {"Valor", "Média do Grupo"}.issubset(df_export):
+        return df_export
+    out = df_export.drop(columns=["Diferença vs Média"], errors="ignore").copy()
+    media = pd.to_numeric(out["Média do Grupo"], errors="coerce")
+    diferenca = pd.to_numeric(out["Valor"], errors="coerce") - media
+    if _is_variavel_percentual(indicador_col):
+        out["Diferença vs Média (p.p.)"] = 100 * diferenca
+    elif indicador_col in {"Ativo Total / PL", "Carteira de Crédito Bruta / PL", "Carteira de Crédito* / PL"}:
+        out["Diferença vs Média (x)"] = diferenca
+    else:
+        out["Diferença vs Média (%)"] = diferenca / media.where(media > 0)
+    return out
+
+
 def _gerar_excel_rankings_dados_puros(
     *,
     df_export: pd.DataFrame,
@@ -11878,7 +11104,16 @@ def _gerar_excel_rankings_dados_puros(
 ) -> BytesIO:
     output = BytesIO()
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
+        df_export = _comparar_media_rankings(df_export, indicador_col)
         df_export.to_excel(writer, index=False, sheet_name="ranking")
+        mascaras = {"Diferença vs Média (%)": "0.00%", "Diferença vs Média (p.p.)": '0.00" p.p."'}
+        if _is_variavel_percentual(indicador_col):
+            mascaras.update({"Valor": "0.00%", "Média do Grupo": "0.00%"})
+        for col, mascara in mascaras.items():
+            if col in df_export:
+                indice = df_export.columns.get_loc(col)
+                formato = writer.book.add_format({"num_format": mascara})
+                writer.sheets["ranking"].set_column(indice, indice, max(18, len(col) + 2), formato)
         nota_df = pd.DataFrame(
             {
                 "nota": [
@@ -11967,6 +11202,12 @@ def _gerar_excel_rankings_capital_dados_puros(
     output = BytesIO()
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df_export.to_excel(writer, index=False, sheet_name="indice_basileia")
+        percentual = writer.book.add_format({"num_format": "0.00%"})
+        pontos = writer.book.add_format({"num_format": '0.00" p.p."'})
+        for indice, nome in enumerate(df_export.columns):
+            if nome.endswith(("(%)", "(p.p.)")):
+                formato = percentual if nome.endswith("(%)") else pontos
+                writer.sheets["indice_basileia"].set_column(indice, indice, 20, formato)
         nota_df = pd.DataFrame(
             {
                 "nota": [
@@ -12049,7 +11290,7 @@ def _gerar_excel_evolucao_tabela_visual(
     worksheet.merge_range(row_idx, 0, row_idx, n_cols - 1, titulo, title_fmt)
     row_idx += 1
 
-    nota = "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão. 2025+ = VCB (e1+f1+g1+h1); se a regra canônica do período ficar incompleta, o fallback líquido e+f+g+h aparece explicitamente no status analítico. Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h). Captações (e) = (a) + (b) + (c) + (d). Componente ausente pós-2025 não é tratado como zero."
+    nota = "* Carteira de Crédito: 2000–2024 = Crédito Bruta + Arrendamento Bruta + Outros Créditos Líquidos de Provisão. 2025+ = VCB (e1+f1+g1+h1); Componentes incompletos deixam a carteira bruta indisponível. Core Funding*: até 2024 = Captações (e); 2025+ = Captações (e) + Instrumentos de Dívida Elegíveis a Capital (h). Captações (e) = (a) + (b) + (c) + (d). Componente ausente pós-2025 não é tratado como zero."
     visual_legends = []
     if (marker_presence or {}).get("fallback"):
         visual_legends.append("* fallback analítico explícito")
@@ -12067,6 +11308,13 @@ def _gerar_excel_evolucao_tabela_visual(
         col_idx += 1
     row_idx += 1
 
+    valores = {}
+    formatos = {}
+    if df_ano is not None and not df_ano.empty:
+        for _, linha in df_ano.iterrows():
+            periodo = linha.get("LabelPeriodo") or periodo_para_exibicao(linha.get("Período", ""))
+            valores[periodo] = linha
+
     for i, (_, row) in enumerate(df_show.iterrows()):
         is_even = i % 2 == 0
         fmt_label = row_even_label if is_even else row_odd_label
@@ -12075,7 +11323,33 @@ def _gerar_excel_evolucao_tabela_visual(
         worksheet.write(row_idx, 0, METRIC_LABELS.get(metric_label, metric_label), fmt_label)
         col_idx = 1
         for periodo in periodos_cols:
-            worksheet.write(row_idx, col_idx, str(row.get(periodo, "-")), row_latest_val if periodo == periodos_cols[-1] else fmt_val)
+            texto = str(row.get(periodo, "")).strip()
+            coluna = {"Carteira de Crédito* / PL": "Carteira de Crédito Bruta / PL",
+                      "Carteira de Crédito*": "Carteira de Crédito Bruta",
+                      "Core Funding*": "Core Funding"}.get(metric_label, metric_label)
+            registro = valores.get(periodo, {})
+            ultimo = periodo == periodos_cols[-1]
+            estilo = row_latest_val if ultimo else fmt_val
+            if coluna in registro:
+                valor = pd.to_numeric(registro[coluna], errors="coerce")
+                if pd.isna(valor):
+                    worksheet.write_blank(row_idx, col_idx, None, estilo)
+                else:
+                    mascara = ('0.0"x"' if coluna.endswith(" / PL") else
+                               "0.0%" if _is_variavel_percentual(coluna) else "#,##0")
+                    if texto.endswith("*"):
+                        mascara += '"*"'
+                    chave = (mascara, ultimo)
+                    if chave not in formatos:
+                        formatos[chave] = workbook.add_format({
+                            "num_format": mascara, "align": "right", "valign": "vcenter",
+                            "bold": ultimo, "bg_color": "#ffffff", **border,
+                        })
+                    worksheet.write_number(row_idx, col_idx, float(valor), formatos[chave])
+            elif texto.rstrip("*†") in {"", "-", "—", "N/A", "N/D", "nan", "None"}:
+                worksheet.write_blank(row_idx, col_idx, None, estilo)
+            else:
+                worksheet.write_string(row_idx, col_idx, texto, estilo)
             col_idx += 1
         row_idx += 1
 
@@ -12267,104 +11541,21 @@ def _construir_componentes_capital_rankings(capital_token: str, alias_sig: tuple
 
 
 def _calcular_componentes_capital_rankings_df(df_capital: pd.DataFrame) -> pd.DataFrame:
+    colunas = [
+        "Período", "Instituição", "Capital Principal", "Capital Complementar", "Capital Nível II",
+        "Patrimônio de Referência", "Patrimônio de Referência Nível I", "RWA Total",
+        "Índice de Capital Principal (CET1)", "Índice de Capital T1 (%)",
+        "Índice de Basileia Total (%)", "CET1 (%)", "AT1 (%)", "T2 (%)",
+    ]
     if df_capital is None or df_capital.empty:
-        return pd.DataFrame(columns=[
-            "Período",
-            "Instituição",
-            "Capital Principal",
-            "Capital Complementar",
-            "Capital Nível II",
-            "RWA Total",
-            "Índice de Capital Principal (CET1)",
-            "Índice de Capital T1 (%)",
-            "Índice de Basileia Total (%)",
-            "CET1 (%)",
-            "AT1 (%)",
-            "T2 (%)",
-            "Índice de Basileia Total (%)_display",
-        ])
-
-    colunas_encontradas, _, _, _ = _mapear_colunas_capital(df_capital)
-    col_capital_principal = colunas_encontradas.get("Capital Principal")
-    col_capital_complementar = colunas_encontradas.get("Capital Complementar")
-    col_capital_n2 = colunas_encontradas.get("Capital Nível II")
-    col_rwa = colunas_encontradas.get("RWA Total")
-    col_basileia_precalc = colunas_encontradas.get("Índice de Basileia Capital")
-
-    if not all([col_capital_principal, col_rwa]):
-        return pd.DataFrame(columns=[
-            "Período",
-            "Instituição",
-            "Capital Principal",
-            "Capital Complementar",
-            "Capital Nível II",
-            "RWA Total",
-            "Índice de Capital Principal (CET1)",
-            "Índice de Capital T1 (%)",
-            "Índice de Basileia Total (%)",
-            "CET1 (%)",
-            "AT1 (%)",
-            "T2 (%)",
-            "Índice de Basileia Total (%)_display",
-        ])
-
-    principal = pd.to_numeric(df_capital[col_capital_principal], errors="coerce")
-    complementar = (
-        pd.to_numeric(df_capital[col_capital_complementar], errors="coerce")
-        if col_capital_complementar and col_capital_complementar in df_capital.columns
-        else pd.Series(0.0, index=df_capital.index)
-    )
-    capital_n2 = (
-        pd.to_numeric(df_capital[col_capital_n2], errors="coerce")
-        if col_capital_n2 and col_capital_n2 in df_capital.columns
-        else pd.Series(0.0, index=df_capital.index)
-    )
-    rwa = pd.to_numeric(df_capital[col_rwa], errors="coerce").replace(0, np.nan)
-
-    df_idx = df_capital[["Período", "Instituição"]].copy()
-    df_idx["Capital Principal"] = principal
-    df_idx["Capital Complementar"] = complementar.fillna(0.0)
-    df_idx["Capital Nível II"] = capital_n2.fillna(0.0)
-    df_idx["RWA Total"] = rwa
-    df_idx["Índice de Capital Principal (CET1)"] = principal / rwa
-    df_idx["Índice de Capital T1 (%)"] = (principal + complementar.fillna(0.0)) / rwa
-    df_idx["Índice de Basileia Total (%)"] = (
-        principal + complementar.fillna(0.0) + capital_n2.fillna(0.0)
-    ) / rwa
-
-    if col_basileia_precalc and col_basileia_precalc in df_capital.columns:
-        bas_pre = _normalizar_indice_para_decimal(pd.to_numeric(df_capital[col_basileia_precalc], errors="coerce"))
-        df_idx["Índice de Basileia Total (%)"] = df_idx["Índice de Basileia Total (%)"].combine_first(bas_pre)
-
-    df_idx["CET1 (%)"] = df_idx["Índice de Capital Principal (CET1)"] * 100
-    df_idx["AT1 (%)"] = (
-        pd.to_numeric(df_idx["Capital Complementar"], errors="coerce")
-        / pd.to_numeric(df_idx["RWA Total"], errors="coerce").replace(0, np.nan)
-    ) * 100
-    df_idx["T2 (%)"] = (
-        pd.to_numeric(df_idx["Capital Nível II"], errors="coerce")
-        / pd.to_numeric(df_idx["RWA Total"], errors="coerce").replace(0, np.nan)
-    ) * 100
-    df_idx["Índice de Basileia Total (%)_display"] = df_idx["Índice de Basileia Total (%)"] * 100
-
-    df_idx = (
-        df_idx.sort_values(["Período", "Instituição"])
-        .groupby(["Período", "Instituição"], as_index=False)
-        .agg({
-            "Capital Principal": "last",
-            "Capital Complementar": "last",
-            "Capital Nível II": "last",
-            "RWA Total": "last",
-            "Índice de Capital Principal (CET1)": "last",
-            "Índice de Capital T1 (%)": "last",
-            "Índice de Basileia Total (%)": "last",
-            "CET1 (%)": "last",
-            "AT1 (%)": "last",
-            "T2 (%)": "last",
-            "Índice de Basileia Total (%)_display": "last",
-        })
-    )
-    return df_idx
+        return pd.DataFrame(columns=colunas)
+    dados = normalizar_capital(df_capital)
+    rwa = dados["RWA Total"].where(dados["RWA Total"].gt(0))
+    dados["CET1 (%)"] = dados["Índice de Capital Principal (CET1)"]
+    dados["AT1 (%)"] = dados["Capital Complementar"] / rwa
+    dados["T2 (%)"] = dados["Capital Nível II"] / rwa
+    return (dados[colunas].drop_duplicates(["Período", "Instituição"], keep="last")
+            .sort_values(["Período", "Instituição"]).reset_index(drop=True))
 
 
 @revision_cache_data(ttl=3600, show_spinner=False)
@@ -12500,44 +11691,14 @@ def _construir_indices_capital_instituicao_slice(
 
 
 def normalizar_periodo_chave(periodo: str) -> str:
-    if periodo is None:
-        return ""
-    periodo_str = str(periodo)
-    if "/" in periodo_str:
-        return periodo_str
-    if periodo_str.isdigit() and len(periodo_str) == 6:
-        return f"{periodo_str[4:6]}/{periodo_str[:4]}"
-    if periodo_str.isdigit() and len(periodo_str) == 5:
-        return f"0{periodo_str[3:5]}/{periodo_str[:4]}"
-    return periodo_str
-
+    texto = "" if periodo is None else str(periodo).strip()
+    return texto if "/" in texto else formatar_periodo_mm_yyyy(texto)
 
 def _periodo_para_ano_trimestre(periodo: str) -> Optional[tuple[int, int]]:
-    if periodo is None:
+    ano, mes = ano_mes(periodo)
+    if not mes or mes % 3:
         return None
-    parsed = _parse_periodo(str(periodo))
-    if parsed:
-        parte, ano, _ = parsed
-        return int(ano), _parte_periodo_para_trimestre_idx(parte)
-
-    periodo_str = str(periodo).strip()
-    match_mes = re.match(r"^(\d{1,2})\/(\d{4})$", periodo_str)
-    if not match_mes:
-        return None
-    mes = int(match_mes.group(1))
-    ano = int(match_mes.group(2))
-    if 1 <= mes <= 3:
-        tri = 1
-    elif 4 <= mes <= 6:
-        tri = 2
-    elif 7 <= mes <= 9:
-        tri = 3
-    elif 10 <= mes <= 12:
-        tri = 4
-    else:
-        return None
-    return ano, tri
-
+    return ano, mes // 3
 
 def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
     chave_a = _periodo_para_ano_trimestre(periodo_a)
@@ -12913,15 +12074,23 @@ def _get_evolucao_instituicao_base_df(
         return pd.DataFrame()
 
     periodos_set = {str(p) for p in periodos_filter if p is not None}
+    quadros = [df for periodo, df in dados_periodos.items()
+               if (not periodos_set or str(periodo) in periodos_set)
+               and df is not None and not df.empty and "Instituição" in df]
+    # O balanço que abre o exercício pode ter sido publicado com outro nome.
+    codigos = set()
+    for df in quadros:
+        if "CodInst" in df:
+            serie = df.loc[df["Instituição"].eq(instituicao), "CodInst"]
+            codigos.update(serie.map(normalize_institution_code).dropna())
+    codigos.discard("")
     frames = []
-    for periodo, df_periodo in dados_periodos.items():
-        if periodos_set and str(periodo) not in periodos_set:
-            continue
-        if df_periodo is None or df_periodo.empty or "Instituição" not in df_periodo.columns:
-            continue
-        df_slice = df_periodo[df_periodo["Instituição"].astype(str) == str(instituicao)].copy()
-        if not df_slice.empty:
-            frames.append(df_slice)
+    for df in quadros:
+        manter = df["Instituição"].eq(instituicao)
+        if codigos and "CodInst" in df:
+            manter = manter | df["CodInst"].map(normalize_institution_code).isin(codigos)
+        if manter.any():
+            frames.append(df.loc[manter].copy())
 
     if not frames:
         return pd.DataFrame()
@@ -12930,7 +12099,7 @@ def _get_evolucao_instituicao_base_df(
     result = _normalizar_lucro_liquido(result.copy())
     result = _recalcular_roe_anualizado_df(result)
     result = _recalcular_roe_trimestral_df(result)
-    return result
+    return result.loc[result["Instituição"].eq(instituicao)].reset_index(drop=True)
 
 
 RANKINGS_FAMILY_PRINCIPAL_PREPARED = frozenset(
@@ -13226,7 +12395,6 @@ def _get_analise_base_df(
         return pd.DataFrame()
 
     result = pd.concat(dados_periodos.values(), ignore_index=True)
-    assert result.shape[0] > 0, "get_analise_base_df retornou vazio"
 
     if result is None or result.empty:
         return pd.DataFrame()
@@ -13367,15 +12535,7 @@ def ensure_derived_metrics_cache(
     metadata_atual = _load_cache_metadata(cache_derivado)
     extra = metadata_atual.setdefault("extra", {})
     extra["tempo_execucao_s"] = round(elapsed, 3)
-    if cache_derivado.arquivo_metadata.exists():
-        try:
-            cache_derivado.arquivo_metadata.write_text(
-                json.dumps(metadata_atual, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
-        except Exception:
-            pass
-    return cache_derivado, None, _load_cache_metadata(cache_derivado)
+    return cache_derivado, None, metadata_atual
 
 
 def carregar_metricas_derivadas_slice(periodos=None, instituicoes=None, metricas=None) -> pd.DataFrame:
@@ -13633,7 +12793,6 @@ def get_scatter_periodo_df(
             df_periodo = df_base[df_base['Período'].astype(str) == str(periodo)].copy()
 
     df_periodo = _garantir_indice_basileia_coluna(df_periodo)
-    df_periodo = _ajustar_basileia_para_scatter(df_periodo)
     if incluir_metricas_derivadas:
         df_periodo, diag = anexar_metricas_derivadas_periodo(df_periodo, periodo)
     else:
@@ -13747,7 +12906,7 @@ def _published_bundle_status_for_ui() -> tuple[str, list[dict]]:
                 "SHA256": str(identity.get("sha256") or "")[:12] or "N/D",
                 "Linhas": int(identity.get("rows") or 0),
                 "Competência máxima": identity.get("max_period") or "N/D",
-                "Schema": identity.get("schema_version") or "N/D",
+                "Schema": str(identity["schema_version"]) if identity.get("schema_version") is not None else "N/D",
                 "Caminho": identity.get("path") or "N/D",
             }
         )
@@ -13812,7 +12971,7 @@ def _carregar_dados_periodos_preparados(cache_token: str, alias_sig: tuple):
     return dados_cache
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(show_spinner=False, ttl=60)
 def _carregar_dados_capital_preparados(cache_token: str, alias_sig: tuple):
     """Carrega e prepara cache de capital com memoização entre sessões."""
     cache_manager = get_cache_manager()
@@ -14099,11 +13258,7 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
             serie_out = serie if serie_out is None else serie_out.combine_first(serie)
         return serie_out
 
-    serie_carteira = _coalesce_colunas([
-        "Carteira de Crédito*",
-        "Carteira de Crédito Bruta",
-        "Carteira de Crédito",
-    ])
+    serie_carteira = _coalesce_colunas(["Carteira de Crédito Bruta", "Carteira de Crédito*"])
     if serie_carteira is not None:
         df_out["Carteira de Crédito Bruta"] = serie_carteira
         df_out["Carteira de Crédito*"] = serie_carteira
@@ -14118,8 +13273,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Core Funding*"] = serie_core
 
     serie_cet1 = _coalesce_colunas([
-        "Índice de Capital Principal (CET1)",
         "Índice de Capital Principal (CET1)_capital_idx",
+        "Índice de Capital Principal (CET1)",
         "Índice de Capital Principal",
         "Índice de CET1",
     ])
@@ -14127,8 +13282,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Índice de Capital Principal (CET1)"] = _normalizar_indice_para_decimal(serie_cet1)
 
     serie_t1 = _coalesce_colunas([
-        "Índice de Capital T1 (%)",
         "Índice de Capital T1 (%)_capital_idx",
+        "Índice de Capital T1 (%)",
         "Índice de Capital Nível I",
         "Índice Capital Nível I",
         "Índice de Capital Nivel I",
@@ -14139,8 +13294,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Índice de Capital T1 (%)"] = _normalizar_indice_para_decimal(serie_t1)
 
     serie_basileia_total = _coalesce_colunas([
-        "Índice de Basileia Total (%)",
         "Índice de Basileia Total (%)_capital_idx",
+        "Índice de Basileia Total (%)",
         "Índice de Basileia",
         "Índice de Basileia Total",
     ])
@@ -14191,7 +13346,7 @@ def _get_rankings_lucro_ytd_df(
         principal_token,
         alias_sig,
         periodos_filter,
-        ("Instituição", "Período", "Lucro Líquido Acumulado YTD", "Lucro Líquido"),
+        ("Instituição", "Período", "CodInst", "Lucro Líquido Acumulado YTD", "Lucro Líquido", "Trace::Lucro Líquido Semestral"),
     )
     if df is None or df.empty:
         return pd.DataFrame()
@@ -14202,7 +13357,6 @@ def _get_rankings_lucro_ytd_df(
     if not set(colunas_base).issubset(df.columns):
         return pd.DataFrame()
 
-    df = df[colunas_base].copy()
     df = _normalizar_lucro_liquido(df)
     return _normalizar_instituicoes_rankings_leve(df)
 
@@ -14317,6 +13471,8 @@ def _get_rankings_source_df(
             alias_sig,
             periodos_filter=periodos_filter,
         )
+    if source_kind != "analytical_principal":
+        raise ValueError(f"Origem de Rankings desconhecida: {source_kind!r}")
     return _get_rankings_analytical_df(
         principal_token,
         alias_sig,
@@ -14428,18 +13584,27 @@ def _anexar_metricas_derivadas_rankings(
 def carregar_dados_capital():
     if 'dados_capital' in st.session_state and st.session_state['dados_capital']:
         return
-    _perf_start("init_dados_capital")
-
     cache_token = _cache_version_token("capital")
+    falha = st.session_state.get("_capital_falha")
+    if falha and falha[0] == cache_token and time.monotonic() - falha[1] < 60:
+        return
+    _perf_start("init_dados_capital")
     alias_sig = _alias_signature_cache_key()
-
-    _perf_start("capital_preparado_cache")
-    dados_capital = _carregar_dados_capital_preparados(cache_token, alias_sig)
-    print(_perf_log("capital_preparado_cache"))
-
+    try:
+        dados_capital = _carregar_dados_capital_preparados(cache_token, alias_sig)
+        motivo = "Relatório 5 sem dados de capital."
+    except (OSError, ValueError) as exc:
+        dados_capital = None
+        motivo = f"Falha ao carregar dados de capital: {exc}"
     if dados_capital:
-        st.session_state['dados_capital'] = dados_capital
-        st.session_state['capital_cache_fonte'] = 'local (cache preparado)'
+        st.session_state["dados_capital"] = dados_capital
+        st.session_state["capital_cache_fonte"] = "local (cache preparado)"
+        st.session_state.pop("_capital_falha", None)
+        st.session_state.pop("dados_capital_erro", None)
+    else:
+        st.session_state["_capital_falha"] = (cache_token, time.monotonic())
+        st.session_state["dados_capital_erro"] = motivo
+        st.warning(motivo)
     print(_perf_log("init_dados_capital"))
 
 
@@ -14661,7 +13826,8 @@ def _aplicar_navegacao_inicial_mobile() -> None:
     if not profile.is_mobile and profile.confidence in {"low", "unknown"}:
         browser_profile = _browser_device_profile()
         if browser_profile is None:
-            st.stop()
+            # O componente pode responder em outro ciclo. Respeitar a navegação até lá.
+            return
         st.session_state["_device_profile_browser"] = browser_profile
 
     st.session_state["_mobile_snapshot_autoroute_done"] = True
@@ -15159,14 +14325,14 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
             cache_ativo,
             ["Outros Créditos - Líquido de Provisão (f)", "Outros Creditos - Liquido de Provisao (f)", "Outros Créditos - Líquido de Provisão"],
         )
-        if col_e1 or col_f1 or col_g1 or col_h1:
+        if col_d1 or col_e1 or col_f1 or col_g1 or col_h1:
             cache_ativo = cache_ativo.copy()
             cache_ativo["_tri_key"] = cache_ativo.get("Período", pd.Series(dtype="object")).astype(str).map(_periodo_tri_key)
             anos = cache_ativo.get("Período", pd.Series(dtype="object")).astype(str).map(_periodo_ano_int)
             for col_name in [col_d1, col_e1_alt, col_f_outros, col_e1, col_f1, col_g1, col_h1, col_e, col_f, col_g, col_h]:
                 if col_name:
                     cache_ativo[col_name] = pd.to_numeric(cache_ativo.get(col_name), errors="coerce")
-            cache_ativo["_carteira_bruta"] = [
+            resolucoes = [
                 resolve_carteira_credito_bruta_value(
                     year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
                     legacy_credito_value=row.get(col_d1) if col_d1 else None,
@@ -15180,49 +14346,12 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
                     net_arrendamento_value=row.get(col_f) if col_f else None,
                     net_outras_ops_value=row.get(col_g) if col_g else None,
                     net_pagamentos_value=row.get(col_h) if col_h else None,
-                ).get("value")
-                for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
-            ]
-            cache_ativo["_carteira_status"] = [
-                str(
-                    resolve_carteira_credito_bruta_value(
-                        year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
-                        legacy_credito_value=row.get(col_d1) if col_d1 else None,
-                        legacy_arrendamento_value=row.get(col_e1_alt) if col_e1_alt else None,
-                        legacy_outros_value=row.get(col_f_outros) if col_f_outros else None,
-                        vcb_credito_value=row.get(col_e1) if col_e1 else None,
-                        vcb_arrendamento_value=row.get(col_f1) if col_f1 else None,
-                        vcb_outras_ops_value=row.get(col_g1) if col_g1 else None,
-                        vcb_pagamentos_value=row.get(col_h1) if col_h1 else None,
-                        net_credito_value=row.get(col_e) if col_e else None,
-                        net_arrendamento_value=row.get(col_f) if col_f else None,
-                        net_outras_ops_value=row.get(col_g) if col_g else None,
-                        net_pagamentos_value=row.get(col_h) if col_h else None,
-                    ).get("source_kind")
-                    or ""
                 )
                 for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
             ]
-            cache_ativo["_carteira_source"] = [
-                str(
-                    resolve_carteira_credito_bruta_value(
-                        year_ref=int(ano_ref) if pd.notna(ano_ref) else None,
-                        legacy_credito_value=row.get(col_d1) if col_d1 else None,
-                        legacy_arrendamento_value=row.get(col_e1_alt) if col_e1_alt else None,
-                        legacy_outros_value=row.get(col_f_outros) if col_f_outros else None,
-                        vcb_credito_value=row.get(col_e1) if col_e1 else None,
-                        vcb_arrendamento_value=row.get(col_f1) if col_f1 else None,
-                        vcb_outras_ops_value=row.get(col_g1) if col_g1 else None,
-                        vcb_pagamentos_value=row.get(col_h1) if col_h1 else None,
-                        net_credito_value=row.get(col_e) if col_e else None,
-                        net_arrendamento_value=row.get(col_f) if col_f else None,
-                        net_outras_ops_value=row.get(col_g) if col_g else None,
-                        net_pagamentos_value=row.get(col_h) if col_h else None,
-                    ).get("source_field")
-                    or ""
-                )
-                for ano_ref, (_, row) in zip(anos, cache_ativo.iterrows())
-            ]
+            cache_ativo["_carteira_bruta"] = pd.to_numeric([item.get("value") for item in resolucoes], errors="coerce")
+            cache_ativo["_carteira_status"] = [str(item.get("source_kind") or "") for item in resolucoes]
+            cache_ativo["_carteira_source"] = [str(item.get("source_field") or "") for item in resolucoes]
             bruta_map = (
                 cache_ativo.groupby("_tri_key", dropna=True)["_carteira_bruta"]
                 .sum(min_count=1)
@@ -15290,7 +14419,8 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
                     for _, r in comp_df.iterrows()
                 }
             carteira_bruta_series = df_ano.get("Período", pd.Series(index=df_ano.index)).astype(str).map(_periodo_tri_key).map(bruta_map)
-    except Exception:
+    except Exception as exc:
+        evolucao_avisos.append(f"Carteira bruta sem reconciliação com o Ativo. Mantidos apenas saldos brutos identificados. {exc}")
         carteira_bruta_series = None
 
     carteira_credito_base = _numeric_series(df_ano, _prefer_carteira_bruta(list(df_ano.columns)))
@@ -15366,13 +14496,13 @@ def _evolucao_enriquecer(df_ano, df_ev, instituicao):
 
 def _fmt_pct(v):
     if pd.isna(v):
-        return "-"
+        return "N/D"
     try:
         v_num = float(v)
         v_pct = v_num * 100
         return f"{v_pct:.1f}%".replace(".", ",")
     except Exception:
-        return "-"
+        return "N/D"
 
 
 def _evolucao_tabela(df_ano):
@@ -15407,15 +14537,15 @@ def _evolucao_tabela(df_ano):
 
     def _fmt_valor_br(v):
         if pd.isna(v):
-            return "-"
+            return "N/D"
         try:
             return f"{float(v):,.0f}".replace(",", ".")
         except Exception:
-            return "-"
+            return "N/D"
 
     def _fmt_evol(v, m):
         if pd.isna(v):
-            return "-"
+            return "N/D"
         if m in ("ROE Ac. Anualizado (%)", "Índice de Basileia Total (%)", "Índice de Capital Principal (CET1)", "Índice de Capital T1 (%)"):
             return _fmt_pct(v)
         if m == "Carteira de Crédito* / PL":
@@ -15432,7 +14562,7 @@ def _instituicao_principal_por_codigo(codigo):
     """Nome da instituição na base principal a partir do código do conglomerado."""
     alvo = normalize_institution_code(codigo)
     dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
-    for periodo in sorted(dados or {}, key=lambda p: (_parse_periodo(str(p)) or (0, 0, 0))[1], reverse=True):
+    for periodo in sorted(dados or {}, key=_periodo_sort_key_geral, reverse=True):
         df_periodo = dados[periodo]
         if df_periodo is None or df_periodo.empty or "CodInst" not in df_periodo.columns:
             continue
@@ -15490,19 +14620,23 @@ def _evolucao_payload_exportacao(codigo):
     }
 
 
-def _codigo_comite_snapshot(df_bank_all, banco):
-    """Código do conglomerado da instituição do Snapshot, ou None sem identidade."""
-    frames = [df_bank_all]
+def _codigo_comite_snapshot(df_bank_all, banco, periodo_atual):
+    """Resolve uma única identidade prudencial na referência exibida."""
+    ref = referencia(periodo_atual)
+    if not ref:
+        return None
     dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
-    for periodo in sorted(dados or {}, key=lambda p: (_parse_periodo(str(p)) or (0, 0, 0))[1], reverse=True)[:8]:
-        frames.append(dados[periodo])
-    for frame in frames:
-        if frame is None or frame.empty or "CodInst" not in frame.columns or "Instituição" not in frame.columns:
+    frames = [quadro for p, quadro in (dados or {}).items() if referencia(p) == ref]
+    if df_bank_all is not None and "Período" in df_bank_all:
+        frames.append(df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)])
+    codigos = set()
+    for quadro in frames:
+        if quadro is None or not {"CodInst", "Instituição"}.issubset(quadro):
             continue
-        codigos = frame.loc[frame["Instituição"].astype(str) == str(banco), "CodInst"].map(normalize_institution_code).dropna()
-        codigos = [c for c in codigos.unique().tolist() if c]
-        if codigos:
-            return codigos[-1]
+        valores = quadro.loc[quadro["Instituição"].eq(banco), "CodInst"].dropna()
+        codigos.update(filter(None, valores.map(normalize_institution_code)))
+    if len(codigos) == 1:
+        return codigos.pop()
     return None
 
 
@@ -15525,18 +14659,23 @@ def _sincronizar_bloprudencial_publicado(manager):
     """Uma vez por sessão: traz a competência publicada pela tela de atualização."""
     if st.session_state.get("_bloprudencial_sincronizado"):
         return
-    st.session_state["_bloprudencial_sincronizado"] = True
+    if _official_read_snapshot is not None:
+        return
     from utils.individual_release_cache import ensure_published_bloprudencial, ensure_published_individual_statements
     try:
         manifesto = _carregar_manifest_release_cache(_CARTEIRA_4966_RELEASE_MANIFEST_URL, _EXPECTED_CACHE_RELEASE_TAG)
         caches = manifesto.get("caches") or {}
-        atualizou = False
-        if caches.get("bloprudencial"):
-            atualizou = ensure_published_bloprudencial(manager.get_cache("bloprudencial"), caches["bloprudencial"], _CARTEIRA_4966_RELEASE_BASE_URL)
-        if caches.get("balancete_individual"):
-            atualizou = ensure_published_individual_statements(manager.get_cache("balancete_individual"), caches["balancete_individual"], _CARTEIRA_4966_RELEASE_BASE_URL) or atualizou
-        if atualizou:
-            st.cache_data.clear()
+        if not any(caches.get(nome) for nome in ("bloprudencial", "balancete_individual")):
+            if manifesto.get("_erro"):
+                _carregar_manifest_release_cache.clear(_CARTEIRA_4966_RELEASE_MANIFEST_URL, _EXPECTED_CACHE_RELEASE_TAG)
+                st.warning(f"Falha ao ler a publicação COSIF: {manifesto['_erro']}")
+            return
+        for nome, garantir in (("bloprudencial", ensure_published_bloprudencial),
+                               ("balancete_individual", ensure_published_individual_statements)):
+            if caches.get(nome):
+                garantir(manager.get_cache(nome), caches[nome], _CARTEIRA_4966_RELEASE_BASE_URL)
+        # As funções de leitura usam o token do arquivo em cada consulta.
+        st.session_state["_bloprudencial_sincronizado"] = True
     except Exception as exc:
         # A base instalada continua válida; a falha fica visível, sem interromper a leitura.
         st.warning(f"Não foi possível conferir a base COSIF publicada: {exc}")

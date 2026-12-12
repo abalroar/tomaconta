@@ -1,8 +1,8 @@
 {
-  "publication_id": "tomaconta-3t26-20261212-v2",
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
-  "timestamp_salvamento": "2026-12-12T20:04:18.143864",
+  "sha256": "ce31c4ae7ef20313a2e04b80389d4b74e3407fbf3f131190931cd44bfc6b0672",
+  "timestamp_salvamento": "2026-12-12T20:29:19.561400",
   "fonte": "ifdata_web",
   "total_registros": 64847,
   "colunas": [
@@ -138,14 +138,17 @@
     "indices_reconciliados": {
       "Índice de Basileia": 10213,
       "Índice de Imobilização": 88
-    }
+    },
+    "lucro_liquido": "Semestral em Lucro Líquido. YTD do segundo semestre requer junho da mesma instituição.",
+    "base_roe": "Média do PL atual e de dezembro do ano anterior",
+    "chave_pl_dezembro": "CodInst, ou nome único nas duas competências quando um dos códigos não foi informado."
   },
   "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "56a96d3838aa408ab8cc31d35d1f48a7",
+    "geracao": "774dbbbed1b3468e88773d1e05c00739",
     "arquivo_dados": "dados.parquet",
-    "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
-    "tamanho_bytes": 5808952
+    "sha256": "ce31c4ae7ef20313a2e04b80389d4b74e3407fbf3f131190931cd44bfc6b0672",
+    "tamanho_bytes": 5477866
   }
 }

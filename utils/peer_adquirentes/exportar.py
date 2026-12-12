@@ -93,7 +93,7 @@ def para_excel(v: Vista) -> bytes:
             c.font = fonte
             if l.estilo != "grp":
                 for j, cel in enumerate(l.cels):
-                    x = ws.cell(lin, 2 + j, cel.v if cel.v is not None else t.vazio)
+                    x = ws.cell(lin, 2 + j, cel.v)
                     x.number_format, x.font = FMT_XL[cel.f], fonte
                     x.alignment = Alignment(horizontal="center", vertical="center")
             lin += 1
@@ -248,7 +248,7 @@ def _paginas(t: Tab, max_linhas: int = 27) -> list[Tab]:
         pag = pag + ([type(bl[0])("", [], "sep")] if pag else []) + bl
     if pag:
         paginas.append(pag)
-    return [Tab(t.canto, t.colunas, ls, t.grupos, t.chaves, t.vazio) for ls in paginas]
+    return [Tab(t.canto, t.colunas, ls, t.grupos, t.chaves) for ls in paginas]
 
 
 def _slide_tabela(s, t: Tab, area: tuple) -> None:

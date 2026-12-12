@@ -343,7 +343,7 @@ GLOSSARY_ROWS = (
         "Variável": "Variações QoQ",
         "Definição": (
             "Trimestre atual comparado ao trimestre imediatamente anterior. Saldos: crescimento relativo em %. "
-            "Vencidos/carteira: subtração em bps inteiros. PDD/carteira, coberturas e percentuais da base comum: "
+            "Vencidos/carteira, PDD/carteira, coberturas e percentuais da base comum usam "
             "subtração em p.p., com duas casas. O denominador comum é mantido nas duas datas. "
             "Os cálculos usam insumos sem arredondamento; a transição anterior a mar/2025 fica bloqueada."
         ),
@@ -368,15 +368,28 @@ def _normalize_label(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()
 
 
-def _resolve_column(frame: Optional[pd.DataFrame], candidates: Sequence[str]) -> Optional[str]:
-    if frame is None:
-        return None
-    normalized = {_normalize_label(column): str(column) for column in frame.columns}
-    for candidate in candidates:
-        resolved = normalized.get(_normalize_label(candidate))
-        if resolved:
-            return resolved
-    return None
+PORTFOLIO_FIELDS = {
+    **{name.lower(): name for name in CLASSIFICATION_COLUMNS},
+    "total_not_individualized": "Total não Individualizado",
+    "not_informed": "Carteira não Informada ou não se Aplica",
+    "total_external": "Total Exterior",
+    "total_general": "Total Geral",
+    "delinquency": "Inadimplência",
+}
+
+
+def _period_rows(frame: Optional[pd.DataFrame], fields: Mapping[str, str]) -> dict[str, pd.DataFrame]:
+    """Resolve os títulos e recorta os períodos uma vez para cada relatório."""
+    if frame is None or frame.empty:
+        return {}
+    columns = {_normalize_label(column): column for column in frame.columns}
+    period = columns.get(_normalize_label("Período"))
+    if period is None:
+        return {}
+    names = {columns[_normalize_label(label)]: key for key, label in fields.items()
+             if _normalize_label(label) in columns}
+    values = frame[list(names)].rename(columns=names)
+    return {key: group for key, group in values.groupby(frame[period].astype(str).str.strip(), sort=False)}
 
 
 def _finite_number(value: object) -> Optional[float]:
@@ -396,11 +409,6 @@ def _numeric(value: object) -> Optional[float]:
     if number is None:
         return None
     return 0.0 if abs(number) < 0.005 else number
-
-
-def _sum_available(values: Sequence[object]) -> Optional[float]:
-    numbers = [number for value in values if (number := _numeric(value)) is not None]
-    return float(sum(numbers)) if numbers else None
 
 
 def _safe_ratio(numerator: object, denominator: object) -> Optional[float]:
@@ -446,8 +454,8 @@ def comparison_source_periods(periods: Sequence[str]) -> tuple[str, ...]:
 
 VARIATION_NOTE = (
     "QoQ compara cada valor com o trimestre imediatamente anterior indicado no cabeçalho. "
-    "Saldos: crescimento em %. Vencidos/carteira: subtração em bps inteiros. "
-    "PDD/carteira, coberturas e percentuais da base comum: subtração em p.p., com duas casas. "
+    "Saldos variam em %. Vencidos/carteira, "
+    "PDD/carteira, coberturas e percentuais da base comum variam em p.p., com duas casas. "
     "Cálculos usam os valores sem arredondamento."
 )
 COLOR_NOTE = (
@@ -461,10 +469,9 @@ COLOR_NOTE = (
 def cell_delta(model: Carteira4966Model, spec: RowSpec, period: str, *, secondary=False) -> CellDelta:
     """Única política de cálculo e leitura para tela, Excel e auditoria."""
     percent = secondary or spec.layout == "percent_span"
-    kind = ("bps" if spec.key == "delinquency" else "pp") if percent else "pct"
-    unit = {"bps": "bps", "pp": "p.p.", "pct": "%"}[kind]
+    kind = "pp" if percent else "pct"
+    unit = "p.p." if percent else "%"
     method = {
-        "bps": "(razão decimal atual − razão decimal de referência) × 10.000",
         "pp": "(razão decimal atual − razão decimal de referência) × 100",
         "pct": "(saldo atual − saldo de referência) ÷ saldo de referência × 100; base positiva",
     }[kind]
@@ -487,7 +494,7 @@ def cell_delta(model: Carteira4966Model, spec: RowSpec, period: str, *, secondar
     reliable = not model.cell_quality_issues(spec.key, period) and not model.cell_quality_issues(spec.key, previous)
     favorable = "down" if spec.key == "delinquency" else "up" if spec.key in {"provision_over_c5", "provision_over_delinquency"} else None
     tone = credit_variation_tone(direction, favorable, reliable=reliable)
-    display = reason if value is None else formatar_delta_br(value, unit, 0 if kind == "bps" else 2, com_seta=True).replace(" %", "%")
+    display = reason if value is None else formatar_delta_br(value, unit, 2, com_seta=True).replace(" %", "%")
     if not reliable and value is not None:
         diagnostics = [
             _cell_quality_message(model, spec.key, p)
@@ -516,46 +523,15 @@ def variation_dataframe(model: Carteira4966Model) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _best_row_for_period(
-    frame: Optional[pd.DataFrame],
-    period: str,
-    relevant_columns: Sequence[str],
-) -> Optional[pd.Series]:
-    if frame is None or frame.empty:
-        return None
-    period_column = _resolve_column(frame, ("Período", "Periodo"))
-    if not period_column:
-        return None
-    matches = frame[frame[period_column].astype(str).str.strip().eq(str(period).strip())].copy()
-    if matches.empty:
-        return None
-    usable = [column for column in relevant_columns if column in matches.columns]
-    if len(matches) > 1 and usable:
-        scores = matches[usable].notna().sum(axis=1)
-        matches = matches.assign(_completeness=scores).sort_values("_completeness", kind="stable")
-    return matches.iloc[-1]
-
-
-def _conflicting_columns_for_period(
-    frame: Optional[pd.DataFrame],
-    period: str,
-    relevant_columns: Sequence[str],
-) -> tuple[str, ...]:
-    if frame is None or frame.empty:
-        return ()
-    period_column = _resolve_column(frame, ("Período", "Periodo"))
-    if not period_column:
-        return ()
-    matches = frame[
-        frame[period_column].astype(str).str.strip().eq(str(period).strip())
-    ]
-    if len(matches.index) <= 1:
-        return ()
-
+def _period_values(matches: Optional[pd.DataFrame]) -> tuple[Optional[pd.Series], tuple[str, ...]]:
+    if matches is None or matches.empty:
+        return None, ()
+    if len(matches) == 1:
+        return matches.iloc[0], ()
+    scores = matches.notna().sum(axis=1)
+    row = matches[scores.eq(scores.max())].iloc[-1]
     conflicts: list[str] = []
-    for column in relevant_columns:
-        if column not in matches.columns:
-            continue
+    for column in matches.columns:
         values = [
             number
             for value in matches[column].tolist()
@@ -569,7 +545,7 @@ def _conflicting_columns_for_period(
             for value in values[1:]
         ):
             conflicts.append(str(column))
-    return tuple(conflicts)
+    return row, tuple(conflicts)
 
 
 def _expected_loss_from_row(
@@ -591,8 +567,8 @@ def _expected_loss_from_row(
     missing_columns: list[str] = []
     missing_values: list[str] = []
     for candidate in EXPECTED_LOSS_COLUMNS:
-        column = _resolve_column(frame, (candidate,))
-        if column is None:
+        column = candidate
+        if column not in row:
             missing_columns.append(candidate)
             continue
         value = _numeric(row.get(column))
@@ -639,27 +615,6 @@ def _expected_loss_from_row(
             ),
         )
     return _ExpectedLossResult(abs(signed_total))
-
-
-def _metrics_for_row(row: Optional[pd.Series], frame: Optional[pd.DataFrame]) -> dict[str, Optional[float]]:
-    def get(*candidates: str) -> Optional[float]:
-        column = _resolve_column(frame, candidates)
-        return _numeric(row.get(column)) if row is not None and column else None
-
-    components = {key.lower(): get(key) for key in CLASSIFICATION_COLUMNS}
-    classified = _sum_available(list(components.values()))
-    return {
-        **components,
-        "classified": classified,
-        "total_not_individualized": get("Total não Individualizado", "Total nao Individualizado"),
-        "not_informed": get(
-            "Carteira não Informada ou não se Aplica",
-            "Carteira nao Informada ou nao se Aplica",
-        ),
-        "total_external": get("Total Exterior"),
-        "total_general": get("Total Geral"),
-        "delinquency": get("Inadimplência", "Inadimplencia"),
-    }
 
 
 def _build_pdd_quality_issues(
@@ -900,44 +855,30 @@ def build_carteira_4966_model(
 
     ordered_periods = tuple(sorted(dict.fromkeys(str(period) for period in periods), key=_period_sort_key))
     source_periods = comparison_source_periods(ordered_periods)
-    carteira_relevant = [
-        column
-        for candidates in (
-            *[(column,) for column in CLASSIFICATION_COLUMNS],
-            ("Total não Individualizado",),
-            ("Carteira não Informada ou não se Aplica",),
-            ("Total Exterior",),
-            ("Total Geral",),
-            ("Inadimplência",),
-        )
-        if (column := _resolve_column(carteira, candidates)) is not None
-    ]
-    ativo_relevant = [
-        column
-        for candidate in EXPECTED_LOSS_COLUMNS
-        if (column := _resolve_column(ativo, (candidate,))) is not None
-    ]
-
-    all_carteira_periods = set(source_periods)
-    period_column = _resolve_column(carteira, ("Período", "Periodo"))
-    if period_column:
-        all_carteira_periods.update(carteira[period_column].dropna().astype(str).tolist())
-
+    carteiras = _period_rows(carteira, PORTFOLIO_FIELDS)
+    ativos = _period_rows(ativo, {column: column for column in EXPECTED_LOSS_COLUMNS})
     metrics_by_period: dict[str, dict[str, Optional[float]]] = {}
-    for period in sorted(all_carteira_periods, key=_period_sort_key):
-        carteira_row = _best_row_for_period(carteira, period, carteira_relevant)
-        metrics_by_period[period] = _metrics_for_row(carteira_row, carteira)
-
-    provision_by_period: dict[str, Optional[float]] = {}
+    carteira_issues = []
     provision_findings: dict[str, _ExpectedLossResult] = {}
     for period in source_periods:
-        ativo_row = _best_row_for_period(ativo, period, ativo_relevant)
+        row, conflicts = _period_values(carteiras.get(period))
+        metrics_by_period[period] = {
+            key: _numeric(row.get(key)) if row is not None and key not in conflicts else None
+            for key in PORTFOLIO_FIELDS
+        }
+        if conflicts:
+            affected = [spec.key for spec in ROW_SPECS
+                        if spec.value_key in conflicts or spec.denominator_key in conflicts]
+            if affected:
+                carteira_issues.append(QualityIssue(
+                    period=period, severity="critical", code="carteira_conflicting_rows",
+                    pdd_value=None, portfolio_value=None, ratio=None, denominator_label="",
+                    row_key=affected[0], affected_row_keys=tuple(affected[1:]),
+                    details=tuple(PORTFOLIO_FIELDS[key] for key in conflicts),
+                ))
+
+        ativo_row, conflicting_columns = _period_values(ativos.get(period))
         provision_result = _expected_loss_from_row(ativo_row, ativo)
-        conflicting_columns = _conflicting_columns_for_period(
-            ativo,
-            period,
-            ativo_relevant,
-        )
         if conflicting_columns:
             provision_result = _ExpectedLossResult(
                 provision_result.value,
@@ -950,8 +891,7 @@ def build_carteira_4966_model(
                 ),
             )
         provision_findings[period] = provision_result
-        provision_by_period[period] = provision_result.value
-        metrics_by_period.setdefault(period, {})["provision"] = provision_by_period[period]
+        metrics_by_period[period]["provision"] = provision_result.value
 
     valid_base_periods = []
     for period in ordered_periods:
@@ -961,6 +901,15 @@ def build_carteira_4966_model(
     selected_base = None
     if base_period in valid_base_periods:
         selected_base = str(base_period)
+    elif base_period is not None:
+        affected = [spec.key for spec in ROW_SPECS if spec.denominator_key == "base_total"]
+        for period in ordered_periods:
+            carteira_issues.append(QualityIssue(
+                period=period, severity="warning", code="invalid_base_period",
+                pdd_value=None, portfolio_value=None, ratio=None,
+                row_key=affected[0], affected_row_keys=tuple(affected[1:]),
+                details=(format_period_label(base_period),),
+            ))
     else:
         fourth_quarters = [period for period in valid_base_periods if _period_sort_key(period)[1] == 4]
         if fourth_quarters:
@@ -1020,8 +969,8 @@ def build_carteira_4966_model(
         qoq=qoq,
         cells={key: {p: cell for p, cell in values.items() if p in ordered_periods} for key, values in cells.items()},
         reference_cells={key: {p: cell for p, cell in values.items() if p not in ordered_periods} for key, values in cells.items()},
-        quality_issues=tuple(issue for issue in (*pdd_quality_issues, *delinquency_quality_issues) if issue.period in ordered_periods),
-        reference_quality_issues=tuple(issue for issue in (*pdd_quality_issues, *delinquency_quality_issues) if issue.period not in ordered_periods),
+        quality_issues=tuple(issue for issue in (*carteira_issues, *pdd_quality_issues, *delinquency_quality_issues) if issue.period in ordered_periods),
+        reference_quality_issues=tuple(issue for issue in (*carteira_issues, *pdd_quality_issues, *delinquency_quality_issues) if issue.period not in ordered_periods),
     )
 
 
@@ -1080,6 +1029,12 @@ def quality_issue_message(issue: QualityIssue) -> str:
     affected_label = ROW_BY_KEY.get(issue.row_key, ROW_BY_KEY["provision"]).label
     details = ", ".join(issue.details)
 
+    if issue.code == "invalid_base_period":
+        return (f"A carteira da base solicitada ({details}) está indisponível ou sem saldo positivo "
+                "no recorte. Os percentuais da base comum ficam N/D.")
+    if issue.code == "carteira_conflicting_rows":
+        return (f"Em {period_label}, o Relatório 16 informa saldos divergentes para {details}. "
+                "Os valores afetados e as razões que dependem deles ficam N/D.")
     if issue.code == "delinquency_missing":
         return (
             f"{period_label}: a coluna Inadimplência do Relatório 16 está indisponível "
@@ -1716,7 +1671,7 @@ def _write_variations_sheet(workbook, model: Carteira4966Model) -> None:
     text = workbook.add_format({"font_name": "Calibri", "valign": "vcenter"})
     numbers = workbook.add_format({"num_format": "#,##0.000000"})
     percentage = workbook.add_format({"num_format": "0.00%"})
-    delta_formats = {unit: workbook.add_format({"num_format": code}) for unit, code in {"bps": "0", "p.p.": "0.00", "%": "0.00"}.items()}
+    delta_formats = {"p.p.": workbook.add_format({"num_format": "0.00"}), "%": percentage}
     tone_formats = {tone: workbook.add_format({"font_color": color, "font_name": "Calibri", "align": "center"}) for tone, color in VARIATION_COLORS.items()}
     for col, name in enumerate(frame.columns):
         sheet.write_string(0, col, name, header)
@@ -1729,9 +1684,14 @@ def _write_variations_sheet(workbook, model: Carteira4966Model) -> None:
                 if number is None:
                     sheet.write_blank(row, col, None, fmt)
                 else:
+                    if name == "Delta numérico" and record["Unidade delta"] == "%":
+                        number /= 100
                     sheet.write_number(row, col, number, fmt)
             else:
-                sheet.write_string(row, col, str(value), fmt)
+                if name == "Variação" and pd.isna(record["Delta numérico"]):
+                    sheet.write_blank(row, col, None, fmt)
+                else:
+                    sheet.write_string(row, col, str(value), fmt)
     sheet.set_column(0, 0, 52)
     sheet.set_column(1, 3, 15)
     sheet.set_column(4, 8, 22)
@@ -1964,7 +1924,7 @@ def build_carteira_4966_raw_excel(
                         audit_sheet.write(
                             row_index,
                             column_index,
-                            "N/D*",
+                            None,
                             raw_quality_formats[(cell_issue.severity, "missing")],
                         )
                     else:
@@ -2252,7 +2212,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             worksheet.write(
                                 row_index,
                                 column,
-                                "N/D*",
+                                None,
                                 quality_missing_formats[quality_issue.severity],
                             )
                         else:
@@ -2266,7 +2226,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             worksheet.write(
                                 row_index,
                                 column + 1,
-                                "N/D*",
+                                None,
                                 quality_missing_formats[quality_issue.severity],
                             )
                         else:
@@ -2288,7 +2248,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             )
                     else:
                         if cell.primary is None:
-                            worksheet.write(row_index, column, "N/D", missing_fmt)
+                            worksheet.write(row_index, column, None, missing_fmt)
                         else:
                             worksheet.write_number(
                                 row_index,
@@ -2301,7 +2261,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                                 ),
                             )
                         if cell.secondary is None:
-                            worksheet.write(row_index, column + 1, "N/D", missing_fmt)
+                            worksheet.write(row_index, column + 1, None, missing_fmt)
                         else:
                             worksheet.write_number(
                                 row_index,
@@ -2321,9 +2281,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                                 {"author": "Toma Conta"},
                             )
                 elif spec.layout == "currency_span":
-                    value = "N/D*" if cell.primary is None and quality_issue is not None else (
-                        "N/D" if cell.primary is None else cell.primary / 1_000_000
-                    )
+                    value = None if cell.primary is None else cell.primary / 1_000_000
                     if quality_issue is not None:
                         cell_format = (
                             quality_missing_formats[quality_issue.severity]
@@ -2341,9 +2299,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             {"author": "Toma Conta"},
                         )
                 else:
-                    value = "N/D*" if cell.primary is None and quality_issue is not None else (
-                        "N/D" if cell.primary is None else cell.primary
-                    )
+                    value = cell.primary
                     if quality_issue is not None:
                         cell_format = (
                             quality_missing_formats[quality_issue.severity]
@@ -2376,9 +2332,9 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                     delta_column = column + int(secondary)
                     fmt = delta_formats[delta.tone]
                     if spec.layout == "paired":
-                        worksheet.write_string(row_index, delta_column, delta.display, fmt)
+                        worksheet.write(row_index, delta_column, delta.display if delta.value is not None else None, fmt)
                     else:
-                        worksheet.merge_range(row_index, column, row_index, column + 1, delta.display, fmt)
+                        worksheet.merge_range(row_index, column, row_index, column + 1, delta.display if delta.value is not None else None, fmt)
                     worksheet.write_comment(row_index, delta_column, (
                         f"QoQ vs {format_period_label(delta.reference_period or 'N/D')}; "
                         f"atual: {delta.current}; referência: {delta.reference}; "
@@ -2457,7 +2413,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                     alert_number,
                 )
             if issue.ratio is None:
-                alerts.write(row, 5, "N/D", alert_text)
+                alerts.write_blank(row, 5, None, alert_percent)
             else:
                 alerts.write_number(row, 5, issue.ratio, alert_percent)
             alerts.write(row, 6, quality_issue_message(issue), alert_text)

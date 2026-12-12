@@ -9,7 +9,8 @@ from typing import Mapping
 
 import pandas as pd
 
-from tabs.peers_config import PEERS_TABELA_LAYOUT, PEERS_GLOSSARIO_RESUMIDO
+from tabs.peers_config import PEERS_TABELA_LAYOUT, PEERS_GLOSSARIO_RESUMIDO, PEERS_RATIO_COMPONENTS
+from utils.ifdata_cache.derived_metrics import custo_credito_assinado
 from utils.ui_help import get_help_text
 from utils.snapshot_delta import compute_delta
 from utils.formatting import formatar_delta_br
@@ -61,33 +62,28 @@ _META = {
     "ROE Acumulado YTD (%)": ("ROE anualizado", "%", "Lucro YTD × fator anual ÷ média do PL atual e dezembro anterior", "IFData Rel. 1"),
 }
 
-# A unidade do nível (%) não determina a unidade mais legível da variação.
-# Coberturas, provisões/carteira e participações usam p.p.; taxas de capital,
-# retorno, custo anualizado e inadimplência usam bps.
+# A direção favorável varia conforme o significado econômico da taxa.
 _PERCENTAGE_POLICIES = {
-    "Custo de Crédito (%)": ("bps", "down"),
-    "Custo de Crédito / Receita de Crédito (%)": ("pp", "down"),
-    "Ativos Problemáticos / Carteira Total": ("bps", "down"),
-    "Inadimplência / Carteira Total": ("bps", "down"),
-    "Ativos Estágio 3 / Carteira de Crédito": ("bps", "down"),
-    "Inadimplência / Carteira de Crédito": ("bps", "down"),
-    "Perda Esperada / Estágio 3": ("pp", "up"),
-    "Perda Esperada / Est2+3": ("pp", "up"),
-    "Perda Esperada / Carteira de Crédito*": ("pp", None),
-    "PDD / Inadimplência (arrasto)": ("pp", "up"),
-    "Índice de Capital Principal (CET1)": ("bps", "up"),
-    "Índice de Basileia Total (%)": ("bps", "up"),
-    "ROE Acumulado YTD (%)": ("bps", "up"),
+    "Custo de Crédito (%)": "down",
+    "Custo de Crédito / Receita de Crédito (%)": "down",
+    "Ativos Problemáticos / Carteira Total": "down",
+    "Inadimplência / Carteira Total": "down",
+    "Ativos Estágio 3 / Carteira de Crédito": "down",
+    "Inadimplência / Carteira de Crédito": "down",
+    "Perda Esperada / Estágio 3": "up",
+    "Perda Esperada / Est2+3": "up",
+    "Perda Esperada / Carteira de Crédito*": None,
+    "PDD / Inadimplência (arrasto)": "up",
+    "Índice de Capital Principal (CET1)": "up",
+    "Índice de Basileia Total (%)": "up",
+    "ROE Acumulado YTD (%)": "up",
 }
 
 
 def _with_variation_policy(metric):
     if metric.unit == "%":
-        kind, favorable = _PERCENTAGE_POLICIES[metric.key]
-        return replace(metric, delta_kind=kind, delta_unit="p.p." if kind == "pp" else "bps",
-                       delta_decimals=2 if kind == "pp" else 0,
-                       value_decimals=2,
-                       favorable_direction=favorable)
+        return replace(metric, delta_kind="pp", delta_unit="p.p.", delta_decimals=2,
+                       value_decimals=2, favorable_direction=_PERCENTAGE_POLICIES[metric.key])
     if metric.unit == "x":
         return replace(metric, delta_kind="absolute", delta_unit="x", favorable_direction="down")
     if metric.key in {"Inadimplência", "Ativos Estágio 2", "Ativos Estágio 3"}:
@@ -113,7 +109,10 @@ def _catalog():
                 volume = _META["Inadimplência"]
                 result.append(Metric("Inadimplência", volume[0], section, *volume[1:],
                                      get_help_text("Inadimplência", context="Peers")))
-            result.append(Metric(key, label, section, unit, formula, source, note, key == "Lucro Líquido Acumulado"))
+            result.append(Metric(key, label, section, unit, formula, source, note, key in {
+                "Lucro Líquido Acumulado", "ROE Acumulado YTD (%)",
+                "Custo de Crédito (%)", "Custo de Crédito / Receita de Crédito (%)",
+            }))
             if key == "Inadimplência / Carteira Total":
                 result.append(Metric(
                     "PDD / Inadimplência (arrasto)", "PDD / vencidos >90 dias (arrasto)", section, "%",
@@ -155,6 +154,11 @@ def number(value):
         return v if math.isfinite(v) else None
     except (TypeError, ValueError):
         return None
+
+
+def custo_credito(row, key):
+    numerador, base = PEERS_RATIO_COMPONENTS[key]
+    return number(custo_credito_assinado(number(row.get(numerador)), number(row.get(base))))
 
 
 def period_sort(p):
@@ -225,7 +229,7 @@ def delta(value, old, metric, mode):
     return direction, formatar_delta_br(change, unit, metric.delta_decimals, com_seta=True)
 
 
-VARIATION_NOTE = "Variações por subtração: capital, retorno, custo anualizado e taxas de risco em bps inteiros; coberturas e demais proporções em p.p., com duas casas; alavancagem em x. Saldos: crescimento relativo em %."
+VARIATION_NOTE = "Diferenças de taxas em p.p. e de múltiplos em x. Crescimento relativo dos saldos em %."
 COLOR_NOTE = "Verde: direção usualmente favorável no indicador. Vermelho: direção de atenção. Alta de vencidos e estágios 2 e 3 recebe vermelho; queda recebe verde. Saldos de risco também dependem do tamanho da carteira. Demais saldos e indicadores sem leitura unívoca usam cor neutra. As setas indicam alta ou queda."
 
 
@@ -236,8 +240,7 @@ def variation_tone(metric, direction, status="available", *, reference_status=No
 
 
 def variation_definition(metric):
-    return {"bps": "(razão decimal atual − razão decimal de referência) × 10.000; bps arredondados ao inteiro",
-            "pp": "(razão decimal atual − razão decimal de referência) × 100; diferença em p.p.",
+    return {"pp": "(razão decimal atual − razão decimal de referência) × 100 em p.p.",
             "absolute": "múltiplo atual − múltiplo de referência; diferença em x",
             "pct": "(saldo atual − saldo de referência) ÷ saldo de referência × 100; requer base positiva"}[metric.delta_kind]
 
@@ -310,7 +313,7 @@ def build_query(df, banks, periods, metrics, values, statuses, *, base, cache_to
                     elif key not in INDIVIDUAL_METRICS and key not in {"Ativo Total / PL", "Carteira de Crédito* / PL"}:
                         value, old = None, None
                         reason = "Indicador não disponível no cache de demonstrações individuais"
-                if metric.ytd or key == "ROE Acumulado YTD (%)":
+                if key in {"Lucro Líquido Acumulado", "ROE Acumulado YTD (%)"}:
                     def comparable_ytd(r, period):
                         if not r or not period:
                             return False
@@ -321,14 +324,9 @@ def build_query(df, banks, periods, metrics, values, statuses, *, base, cache_to
                         reason = "Lucro YTD sem base de junho para recompor o segundo semestre"
                     if not comparable_ytd(lookup.get((bank, old_period), {}), old_period):
                         old = None
-                # Corrige apenas a consulta desta aba. Mantém as colunas do legado.
                 if key.startswith("Custo") and base != "Individual":
-                    trace = "Trace::Custo de Crédito::PDD Crédito Anualizada" if key == "Custo de Crédito (%)" else "Trace::Custo de Crédito::PDD Crédito YTD"
-                    denominator = "Carteira de Crédito Bruta" if key == "Custo de Crédito (%)" else "Trace::Custo de Crédito::Receita de Crédito YTD"
-                    def signed(r):
-                        n, d = number(r.get(trace)), number(r.get(denominator))
-                        return -n / d if n is not None and d is not None and d > 0 else None
-                    value, old = signed(row), signed(lookup.get((bank, old_period), {}))
+                    value = custo_credito(row, key)
+                    old = custo_credito(lookup.get((bank, old_period), {}), key)
                 if key == "Ativos Líquidos" and base != "Individual":
                     components = [number(row.get(f"Trace::Ativos Líquidos::{c}")) for c in ("Disponibilidades (a)", "Aplicações Interfinanceiras de Liquidez (b)", "Títulos e Valores Mobiliários (c)")]
                     if any(c is None for c in components):

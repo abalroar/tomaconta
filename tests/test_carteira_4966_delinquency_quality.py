@@ -231,8 +231,8 @@ def test_questionable_delinquency_marks_both_paired_cells_in_all_exports(
         (raw_amount, raw_percent),
     ):
         if expected_amount is None:
-            assert export_amount.value == "N/D*"
-            assert export_percent.value == "N/D*"
+            assert export_amount.value is None
+            assert export_percent.value is None
         else:
             assert export_amount.value == pytest.approx(expected_amount)
             assert export_percent.value == pytest.approx(expected_ratio)

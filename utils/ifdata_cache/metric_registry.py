@@ -98,9 +98,9 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
             "ponderados pelo regulador (RWA). Um índice maior indica maior cobertura desses riscos."
         ),
         long_definition=(
-            "Índice de adequação de capital do conglomerado prudencial. A camada curada reconstrói "
-            "(Capital Principal + Capital Complementar + Capital Nível II) ÷ RWA Total quando os "
-            "componentes estão completos; na indisponibilidade, pode usar o índice publicado no Rel. 5."
+            "Usa o PR informado dividido pelo RWA total. Se faltar o PR, aceita a soma "
+            "completa dos níveis I e II. Quando faltar a base para recalcular o índice, "
+            "utiliza o índice publicado no Rel. 5."
         ),
         ifdata_fields=[
             "Capital Principal",
@@ -183,7 +183,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         display_name="Custo de Crédito (%)",
         domain="qualidade_carteira",
         formula=(
-            "|Resultado com Perda Esperada de Operações de Crédito (f3)| YTD anualizado "
+            "−Resultado com Perda Esperada de Operações de Crédito (f3) YTD anualizado "
             "/ Carteira de Crédito*"
         ),
         dependencies=[
@@ -202,16 +202,16 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
             ),
         ),
         null_policy=(
-            "NaN quando a carteira for zero/ausente, quando f3 não existir (layout anterior a "
+            "NaN quando a carteira for nula, negativa ou ausente, quando f3 não existir (layout anterior a "
             "2025) ou quando o YTD não puder ser reconstruído por ausência de junho"
         ),
         source_tables=["dre", "ativo", "principal", "derived_metrics"],
         short_definition=(
             "Relaciona o resultado contábil com perdas esperadas das operações de crédito ao "
-            "tamanho da carteira. O app usa o valor sem o sinal e o converte para um ano."
+            "tamanho da carteira. Despesas geram custo positivo e reversões, negativo."
         ),
         long_definition=(
-            "Numerador: magnitude de f3 no Rel. 4, com YTD reconstruído e anualização "
+            "O numerador é o oposto de f3 no Rel. 4, com YTD reconstruído e anualização "
             "Mar×4, Jun×2, Set×12/9 e Dez×1. Denominador: Carteira de Crédito* do Rel. 2. "
             "Setembro e dezembro exigem junho. TVM, aplicações interfinanceiras, arrendamento e "
             "outras rendas não entram no numerador."
@@ -219,7 +219,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         ifdata_fields=[
             "Rel.4: Resultado com Perda Esperada de Operações de Crédito (f3)",
             "Rel.2 2025+: Valor Contábil Bruto (e1, f1, g1, h1)",
-            "Rel.2 fallback: agregados líquidos (e, f, g, h)",
+            "Visão individual: Carteira de Crédito do Resumo individual",
         ],
         source_label="BCB IFData Rel.4 (DRE) + Rel.2 (Ativo), visão prudencial",
         observations=(
@@ -239,7 +239,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         display_name="Custo de Crédito / Receita de Crédito (%)",
         domain="qualidade_carteira",
         formula=(
-            "|Resultado com Perda Esperada de Operações de Crédito (f3)| YTD "
+            "−Resultado com Perda Esperada de Operações de Crédito (f3) YTD "
             "/ Rendas de Operações de Crédito (c) YTD"
         ),
         dependencies=[
@@ -265,11 +265,11 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         ),
         source_tables=["dre", "derived_metrics"],
         short_definition=(
-            "Compara o valor sem o sinal do resultado com perdas esperadas à receita das operações "
+            "Compara o custo líquido das reversões à receita das operações "
             "de crédito, ambos acumulados na mesma janela. Ajuda a avaliar o peso das perdas na receita."
         ),
         long_definition=(
-            "Razão entre a magnitude do Resultado com Perda Esperada de Operações de Crédito (f3) "
+            "Razão entre o oposto do Resultado com Perda Esperada de Operações de Crédito (f3) "
             "e Rendas de Operações de Crédito (c), ambos em YTD reconstruído. Não há anualização, "
             "pois numerador e denominador são fluxos da mesma janela."
         ),
@@ -342,7 +342,7 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         key="carteira_credito",
         display_name="Carteira de Crédito*",
         domain="qualidade_carteira",
-        formula="Até 2024: d1+e1+f; 2025+: e1+f1+g1+h1; fallback líquido e+f+g+h",
+        formula="d1+e1+f até 2024 e e1+f1+g1+h1 a partir de 2025",
         dependencies=["Relatório 2"],
         unit="R$",
         internal_scale="currency_brl",
@@ -351,23 +351,22 @@ METRIC_REGISTRY: Dict[str, MetricDefinition] = {
         source_tables=["ativo", "principal", "critical_screens"],
         short_definition=(
             "Saldo contábil de crédito e categorias correlatas usado pelo app. O asterisco "
-            "chama atenção para a mudança de composição em 2025 e para eventual uso de saldo líquido."
+            "chama atenção para a mudança de composição em 2025."
         ),
         long_definition=(
             "Até 2024: Operações de Crédito brutas (d1) + Arrendamento a Receber bruto (e1) + "
             "Outros Créditos líquidos de provisão (f). Em 2025+: Valor Contábil Bruto "
-            "e1+f1+g1+h1. Na ausência da composição bruta completa, o fallback e+f+g+h é líquido e sinalizado."
+            "e1+f1+g1+h1. A ausência de qualquer parcela deixa o total indisponível."
         ),
         ifdata_fields=[
             "Rel.2 legado: d1, e1, f",
             "Rel.2 2025+: e1, f1, g1, h1",
-            "Rel.2 fallback: e, f, g, h",
         ],
         source_label="BCB IFData Rel.2 (Ativo), visão prudencial",
         observations="TVM, fianças, avais e garantias prestadas não integram a fórmula.",
         tabs=["Snapshot", "Tabela de Peers", "Evolução", "Rankings", "Scatter Plot", "Glossário"],
         interpretation="Estoque contábil de operações de crédito e categorias correlatas cobertas pela regra local.",
-        limitation="A série atravessa uma quebra em 2025; o trecho legado e o fallback não são integralmente brutos.",
+        limitation="Até 2024, Outros Créditos entram líquidos de provisão. A composição muda em 2025.",
     ),
     "receita_credito": MetricDefinition(
         key="receita_credito",

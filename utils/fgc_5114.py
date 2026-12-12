@@ -5,19 +5,19 @@ Base individual (CNPJ base), como no Comunicado 36.763. Insumos:
 - IF.data, Passivo individual (relatório 3): a3, a4, c1, c2, e e PL;
 - Balancete 4010 individual, a partir de jun/26: AR (3822000003) e VR reportado (9822500002).
 
-Regras (conferidas contra o painel público de referência em 704/704 valores de VR,
-excedente, MA TPF, gatilhos e status; ver tests/test_fgc_5114.py):
+Estimativa trimestral com os insumos disponíveis, sem comprovação de alocação.
 
 - VR = VR reportado no 4010 a partir de jun/26; senão VR estimado = a4 + c1 + c2.
-- CR = e − a3; PLA = PL. A partir de jun/24, CR e PLA efetivos = máx(trimestre, média
+- CR = e − a3; PLA aproximado pelo PL. A partir de jun/24, CR e PLA efetivos = máx(trimestre, média
   dos 4 trimestres ANTERIORES). A média do CR exige os 4; a do PLA aceita de 1 a 4.
 - Gatilho I: VR > 6·PLA e VR > 0,8·CR. II: VR > 10·PLA. III: VR > AR.
-- Excedente = mín(5·(VR − 0,8·CR), VR − 6·PLA) se gatilho I. Base = excedente de dez/23.
+- Excedente = mín(5·(VR − 0,8·CR), VR − 6·PLA) se gatilho I. Base aproximada por dez/23.
 - MA TPF (i) = máx(excedente − f_n·base, 0) a partir de jun/24; (ii) e (iii) com f'_n.
 """
 from __future__ import annotations
 
 import json
+from math import nan
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -28,7 +28,7 @@ ARQUIVO = Path(__file__).resolve().parents[1] / "data" / "bundled" / "fgc_5114" 
 
 DATA_BASE_INICIAL = "2023-12-31"   # proxy de 30/11/2023 (base do excedente)
 INICIO_MEDIA = "2024-06-30"        # CR e PLA efetivos (art. 9º, §1º)
-INICIO_MA = "2024-06-30"           # MA TPF passa a valer
+INICIO_MA = "2024-06-30"           # primeira estimativa trimestral de MA
 INICIO_4010 = "2026-06-30"         # VR e AR reportados no balancete 4010
 
 CONTAS_IFDATA = {
@@ -105,8 +105,19 @@ def _bruto(passivo: dict, id_if: str, data_base: str) -> Bruto | None:
     x = passivo.get(f"{id_if}|{anomes(data_base)}")
     if x is None:
         return None
-    return Bruto(x.get("a4", 0.0) + x.get("c1", 0.0) + x.get("c2", 0.0),
-                 x.get("e", 0.0) - x.get("a3", 0.0), x.get("pl", 0.0))
+    def saldo(conta):
+        return x[conta] if pd.notna(x.get(conta)) else nan
+    return Bruto(saldo("a4") + saldo("c1") + saldo("c2"), saldo("e") - saldo("a3"), saldo("pl"))
+
+
+def _excedente(vr, cr, pla):
+    if any(pd.isna(v) for v in (vr, cr, pla)):
+        return nan
+    return max(0.0, min(5 * (vr - .8 * cr), vr - 6 * pla))
+
+
+def _maior(*valores):
+    return nan if any(pd.isna(v) for v in valores) else max(valores)
 
 
 def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.DataFrame:
@@ -129,7 +140,9 @@ def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.Da
             continue
         brutos = {t: _bruto(passivo, id_if, t) for t in serie}
         todos = trimestres(DATA_BASE_INICIAL, ultima)
-        base_exc = None
+        # A proxy histórica independe da data de entrada no painel.
+        historico = _bruto(passivo, id_if, DATA_BASE_INICIAL)
+        base_exc = _excedente(historico.vr_calculado, historico.cr, historico.pla) if historico else nan
         for t in serie:
             b = brutos[t]
             if b is None:
@@ -142,29 +155,31 @@ def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.Da
                 janela = [q for q in todos[max(0, i - 4):i] if q in brutos and brutos[q] is not None]
                 if len(janela) == 4:
                     cr_media = sum(brutos[q].cr for q in janela) / 4
-                    cr_ef = max(cr_ef, cr_media)
+                    cr_ef = _maior(cr_ef, cr_media)
                 if janela:
                     pla_media = sum(brutos[q].pla for q in janela) / len(janela)
-                    pla_ef = max(pla_ef, pla_media)
+                    pla_ef = _maior(pla_ef, pla_media)
             rep = r4010.get(f"{id_if}|{anomes(t)}", {}) if t >= INICIO_4010 else {}
             vr_rep, ar = rep.get("vr"), rep.get("ar")
-            vr = vr_rep if vr_rep is not None else b.vr_calculado
-            origem = "reportado" if vr_rep is not None else "estimado"
-            g1 = vr > 6 * pla_ef and vr > .8 * cr_ef
-            g2 = vr > 10 * pla_ef
-            g3 = None if ar is None else vr > ar
-            exc = min(5 * (vr - .8 * cr_ef), vr - 6 * pla_ef) if g1 else 0.0
-            if t == DATA_BASE_INICIAL:
-                base_exc = exc
-            base = base_exc or 0.0
+            vr = vr_rep if pd.notna(vr_rep) else b.vr_calculado
+            origem = "reportado" if pd.notna(vr_rep) else ("estimado" if pd.notna(vr) else None)
+            exc = _excedente(vr, cr_ef, pla_ef)
+            g1 = None if pd.isna(exc) else exc > 0
+            g2 = None if pd.isna(vr) or pd.isna(pla_ef) else vr > 10 * pla_ef
+            g3 = None if pd.isna(vr) or pd.isna(ar) else vr > ar
             fn, fl = f_n(t), f_linha_n(t)
-            ma_i = max(exc - fn * base, 0.0) if t >= INICIO_MA else 0.0
-            ma_ii = fl * (vr - 10 * pla_ef) if g2 else 0.0
-            ma_iii = fl * (vr - ar) if g3 else 0.0
-            ma_5295 = max(ma_i, ma_ii, ma_iii)
+            ma_i = 0.0
+            if t >= INICIO_MA and exc != 0:
+                ma_i = _maior(exc - fn * base_exc, 0.0) if fn else exc
+            ma_ii = fl * _maior(vr - 10 * pla_ef, 0.0) if fl else 0.0
+            ma_iii = fl * _maior(vr - (ar if pd.notna(ar) else nan), 0.0) if fl else 0.0
+            ma_5295 = _maior(ma_i, ma_ii, ma_iii)
             linhas.append({
                 "id_if": id_if, "nome": inst["nome"], "tipo": inst.get("tipo", ""), "data_base": t,
                 "vr": vr, "vr_origem": origem, "vr_estimado": b.vr_calculado, "vr_reportado": vr_rep, "ar": ar,
+                "pla_origem": "PL contábil IF.data (proxy)" if pd.notna(b.pla) else None,
+                "ar_origem": "4010 · 3822000003" if pd.notna(ar) else None,
+                "base_origem": "dez/23 IF.data (proxy de 30/11/2023)" if pd.notna(base_exc) else None,
                 "cr": b.cr, "pla": b.pla, "cr_media": cr_media, "pla_media": pla_media, "janela": len(janela),
                 "cr_efetivo": cr_ef, "pla_efetivo": pla_ef,
                 "vr_pla": vr / pla_ef if pla_ef else None, "vr_cr": vr / cr_ef if cr_ef else None,
@@ -177,12 +192,24 @@ def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.Da
     return pd.DataFrame(linhas)
 
 
-def status(gatilho_i: bool, ma: float, origem: str) -> str:
-    """Status do ranking: só o gatilho I e o MA definem; VR estimado ganha a ressalva."""
-    if not gatilho_i:
-        return "Enquadrado"
-    base = "Desenquadrado" if ma > 0 else "Monitorar"
+def status(gatilho_i: bool | None, ma: float, origem: str | None) -> str:
+    """Estimativa de montante para o cenário, sem inferir cumprimento pela instituição."""
+    if pd.isna(ma):
+        return "N/D"
+    if ma == 0 and not gatilho_i:
+        return "MA zero" if gatilho_i is not None else "N/D"
+    base = "A alocar" if ma > 0 else "Monitorar"
     return base + (" (VR estim.)" if origem == "estimado" else "")
+
+
+def em_bilhoes(valor: float | None) -> str:
+    """Conserva montantes positivos que se perderiam ao arredondar para 0,01 bi."""
+    if pd.isna(valor):
+        return "N/D"
+    if 0 < abs(valor) < 500_000:
+        return "<0,001" if valor > 0 else "−<0,001"
+    casas = 3 if 0 < abs(valor) < 5_000_000 else 2
+    return f"{valor / 1e9:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def data_coleta(insumos: dict) -> date | None:
