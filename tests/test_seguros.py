@@ -45,3 +45,18 @@ def test_nomes_legiveis():
         "Brasilprev Seguros e Previdência"
     assert nome_companhia("BTG PACTUAL VIDA E PREVIDÊNCIA S.A.") == "BTG Pactual Vida e Previdência"
     assert nome_grupo_economico("BBMAPFRE") == "BB Mapfre"
+
+
+def test_margens_conflitantes_nao_duplicam_o_balanco():
+    from io import BytesIO
+    from zipfile import ZipFile
+    import pandas as pd
+    from scripts.build_susep import balanco
+
+    with ZipFile(BytesIO(), "w") as z:
+        z.writestr("SES_Balanco.csv", "coenti;damesano;cmpid;valor;quadro\n05991;201406;518;14894767;23\n")
+        z.writestr("Ses_pl_margem.csv", "coenti;damesano;plajustado;cmr\n05991;201406;0;50\n05991;201406;118224496;50\n")
+        mes = balanco(z, 201401)
+    assert mes.lucro_liquido.tolist() == [14894767]
+    assert pd.isna(mes.pl_ajustado.item())
+    assert mes.cmr.item() == 50

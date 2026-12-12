@@ -135,6 +135,12 @@ def seguros(z: zipfile.ZipFile, desde: int) -> tuple[pd.DataFrame, pd.DataFrame]
     return mercado, cia
 
 
+def conciliar_margens(plm: pd.DataFrame) -> pd.DataFrame:
+    """Preserva por campo os valores em que os registros da mesma competência concordam."""
+    grupos = plm.groupby(["damesano", "coenti"], sort=False)
+    return grupos.first().where(grupos.nunique() == 1).reset_index()
+
+
 def balanco(z: zipfile.ZipFile, desde: int) -> pd.DataFrame:
     partes = []
     leitor = pd.read_csv(z.open(_membro(z, "SES_Balanco.csv")), sep=";", decimal=",",
@@ -161,7 +167,7 @@ def balanco(z: zipfile.ZipFile, desde: int) -> pd.DataFrame:
     plm["coenti"] = plm["coenti"].str.strip()
     keep = [c for c in ["plajustado", "margem", "cmr"] if c in plm]
     plm = plm[plm["damesano"] >= desde][["damesano", "coenti", *keep]].rename(columns={"plajustado": "pl_ajustado"})
-    w = w.merge(plm, on=["damesano", "coenti"], how="left")
+    w = w.merge(conciliar_margens(plm), on=["damesano", "coenti"], how="left", validate="one_to_one")
     num = [c for c in w.columns if c not in ("damesano", "coenti")]
     w[num] = w[num].astype("float32")
     return w
