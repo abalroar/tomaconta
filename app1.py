@@ -4297,25 +4297,6 @@ def _is_variavel_percentual(variavel: str) -> bool:
     return "Basileia" in variavel
 
 
-def _percentual_pode_vir_em_0_100(variavel: Optional[str]) -> bool:
-    if not variavel:
-        return False
-    return any(
-        token in str(variavel)
-        for token in (
-            "Basileia",
-            "Capital Principal",
-            "CET1",
-            "Capital T1",
-            "Capital Nível I",
-            "Capital Nivel I",
-            "Capital Nivel",
-            "Razão de Alavancagem",
-            "Índice de Imobilização",
-        )
-    )
-
-
 def _to_ptbr_decimal(texto: str) -> str:
     if texto is None:
         return ""
@@ -4407,94 +4388,9 @@ def get_axis_format(variavel, serie: Optional[pd.Series] = None):
         return {'tickformat': '.2f', 'ticksuffix': '', 'multiplicador': 1}
 
 
-def _normalizar_percentual_display(serie: pd.Series, variavel: Optional[str] = None) -> pd.Series:
-    serie_num = pd.to_numeric(serie, errors="coerce")
-    if serie_num.empty:
-        return serie_num
-    if _percentual_pode_vir_em_0_100(variavel):
-        serie_valid = serie_num.dropna().abs()
-        if not serie_valid.empty and float(serie_valid.median()) >= 1:
-            return serie_num
-    return serie_num * 100
-
-
-def _normalizar_basileia_display(serie: pd.Series) -> pd.Series:
-    """Converte Basileia de base decimal (0-1) para display (0-100).
-
-    Os dados de Basileia em dados_periodos são normalizados para base
-    decimal (0-1) por _normalizar_indice_para_decimal / recalcular_metricas_derivadas.
-    Para display, usa a mediana da série para detectar a escala de forma
-    robusta (evitando o heurístico per-value ``abs <= 1`` que falha em
-    corner cases como dupla divisão residual).
-
-    - mediana < 1  → série em base decimal  → multiplicar por 100
-    - mediana >= 1 → série já em base 0-100 → manter sem multiplicar
-    """
-    serie_num = pd.to_numeric(serie, errors="coerce")
-    if serie_num.empty:
-        return serie_num
-
-    serie_valid = serie_num.dropna().abs()
-    if serie_valid.empty:
-        return serie_num
-
-    med = float(serie_valid.median())
-
-    if med < 1:
-        # Base decimal (0-1) → converter para 0-100
-        return serie_num * 100
-    else:
-        # Já em 0-100 → manter
-        return serie_num
-
-
-def _normalizar_capital_principal_display(serie: pd.Series) -> pd.Series:
-    """Converte CET1/Capital Principal para display percentual (0-100) de forma robusta.
-
-    Resolve o cenário recorrente de alternância 0.15% vs 15.00% quando há
-    dupla divisão residual por 100 em alguma etapa do pipeline.
-
-    Regras (para séries de capital regulatório):
-    - q95 < 0.03 e med < 0.02  -> provável dupla divisão -> multiplicar por 10.000
-    - med < 1                   -> base decimal normal -> multiplicar por 100
-    - med >= 1                  -> já em 0-100         -> manter
-    """
-    serie_num = pd.to_numeric(serie, errors="coerce")
-    if serie_num.empty:
-        return serie_num
-
-    serie_valid = serie_num.dropna().abs()
-    if serie_valid.empty:
-        return serie_num
-
-    q95 = float(serie_valid.quantile(0.95))
-    med = float(serie_valid.median())
-
-    if q95 < 0.03 and med < 0.02:
-        print(f"[DIAG][PCT][CET1] Reescala 10.000 aplicada: med={med:.6f}, q95={q95:.6f}")
-        return serie_num * 10000
-    if med < 1:
-        return serie_num * 100
-    return serie_num
-
-
 def _normalizar_valor_indicador(valor, variavel: Optional[str]):
-    """Normaliza valor bruto para escala interna consistente antes do display.
-
-    Para variáveis percentuais, converte escala 0-100 para decimal (0-1),
-    preservando valores já em decimal.
-    """
-    if valor is None or pd.isna(valor):
-        return np.nan
-
-    try:
-        valor_num = float(valor)
-    except Exception:
-        return np.nan
-
-    if _is_variavel_percentual(variavel) and _percentual_pode_vir_em_0_100(variavel) and abs(valor_num) > 1:
-        return valor_num / 100
-    return valor_num
+    """A unidade pertence ao produtor do indicador."""
+    return pd.to_numeric(valor, errors="coerce")
 
 
 def _selecionar_valor_delta(df_periodo: pd.DataFrame, instituicao: str, coluna_variavel: str):
@@ -4553,90 +4449,14 @@ _INDICADORES_SOMENTE_ACUM = {
 }
 
 
-def _is_indice_capital_display(variavel: Optional[str]) -> bool:
-    if not variavel:
-        return False
-    return any(
-        token in variavel
-        for token in ("Capital Principal", "CET1")
-    )
-
-
 def _calcular_valores_display(serie: pd.Series, variavel: str, format_info: dict) -> pd.Series:
-    if variavel and "Basileia" in variavel:
-        return _normalizar_basileia_display(serie)
-    if _is_indice_capital_display(variavel):
-        return _normalizar_capital_principal_display(serie)
-    if variavel in {'Carteira de Crédito / PL', 'Carteira de Crédito Bruta / PL', 'Crédito/PL (%)', 'Crédito/PL', 'Ativo/PL'}:
-        return serie * format_info['multiplicador']
-    if _is_variavel_percentual(variavel):
-        return _normalizar_percentual_display(serie, variavel)
-    return serie * format_info['multiplicador']
-
-
-def _inferir_escala_percentual(valor) -> str:
-    try:
-        valor_num = float(valor)
-    except Exception:
-        return "indefinida"
-    if pd.isna(valor_num):
-        return "indefinida"
-    return "0-1" if abs(valor_num) <= 1 else "0-100"
+    """A escala da coluna é independente dos valores e da seleção."""
+    return pd.to_numeric(serie, errors="coerce") * format_info["multiplicador"]
 
 
 def _normalizar_indice_para_decimal(serie: pd.Series) -> pd.Series:
-    """Normaliza índices percentuais (Basileia, CET1, etc.) para base decimal (0-1).
+    return pd.to_numeric(serie, errors="coerce")
 
-    Detecta valores na escala 0-100 (ex.: 15.55 para 15.55%) e converte para 0-1
-    (ex.: 0.1555). Valores já em 0-1 são mantidos. Usa limiar > 1 para detecção
-    (índices de capital regulatório típicos ficam entre 5% e 30%, ou 0.05–0.30).
-    """
-    serie_num = pd.to_numeric(serie, errors="coerce")
-    mask_percentual = serie_num.abs() > 1
-    if mask_percentual.any():
-        serie_num = serie_num.copy()
-        serie_num.loc[mask_percentual] = serie_num.loc[mask_percentual] / 100
-    return serie_num
-
-
-def _ajustar_basileia_para_scatter(df: pd.DataFrame) -> pd.DataFrame:
-    """Ajuste específico da aba Scatter para evitar dupla divisão por 100.
-
-    Regras:
-    - Se vier em 0-100, converte para decimal (0-1).
-    - Se aparentar já ter sido dividido duas vezes (ex.: 0.00165 para 16.5%),
-      reescala para decimal correto multiplicando por 100.
-
-    Observação: ajuste aplicado apenas para o uso da coluna canônica
-    ``Índice de Basileia`` no Scatter.
-    """
-    if df is None or df.empty or "Índice de Basileia" not in df.columns:
-        return df
-
-    df_out = df.copy()
-    serie = pd.to_numeric(df_out["Índice de Basileia"], errors="coerce")
-
-    # 1) Normalização padrão para decimal (0-1)
-    mask_0_100 = serie.abs() > 1
-    if mask_0_100.any():
-        serie = serie.copy()
-        serie.loc[mask_0_100] = serie.loc[mask_0_100] / 100
-
-    # 2) Correção excepcional: provável dupla divisão por 100
-    #    Cenário típico do bug: 0.00165 (deveria 0.165)
-    serie_valid = serie.dropna().abs()
-    if not serie_valid.empty:
-        q95 = float(serie_valid.quantile(0.95))
-        med = float(serie_valid.median())
-        # Se praticamente toda a distribuição está abaixo de 3%,
-        # assume erro de dupla divisão e corrige para base decimal correta.
-        if q95 < 0.03 and med < 0.02:
-            serie = serie * 100
-            print(f"[DIAG][SCATTER][BASILEIA] Reescala aplicada (dupla divisão detectada): med={med:.6f}, q95={q95:.6f}")
-
-    # mantém somente valores positivos plausíveis (sem truncar extremos altos)
-    df_out["Índice de Basileia"] = serie
-    return df_out
 
 def _log_diagnostico_basileia_scatter(
     df_base: pd.DataFrame,
@@ -4663,7 +4483,7 @@ def _log_diagnostico_basileia_scatter(
         row = df_base.loc[mask].iloc[0]
         valor_bruto = row.get(eixo_variavel)
         valor_display = row.get(eixo_display)
-        escala = _inferir_escala_percentual(valor_bruto)
+        escala = "0-1"
         if escala == "0-1":
             transformacao = "display = valor_bruto * 100"
         elif escala == "0-100":
@@ -4685,7 +4505,7 @@ def _log_diagnostico_basileia_scatter(
         row = df_base.loc[mask_controle].iloc[0]
         valor_bruto = row.get(eixo_variavel)
         valor_display = row.get(eixo_display)
-        escala = _inferir_escala_percentual(valor_bruto)
+        escala = "0-1"
         if escala == "0-1":
             transformacao = "display = valor_bruto * 100"
         elif escala == "0-100":
@@ -11647,6 +11467,12 @@ def _gerar_excel_rankings_dados_puros(
     output = BytesIO()
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df_export.to_excel(writer, index=False, sheet_name="ranking")
+        if _is_variavel_percentual(indicador_col):
+            formato = writer.book.add_format({"num_format": "0.00%"})
+            for col in ("Valor", "Média do Grupo", "Diferença vs Média"):
+                if col in df_export:
+                    indice = df_export.columns.get_loc(col)
+                    writer.sheets["ranking"].set_column(indice, indice, 18, formato)
         nota_df = pd.DataFrame(
             {
                 "nota": [
@@ -13371,7 +13197,6 @@ def get_scatter_periodo_df(
             df_periodo = df_base[df_base['Período'].astype(str) == str(periodo)].copy()
 
     df_periodo = _garantir_indice_basileia_coluna(df_periodo)
-    df_periodo = _ajustar_basileia_para_scatter(df_periodo)
     if incluir_metricas_derivadas:
         df_periodo, diag = anexar_metricas_derivadas_periodo(df_periodo, periodo)
     else:
@@ -13523,18 +13348,6 @@ def _precisa_recalcular_metricas_rapido(dados_periodos: dict) -> bool:
             return True
         if {"Carteira de Crédito", "Ativo Total"}.issubset(cols) and "Crédito/Ativo (%)" not in cols:
             return True
-
-        for col_pct in (
-            "Índice de Basileia",
-            "Índice de Basileia Total",
-            "Índice de Imobilização",
-            "Índice de Capital Principal",
-            "Índice de Capital Principal (CET1)",
-        ):
-            if col_pct in cols:
-                serie = pd.to_numeric(df[col_pct], errors='coerce')
-                if (serie.abs() > 1).any():
-                    return True
 
     return False
 

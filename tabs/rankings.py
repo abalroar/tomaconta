@@ -14,6 +14,14 @@ import streamlit as st
 import time
 
 
+def tabela_indicador(dados, indicador, periodos):
+    """O gráfico e a tabela partem da mesma série numérica em unidade de origem."""
+    ordem = dados["Instituição"].dropna().unique()
+    return (dados.pivot_table(index="Instituição", columns="Período", values=indicador,
+                              aggfunc="first", observed=True)
+            .reindex(index=ordem, columns=periodos))
+
+
 def render(api):
     METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA = api["METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA"]
     METRIC_CUSTO_CREDITO = api["METRIC_CUSTO_CREDITO"]
@@ -1399,17 +1407,13 @@ def render(api):
                             _perf_start("rankings_plot_render_multi")
                             st.plotly_chart(fig_resumo, width='stretch', config={'displayModeBar': 'hover', 'displaylogo': False})
                             print(_perf_log("rankings_plot_render_multi"))
-                            tabela_wide = (
-                                df_plot[["Período", "Instituição", "valor_display"]]
-                                .pivot_table(index="Instituição", columns="Período", values="valor_display", aggfunc="first")
-                                .reset_index()
-                            )
+                            tabela_wide = tabela_indicador(df_plot, indicador_col, periodo_resumo).reset_index()
                             colunas_periodo = [c for c in tabela_wide.columns if c != "Instituição"]
                             mapa_colunas = {c: formatar_periodo_mm_yyyy(c) for c in colunas_periodo}
                             tabela_wide = tabela_wide.rename(columns=mapa_colunas)
                             for col_fmt in [c for c in tabela_wide.columns if c != "Instituição"]:
                                 tabela_wide[col_fmt] = tabela_wide[col_fmt].apply(
-                                    lambda v: _formatar_br(v, casas_labels, format_info.get('ticksuffix', ''))
+                                    lambda v: _formatar_valor_ranking(v, indicador_col)
                                 )
                             with st.expander("Dados do gráfico", expanded=False):
                                 st.dataframe(tabela_wide, width="stretch", hide_index=True)
@@ -1648,11 +1652,7 @@ def render(api):
                                 'diff_media': 'Diferença vs Média',
                                 'diff_pct_text': 'Diferença vs Média (%)',
                             })
-                            tabela_wide = (
-                                df_multiperiodo[["Período", "Instituição", "valor_display"]]
-                                .pivot_table(index="Instituição", columns="Período", values="valor_display", aggfunc="first")
-                                .reset_index()
-                            )
+                            tabela_wide = tabela_indicador(df_selecionado, indicador_col, periodo_resumo).reset_index()
                             colunas_periodo = [c for c in tabela_wide.columns if c != "Instituição"]
                             mapa_colunas = {c: formatar_periodo_mm_yyyy(c) for c in colunas_periodo}
                             tabela_wide = tabela_wide.rename(columns=mapa_colunas)
@@ -2249,9 +2249,7 @@ def render(api):
                                     continue
                                 if _is_variavel_percentual(col_real):
                                     df_formatado[label_col] = df_formatado[label_col].apply(
-                                        lambda v: formatar_percentual_br(v * 100, casas=2) if pd.notna(v) and abs(v) <= 1 else (
-                                            formatar_percentual_br(v, casas=2) if pd.notna(v) else "N/D"
-                                        )
+                                        lambda v: formatar_percentual_br(v * 100, casas=2) if pd.notna(v) else "N/D"
                                     )
                                 elif col_real in VARS_MOEDAS:
                                     df_formatado[label_col] = df_formatado[label_col].apply(
