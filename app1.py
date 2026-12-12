@@ -2317,7 +2317,7 @@ def gerar_excel_orgaos_estatutarios(
     data_extracao: str = "",
 ) -> bytes:
     output = io.BytesIO()
-    data_txt = data_extracao or datetime.now().strftime("%d/%m/%Y")
+    data_txt = data_extracao or datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y")
 
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df_export = df_orgaos[["Nome", "Cargo"]].copy() if {"Nome", "Cargo"}.issubset(df_orgaos.columns) else df_orgaos.copy()
