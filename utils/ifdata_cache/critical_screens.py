@@ -926,7 +926,6 @@ def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
     ll_col = "Lucro Líquido Acumulado YTD"
     pl_col = "Patrimônio Líquido"
     if ll_col in out.columns:
-        out["Trace::Lucro Líquido Semestral"] = out.get("Lucro Líquido", out[ll_col])
         out = normalizar_lucro_liquido(out)
 
     if {ll_col, pl_col}.issubset(out.columns):

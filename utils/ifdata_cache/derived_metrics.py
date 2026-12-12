@@ -397,8 +397,11 @@ def normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     if df is None or df.empty or acumulado not in df:
         return df
     out = df.copy()
-    bruto = out["Lucro Líquido"] if "Lucro Líquido" in out else out[acumulado]
-    base = _base_fluxo_semestral(out, bruto)
+    # Nos recortes antigos sem a coluna bruta, guardar a primeira leitura
+    # impede somar junho novamente ao reprocessar o mesmo DataFrame.
+    semestral = "Trace::Lucro Líquido Semestral"
+    out[semestral] = out.get("Lucro Líquido", out.get(semestral, out[acumulado]))
+    base = _base_fluxo_semestral(out, out[semestral])
     mes = base["Mes"]
     anterior = _valor_no_mes(base, mes - 3)
     trimestral = base["Valor"].where(mes.isin([3, 9]), base["Valor"] - anterior)

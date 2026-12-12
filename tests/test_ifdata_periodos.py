@@ -52,3 +52,16 @@ def test_lucro_semestral_sem_junho_do_mesmo_codigo_fica_fora_do_ytd():
     assert pd.isna(resultado.at[2, "ROE Ac. Anualizado (%)"])
     assert resultado.at[2, "Lucro Líquido Trimestral"] == 8
     assert resultado.at[3, "Lucro Líquido Acumulado YTD"] == 24
+
+
+def test_lucro_sem_coluna_bruta_preserva_semestral_em_reprocessamento():
+    principal = pd.DataFrame({
+        "InstituiçãoKey": ["Banco A"] * 3,
+        "Período": ["2/2025", "3/2025", "4/2025"],
+        "Lucro Líquido Acumulado YTD": [100, 40, 70],
+    })
+    primeira = _normalize_principal_metrics(principal)
+    segunda = _normalize_principal_metrics(primeira)
+    assert segunda["Lucro Líquido Acumulado YTD"].tolist() == [100, 140, 170]
+    assert segunda["Trace::Lucro Líquido Semestral"].tolist() == [100, 40, 70]
+    pd.testing.assert_frame_equal(segunda, primeira)
