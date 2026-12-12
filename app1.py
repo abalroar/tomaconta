@@ -4235,21 +4235,17 @@ _BANCOS_DEFAULT_SLUGS = [
 
 
 def _encontrar_bancos_default(bancos_disponiveis: list, slugs=None) -> list:
-    """Encontra bancos nos disponíveis por matching fuzzy de substrings."""
+    """Prioriza nomes completos e exige palavras inteiras para os atalhos."""
     if slugs is None:
         slugs = _BANCOS_DEFAULT_SLUGS
     resultado = []
     for grupo in slugs:
-        encontrado = None
-        for slug in grupo:
-            for banco in bancos_disponiveis:
-                if slug == banco.lower() or slug in banco.lower():
-                    encontrado = banco
-                    break
-            if encontrado:
-                break
-        if encontrado and encontrado not in resultado:
-            resultado.append(encontrado)
+        opcoes = [nome for nome in bancos_disponiveis if nome.casefold() in grupo]
+        if not opcoes:
+            opcoes = [nome for nome in bancos_disponiveis
+                      if any(re.search(rf"(?<!\w){re.escape(slug)}(?!\w)", nome.casefold()) for slug in grupo)]
+        if opcoes and opcoes[0] not in resultado:
+            resultado.append(opcoes[0])
     return resultado
 
 
