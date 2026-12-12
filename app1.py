@@ -7290,10 +7290,8 @@ def _preparar_metricas_extra_peers(
     col_blop_documento = _bloprud_pick_col(cache_bloprudencial, ["DOCUMENTO", "Documento", "doc", "cadoc"])
 
     blop_lookup: dict[tuple[str, str, str], float] = {}
-    blop_lookup_por_mes_conta: dict[tuple[str, str], dict[str, float]] = {}
     blop_lookup_cod: dict[tuple[str, str, str], float] = {}
-    blop_nome_para_codigos: dict[str, set[str]] = {}
-    blop_cod_para_inst_keys: dict[str, set[str]] = {}
+    blop_nome_para_codigos: dict[tuple[str, str], set[str]] = {}
     contas_blop_necessarias = {"1490000004", "1890000006", "3311000002", "3312000001", "3313000000"}
     yyyymm_blop_necessarios = {
         ym for ym in (_periodo_to_yyyymm(p) for p in periodos_ext)
@@ -7345,9 +7343,7 @@ def _preparar_metricas_extra_peers(
         else:
             df_blop["_yyyymm"] = None
 
-        # Mapa de nomes->código usa o conjunto de períodos (não restringir por conta),
-        # para preservar cobertura de bancos menores sem reabrir varredura global.
-        df_blop_map = df_blop[["_inst_norm", "_congl_norm", "_cod_congl"]].copy()
+        df_blop_map = df_blop[["_inst_norm", "_congl_norm", "_cod_congl", "_yyyymm"]].drop_duplicates()
 
         if col_blop_conta:
             contas_num = df_blop[col_blop_conta].astype(str).str.replace(r"\D", "", regex=True)
@@ -7394,7 +7390,6 @@ def _preparar_metricas_extra_peers(
                 val_f = float(val)
                 for inst_variant in _cached_variants(inst_norm):
                     blop_lookup[(yyyymm, inst_variant, conta)] = val_f
-                    blop_lookup_por_mes_conta.setdefault((yyyymm, conta), {}).setdefault(inst_variant, val_f)
 
         ag_congl = (
             df_blop.groupby(["_yyyymm", "_congl_norm", "_conta"], dropna=False)["_saldo"]
@@ -7412,7 +7407,6 @@ def _preparar_metricas_extra_peers(
                 val_f = float(val)
                 for congl_variant in _cached_variants(congl_norm):
                     blop_lookup[(yyyymm, congl_variant, conta)] = val_f
-                    blop_lookup_por_mes_conta.setdefault((yyyymm, conta), {}).setdefault(congl_variant, val_f)
 
         if col_blop_cod_congl:
             ag_cod = (
@@ -7434,20 +7428,16 @@ def _preparar_metricas_extra_peers(
                 cod = str(row[2]).strip().upper()
                 if not cod or cod == "None":
                     continue
-                inst_norm = str(row[0]).strip()
-                if inst_norm and inst_norm != "None":
-                    for inst_variant in _cached_variants(inst_norm):
-                        blop_cod_para_inst_keys.setdefault(cod, set()).add(inst_variant)
                 for nome in (row[0], row[1]):
                     nome_norm = str(nome).strip()
                     if not nome_norm:
                         continue
                     for nome_variant in _cached_variants(nome_norm):
-                        blop_nome_para_codigos.setdefault(nome_variant, set()).add(cod)
+                        blop_nome_para_codigos.setdefault((row[3], nome_variant), set()).add(cod)
 
     _blop_query_cache: dict[tuple[str, str, str], Optional[float]] = {}
     _blop_banco_variants_cache: dict[str, set[str]] = {}
-    _blop_banco_codigos_cache: dict[str, set[str]] = {}
+    _blop_banco_codigos_cache: dict[tuple[str, str], set[str]] = {}
 
     def _blop_get_sum_periodo_conta(banco: str, periodo: str, conta: str) -> Optional[float]:
         query_key = (str(banco), str(periodo), str(conta))
@@ -7466,17 +7456,17 @@ def _preparar_metricas_extra_peers(
             _blop_banco_variants_cache[str(banco)] = banco_variants
 
         # Prioridade: lookup por código estável do conglomerado prudencial.
-        codigos = _blop_banco_codigos_cache.get(str(banco))
+        chave_nome = (str(banco), yyyymm)
+        codigos = _blop_banco_codigos_cache.get(chave_nome)
         if codigos is None:
             codigos = set()
             for variant in banco_variants:
-                codigos.update(blop_nome_para_codigos.get(variant, set()))
-            _blop_banco_codigos_cache[str(banco)] = codigos
-        for cod in codigos:
-            val_cod = blop_lookup_cod.get((yyyymm, cod, conta))
-            if val_cod is not None and not pd.isna(val_cod):
-                _blop_query_cache[query_key] = float(val_cod)
-                return float(val_cod)
+                codigos.update(blop_nome_para_codigos.get((yyyymm, variant), set()))
+            _blop_banco_codigos_cache[chave_nome] = codigos
+        if codigos:
+            valor = blop_lookup_cod.get((yyyymm, next(iter(codigos)), conta)) if len(codigos) == 1 else None
+            _blop_query_cache[query_key] = valor
+            return valor
 
         for variant in banco_variants:
             val = blop_lookup.get((yyyymm, variant, conta))
@@ -7484,32 +7474,7 @@ def _preparar_metricas_extra_peers(
                 _blop_query_cache[query_key] = float(val)
                 return float(val)
 
-        # fallback: compatibilizar por inclusão textual entre variantes e chaves do lookup
-        # já indexadas por (yyyymm, conta) para evitar varredura global.
-        val_fallback = None
-        inst_map = blop_lookup_por_mes_conta.get((yyyymm, str(conta)), {})
-        for inst_key, saldo in inst_map.items():
-            if any(
-                v and (
-                    v == inst_key
-                    or (len(v) >= 4 and f" {v} " in f" {inst_key} ")
-                    or (len(inst_key) >= 4 and f" {inst_key} " in f" {v} ")
-                )
-                for v in banco_variants
-            ):
-                if saldo is None or pd.isna(saldo):
-                    continue
-                val_fallback = float(saldo)
-                break
-
-        val = val_fallback
-        out = None if val is None or pd.isna(val) else float(val)
-        if out is None and banco_variants:
-            print(
-                f"[BLOP_MISS] banco={banco}, periodo={periodo}, conta={conta}, "
-                f"variants={sorted(banco_variants)[:5]}, codigos={sorted(codigos)[:3]}, "
-                f"lookup_keys_sample={len(blop_lookup)}, cod_keys_sample={len(blop_lookup_cod)}"
-            )
+        out = None
         _blop_query_cache[query_key] = out
         return out
 
