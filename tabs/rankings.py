@@ -17,6 +17,19 @@ import time
 REFERENCIA_BASILEIA = 0.105
 
 
+def excel_tabela(tabela, periodo):
+    quadro = tabela.copy()
+    quadro.insert(0, "Período", periodo)
+    buffer = BytesIO()
+    with pd.ExcelWriter(buffer, engine="xlsxwriter") as writer:
+        quadro.to_excel(writer, index=False, sheet_name="ranking_tabela")
+        percentual = writer.book.add_format({"num_format": "0.00%"})
+        for indice, coluna in enumerate(quadro.columns):
+            if coluna.endswith("(%)"):
+                writer.sheets["ranking_tabela"].set_column(indice, indice, 18, percentual)
+    return buffer.getvalue()
+
+
 def dados_capital_excel(quadro):
     """As coordenadas do gráfico estão em pontos percentuais."""
     saida = quadro.rename(columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
@@ -2251,7 +2264,7 @@ def render(api):
                             for label_col, col_real in colunas_tabela.items():
                                 if label_col not in df_formatado.columns:
                                     continue
-                                if _is_variavel_percentual(col_real):
+                                if label_col.endswith("(%)"):
                                     df_formatado[label_col] = df_formatado[label_col].apply(
                                         lambda v: formatar_percentual_br(v * 100, casas=2) if pd.notna(v) else "N/D"
                                     )
@@ -2288,17 +2301,9 @@ def render(api):
                             if bancos_adicionados_set:
                                 st.caption("linhas em *itálico* = instituições adicionadas individualmente (fora do pool).")
 
-                            def _excel_tabela_ranking():
-                                df_export_tab = df_display.copy()
-                                df_export_tab.insert(0, "Período", formatar_periodo_mm_yyyy(periodo_tabela))
-                                buffer_tab = BytesIO()
-                                with pd.ExcelWriter(buffer_tab, engine="xlsxwriter") as writer:
-                                    df_export_tab.to_excel(writer, index=False, sheet_name="ranking_tabela")
-                                return buffer_tab.getvalue()
-
                             _popover_exportar("rankings_tabela", [(
                                 "Excel, tabela",
-                                _excel_tabela_ranking,
+                                lambda: excel_tabela(df_display, formatar_periodo_mm_yyyy(periodo_tabela)),
                                 f"ranking_tabela_{formatar_periodo_mm_yyyy(periodo_tabela).replace('/', '-')}.xlsx",
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             )])
