@@ -132,14 +132,20 @@ def carregar_base() -> pd.DataFrame:
 
 
 def visao(base: pd.DataFrame, modo: str = "revisada") -> pd.DataFrame:
-    """Um valor por (instituição, período, conta): o da safra mais recente (revisada) ou o da primeira (original).
-    Uma conta que aparece em dois relatórios (Ativo Total no 2 e no 4, Lucro Líquido no 1 e no 4) tem o mesmo valor
-    nos dois; a conferência `contas_repetidas` vigia isso."""
+    """Um valor por instituição, período e conta. Capital usa o Relatório 5.
+
+    O Resumo também traz PR e índices, às vezes diferentes dos do quadro de
+    capital. Ele alimenta a conferência separadamente, sem completar lacunas.
+    """
+    chave = ["chave", "periodo", "conta"]
     if base.empty:
-        return pd.DataFrame(columns=["chave", "periodo", "conta", "valor"])
+        return pd.DataFrame(columns=[*chave, "valor", "valor_resumo"])
     b = base.sort_values(["safra"], kind="stable")
     b = b.groupby(["chave", "periodo", "relatorio", "conta"], as_index=False).agg(valor=("valor", "last" if modo == "revisada" else "first"))
-    return b.drop_duplicates(["chave", "periodo", "conta"])[["chave", "periodo", "conta", "valor"]]
+    duplicada = b.conta.isin(["79649", "79662", "79664"])
+    resumo = b.loc[duplicada & b.relatorio.eq("1"), [*chave, "valor"]].rename(columns={"valor": "valor_resumo"})
+    quadro = b.loc[~duplicada | b.relatorio.eq("5"), [*chave, "valor"]].drop_duplicates(chave)
+    return quadro.merge(resumo, how="outer", on=chave, validate="one_to_one")
 
 
 def revisoes(base: pd.DataFrame) -> pd.DataFrame:

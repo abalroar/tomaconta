@@ -151,3 +151,30 @@ def test_baixar_cai_para_o_site_do_ifdata_quando_a_olinda_falha(monkeypatch):
 def test_criterio_do_peer_inclui_cielo_e_fiserv():
     assert {"cielo", "fiserv"} <= set(C.ORDEM)
     assert "conglomerado prudencial próprio" in C.CRITERIO
+
+
+def test_capital_usa_o_relatorio_5_e_explica_a_diferenca_para_o_resumo():
+    from openpyxl import load_workbook
+
+    pr, rwa = 402_864_747.35, 1_526_744_734.30
+    ib_resumo = 0.255096577755396
+    b = pd.DataFrame([
+        dict(chave="sumup", periodo="202603", relatorio=r, conta=c, valor=v, safra="2026-11-15")
+        for r, c, v in [("1", "79649", pr), ("1", "79664", ib_resumo),
+                        ("5", "79649", pr), ("5", "79664", pr / rwa), ("5", "79665", rwa)]
+    ])
+    for base in [b, b.iloc[::-1]]:
+        d = V.Dados(base)
+        assert d.peer.ponto("sumup", "202603")["basileia"] == pytest.approx(pr / rwa)
+        pend = [c for c in d.peer.conferencias() if c["status"] == "diferença"]
+        assert len(pend) == 1 and "Relatório 5" in pend[0]["conferencia"]
+        assert pend[0]["diferenca"] == pytest.approx(pr / rwa - ib_resumo)
+        vista = V.por_instituicao(d, "sumup", blocos=["g_capital"])
+        assert "Relatório 5" in vista.nota
+        xlsx = load_workbook(io.BytesIO(exportar.para_excel(vista)))
+        linha = next(r for r in xlsx.active.values if r[0] == "Índice de Basileia")
+        assert linha[-1] == pytest.approx(pr / rwa)
+        grafico = V.evolucao(d, ["basileia"], ["sumup"]).graficos[0]
+        assert grafico.series[0][1][-1] == pytest.approx(pr / rwa)
+    parcial = b[~(b.relatorio.eq("5") & b.conta.eq("79664"))]
+    assert V.Dados(parcial).peer.ponto("sumup", "202603")["basileia"] is None

@@ -219,8 +219,12 @@ def _fontes(d: V.Dados) -> None:
     if len(pend):
         pend["instituição"] = pend["chave"].map(lambda k: C.INSTITUICOES[k]["nome"])
         pend["data-base"] = pend["periodo"].map(rotulo_mes)
+        pend["diferença"] = [
+            (f"{valor * 100:+.2f} p.p." if nome.startswith("Basileia:") else f"R$ {valor:+.2f}").replace(".", ",")
+            for nome, valor in zip(pend["conferencia"], pend["diferenca"])
+        ]
         st.markdown("A conferir (diferença no próprio IF.data):")
-        st.dataframe(pend[["instituição", "data-base", "conferencia", "diferenca"]], width="stretch", hide_index=True)
+        st.dataframe(pend[["instituição", "data-base", "conferencia", "diferença"]], width="stretch", hide_index=True)
     st.caption("\"sem dado\": a identidade não se aplica porque alguma linha não foi publicada (lacuna da fonte).")
 
     st.markdown("##### Lacunas da fonte")
