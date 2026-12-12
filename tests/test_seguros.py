@@ -60,3 +60,17 @@ def test_margens_conflitantes_nao_duplicam_o_balanco():
     assert mes.lucro_liquido.tolist() == [14894767]
     assert pd.isna(mes.pl_ajustado.item())
     assert mes.cmr.item() == 50
+
+
+def test_lucro_exige_tres_posicoes_validas_e_preserva_zero():
+    import pandas as pd
+    from tabs.seguros import _bi
+
+    meses = [202509, 202512, 202609]
+    balanco = pd.DataFrame({"coenti": ["A"] * 3 + ["B"] * 3, "damesano": meses * 2,
+                            "lucro_liquido": [None, 120, 100, 0, 120, 100]})
+    lucro = S.lucro_12m(balanco, 202609)
+    assert pd.isna(lucro["A"])
+    assert lucro["B"] == 220
+    assert _bi(lucro["A"]) == "N/D"
+    assert _bi(0) == "0,0"

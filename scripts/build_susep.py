@@ -157,7 +157,7 @@ def balanco(z: zipfile.ZipFile, desde: int) -> pd.DataFrame:
     b = b[b["quadro"].isin(QUADROS_VALIDOS)]
     b["coenti"] = b["coenti"].str.strip()
     b["campo"] = b["cmpid"].map(CAMPOS_BALANCO)
-    w = b.pivot_table(index=["damesano", "coenti"], columns="campo", values="valor", aggfunc="sum").reset_index()
+    w = b.groupby(["damesano", "coenti", "campo"])["valor"].sum(min_count=1).unstack("campo").reset_index()
     pt = [c for c in ["pt_seguros", "pt_previdencia", "pt_capitalizacao", "pt_resseguro", "pt_sspe"] if c in w]
     w["pt_total"] = w[pt].sum(axis=1, min_count=1)
 

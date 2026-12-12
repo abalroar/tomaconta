@@ -40,7 +40,7 @@ FONTE = (
 
 
 @st.cache_data(show_spinner=False)
-def _dados(_versao: float) -> dict:
+def _dados(versao: float) -> dict:
     return S.carregar()
 
 
@@ -52,12 +52,12 @@ def _carregar() -> dict | None:
 
 
 def _bi(valor, casas: int = 1) -> str:
-    return "—" if valor is None or pd.isna(valor) else formatar_numero(valor / 1e9, casas)
+    return "N/D" if valor is None or pd.isna(valor) else formatar_numero(valor / 1e9, casas)
 
 
 def _pct(valor, casas: int = 1, sinal: bool = False) -> str:
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     texto = formatar_numero(abs(valor) * 100 if sinal else valor * 100, casas, "%")
     if sinal:
         texto = ("+" if valor > 0 else "−" if valor < 0 else "") + texto
@@ -66,7 +66,7 @@ def _pct(valor, casas: int = 1, sinal: bool = False) -> str:
 
 def _pp(valor) -> str:
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     return ("+" if valor > 0 else "−" if valor < 0 else "") + formatar_numero(abs(valor) * 100, 1, " p.p.")
 
 
