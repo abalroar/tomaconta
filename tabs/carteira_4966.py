@@ -1688,7 +1688,10 @@ def _write_variations_sheet(workbook, model: Carteira4966Model) -> None:
                         number /= 100
                     sheet.write_number(row, col, number, fmt)
             else:
-                sheet.write_string(row, col, str(value), fmt)
+                if name == "Variação" and pd.isna(record["Delta numérico"]):
+                    sheet.write_blank(row, col, None, fmt)
+                else:
+                    sheet.write_string(row, col, str(value), fmt)
     sheet.set_column(0, 0, 52)
     sheet.set_column(1, 3, 15)
     sheet.set_column(4, 8, 22)
@@ -1921,7 +1924,7 @@ def build_carteira_4966_raw_excel(
                         audit_sheet.write(
                             row_index,
                             column_index,
-                            "N/D*",
+                            None,
                             raw_quality_formats[(cell_issue.severity, "missing")],
                         )
                     else:
@@ -2209,7 +2212,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             worksheet.write(
                                 row_index,
                                 column,
-                                "N/D*",
+                                None,
                                 quality_missing_formats[quality_issue.severity],
                             )
                         else:
@@ -2223,7 +2226,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             worksheet.write(
                                 row_index,
                                 column + 1,
-                                "N/D*",
+                                None,
                                 quality_missing_formats[quality_issue.severity],
                             )
                         else:
@@ -2245,7 +2248,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             )
                     else:
                         if cell.primary is None:
-                            worksheet.write(row_index, column, "N/D", missing_fmt)
+                            worksheet.write(row_index, column, None, missing_fmt)
                         else:
                             worksheet.write_number(
                                 row_index,
@@ -2258,7 +2261,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                                 ),
                             )
                         if cell.secondary is None:
-                            worksheet.write(row_index, column + 1, "N/D", missing_fmt)
+                            worksheet.write(row_index, column + 1, None, missing_fmt)
                         else:
                             worksheet.write_number(
                                 row_index,
@@ -2278,9 +2281,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                                 {"author": "Toma Conta"},
                             )
                 elif spec.layout == "currency_span":
-                    value = "N/D*" if cell.primary is None and quality_issue is not None else (
-                        "N/D" if cell.primary is None else cell.primary / 1_000_000
-                    )
+                    value = None if cell.primary is None else cell.primary / 1_000_000
                     if quality_issue is not None:
                         cell_format = (
                             quality_missing_formats[quality_issue.severity]
@@ -2298,9 +2299,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                             {"author": "Toma Conta"},
                         )
                 else:
-                    value = "N/D*" if cell.primary is None and quality_issue is not None else (
-                        "N/D" if cell.primary is None else cell.primary
-                    )
+                    value = cell.primary
                     if quality_issue is not None:
                         cell_format = (
                             quality_missing_formats[quality_issue.severity]
@@ -2333,9 +2332,9 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                     delta_column = column + int(secondary)
                     fmt = delta_formats[delta.tone]
                     if spec.layout == "paired":
-                        worksheet.write_string(row_index, delta_column, delta.display, fmt)
+                        worksheet.write(row_index, delta_column, delta.display if delta.value is not None else None, fmt)
                     else:
-                        worksheet.merge_range(row_index, column, row_index, column + 1, delta.display, fmt)
+                        worksheet.merge_range(row_index, column, row_index, column + 1, delta.display if delta.value is not None else None, fmt)
                     worksheet.write_comment(row_index, delta_column, (
                         f"QoQ vs {format_period_label(delta.reference_period or 'N/D')}; "
                         f"atual: {delta.current}; referência: {delta.reference}; "
@@ -2414,7 +2413,7 @@ def build_carteira_4966_excel(model: Carteira4966Model) -> bytes:
                     alert_number,
                 )
             if issue.ratio is None:
-                alerts.write(row, 5, "N/D", alert_text)
+                alerts.write_blank(row, 5, None, alert_percent)
             else:
                 alerts.write_number(row, 5, issue.ratio, alert_percent)
             alerts.write(row, 6, quality_issue_message(issue), alert_text)

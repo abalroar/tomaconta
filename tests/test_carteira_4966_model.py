@@ -246,8 +246,8 @@ def test_paired_quality_issue_marks_both_subcells_in_html_and_visual_excel():
     row_number = labels["Vencidos acima de 90 dias (conceito de arrasto)"]
     primary = sheet.cell(row=row_number, column=4)
     secondary = sheet.cell(row=row_number, column=5)
-    assert primary.value == "N/D*"
-    assert secondary.value == "N/D*"
+    assert primary.value is None
+    assert secondary.value is None
     assert primary.comment is not None
     assert secondary.comment is not None
     assert primary.fill.patternType == "solid"
@@ -385,8 +385,8 @@ def test_missing_or_incomplete_expected_loss_is_nd_star_with_diagnostic(ativo_ca
     sheet = workbook["Modelo 4966"]
     pdd_cell = _excel_value_cell(sheet, "PDD (Perda Esperada)")
     ratio_cell = _excel_value_cell(sheet, "PDD / Carteira Total (%)")
-    assert pdd_cell.value == "N/D*"
-    assert ratio_cell.value == "N/D*"
+    assert pdd_cell.value is None
+    assert ratio_cell.value is None
     assert pdd_cell.comment is not None
     assert ratio_cell.comment is not None
     assert "Alertas qualidade" in workbook.sheetnames
@@ -486,7 +486,7 @@ def test_unavailable_ratio_denominator_is_nd_star_with_warning(
         data_only=True,
     )
     ratio_cell = _excel_value_cell(workbook["Modelo 4966"], row_label)
-    assert ratio_cell.value == "N/D*"
+    assert ratio_cell.value is None
     assert ratio_cell.comment is not None
     assert any(
         token in ratio_cell.comment.text.lower()
@@ -808,3 +808,15 @@ def test_base_comum_invalida_nao_e_trocada_em_silencio():
     assert issue.code == "invalid_base_period"
     assert "Mar/26" in quality_issue_message(issue)
     assert modelo.cells["delinquency"]["4/2025"].secondary == pytest.approx(30 / 270)
+
+
+def test_excel_vazio_dos_ausentes_inclui_variacao_e_status():
+    carteira = _carteira_frame()
+    modelo = build_carteira_4966_model(carteira, None, ["2/2025"])
+    for payload in [build_carteira_4966_excel(modelo), build_carteira_4966_raw_excel(modelo, carteira)]:
+        workbook = openpyxl.load_workbook(BytesIO(payload))
+        alertas = workbook["Alertas qualidade"]
+        assert "N/D" not in {c.value for row in alertas for c in row}
+        linha = next(r for r in workbook["Variações"] if r[0].value == "PDD (Perda Esperada)")
+        assert linha[6].value is None and linha[8].value is None
+        assert linha[11].value == "Dado N/D"
