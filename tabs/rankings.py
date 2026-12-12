@@ -27,6 +27,14 @@ def dados_capital_excel(quadro):
     return saida
 
 
+def ordenar_comparacao(dados, periodo_base, indicador, crescente):
+    base = dados.loc[dados["Período"].eq(periodo_base)]
+    nomes = base.sort_values(indicador, ascending=crescente, kind="stable")["Instituição"]
+    ordem = pd.concat([nomes, dados["Instituição"]]).dropna().drop_duplicates()
+    categorias = pd.Categorical(dados["Instituição"], categories=ordem, ordered=True)
+    return dados.assign(Instituição=categorias).sort_values(["Instituição", "Período"])
+
+
 def tabela_indicador(dados, indicador, periodos):
     """O gráfico e a tabela partem da mesma série numérica em unidade de origem."""
     ordem = dados["Instituição"].dropna().unique()
@@ -955,21 +963,8 @@ def render(api):
                                 )
                             comparar_periodos_basileia = len(periodo_resumo) > 1
                             if comparar_periodos_basileia:
-                                ordem_base = (
-                                    df_selecionado_cap[df_selecionado_cap["Período"] == periodo_resumo_base]
-                                    .sort_values(
-                                        "Índice de Basileia Total (%)",
-                                        ascending=ordenar_asc
-                                    )["Instituição"]
-                                    .tolist()
-                                )
-                                if not ordem_base and bancos_selecionados:
-                                    ordem_base = bancos_selecionados
-                                if ordem_base:
-                                    df_selecionado_cap["Instituição"] = pd.Categorical(
-                                        df_selecionado_cap["Instituição"], categories=ordem_base, ordered=True
-                                    )
-                                    df_selecionado_cap = df_selecionado_cap.sort_values(["Instituição", "Período"])
+                                df_selecionado_cap = ordenar_comparacao(
+                                    df_selecionado_cap, periodo_resumo_base, total_capital, ordenar_asc)
                             else:
                                 if modo_ordenacao == "Ordenar por valor":
                                     df_selecionado_cap = df_selecionado_cap.sort_values(
@@ -1362,15 +1357,8 @@ def render(api):
                         )
 
                         if len(periodo_resumo) > 1:
-                            df_plot = df_multiperiodo.copy()
-                            ordem_base = (
-                                df_plot[df_plot["Período"] == periodo_resumo_base]
-                                .sort_values("valor_display", ascending=(direcao_top == "Menor → Maior"))["Instituição"]
-                                .tolist()
-                            )
-                            if ordem_base:
-                                df_plot["Instituição"] = pd.Categorical(df_plot["Instituição"], categories=ordem_base, ordered=True)
-                                df_plot = df_plot.sort_values(["Instituição", "Período"])
+                            df_plot = ordenar_comparacao(
+                                df_multiperiodo, periodo_resumo_base, indicador_col, direcao_top == "Menor → Maior")
 
                             fig_resumo = go.Figure()
                             medias_periodo: list[dict[str, object]] = []
