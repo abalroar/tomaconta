@@ -7509,7 +7509,6 @@ def _preparar_metricas_extra_peers(
         if banco_variants is None:
             banco_variants = _bloprud_name_variants(banco)
             _blop_banco_variants_cache[str(banco)] = banco_variants
-        diag_alvo = (yyyymm == "202509" and str(conta) == "3313000000")
 
         # Prioridade: lookup por código estável do conglomerado prudencial.
         codigos = _blop_banco_codigos_cache.get(str(banco))
@@ -7521,44 +7520,12 @@ def _preparar_metricas_extra_peers(
         for cod in codigos:
             val_cod = blop_lookup_cod.get((yyyymm, cod, conta))
             if val_cod is not None and not pd.isna(val_cod):
-                if diag_alvo:
-                    inst_keys = sorted(blop_cod_para_inst_keys.get(cod, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "COD_CONGL",
-                            "cod_congl": cod,
-                            "inst_key": inst_keys[0] if inst_keys else "",
-                            "inst_keys_count": len(inst_keys),
-                            "saldo_bruto": float(val_cod),
-                        },
-                    )
                 _blop_query_cache[query_key] = float(val_cod)
                 return float(val_cod)
 
         for variant in banco_variants:
             val = blop_lookup.get((yyyymm, variant, conta))
             if val is not None and not pd.isna(val):
-                if diag_alvo:
-                    cods_variant = sorted(blop_nome_para_codigos.get(variant, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "NOME_EXATO",
-                            "cod_congl": cods_variant[0] if cods_variant else "",
-                            "inst_key": variant,
-                            "inst_keys_count": 1,
-                            "saldo_bruto": float(val),
-                        },
-                    )
                 _blop_query_cache[query_key] = float(val)
                 return float(val)
 
@@ -7578,22 +7545,6 @@ def _preparar_metricas_extra_peers(
                 if saldo is None or pd.isna(saldo):
                     continue
                 val_fallback = float(saldo)
-                if diag_alvo:
-                    cods_inst = sorted(blop_nome_para_codigos.get(inst_key, set()))
-                    print(
-                        "[DIAG][PE_EST3][BLOP_MATCH]",
-                        {
-                            "banco": banco,
-                            "periodo": periodo,
-                            "yyyymm": yyyymm,
-                            "conta": conta,
-                            "caminho": "FALLBACK_TEXTUAL",
-                            "cod_congl": cods_inst[0] if cods_inst else "",
-                            "inst_key": inst_key,
-                            "inst_keys_count": 1,
-                            "saldo_bruto": float(saldo),
-                        },
-                    )
                 break
 
         val = val_fallback
@@ -10288,6 +10239,14 @@ def _audit_deltas_snapshot(
     return anomalias
 
 
+def _instrucao_cache_snapshot(periodo):
+    fim = referencia(periodo)
+    if not fim:
+        return "1. Verifique a competência selecionada antes de atualizar a base."
+    return ("1. Rode `python tools/update_caches_cli.py --all --ano-inicial 2015 --mes-inicial 03 "
+            f"--ano-final {fim[:4]} --mes-final {fim[4:]} --mensal-inicio 201503 --mensal-fim {fim}`.")
+
+
 def pagina_snapshot():
     st.markdown(_SNAPSHOT_V2_CSS, unsafe_allow_html=True)
 
@@ -10833,7 +10792,7 @@ def pagina_snapshot():
             st.markdown(
                 "\n".join(
                     [
-                        "1. Rode `python tools/update_caches_cli.py --all --ano-inicial 2015 --mes-inicial 03 --ano-final 2025 --mes-final 09 --mensal-inicio 201503 --mensal-fim 202509`.",
+                        _instrucao_cache_snapshot(periodo_atual),
                         "2. Verifique se o processo concluiu a materialização de `critical_screens` sem erro.",
                         "3. Se apenas o BLOPRUDENCIAL faltar, confira se o conglomerado existe com nome oficial equivalente no arquivo mensal.",
                         "",
