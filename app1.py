@@ -655,6 +655,22 @@ build_taxas_juros_display_frame = getattr(
     lambda df: df.copy() if isinstance(df, pd.DataFrame) else pd.DataFrame(),
 )
 
+def _buscar_taxa_instituicao(buscar, instituicao, parametros):
+    from inspect import signature
+    try:
+        signature(buscar).bind(instituicao=instituicao, **parametros)
+    except TypeError:
+        # Versão antiga do extrator, sem o argumento instituicao.
+        signature(buscar).bind(**parametros)
+        quadro, meta = buscar(**parametros)
+        if "Instituição Financeira" not in quadro and not quadro.empty:
+            raise ValueError("Taxas sem identificação da instituição")
+        if not quadro.empty:
+            quadro = quadro[quadro["Instituição Financeira"] == instituicao].copy()
+        return quadro, {**meta, "rows_returned": len(quadro)}
+    return buscar(instituicao=instituicao, **parametros)
+
+
 if hasattr(taxas_juros_module, "fetch_taxas_juros_for_institutions"):
     fetch_taxas_juros_for_institutions = taxas_juros_module.fetch_taxas_juros_for_institutions
 else:
@@ -680,35 +696,12 @@ else:
         per_institution = []
 
         for instituicao in instituicoes:
-            try:
-                df_inst, meta_inst = fetch_taxas_juros_scoped(
-                    data_inicio=data_inicio,
-                    data_fim=data_fim,
-                    segmento=segmento,
-                    modalidade=modalidade,
-                    instituicao=instituicao,
-                    select_fields=select_fields,
-                    page_size=page_size,
-                    max_pages=max_pages_per_institution,
-                    timeout=timeout,
-                )
-            except TypeError:
-                df_inst, meta_inst = fetch_taxas_juros_scoped(
-                    data_inicio=data_inicio,
-                    data_fim=data_fim,
-                    segmento=segmento,
-                    modalidade=modalidade,
-                    select_fields=select_fields,
-                    page_size=page_size,
-                    max_pages=max_pages_per_institution,
-                    timeout=timeout,
-                )
-                if not df_inst.empty and 'Instituição Financeira' in df_inst.columns:
-                    df_inst = df_inst[df_inst['Instituição Financeira'] == instituicao].copy()
-                    meta_inst = {
-                        **meta_inst,
-                        "rows_returned": int(len(df_inst)),
-                    }
+            df_inst, meta_inst = _buscar_taxa_instituicao(
+                fetch_taxas_juros_scoped, instituicao,
+                dict(data_inicio=data_inicio, data_fim=data_fim, segmento=segmento,
+                     modalidade=modalidade, select_fields=select_fields, page_size=page_size,
+                     max_pages=max_pages_per_institution, timeout=timeout),
+            )
             if not df_inst.empty:
                 frames.append(df_inst)
 
