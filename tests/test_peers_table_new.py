@@ -50,6 +50,9 @@ def test_delta_baseline_units_rounding_and_ytd_guard():
 def test_every_percentage_metric_uses_subtraction_in_the_declared_unit(metric):
     for mode in ("quarter", "year"):
         assert metric.delta_unit == "p.p."
+        if metric.ytd and mode == "quarter":
+            assert delta(.0225, .0218, metric, mode) == (None, "YTD: janelas diferentes")
+            continue
         assert delta(.0225,.0218,metric,mode) == ("up", "↑ +0,07 p.p.")
         assert delta(.1477,.1518,metric,mode) == ("down", "↓ −0,41 p.p.")
         assert delta(1.8741,1.9354,metric,mode) == ("down", "↓ −6,13 p.p.")
@@ -121,7 +124,7 @@ def test_economic_case_has_expected_operation_precision_and_credit_interpretatio
 
 @pytest.mark.parametrize("key", [key for key in ECONOMIC_DELTA_CASES if BY_KEY[key].unit == "%"])
 def test_zero_percent_reference_is_valid_for_subtraction_and_does_not_mean_missing(key):
-    direction, display = delta(.0225, 0, BY_KEY[key], "quarter")
+    direction, display = delta(.0225, 0, BY_KEY[key], "year")
     assert direction == "up"
     assert display == "↑ +2,25 p.p."
 

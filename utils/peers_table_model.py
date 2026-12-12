@@ -108,7 +108,7 @@ def _catalog():
                 volume = _META["Inadimplência"]
                 result.append(Metric("Inadimplência", volume[0], section, *volume[1:],
                                      get_help_text("Inadimplência", context="Peers")))
-            result.append(Metric(key, label, section, unit, formula, source, note, key == "Lucro Líquido Acumulado"))
+            result.append(Metric(key, label, section, unit, formula, source, note, key in {"Lucro Líquido Acumulado", "ROE Acumulado YTD (%)"}))
             if key == "Inadimplência / Carteira Total":
                 result.append(Metric(
                     "PDD / Inadimplência (arrasto)", "PDD / vencidos >90 dias (arrasto)", section, "%",
@@ -304,7 +304,7 @@ def build_query(df, banks, periods, metrics, values, statuses, *, base, cache_to
                     elif key not in INDIVIDUAL_METRICS and key not in {"Ativo Total / PL", "Carteira de Crédito* / PL"}:
                         value, old = None, None
                         reason = "Indicador não disponível no cache de demonstrações individuais"
-                if metric.ytd or key == "ROE Acumulado YTD (%)":
+                if metric.ytd:
                     def comparable_ytd(r, period):
                         if not r or not period:
                             return False
