@@ -5887,18 +5887,8 @@ def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     return _ifdata_derived_metrics.normalizar_lucro_liquido(df)
 
 
-def _identidade_roe(df):
-    nome = "nome:" + df["Instituição"].astype("string").str.strip()
-    if "CodInst" not in df:
-        return nome
-    codigo = df["CodInst"].astype("string").str.strip().replace("", pd.NA)
-    return ("codigo:" + codigo).fillna(nome)
-
-
 def _pl_abertura_roe(atual, dezembro):
-    pl = pd.to_numeric(dezembro["Patrimônio Líquido"], errors="coerce")
-    pl = pl.set_axis(_identidade_roe(dezembro))
-    return _identidade_roe(atual).map(pl[~pl.index.duplicated(keep=False)])
+    return _ifdata_derived_metrics.pl_abertura_roe(atual, dezembro)
 
 
 def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
@@ -5908,12 +5898,7 @@ def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
     base["Ano"] = datas.ano
     base["Tri"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
     base["pl_db"] = pd.to_numeric(df["Patrimônio Líquido"], errors="coerce")
-    base["identidade"] = _identidade_roe(df)
-    dezembro = base.loc[base.Tri.eq(4)].dropna(subset=["identidade"])
-    dezembro = dezembro.drop_duplicates(["identidade", "Ano"], keep=False)
-    abertura = dezembro.set_index(["identidade", "Ano"])["pl_db"]
-    chaves = pd.MultiIndex.from_arrays([base["identidade"], base.Ano - 1])
-    base["pl_dez_ant"] = abertura.reindex(chaves).to_numpy()
+    base["pl_dez_ant"] = _ifdata_derived_metrics.pl_abertura_roe(df)
     return base
 
 
