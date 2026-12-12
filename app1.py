@@ -2342,7 +2342,7 @@ def _filtrar_instituicoes_cdsfn(df_instituicoes: pd.DataFrame, termo: str) -> pd
 def _formatar_valor_cdsfn(valor) -> str:
     valor_num = pd.to_numeric(valor, errors="coerce")
     if pd.isna(valor_num):
-        return "—"
+        return "N/D"
     casas = 0 if float(valor_num).is_integer() else 2
     return formatar_numero_br(float(valor_num), casas=casas)
 
@@ -4564,14 +4564,14 @@ def _formatar_valor_peers(valor, format_key: str, coluna_origem: Optional[str] =
 def _fmt_tooltip_mm(valor) -> str:
     """Formata valor numérico em pt-BR com escala monetária automática para tooltip."""
     if valor is None:
-        return "N/A"
+        return "N/D"
     try:
         v = float(valor)
         if pd.isna(v):
-            return "N/A"
+            return "N/D"
         return _formatar_monetario_br_inteligente(v, decimais=2, usar_sufixo_mm_maiusculo=True)
     except Exception:
-        return "N/A"
+        return "N/D"
 
 
 def _tooltip_ll_peers(df, banco, periodo, coluna, valor):
@@ -4613,7 +4613,7 @@ def _tooltip_ratio_peers(label, valor_num, valor_den, valor_ratio):
         else:
             lines.append(f"= {_formatar_percentual(float(valor_ratio), decimais=PEERS_PERCENT_DECIMALS.get(label, 2))}")
     else:
-        lines.append("= N/A")
+        lines.append("= N/D")
     return "\n".join(lines)
 
 
@@ -5931,11 +5931,11 @@ def _recalcular_roe_trimestral_df(df: pd.DataFrame) -> pd.DataFrame:
 def _formatar_ptbr_memoria_roe(valor, tipo: str = "monetario") -> str:
     """Formata valores da memória de cálculo em padrão pt-BR."""
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     try:
         valor_f = float(valor)
     except Exception:
-        return "—"
+        return "N/D"
 
     if tipo == "percentual":
         base = f"{valor_f * 100:,.2f}%"
@@ -6481,7 +6481,7 @@ def _scatter_colunas_preparadas(colunas_base: Sequence[str]) -> list[str]:
 
 def _format_scatter_label_value(valor, format_info: dict, usar_mm_numeral: bool = False) -> str:
     if valor is None or pd.isna(valor):
-        return "N/A"
+        return "N/D"
     tickformat = format_info.get('tickformat', '.2f')
     tickprefix = format_info.get('tickprefix', '')
     ticksuffix = format_info.get('ticksuffix', '')
@@ -8419,9 +8419,9 @@ def _montar_tabela_peers(
                             if valor is not None and not pd.isna(valor):
                                 tip = f"{label}: {_formatar_percentual(float(valor), decimais=2)}"
                             else:
-                                tip = f"{label}: N/A"
+                                tip = f"{label}: N/D"
                         else:
-                            tip = f"{label}: {_fmt_tooltip_mm(valor)}" if valor is not None else ""
+                            tip = f"{label}: {_fmt_tooltip_mm(valor)}"
                     elif label == "Ativo Total / PL":
                         valor_ativo = _lk_main_get(banco, periodo, coluna_ativo)
                         valor_pl = _lk_main_get(banco, periodo, coluna_pl)
@@ -8446,7 +8446,7 @@ def _montar_tabela_peers(
                                 except Exception:
                                     tip = ""
                             else:
-                                tip = f"{coluna}: {_fmt_tooltip_mm(valor)}" if valor is not None else ""
+                                tip = f"{coluna}: {_fmt_tooltip_mm(valor)}"
                     valores[chave] = valor
                     tooltips[chave] = tip
 
