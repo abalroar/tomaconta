@@ -116,8 +116,14 @@ def test_camada_curada_cobre_os_periodos_oferecidos_pela_aba():
     assert not ausentes, f"períodos sem cobertura na camada curada: {ausentes}"
 
 
-def test_artefatos_publicados_chegam_ate_jun26():
-    """Trava a cobertura de Jun-26 e preserva Mar-26 nos artefatos versionados."""
+def test_artefatos_publicados_cobrem_3t26_e_seguem_o_manifesto():
+    """A tela acompanha a última competência publicada e preserva os trimestres anteriores."""
+    from pathlib import Path
+
+    from utils.ifdata_cache.diagnostics import normalize_period_reference
+
+    manifesto = json.loads(Path("data/cache/manifest.json").read_text(encoding="utf-8"))
+    alvo = manifesto["expected_periods"]["quarterly"]
     for caminho in (
         "data/bundled/principal/dados.parquet",
         "data/bundled/critical_screens/dados.parquet",
@@ -128,7 +134,9 @@ def test_artefatos_publicados_chegam_ate_jun26():
         }
         assert "1/2026" in periodos, f"{caminho} não cobre 1/2026 (Mar-26)"
         assert "2/2026" in periodos, f"{caminho} não cobre 2/2026 (Jun-26)"
-        assert app1._periodo_mais_recente(sorted(periodos)) == "2/2026"
+        assert "3/2026" in periodos, f"{caminho} não cobre 3/2026 (Set-26)"
+        ultimo = app1._periodo_mais_recente(sorted(periodos))
+        assert normalize_period_reference(ultimo) == alvo
 
 
 # ------------------------------------------------ artefato bundled imutável

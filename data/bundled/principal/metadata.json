@@ -1,7 +1,10 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:25:56.059101",
+  "publication_id": "tomaconta-3t26-20261212-v1",
+  "release_tag": "v1.1-cache",
+  "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
+  "timestamp_salvamento": "2026-12-12T19:52:33.943073",
   "fonte": "ifdata_web",
-  "total_registros": 63459,
+  "total_registros": 64847,
   "colunas": [
     "Instituição",
     "Período",
@@ -62,6 +65,7 @@
     "3/2023",
     "3/2024",
     "3/2025",
+    "3/2026",
     "4/2015",
     "4/2016",
     "4/2017",
@@ -74,49 +78,64 @@
     "4/2024",
     "4/2025"
   ],
-  "total_periodos": 46,
+  "total_periodos": 47,
   "extra": {
-    "operacao": "Salvamento final: 06/2026 até 06/2026",
     "ifdata_web": {
-      "periodo": "202606",
+      "periodo": "202609",
       "source": "https://www3.bcb.gov.br/ifdata/",
       "files": {
+        "cadastro202609_1005.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fcadastro202609_1005.json",
+          "sha256": "e3fbecb8b22bc83f2c146df84f56419b56b232e6e6f322ab69670138888de590",
+          "bytes": 795624
+        },
+        "cadastro202609_1006.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fcadastro202609_1006.json",
+          "sha256": "618c754cbe1dfec8bb17d21546d903418ac34b4d584bf325a045ef89869f09bd",
+          "bytes": 880084
+        },
+        "cadastro202609_1009.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fcadastro202609_1009.json",
+          "sha256": "bf8b356aab003e299d57778f05e11615fb38fc6ca48a5550697b0106f7d704bf",
+          "bytes": 752858
+        },
+        "dados202609_1.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fdados202609_1.json",
+          "sha256": "bec7d7f29fa2466439f265e084319d8beedd7007ff697f4428f81767d2d6367f",
+          "bytes": 16302483
+        },
+        "dados202609_3.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fdados202609_3.json",
+          "sha256": "8e59f8fbf1c1e374b8527e608546e40609db514f56e4adcba8416c213d57b1f4",
+          "bytes": 5728429
+        },
+        "dados202609_5.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Fdados202609_5.json",
+          "sha256": "021bd36d9bd4d1f5a7b87ff74e93cb27976a58b106b89ed88786a77a01abfd14",
+          "bytes": 1107094
+        },
+        "info202609.json": {
+          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202609%2Finfo202609.json",
+          "sha256": "68515d178e32af3727d34b50e7f12353ead5031234473f4c3851f15fe2483987",
+          "bytes": 188698
+        },
         "relatorios2025a2030.json": {
           "url": "https://www3.bcb.gov.br/ifdata/rest/relatorios2025a2030",
-          "sha256": "27e8cfa788db41ccfefdaab35e6494e4dd0719f4ffdc76e4d8aa3bc95483cdb1",
-          "bytes": 3056883
-        },
-        "info202606.json": {
-          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202606%2Finfo202606.json",
-          "sha256": "7493e647feff953cb74c45a1d45b823c4660717e750879e3475923fd4a142098",
-          "bytes": 188694
-        },
-        "cadastro202606_1009.json": {
-          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202606%2Fcadastro202606_1009.json",
-          "sha256": "16894c0d6a6ddb6ec62df8c79de3ff2db91edd5c3d03ea3661551c9f32653a52",
-          "bytes": 742446
-        },
-        "cadastro202606_1006.json": {
-          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202606%2Fcadastro202606_1006.json",
-          "sha256": "65c4f70679aae9fb0866b50f930466d850383deb4df67f6a4c4b3ed9ed126e69",
-          "bytes": 867692
-        },
-        "dados202606_1.json": {
-          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202606%2Fdados202606_1.json",
-          "sha256": "bb7e68afe8464c023fb453748ea4d3009c0c7af828328483ac98f9ae36edf8e6",
-          "bytes": 15662001
-        },
-        "dados202606_5.json": {
-          "url": "https://www3.bcb.gov.br/ifdata/rest/arquivos?nomeArquivo=ifdata_2025_2030%2F%2F202606%2Fdados202606_5.json",
-          "sha256": "a2b28dff2b82883135326c74a8bcb477b5937379da8b17a8d964c0934c07c3ad",
-          "bytes": 1073613
+          "sha256": "097a1c175a50ce8d7491c2d880ecb1dfe9b881818eede848b01c355398129a85",
+          "bytes": 1924851
         }
       },
-      "registros_periodo": 1398,
-      "unidade": "R$; razões em decimal"
-    }
+      "unidade": "R$; razões em decimal",
+      "registros_periodo": 1388
+    },
+    "operacao": "Inclusão de 3/2026"
   },
-  "publication_id": "tomaconta-jun26-20260911-v1",
-  "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
-  "release_tag": "v1.1-cache"
+  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "integridade": {
+    "versao": 1,
+    "geracao": "e7219cbaa0374d73b4c4de36fbd32f56",
+    "arquivo_dados": "dados.parquet",
+    "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
+    "tamanho_bytes": 5808952
+  }
 }

@@ -1296,6 +1296,140 @@ stone,C0084686,202606,5,134460,RWAcva (g5),56825310.75,2026-11-15
 stone,C0084686,202606,5,134461,RWAsp (i),11592760769.31,2026-11-15
 stone,C0084686,202606,5,138232,RWA para Risco de Crédito (f),5996210634.03,2026-11-15
 stone,C0084686,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+stone,C0084686,202609,1,16,Número de Agências,5.0,2026-12-12
+stone,C0084686,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+stone,C0084686,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),2681900029.31,2026-12-12
+stone,C0084686,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+stone,C0084686,202609,1,79664,Índice de Basileia,0.136732757181631,2026-12-12
+stone,C0084686,202609,1,140200,Títulos e Valores Mobiliários,40454977.6,2026-12-12
+stone,C0084686,202609,1,140220,Ativo Total,55900345646.79,2026-12-12
+stone,C0084686,202609,1,140239,Captações,23411092537.57,2026-12-12
+stone,C0084686,202609,1,140244,Passivo Exigível,45130843237.16,2026-12-12
+stone,C0084686,202609,1,140246,Patrimônio Líquido,10769502409.63,2026-12-12
+stone,C0084686,202609,1,141870,Lucro Líquido,618977553.47,2026-12-12
+stone,C0084686,202609,1,141873,Carteira de Crédito,3325798843.25,2026-12-12
+stone,C0084686,202609,2,140198,Disponibilidades (a),1627056684.89,2026-12-12
+stone,C0084686,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),1490970.96,2026-12-12
+stone,C0084686,202609,2,140200,Títulos e Valores Mobiliários (c),40454977.6,2026-12-12
+stone,C0084686,202609,2,140201,Valor Contábil Bruto (e1),3707661655.44,2026-12-12
+stone,C0084686,202609,2,140202,Perda Esperada (e2),-732162903.74,2026-12-12
+stone,C0084686,202609,2,140203,Hedge de Valor Justo (e3),0.0,2026-12-12
+stone,C0084686,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+stone,C0084686,202609,2,140205,Operações de Crédito (e),2975498751.7,2026-12-12
+stone,C0084686,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+stone,C0084686,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+stone,C0084686,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+stone,C0084686,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+stone,C0084686,202609,2,140212,Valor Contábil Bruto (g1),0.0,2026-12-12
+stone,C0084686,202609,2,140213,Perda Esperada (g2),0.0,2026-12-12
+stone,C0084686,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+stone,C0084686,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+stone,C0084686,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),0.0,2026-12-12
+stone,C0084686,202609,2,140218,Outros Ativos Realizáveis (i),49281155287.66,2026-12-12
+stone,C0084686,202609,2,140219,Ativo Permanente (j),1616280870.12,2026-12-12
+stone,C0084686,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),55900345646.79,2026-12-12
+stone,C0084686,202609,2,141612,Instrumentos Derivativos (d),8108012.31,2026-12-12
+stone,C0084686,202609,2,145831,Valor Contábil Bruto (h1),382894585.45,2026-12-12
+stone,C0084686,202609,2,145832,Perda Esperada (h2),-32594493.9,2026-12-12
+stone,C0084686,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),350300091.55,2026-12-12
+stone,C0084686,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+stone,C0084686,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+stone,C0084686,202609,3,140224,Depósitos Interfinanceiros (a3),1094803668.66,2026-12-12
+stone,C0084686,202609,3,140225,Depósitos a Prazo (a4),11424667254.93,2026-12-12
+stone,C0084686,202609,3,140226,Conta de Pagamento Pré-Paga (a5),334595465.16,2026-12-12
+stone,C0084686,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+stone,C0084686,202609,3,140228,Depósitos (a),12854066388.75,2026-12-12
+stone,C0084686,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+stone,C0084686,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+stone,C0084686,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+stone,C0084686,202609,3,140233,Letras Financeiras (c3),6624821402.37,2026-12-12
+stone,C0084686,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),1077356148.43,2026-12-12
+stone,C0084686,202609,3,140235,Demais instrumentos de dívida (c5),2555937159.33,2026-12-12
+stone,C0084686,202609,3,140236,Outros Instrumentos de Dívida (c),10258114710.13,2026-12-12
+stone,C0084686,202609,3,140238,Obrigações por Empréstimos e Repasses (d),298911438.69,2026-12-12
+stone,C0084686,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),23411092537.57,2026-12-12
+stone,C0084686,202609,3,140241,Instrumentos Derivativos (f),247555452.95,2026-12-12
+stone,C0084686,202609,3,140242,Outras Obrigações (g),20956806019.69,2026-12-12
+stone,C0084686,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),515389226.95,2026-12-12
+stone,C0084686,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),45130843237.16,2026-12-12
+stone,C0084686,202609,3,140246,Patrimônio Líquido (j),10769502409.63,2026-12-12
+stone,C0084686,202609,3,140247,Passivo Total (k) = (i) + (j),55900345646.79,2026-12-12
+stone,C0084686,202609,4,140220,Ativo Total,55900345646.79,2026-12-12
+stone,C0084686,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),23970231.38,2026-12-12
+stone,C0084686,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+stone,C0084686,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),-4487649.93,2026-12-12
+stone,C0084686,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),19482581.45,2026-12-12
+stone,C0084686,202609,4,141826,Receita de Juros com TVM (b1),3831740.31,2026-12-12
+stone,C0084686,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+stone,C0084686,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),-124440.1,2026-12-12
+stone,C0084686,202609,4,141829,Outros Resultados de TVM (b4),-42032803.01,2026-12-12
+stone,C0084686,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),-38325502.8,2026-12-12
+stone,C0084686,202609,4,141831,Receita de Juros com Operações de Crédito (c1),396621470.89,2026-12-12
+stone,C0084686,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+stone,C0084686,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),0.0,2026-12-12
+stone,C0084686,202609,4,141834,Outros Resultados de Operações de Crédito (c4),-50063299.49,2026-12-12
+stone,C0084686,202609,4,141835,Rendas de Operações de Crédito (c),346558171.4,2026-12-12
+stone,C0084686,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+stone,C0084686,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),0.0,2026-12-12
+stone,C0084686,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+stone,C0084686,202609,4,141839,Resultado com Perda Esperada de TVM (f2),-175783.37,2026-12-12
+stone,C0084686,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),-127149514.36,2026-12-12
+stone,C0084686,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),-405494.35,2026-12-12
+stone,C0084686,202609,4,141842,Resultado com Perda Esperada (f),-127730792.08,2026-12-12
+stone,C0084686,202609,4,141843,Despesa de Juros com Captações (g1),-478518730.82,2026-12-12
+stone,C0084686,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),0.0,2026-12-12
+stone,C0084686,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),-22675628.85,2026-12-12
+stone,C0084686,202609,4,141846,Outros Resultados de Captações (g4),-425646697.3,2026-12-12
+stone,C0084686,202609,4,141847,Despesas de Captações (g),-926841056.97,2026-12-12
+stone,C0084686,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),-23142796.35,2026-12-12
+stone,C0084686,202609,4,141849,Resultado com Derivativos (i),-20499299.65,2026-12-12
+stone,C0084686,202609,4,141850,Outros Resultados de Intermediação Financeira (j),5924383.61,2026-12-12
+stone,C0084686,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),-764574311.39,2026-12-12
+stone,C0084686,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),197520885.5,2026-12-12
+stone,C0084686,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),-2440421.41,2026-12-12
+stone,C0084686,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),2630586877.95,2026-12-12
+stone,C0084686,202609,4,141855,Resultado com Transações de Pagamento (l),2825667342.04,2026-12-12
+stone,C0084686,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+stone,C0084686,202609,4,141857,Outras Rendas de Prestação de Serviços (n),16848580.3,2026-12-12
+stone,C0084686,202609,4,141858,Despesas de Pessoal (o),-426789655.73,2026-12-12
+stone,C0084686,202609,4,141859,Despesas Administrativas (p),-996273829.29,2026-12-12
+stone,C0084686,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),0.0,2026-12-12
+stone,C0084686,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+stone,C0084686,202609,4,141862,Despesas Tributárias (r),-217642237.53,2026-12-12
+stone,C0084686,202609,4,141863,Resultado de Participações (s),-783130.36,2026-12-12
+stone,C0084686,202609,4,141864,Outras Receitas (t),287942890.81,2026-12-12
+stone,C0084686,202609,4,141865,Outras Despesas (u),-70512355.0299999,2026-12-12
+stone,C0084686,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-1407209736.83,2026-12-12
+stone,C0084686,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),653883293.82,2026-12-12
+stone,C0084686,202609,4,141868,Imposto de Renda e Contribuição Social (x),-34905740.35,2026-12-12
+stone,C0084686,202609,4,141869,Participações no Lucro (y),0.0,2026-12-12
+stone,C0084686,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),618977553.47,2026-12-12
+stone,C0084686,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+stone,C0084686,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),0.0,2026-12-12
+stone,C0084686,202609,5,79645,Capital Principal para Comparação com RWA (a),2166510802.36,2026-12-12
+stone,C0084686,202609,5,79646,Capital Complementar (b),515389226.95,2026-12-12
+stone,C0084686,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),2681900029.31,2026-12-12
+stone,C0084686,202609,5,79648,Capital Nível II (d),0.0,2026-12-12
+stone,C0084686,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),2681900029.31,2026-12-12
+stone,C0084686,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),98399435.23,2026-12-12
+stone,C0084686,202609,5,79652,RWAcam (g1),43931839.48,2026-12-12
+stone,C0084686,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+stone,C0084686,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+stone,C0084686,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+stone,C0084686,202609,5,79656,RWA para Risco Operacional (h),1804424864.37,2026-12-12
+stone,C0084686,202609,5,79658,Exposição Total (k),54971630800.35,2026-12-12
+stone,C0084686,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.110456389959727,2026-12-12
+stone,C0084686,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.136732757181631,2026-12-12
+stone,C0084686,202609,5,79661,Razão de Alavancagem (o) = (c) / (k),0.0,2026-12-12
+stone,C0084686,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+stone,C0084686,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.136732757181631,2026-12-12
+stone,C0084686,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),19614173549.85,2026-12-12
+stone,C0084686,202609,5,92999,Adicional de Capital Principal,490354338.75,2026-12-12
+stone,C0084686,202609,5,98576,IRRBB,93047925.72,2026-12-12
+stone,C0084686,202609,5,134460,RWAcva (g5),54467595.75,2026-12-12
+stone,C0084686,202609,5,134461,RWAsp (i),11549365952.21,2026-12-12
+stone,C0084686,202609,5,138232,RWA para Risco de Crédito (f),6161983298.04,2026-12-12
+stone,C0084686,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 pagbank,C0084813,202312,1,78182,Ativo Total,55662535271.47,2026-11-15
 pagbank,C0084813,202312,1,78183,Carteira de Crédito Classificada,1819372780.86,2026-11-15
 pagbank,C0084813,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,45088712385.77,2026-11-15
@@ -2593,6 +2727,140 @@ pagbank,C0084813,202606,5,134460,RWAcva (g5),197736875.0,2026-11-15
 pagbank,C0084813,202606,5,134461,RWAsp (i),11948109925.25,2026-11-15
 pagbank,C0084813,202606,5,138232,RWA para Risco de Crédito (f),7334554915.88,2026-11-15
 pagbank,C0084813,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+pagbank,C0084813,202609,1,16,Número de Agências,5.0,2026-12-12
+pagbank,C0084813,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+pagbank,C0084813,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),5500037055.92,2026-12-12
+pagbank,C0084813,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+pagbank,C0084813,202609,1,79664,Índice de Basileia,0.166057959809207,2026-12-12
+pagbank,C0084813,202609,1,140200,Títulos e Valores Mobiliários,799404236.46,2026-12-12
+pagbank,C0084813,202609,1,140220,Ativo Total,75536699078.92,2026-12-12
+pagbank,C0084813,202609,1,140239,Captações,48364621455.82,2026-12-12
+pagbank,C0084813,202609,1,140244,Passivo Exigível,66694088831.66,2026-12-12
+pagbank,C0084813,202609,1,140246,Patrimônio Líquido,8842610247.26,2026-12-12
+pagbank,C0084813,202609,1,141870,Lucro Líquido,559765879.590001,2026-12-12
+pagbank,C0084813,202609,1,141873,Carteira de Crédito,4709222806.73,2026-12-12
+pagbank,C0084813,202609,2,140198,Disponibilidades (a),63342587.52,2026-12-12
+pagbank,C0084813,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),76412.74,2026-12-12
+pagbank,C0084813,202609,2,140200,Títulos e Valores Mobiliários (c),799404236.46,2026-12-12
+pagbank,C0084813,202609,2,140201,Valor Contábil Bruto (e1),4072770314.31,2026-12-12
+pagbank,C0084813,202609,2,140202,Perda Esperada (e2),-307560497.66,2026-12-12
+pagbank,C0084813,202609,2,140203,Hedge de Valor Justo (e3),-15121587.66,2026-12-12
+pagbank,C0084813,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+pagbank,C0084813,202609,2,140205,Operações de Crédito (e),3750088228.99,2026-12-12
+pagbank,C0084813,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+pagbank,C0084813,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+pagbank,C0084813,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+pagbank,C0084813,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+pagbank,C0084813,202609,2,140212,Valor Contábil Bruto (g1),258057999.2,2026-12-12
+pagbank,C0084813,202609,2,140213,Perda Esperada (g2),-139449877.75,2026-12-12
+pagbank,C0084813,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+pagbank,C0084813,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+pagbank,C0084813,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),118608121.45,2026-12-12
+pagbank,C0084813,202609,2,140218,Outros Ativos Realizáveis (i),64615414457.25,2026-12-12
+pagbank,C0084813,202609,2,140219,Ativo Permanente (j),5344781405.0,2026-12-12
+pagbank,C0084813,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),75536699078.92,2026-12-12
+pagbank,C0084813,202609,2,141612,Instrumentos Derivativos (d),4457173.22,2026-12-12
+pagbank,C0084813,202609,2,145831,Valor Contábil Bruto (h1),878748011.7,2026-12-12
+pagbank,C0084813,202609,2,145832,Perda Esperada (h2),-38221555.41,2026-12-12
+pagbank,C0084813,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),840526456.29,2026-12-12
+pagbank,C0084813,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+pagbank,C0084813,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+pagbank,C0084813,202609,3,140224,Depósitos Interfinanceiros (a3),4144860524.14,2026-12-12
+pagbank,C0084813,202609,3,140225,Depósitos a Prazo (a4),32716047486.77,2026-12-12
+pagbank,C0084813,202609,3,140226,Conta de Pagamento Pré-Paga (a5),824809502.34,2026-12-12
+pagbank,C0084813,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+pagbank,C0084813,202609,3,140228,Depósitos (a),37685717513.25,2026-12-12
+pagbank,C0084813,202609,3,140230,Obrigações por Operações Compromissadas (b),21450000.0,2026-12-12
+pagbank,C0084813,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+pagbank,C0084813,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+pagbank,C0084813,202609,3,140233,Letras Financeiras (c3),8263150169.45,2026-12-12
+pagbank,C0084813,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+pagbank,C0084813,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+pagbank,C0084813,202609,3,140236,Outros Instrumentos de Dívida (c),8263150169.45,2026-12-12
+pagbank,C0084813,202609,3,140238,Obrigações por Empréstimos e Repasses (d),2394303773.12,2026-12-12
+pagbank,C0084813,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),48364621455.82,2026-12-12
+pagbank,C0084813,202609,3,140241,Instrumentos Derivativos (f),243783042.67,2026-12-12
+pagbank,C0084813,202609,3,140242,Outras Obrigações (g),18085684333.17,2026-12-12
+pagbank,C0084813,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+pagbank,C0084813,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),66694088831.66,2026-12-12
+pagbank,C0084813,202609,3,140246,Patrimônio Líquido (j),8842610247.26,2026-12-12
+pagbank,C0084813,202609,3,140247,Passivo Total (k) = (i) + (j),75536699078.92,2026-12-12
+pagbank,C0084813,202609,4,140220,Ativo Total,75536699078.92,2026-12-12
+pagbank,C0084813,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),0.0,2026-12-12
+pagbank,C0084813,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+pagbank,C0084813,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),0.0,2026-12-12
+pagbank,C0084813,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),0.0,2026-12-12
+pagbank,C0084813,202609,4,141826,Receita de Juros com TVM (b1),23878554.79,2026-12-12
+pagbank,C0084813,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+pagbank,C0084813,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),0.0,2026-12-12
+pagbank,C0084813,202609,4,141829,Outros Resultados de TVM (b4),223165.4,2026-12-12
+pagbank,C0084813,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),24101720.19,2026-12-12
+pagbank,C0084813,202609,4,141831,Receita de Juros com Operações de Crédito (c1),297597009.8,2026-12-12
+pagbank,C0084813,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+pagbank,C0084813,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),1714656.7,2026-12-12
+pagbank,C0084813,202609,4,141834,Outros Resultados de Operações de Crédito (c4),-6489449.29,2026-12-12
+pagbank,C0084813,202609,4,141835,Rendas de Operações de Crédito (c),292822217.21,2026-12-12
+pagbank,C0084813,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+pagbank,C0084813,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),0.0,2026-12-12
+pagbank,C0084813,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+pagbank,C0084813,202609,4,141839,Resultado com Perda Esperada de TVM (f2),-47673106.81,2026-12-12
+pagbank,C0084813,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),-47741214.38,2026-12-12
+pagbank,C0084813,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),0.0,2026-12-12
+pagbank,C0084813,202609,4,141842,Resultado com Perda Esperada (f),-95414321.19,2026-12-12
+pagbank,C0084813,202609,4,141843,Despesa de Juros com Captações (g1),-1191668916.5,2026-12-12
+pagbank,C0084813,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),4214999.9,2026-12-12
+pagbank,C0084813,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),0.0,2026-12-12
+pagbank,C0084813,202609,4,141846,Outros Resultados de Captações (g4),-91047.1,2026-12-12
+pagbank,C0084813,202609,4,141847,Despesas de Captações (g),-1187544963.7,2026-12-12
+pagbank,C0084813,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+pagbank,C0084813,202609,4,141849,Resultado com Derivativos (i),-49815190.28,2026-12-12
+pagbank,C0084813,202609,4,141850,Outros Resultados de Intermediação Financeira (j),-449954.360000001,2026-12-12
+pagbank,C0084813,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),-1016300492.13,2026-12-12
+pagbank,C0084813,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),350672226.07,2026-12-12
+pagbank,C0084813,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),1326174.75,2026-12-12
+pagbank,C0084813,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),2671768008.59,2026-12-12
+pagbank,C0084813,202609,4,141855,Resultado com Transações de Pagamento (l),3023766409.41,2026-12-12
+pagbank,C0084813,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+pagbank,C0084813,202609,4,141857,Outras Rendas de Prestação de Serviços (n),40804610.8099999,2026-12-12
+pagbank,C0084813,202609,4,141858,Despesas de Pessoal (o),-157783299.11,2026-12-12
+pagbank,C0084813,202609,4,141859,Despesas Administrativas (p),-896694375.77,2026-12-12
+pagbank,C0084813,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),0.0,2026-12-12
+pagbank,C0084813,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+pagbank,C0084813,202609,4,141862,Despesas Tributárias (r),-392916495.57,2026-12-12
+pagbank,C0084813,202609,4,141863,Resultado de Participações (s),23969285.23,2026-12-12
+pagbank,C0084813,202609,4,141864,Outras Receitas (t),229999128.61,2026-12-12
+pagbank,C0084813,202609,4,141865,Outras Despesas (u),-269493284.2,2026-12-12
+pagbank,C0084813,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-1422114430.0,2026-12-12
+pagbank,C0084813,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),585351487.280001,2026-12-12
+pagbank,C0084813,202609,4,141868,Imposto de Renda e Contribuição Social (x),2190385.01999998,2026-12-12
+pagbank,C0084813,202609,4,141869,Participações no Lucro (y),-27775992.71,2026-12-12
+pagbank,C0084813,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),559765879.590001,2026-12-12
+pagbank,C0084813,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+pagbank,C0084813,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),0.0,2026-12-12
+pagbank,C0084813,202609,5,79645,Capital Principal para Comparação com RWA (a),5500037055.92,2026-12-12
+pagbank,C0084813,202609,5,79646,Capital Complementar (b),0.0,2026-12-12
+pagbank,C0084813,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),5500037055.92,2026-12-12
+pagbank,C0084813,202609,5,79648,Capital Nível II (d),0.0,2026-12-12
+pagbank,C0084813,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),5500037055.92,2026-12-12
+pagbank,C0084813,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),219606646.84,2026-12-12
+pagbank,C0084813,202609,5,79652,RWAcam (g1),14054002.12,2026-12-12
+pagbank,C0084813,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+pagbank,C0084813,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+pagbank,C0084813,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+pagbank,C0084813,202609,5,79656,RWA para Risco Operacional (h),15171164080.95,2026-12-12
+pagbank,C0084813,202609,5,79658,Exposição Total (k),72683704066.89,2026-12-12
+pagbank,C0084813,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.166057959809207,2026-12-12
+pagbank,C0084813,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.166057959809207,2026-12-12
+pagbank,C0084813,202609,5,79661,Razão de Alavancagem (o) = (c) / (k),0.0756708415803682,2026-12-12
+pagbank,C0084813,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+pagbank,C0084813,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.166057959809207,2026-12-12
+pagbank,C0084813,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),33121188904.4,2026-12-12
+pagbank,C0084813,202609,5,92999,Adicional de Capital Principal,1656059445.22,2026-12-12
+pagbank,C0084813,202609,5,98576,IRRBB,953102798.0,2026-12-12
+pagbank,C0084813,202609,5,134460,RWAcva (g5),205552644.72,2026-12-12
+pagbank,C0084813,202609,5,134461,RWAsp (i),12005942361.63,2026-12-12
+pagbank,C0084813,202609,5,138232,RWA para Risco de Crédito (f),5724475814.98,2026-12-12
+pagbank,C0084813,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 mercadopago,C0084820,202312,1,78182,Ativo Total,35427047105.13,2026-11-15
 mercadopago,C0084820,202312,1,78183,Carteira de Crédito Classificada,6009039825.44,2026-11-15
 mercadopago,C0084820,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,32938719288.66,2026-11-15
@@ -3890,6 +4158,140 @@ mercadopago,C0084820,202606,5,134460,RWAcva (g5),3999293.09,2026-11-15
 mercadopago,C0084820,202606,5,134461,RWAsp (i),14830639949.74,2026-11-15
 mercadopago,C0084820,202606,5,138232,RWA para Risco de Crédito (f),28279788898.74,2026-11-15
 mercadopago,C0084820,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+mercadopago,C0084820,202609,1,16,Número de Agências,7.0,2026-12-12
+mercadopago,C0084820,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+mercadopago,C0084820,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),7548462965.32,2026-12-12
+mercadopago,C0084820,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+mercadopago,C0084820,202609,1,79664,Índice de Basileia,0.140607468067604,2026-12-12
+mercadopago,C0084820,202609,1,140200,Títulos e Valores Mobiliários,4557817068.19,2026-12-12
+mercadopago,C0084820,202609,1,140220,Ativo Total,135736694509.15,2026-12-12
+mercadopago,C0084820,202609,1,140239,Captações,87163917787.23,2026-12-12
+mercadopago,C0084820,202609,1,140244,Passivo Exigível,128220878174.23,2026-12-12
+mercadopago,C0084820,202609,1,140246,Patrimônio Líquido,7515816334.92,2026-12-12
+mercadopago,C0084820,202609,1,141870,Lucro Líquido,501330279.139999,2026-12-12
+mercadopago,C0084820,202609,1,141873,Carteira de Crédito,36251647373.59,2026-12-12
+mercadopago,C0084820,202609,2,140198,Disponibilidades (a),502578099.5,2026-12-12
+mercadopago,C0084820,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),10389985.86,2026-12-12
+mercadopago,C0084820,202609,2,140200,Títulos e Valores Mobiliários (c),4557817068.19,2026-12-12
+mercadopago,C0084820,202609,2,140201,Valor Contábil Bruto (e1),25059816000.0,2026-12-12
+mercadopago,C0084820,202609,2,140202,Perda Esperada (e2),-13528399000.0,2026-12-12
+mercadopago,C0084820,202609,2,140203,Hedge de Valor Justo (e3),186253.57,2026-12-12
+mercadopago,C0084820,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140205,Operações de Crédito (e),11531603253.57,2026-12-12
+mercadopago,C0084820,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140212,Valor Contábil Bruto (g1),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140213,Perda Esperada (g2),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),0.0,2026-12-12
+mercadopago,C0084820,202609,2,140218,Outros Ativos Realizáveis (i),93579066508.86,2026-12-12
+mercadopago,C0084820,202609,2,140219,Ativo Permanente (j),808561841.08,2026-12-12
+mercadopago,C0084820,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),135736694509.15,2026-12-12
+mercadopago,C0084820,202609,2,141612,Instrumentos Derivativos (d),26633632.07,2026-12-12
+mercadopago,C0084820,202609,2,145831,Valor Contábil Bruto (h1),27331135592.0,2026-12-12
+mercadopago,C0084820,202609,2,145832,Perda Esperada (h2),-2611091471.98,2026-12-12
+mercadopago,C0084820,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),24720044120.02,2026-12-12
+mercadopago,C0084820,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140224,Depósitos Interfinanceiros (a3),1224506295.46,2026-12-12
+mercadopago,C0084820,202609,3,140225,Depósitos a Prazo (a4),12476427609.66,2026-12-12
+mercadopago,C0084820,202609,3,140226,Conta de Pagamento Pré-Paga (a5),65615063055.29,2026-12-12
+mercadopago,C0084820,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140228,Depósitos (a),79315996960.41,2026-12-12
+mercadopago,C0084820,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140233,Letras Financeiras (c3),5323371295.53,2026-12-12
+mercadopago,C0084820,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+mercadopago,C0084820,202609,3,140236,Outros Instrumentos de Dívida (c),5323371295.53,2026-12-12
+mercadopago,C0084820,202609,3,140238,Obrigações por Empréstimos e Repasses (d),2524549531.29,2026-12-12
+mercadopago,C0084820,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),87163917787.23,2026-12-12
+mercadopago,C0084820,202609,3,140241,Instrumentos Derivativos (f),458801262.48,2026-12-12
+mercadopago,C0084820,202609,3,140242,Outras Obrigações (g),39905873970.73,2026-12-12
+mercadopago,C0084820,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),692285153.79,2026-12-12
+mercadopago,C0084820,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),128220878174.23,2026-12-12
+mercadopago,C0084820,202609,3,140246,Patrimônio Líquido (j),7515816334.92,2026-12-12
+mercadopago,C0084820,202609,3,140247,Passivo Total (k) = (i) + (j),135736694509.15,2026-12-12
+mercadopago,C0084820,202609,4,140220,Ativo Total,135736694509.15,2026-12-12
+mercadopago,C0084820,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),2191530147.29,2026-12-12
+mercadopago,C0084820,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),2191530147.29,2026-12-12
+mercadopago,C0084820,202609,4,141826,Receita de Juros com TVM (b1),222975841.62,2026-12-12
+mercadopago,C0084820,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),1267079.01,2026-12-12
+mercadopago,C0084820,202609,4,141829,Outros Resultados de TVM (b4),783505.69,2026-12-12
+mercadopago,C0084820,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),225026426.32,2026-12-12
+mercadopago,C0084820,202609,4,141831,Receita de Juros com Operações de Crédito (c1),4929529625.23,2026-12-12
+mercadopago,C0084820,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),4736.28,2026-12-12
+mercadopago,C0084820,202609,4,141834,Outros Resultados de Operações de Crédito (c4),-234812839.35,2026-12-12
+mercadopago,C0084820,202609,4,141835,Rendas de Operações de Crédito (c),4694721522.16,2026-12-12
+mercadopago,C0084820,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141839,Resultado com Perda Esperada de TVM (f2),292403.53,2026-12-12
+mercadopago,C0084820,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),-3627847769.74,2026-12-12
+mercadopago,C0084820,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141842,Resultado com Perda Esperada (f),-3838951489.91,2026-12-12
+mercadopago,C0084820,202609,4,141843,Despesa de Juros com Captações (g1),-2606535151.33,2026-12-12
+mercadopago,C0084820,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),8742746.06,2026-12-12
+mercadopago,C0084820,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),2151310.34,2026-12-12
+mercadopago,C0084820,202609,4,141846,Outros Resultados de Captações (g4),-2541740.72,2026-12-12
+mercadopago,C0084820,202609,4,141847,Despesas de Captações (g),-2598182835.65,2026-12-12
+mercadopago,C0084820,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),-28029831.15,2026-12-12
+mercadopago,C0084820,202609,4,141849,Resultado com Derivativos (i),-106224889.07,2026-12-12
+mercadopago,C0084820,202609,4,141850,Outros Resultados de Intermediação Financeira (j),-2340715.74,2026-12-12
+mercadopago,C0084820,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),537548334.25,2026-12-12
+mercadopago,C0084820,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),550620826.8,2026-12-12
+mercadopago,C0084820,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),-28675044.0,2026-12-12
+mercadopago,C0084820,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),2555249093.31,2026-12-12
+mercadopago,C0084820,202609,4,141855,Resultado com Transações de Pagamento (l),3077194876.11,2026-12-12
+mercadopago,C0084820,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141857,Outras Rendas de Prestação de Serviços (n),335044.130000114,2026-12-12
+mercadopago,C0084820,202609,4,141858,Despesas de Pessoal (o),-237981926.32,2026-12-12
+mercadopago,C0084820,202609,4,141859,Despesas Administrativas (p),-1536627523.61,2026-12-12
+mercadopago,C0084820,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),-36987705.09,2026-12-12
+mercadopago,C0084820,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141862,Despesas Tributárias (r),-859793955.55,2026-12-12
+mercadopago,C0084820,202609,4,141863,Resultado de Participações (s),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141864,Outras Receitas (t),128805395.83,2026-12-12
+mercadopago,C0084820,202609,4,141865,Outras Despesas (u),-459950672.350001,2026-12-12
+mercadopago,C0084820,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-3002201342.96,2026-12-12
+mercadopago,C0084820,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),612541867.399999,2026-12-12
+mercadopago,C0084820,202609,4,141868,Imposto de Renda e Contribuição Social (x),-111211588.26,2026-12-12
+mercadopago,C0084820,202609,4,141869,Participações no Lucro (y),0.0,2026-12-12
+mercadopago,C0084820,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),501330279.139999,2026-12-12
+mercadopago,C0084820,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+mercadopago,C0084820,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),-211396123.7,2026-12-12
+mercadopago,C0084820,202609,5,79645,Capital Principal para Comparação com RWA (a),6856177811.53,2026-12-12
+mercadopago,C0084820,202609,5,79646,Capital Complementar (b),326637638.68,2026-12-12
+mercadopago,C0084820,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),7182815450.21,2026-12-12
+mercadopago,C0084820,202609,5,79648,Capital Nível II (d),365647515.11,2026-12-12
+mercadopago,C0084820,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),7548462965.32,2026-12-12
+mercadopago,C0084820,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),9104128.47,2026-12-12
+mercadopago,C0084820,202609,5,79652,RWAcam (g1),1340856.66,2026-12-12
+mercadopago,C0084820,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+mercadopago,C0084820,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+mercadopago,C0084820,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+mercadopago,C0084820,202609,5,79656,RWA para Risco Operacional (h),8469306792.35,2026-12-12
+mercadopago,C0084820,202609,5,79658,Exposição Total (k),139454403088.61,2026-12-12
+mercadopago,C0084820,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.127712066301388,2026-12-12
+mercadopago,C0084820,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.133796442890554,2026-12-12
+mercadopago,C0084820,202609,5,79661,Razão de Alavancagem (o) = (c) / (k),0.0,2026-12-12
+mercadopago,C0084820,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+mercadopago,C0084820,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.140607468067604,2026-12-12
+mercadopago,C0084820,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),53684651811.6,2026-12-12
+mercadopago,C0084820,202609,5,92999,Adicional de Capital Principal,1342116295.29,2026-12-12
+mercadopago,C0084820,202609,5,98576,IRRBB,37478560.11,2026-12-12
+mercadopago,C0084820,202609,5,134460,RWAcva (g5),7763271.81,2026-12-12
+mercadopago,C0084820,202609,5,134461,RWAsp (i),15371481444.27,2026-12-12
+mercadopago,C0084820,202609,5,138232,RWA para Risco de Crédito (f),29834759446.51,2026-12-12
+mercadopago,C0084820,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 cloudwalk,C0086581,202312,1,78182,Ativo Total,9523993318.99,2026-11-15
 cloudwalk,C0086581,202312,1,78183,Carteira de Crédito Classificada,0.0,2026-11-15
 cloudwalk,C0086581,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,5584164001.37,2026-11-15
@@ -5187,6 +5589,140 @@ cloudwalk,C0086581,202606,5,134460,RWAcva (g5),0.0,2026-11-15
 cloudwalk,C0086581,202606,5,134461,RWAsp (i),3033040518.22,2026-11-15
 cloudwalk,C0086581,202606,5,138232,RWA para Risco de Crédito (f),2131144691.18,2026-11-15
 cloudwalk,C0086581,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+cloudwalk,C0086581,202609,1,16,Número de Agências,2.0,2026-12-12
+cloudwalk,C0086581,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+cloudwalk,C0086581,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),2637746720.0,2026-12-12
+cloudwalk,C0086581,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+cloudwalk,C0086581,202609,1,79664,Índice de Basileia,0.289900204193107,2026-12-12
+cloudwalk,C0086581,202609,1,140200,Títulos e Valores Mobiliários,1522467187.89,2026-12-12
+cloudwalk,C0086581,202609,1,140220,Ativo Total,28505160719.44,2026-12-12
+cloudwalk,C0086581,202609,1,140239,Captações,5357523967.98,2026-12-12
+cloudwalk,C0086581,202609,1,140244,Passivo Exigível,7600757224.06,2026-12-12
+cloudwalk,C0086581,202609,1,140246,Patrimônio Líquido,20904403495.38,2026-12-12
+cloudwalk,C0086581,202609,1,141870,Lucro Líquido,328602815.82,2026-12-12
+cloudwalk,C0086581,202609,1,141873,Carteira de Crédito,1515442199.84,2026-12-12
+cloudwalk,C0086581,202609,2,140198,Disponibilidades (a),10317731.58,2026-12-12
+cloudwalk,C0086581,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),1201514595.06,2026-12-12
+cloudwalk,C0086581,202609,2,140200,Títulos e Valores Mobiliários (c),1522467187.89,2026-12-12
+cloudwalk,C0086581,202609,2,140201,Valor Contábil Bruto (e1),1745313419.86,2026-12-12
+cloudwalk,C0086581,202609,2,140202,Perda Esperada (e2),-456332639.62,2026-12-12
+cloudwalk,C0086581,202609,2,140203,Hedge de Valor Justo (e3),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140205,Operações de Crédito (e),1288980780.24,2026-12-12
+cloudwalk,C0086581,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140212,Valor Contábil Bruto (g1),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140213,Perda Esperada (g2),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),0.0,2026-12-12
+cloudwalk,C0086581,202609,2,140218,Outros Ativos Realizáveis (i),24229127454.77,2026-12-12
+cloudwalk,C0086581,202609,2,140219,Ativo Permanente (j),25379900.3,2026-12-12
+cloudwalk,C0086581,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),28505160719.44,2026-12-12
+cloudwalk,C0086581,202609,2,141612,Instrumentos Derivativos (d),911650.0,2026-12-12
+cloudwalk,C0086581,202609,2,145831,Valor Contábil Bruto (h1),249241508.34,2026-12-12
+cloudwalk,C0086581,202609,2,145832,Perda Esperada (h2),-22780088.74,2026-12-12
+cloudwalk,C0086581,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),226461419.6,2026-12-12
+cloudwalk,C0086581,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140224,Depósitos Interfinanceiros (a3),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140225,Depósitos a Prazo (a4),4092067634.27,2026-12-12
+cloudwalk,C0086581,202609,3,140226,Conta de Pagamento Pré-Paga (a5),1260831197.18,2026-12-12
+cloudwalk,C0086581,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140228,Depósitos (a),5352898831.45,2026-12-12
+cloudwalk,C0086581,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140233,Letras Financeiras (c3),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140236,Outros Instrumentos de Dívida (c),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140238,Obrigações por Empréstimos e Repasses (d),4625136.53,2026-12-12
+cloudwalk,C0086581,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),5357523967.98,2026-12-12
+cloudwalk,C0086581,202609,3,140241,Instrumentos Derivativos (f),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140242,Outras Obrigações (g),2243233256.08,2026-12-12
+cloudwalk,C0086581,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+cloudwalk,C0086581,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),7600757224.06,2026-12-12
+cloudwalk,C0086581,202609,3,140246,Patrimônio Líquido (j),20904403495.38,2026-12-12
+cloudwalk,C0086581,202609,3,140247,Passivo Total (k) = (i) + (j),28505160719.44,2026-12-12
+cloudwalk,C0086581,202609,4,140220,Ativo Total,28505160719.44,2026-12-12
+cloudwalk,C0086581,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),86763715.29,2026-12-12
+cloudwalk,C0086581,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),86763715.29,2026-12-12
+cloudwalk,C0086581,202609,4,141826,Receita de Juros com TVM (b1),8103228.65,2026-12-12
+cloudwalk,C0086581,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141829,Outros Resultados de TVM (b4),20991846.64,2026-12-12
+cloudwalk,C0086581,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),29095075.29,2026-12-12
+cloudwalk,C0086581,202609,4,141831,Receita de Juros com Operações de Crédito (c1),384484291.98,2026-12-12
+cloudwalk,C0086581,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141834,Outros Resultados de Operações de Crédito (c4),19360476.68,2026-12-12
+cloudwalk,C0086581,202609,4,141835,Rendas de Operações de Crédito (c),403844768.66,2026-12-12
+cloudwalk,C0086581,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),63074.85,2026-12-12
+cloudwalk,C0086581,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141839,Resultado com Perda Esperada de TVM (f2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),-156675282.66,2026-12-12
+cloudwalk,C0086581,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),32226870.54,2026-12-12
+cloudwalk,C0086581,202609,4,141842,Resultado com Perda Esperada (f),-124448412.12,2026-12-12
+cloudwalk,C0086581,202609,4,141843,Despesa de Juros com Captações (g1),-707460490.65,2026-12-12
+cloudwalk,C0086581,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),-3302846.0,2026-12-12
+cloudwalk,C0086581,202609,4,141846,Outros Resultados de Captações (g4),-3849278.88,2026-12-12
+cloudwalk,C0086581,202609,4,141847,Despesas de Captações (g),-714612615.53,2026-12-12
+cloudwalk,C0086581,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141849,Resultado com Derivativos (i),911650.0,2026-12-12
+cloudwalk,C0086581,202609,4,141850,Outros Resultados de Intermediação Financeira (j),749310551.37,2026-12-12
+cloudwalk,C0086581,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),430927807.81,2026-12-12
+cloudwalk,C0086581,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),138156363.87,2026-12-12
+cloudwalk,C0086581,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),691983775.68,2026-12-12
+cloudwalk,C0086581,202609,4,141855,Resultado com Transações de Pagamento (l),830140139.55,2026-12-12
+cloudwalk,C0086581,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141857,Outras Rendas de Prestação de Serviços (n),8621441.56999999,2026-12-12
+cloudwalk,C0086581,202609,4,141858,Despesas de Pessoal (o),-57228484.3,2026-12-12
+cloudwalk,C0086581,202609,4,141859,Despesas Administrativas (p),-339866988.24,2026-12-12
+cloudwalk,C0086581,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),-7108687.19,2026-12-12
+cloudwalk,C0086581,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141862,Despesas Tributárias (r),-123271733.31,2026-12-12
+cloudwalk,C0086581,202609,4,141863,Resultado de Participações (s),-588037.44,2026-12-12
+cloudwalk,C0086581,202609,4,141864,Outras Receitas (t),98825597.7300002,2026-12-12
+cloudwalk,C0086581,202609,4,141865,Outras Despesas (u),-322717312.54,2026-12-12
+cloudwalk,C0086581,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-743334203.72,2026-12-12
+cloudwalk,C0086581,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),517733743.64,2026-12-12
+cloudwalk,C0086581,202609,4,141868,Imposto de Renda e Contribuição Social (x),-189130927.82,2026-12-12
+cloudwalk,C0086581,202609,4,141869,Participações no Lucro (y),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),328602815.82,2026-12-12
+cloudwalk,C0086581,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+cloudwalk,C0086581,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79645,Capital Principal para Comparação com RWA (a),2637746720.0,2026-12-12
+cloudwalk,C0086581,202609,5,79646,Capital Complementar (b),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),2637746720.0,2026-12-12
+cloudwalk,C0086581,202609,5,79648,Capital Nível II (d),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),2637746720.0,2026-12-12
+cloudwalk,C0086581,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),72355721.86,2026-12-12
+cloudwalk,C0086581,202609,5,79652,RWAcam (g1),66017281.75,2026-12-12
+cloudwalk,C0086581,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79656,RWA para Risco Operacional (h),2619102704.43,2026-12-12
+cloudwalk,C0086581,202609,5,79658,Exposição Total (k),28507988645.87,2026-12-12
+cloudwalk,C0086581,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.289900204193107,2026-12-12
+cloudwalk,C0086581,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.289900204193107,2026-12-12
+cloudwalk,C0086581,202609,5,79661,Razão de Alavancagem (o) = (c) / (k),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+cloudwalk,C0086581,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.289900204193107,2026-12-12
+cloudwalk,C0086581,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),9098809458.73,2026-12-12
+cloudwalk,C0086581,202609,5,92999,Adicional de Capital Principal,227470236.47,2026-12-12
+cloudwalk,C0086581,202609,5,98576,IRRBB,43236429.92,2026-12-12
+cloudwalk,C0086581,202609,5,134460,RWAcva (g5),6338440.11,2026-12-12
+cloudwalk,C0086581,202609,5,134461,RWAsp (i),3317556209.08,2026-12-12
+cloudwalk,C0086581,202609,5,138232,RWA para Risco de Crédito (f),3089794823.36,2026-12-12
+cloudwalk,C0086581,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 sumup,C0085238,202312,1,78182,Ativo Total,2143376644.1,2026-11-15
 sumup,C0085238,202312,1,78183,Carteira de Crédito Classificada,15692011.29,2026-11-15
 sumup,C0085238,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,1045212042.95,2026-11-15
@@ -6484,6 +7020,139 @@ sumup,C0085238,202606,5,134460,RWAcva (g5),0.0,2026-11-15
 sumup,C0085238,202606,5,134461,RWAsp (i),569596211.21,2026-11-15
 sumup,C0085238,202606,5,138232,RWA para Risco de Crédito (f),232371436.25,2026-11-15
 sumup,C0085238,202606,5,142840,RWAdrc (g6),0.0,2026-11-15
+sumup,C0085238,202609,1,16,Número de Agências,3.0,2026-12-12
+sumup,C0085238,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+sumup,C0085238,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),343968307.16,2026-12-12
+sumup,C0085238,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+sumup,C0085238,202609,1,79664,Índice de Basileia,0.180521785556356,2026-12-12
+sumup,C0085238,202609,1,140200,Títulos e Valores Mobiliários,484113708.38,2026-12-12
+sumup,C0085238,202609,1,140220,Ativo Total,3934711345.33,2026-12-12
+sumup,C0085238,202609,1,140239,Captações,475165671.18,2026-12-12
+sumup,C0085238,202609,1,140244,Passivo Exigível,1069486308.56,2026-12-12
+sumup,C0085238,202609,1,140246,Patrimônio Líquido,2865225036.77,2026-12-12
+sumup,C0085238,202609,1,141870,Lucro Líquido,-9132258.81000004,2026-12-12
+sumup,C0085238,202609,1,141873,Carteira de Crédito,37323918.55,2026-12-12
+sumup,C0085238,202609,2,140198,Disponibilidades (a),19884967.06,2026-12-12
+sumup,C0085238,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),373596714.19,2026-12-12
+sumup,C0085238,202609,2,140200,Títulos e Valores Mobiliários (c),484113708.38,2026-12-12
+sumup,C0085238,202609,2,140201,Valor Contábil Bruto (e1),75042615.54,2026-12-12
+sumup,C0085238,202609,2,140202,Perda Esperada (e2),-38647569.96,2026-12-12
+sumup,C0085238,202609,2,140203,Hedge de Valor Justo (e3),0.0,2026-12-12
+sumup,C0085238,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+sumup,C0085238,202609,2,140205,Operações de Crédito (e),36395045.58,2026-12-12
+sumup,C0085238,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+sumup,C0085238,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+sumup,C0085238,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+sumup,C0085238,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+sumup,C0085238,202609,2,140212,Valor Contábil Bruto (g1),0.0,2026-12-12
+sumup,C0085238,202609,2,140213,Perda Esperada (g2),0.0,2026-12-12
+sumup,C0085238,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+sumup,C0085238,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+sumup,C0085238,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),0.0,2026-12-12
+sumup,C0085238,202609,2,140218,Outros Ativos Realizáveis (i),2970205591.14,2026-12-12
+sumup,C0085238,202609,2,140219,Ativo Permanente (j),49586446.01,2026-12-12
+sumup,C0085238,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),3934711345.33,2026-12-12
+sumup,C0085238,202609,2,141612,Instrumentos Derivativos (d),0.0,2026-12-12
+sumup,C0085238,202609,2,145831,Valor Contábil Bruto (h1),928872.97,2026-12-12
+sumup,C0085238,202609,2,145832,Perda Esperada (h2),0.0,2026-12-12
+sumup,C0085238,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),928872.97,2026-12-12
+sumup,C0085238,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+sumup,C0085238,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+sumup,C0085238,202609,3,140224,Depósitos Interfinanceiros (a3),0.0,2026-12-12
+sumup,C0085238,202609,3,140225,Depósitos a Prazo (a4),0.0,2026-12-12
+sumup,C0085238,202609,3,140226,Conta de Pagamento Pré-Paga (a5),344727886.05,2026-12-12
+sumup,C0085238,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+sumup,C0085238,202609,3,140228,Depósitos (a),344727886.05,2026-12-12
+sumup,C0085238,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+sumup,C0085238,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+sumup,C0085238,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+sumup,C0085238,202609,3,140233,Letras Financeiras (c3),0.0,2026-12-12
+sumup,C0085238,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+sumup,C0085238,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+sumup,C0085238,202609,3,140236,Outros Instrumentos de Dívida (c),0.0,2026-12-12
+sumup,C0085238,202609,3,140238,Obrigações por Empréstimos e Repasses (d),130437785.13,2026-12-12
+sumup,C0085238,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),475165671.18,2026-12-12
+sumup,C0085238,202609,3,140241,Instrumentos Derivativos (f),0.0,2026-12-12
+sumup,C0085238,202609,3,140242,Outras Obrigações (g),594320637.38,2026-12-12
+sumup,C0085238,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+sumup,C0085238,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),1069486308.56,2026-12-12
+sumup,C0085238,202609,3,140246,Patrimônio Líquido (j),2865225036.77,2026-12-12
+sumup,C0085238,202609,3,140247,Passivo Total (k) = (i) + (j),3934711345.33,2026-12-12
+sumup,C0085238,202609,4,140220,Ativo Total,3934711345.33,2026-12-12
+sumup,C0085238,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),12476975.97,2026-12-12
+sumup,C0085238,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+sumup,C0085238,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),0.0,2026-12-12
+sumup,C0085238,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),12476975.97,2026-12-12
+sumup,C0085238,202609,4,141826,Receita de Juros com TVM (b1),1565037.97,2026-12-12
+sumup,C0085238,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+sumup,C0085238,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),0.0,2026-12-12
+sumup,C0085238,202609,4,141829,Outros Resultados de TVM (b4),3784716.49,2026-12-12
+sumup,C0085238,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),5349754.46,2026-12-12
+sumup,C0085238,202609,4,141831,Receita de Juros com Operações de Crédito (c1),0.0,2026-12-12
+sumup,C0085238,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+sumup,C0085238,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),0.0,2026-12-12
+sumup,C0085238,202609,4,141834,Outros Resultados de Operações de Crédito (c4),0.0,2026-12-12
+sumup,C0085238,202609,4,141835,Rendas de Operações de Crédito (c),0.0,2026-12-12
+sumup,C0085238,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+sumup,C0085238,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),0.0,2026-12-12
+sumup,C0085238,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+sumup,C0085238,202609,4,141839,Resultado com Perda Esperada de TVM (f2),0.0,2026-12-12
+sumup,C0085238,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),-11319792.93,2026-12-12
+sumup,C0085238,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),-579231.29,2026-12-12
+sumup,C0085238,202609,4,141842,Resultado com Perda Esperada (f),-11899024.22,2026-12-12
+sumup,C0085238,202609,4,141843,Despesa de Juros com Captações (g1),-66601098.7,2026-12-12
+sumup,C0085238,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),0.0,2026-12-12
+sumup,C0085238,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),0.0,2026-12-12
+sumup,C0085238,202609,4,141846,Outros Resultados de Captações (g4),0.0,2026-12-12
+sumup,C0085238,202609,4,141847,Despesas de Captações (g),-66601098.7,2026-12-12
+sumup,C0085238,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+sumup,C0085238,202609,4,141849,Resultado com Derivativos (i),0.0,2026-12-12
+sumup,C0085238,202609,4,141850,Outros Resultados de Intermediação Financeira (j),295089.79,2026-12-12
+sumup,C0085238,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),-60378302.7,2026-12-12
+sumup,C0085238,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),37192460.95,2026-12-12
+sumup,C0085238,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),0.0,2026-12-12
+sumup,C0085238,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),120648957.24,2026-12-12
+sumup,C0085238,202609,4,141855,Resultado com Transações de Pagamento (l),157841418.19,2026-12-12
+sumup,C0085238,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+sumup,C0085238,202609,4,141857,Outras Rendas de Prestação de Serviços (n),197846.289999999,2026-12-12
+sumup,C0085238,202609,4,141858,Despesas de Pessoal (o),-28240828.57,2026-12-12
+sumup,C0085238,202609,4,141859,Despesas Administrativas (p),-70229797.46,2026-12-12
+sumup,C0085238,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),0.0,2026-12-12
+sumup,C0085238,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+sumup,C0085238,202609,4,141862,Despesas Tributárias (r),-16522555.92,2026-12-12
+sumup,C0085238,202609,4,141863,Resultado de Participações (s),0.0,2026-12-12
+sumup,C0085238,202609,4,141864,Outras Receitas (t),32459752.73,2026-12-12
+sumup,C0085238,202609,4,141865,Outras Despesas (u),-28402096.85,2026-12-12
+sumup,C0085238,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-110737679.78,2026-12-12
+sumup,C0085238,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),-13274564.29,2026-12-12
+sumup,C0085238,202609,4,141868,Imposto de Renda e Contribuição Social (x),4142305.48,2026-12-12
+sumup,C0085238,202609,4,141869,Participações no Lucro (y),0.0,2026-12-12
+sumup,C0085238,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),-9132258.81000004,2026-12-12
+sumup,C0085238,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+sumup,C0085238,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),0.0,2026-12-12
+sumup,C0085238,202609,5,79645,Capital Principal para Comparação com RWA (a),343968307.16,2026-12-12
+sumup,C0085238,202609,5,79646,Capital Complementar (b),0.0,2026-12-12
+sumup,C0085238,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),343968307.16,2026-12-12
+sumup,C0085238,202609,5,79648,Capital Nível II (d),0.0,2026-12-12
+sumup,C0085238,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),343968307.16,2026-12-12
+sumup,C0085238,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),798136284.74,2026-12-12
+sumup,C0085238,202609,5,79652,RWAcam (g1),798136284.74,2026-12-12
+sumup,C0085238,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+sumup,C0085238,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+sumup,C0085238,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+sumup,C0085238,202609,5,79656,RWA para Risco Operacional (h),248035736.78,2026-12-12
+sumup,C0085238,202609,5,79658,Exposição Total (k),0.0,2026-12-12
+sumup,C0085238,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.180521785556356,2026-12-12
+sumup,C0085238,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.180521785556356,2026-12-12
+sumup,C0085238,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+sumup,C0085238,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.180521785556356,2026-12-12
+sumup,C0085238,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),1905411616.11,2026-12-12
+sumup,C0085238,202609,5,92999,Adicional de Capital Principal,47635290.4,2026-12-12
+sumup,C0085238,202609,5,98576,IRRBB,18703264.9,2026-12-12
+sumup,C0085238,202609,5,134460,RWAcva (g5),0.0,2026-12-12
+sumup,C0085238,202609,5,134461,RWAsp (i),553749551.44,2026-12-12
+sumup,C0085238,202609,5,138232,RWA para Risco de Crédito (f),305490043.15,2026-12-12
+sumup,C0085238,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 cielo,C0084710,202312,1,78182,Ativo Total,108284002109.29,2026-12-05
 cielo,C0084710,202312,1,78183,Carteira de Crédito Classificada,2449597770.89,2026-12-05
 cielo,C0084710,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,85881044994.02,2026-12-05
@@ -7639,6 +8308,128 @@ cielo,C0084710,202606,5,134460,RWAcva (g5),0.0,2026-12-05
 cielo,C0084710,202606,5,134461,RWAsp (i),18708295003.13,2026-12-05
 cielo,C0084710,202606,5,138232,RWA para Risco de Crédito (f),5334246630.5,2026-12-05
 cielo,C0084710,202606,5,142840,RWAdrc (g6),0.0,2026-12-05
+cielo,C0084710,202609,1,16,Número de Agências,1.0,2026-12-12
+cielo,C0084710,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+cielo,C0084710,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),5049187934.88,2026-12-12
+cielo,C0084710,202609,1,79664,Índice de Basileia,0.204576072397851,2026-12-12
+cielo,C0084710,202609,1,140200,Títulos e Valores Mobiliários,2046758895.86,2026-12-12
+cielo,C0084710,202609,1,140220,Ativo Total,117338544174.53,2026-12-12
+cielo,C0084710,202609,1,140239,Captações,10767608360.21,2026-12-12
+cielo,C0084710,202609,1,140244,Passivo Exigível,101800410756.29,2026-12-12
+cielo,C0084710,202609,1,140246,Patrimônio Líquido,15538133418.24,2026-12-12
+cielo,C0084710,202609,1,141870,Lucro Líquido,224792460.51,2026-12-12
+cielo,C0084710,202609,1,141873,Carteira de Crédito,0.0,2026-12-12
+cielo,C0084710,202609,2,140198,Disponibilidades (a),16314534.01,2026-12-12
+cielo,C0084710,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),261748452.19,2026-12-12
+cielo,C0084710,202609,2,140200,Títulos e Valores Mobiliários (c),2046758895.86,2026-12-12
+cielo,C0084710,202609,2,140201,Valor Contábil Bruto (e1),0.0,2026-12-12
+cielo,C0084710,202609,2,140202,Perda Esperada (e2),0.0,2026-12-12
+cielo,C0084710,202609,2,140203,Hedge de Valor Justo (e3),0.0,2026-12-12
+cielo,C0084710,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+cielo,C0084710,202609,2,140205,Operações de Crédito (e),0.0,2026-12-12
+cielo,C0084710,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+cielo,C0084710,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+cielo,C0084710,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+cielo,C0084710,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+cielo,C0084710,202609,2,140212,Valor Contábil Bruto (g1),0.0,2026-12-12
+cielo,C0084710,202609,2,140213,Perda Esperada (g2),0.0,2026-12-12
+cielo,C0084710,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+cielo,C0084710,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+cielo,C0084710,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),0.0,2026-12-12
+cielo,C0084710,202609,2,140218,Outros Ativos Realizáveis (i),106286812073.35,2026-12-12
+cielo,C0084710,202609,2,140219,Ativo Permanente (j),8726910219.12,2026-12-12
+cielo,C0084710,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),117338544174.53,2026-12-12
+cielo,C0084710,202609,2,141612,Instrumentos Derivativos (d),0.0,2026-12-12
+cielo,C0084710,202609,2,145831,Valor Contábil Bruto (h1),0.0,2026-12-12
+cielo,C0084710,202609,2,145832,Perda Esperada (h2),0.0,2026-12-12
+cielo,C0084710,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),0.0,2026-12-12
+cielo,C0084710,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+cielo,C0084710,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+cielo,C0084710,202609,3,140224,Depósitos Interfinanceiros (a3),0.0,2026-12-12
+cielo,C0084710,202609,3,140225,Depósitos a Prazo (a4),0.0,2026-12-12
+cielo,C0084710,202609,3,140226,Conta de Pagamento Pré-Paga (a5),247725197.2,2026-12-12
+cielo,C0084710,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+cielo,C0084710,202609,3,140228,Depósitos (a),247725197.2,2026-12-12
+cielo,C0084710,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+cielo,C0084710,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+cielo,C0084710,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+cielo,C0084710,202609,3,140233,Letras Financeiras (c3),0.0,2026-12-12
+cielo,C0084710,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+cielo,C0084710,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+cielo,C0084710,202609,3,140236,Outros Instrumentos de Dívida (c),0.0,2026-12-12
+cielo,C0084710,202609,3,140238,Obrigações por Empréstimos e Repasses (d),10519883163.01,2026-12-12
+cielo,C0084710,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),10767608360.21,2026-12-12
+cielo,C0084710,202609,3,140241,Instrumentos Derivativos (f),0.0,2026-12-12
+cielo,C0084710,202609,3,140242,Outras Obrigações (g),91032802396.08,2026-12-12
+cielo,C0084710,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+cielo,C0084710,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),101800410756.29,2026-12-12
+cielo,C0084710,202609,3,140246,Patrimônio Líquido (j),15538133418.24,2026-12-12
+cielo,C0084710,202609,3,140247,Passivo Total (k) = (i) + (j),117338544174.53,2026-12-12
+cielo,C0084710,202609,4,140220,Ativo Total,117338544174.53,2026-12-12
+cielo,C0084710,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),3692733.47,2026-12-12
+cielo,C0084710,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+cielo,C0084710,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),0.0,2026-12-12
+cielo,C0084710,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),3692733.47,2026-12-12
+cielo,C0084710,202609,4,141826,Receita de Juros com TVM (b1),51970447.58,2026-12-12
+cielo,C0084710,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+cielo,C0084710,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),0.0,2026-12-12
+cielo,C0084710,202609,4,141829,Outros Resultados de TVM (b4),-0.88,2026-12-12
+cielo,C0084710,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),51970446.7,2026-12-12
+cielo,C0084710,202609,4,141831,Receita de Juros com Operações de Crédito (c1),352659440.75,2026-12-12
+cielo,C0084710,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+cielo,C0084710,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),0.0,2026-12-12
+cielo,C0084710,202609,4,141834,Outros Resultados de Operações de Crédito (c4),0.0,2026-12-12
+cielo,C0084710,202609,4,141835,Rendas de Operações de Crédito (c),352659440.75,2026-12-12
+cielo,C0084710,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+cielo,C0084710,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),0.0,2026-12-12
+cielo,C0084710,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+cielo,C0084710,202609,4,141839,Resultado com Perda Esperada de TVM (f2),0.0,2026-12-12
+cielo,C0084710,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),0.0,2026-12-12
+cielo,C0084710,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),-276735998.31,2026-12-12
+cielo,C0084710,202609,4,141842,Resultado com Perda Esperada (f),-276735998.31,2026-12-12
+cielo,C0084710,202609,4,141843,Despesa de Juros com Captações (g1),-363556697.07,2026-12-12
+cielo,C0084710,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),0.0,2026-12-12
+cielo,C0084710,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),0.0,2026-12-12
+cielo,C0084710,202609,4,141846,Outros Resultados de Captações (g4),0.0,2026-12-12
+cielo,C0084710,202609,4,141847,Despesas de Captações (g),-363556697.07,2026-12-12
+cielo,C0084710,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+cielo,C0084710,202609,4,141849,Resultado com Derivativos (i),719.86,2026-12-12
+cielo,C0084710,202609,4,141850,Outros Resultados de Intermediação Financeira (j),10063204.61,2026-12-12
+cielo,C0084710,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),-221906149.99,2026-12-12
+cielo,C0084710,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),1426224187.33,2026-12-12
+cielo,C0084710,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),0.0,2026-12-12
+cielo,C0084710,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),624759664.94,2026-12-12
+cielo,C0084710,202609,4,141855,Resultado com Transações de Pagamento (l),2050983852.27,2026-12-12
+cielo,C0084710,202609,4,141856,Rendas de Tarifas Bancárias (m),0.0,2026-12-12
+cielo,C0084710,202609,4,141857,Outras Rendas de Prestação de Serviços (n),763187.289999962,2026-12-12
+cielo,C0084710,202609,4,141858,Despesas de Pessoal (o),-439575761.61,2026-12-12
+cielo,C0084710,202609,4,141859,Despesas Administrativas (p),-876548032.58,2026-12-12
+cielo,C0084710,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),0.0,2026-12-12
+cielo,C0084710,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+cielo,C0084710,202609,4,141862,Despesas Tributárias (r),-142802690.5,2026-12-12
+cielo,C0084710,202609,4,141863,Resultado de Participações (s),1613891.2,2026-12-12
+cielo,C0084710,202609,4,141864,Outras Receitas (t),171592807.19,2026-12-12
+cielo,C0084710,202609,4,141865,Outras Despesas (u),-162083921.44,2026-12-12
+cielo,C0084710,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-1447040520.45,2026-12-12
+cielo,C0084710,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),382037181.83,2026-12-12
+cielo,C0084710,202609,4,141868,Imposto de Renda e Contribuição Social (x),-96479515.37,2026-12-12
+cielo,C0084710,202609,4,141869,Participações no Lucro (y),-60765205.95,2026-12-12
+cielo,C0084710,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),224792460.51,2026-12-12
+cielo,C0084710,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+cielo,C0084710,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),0.0,2026-12-12
+cielo,C0084710,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),5049187934.88,2026-12-12
+cielo,C0084710,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),1094289.69,2026-12-12
+cielo,C0084710,202609,5,79652,RWAcam (g1),1094289.69,2026-12-12
+cielo,C0084710,202609,5,79656,RWA para Risco Operacional (h),0.0,2026-12-12
+cielo,C0084710,202609,5,79658,Exposição Total (k),0.0,2026-12-12
+cielo,C0084710,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.204576072397851,2026-12-12
+cielo,C0084710,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),24681224327.45,2026-12-12
+cielo,C0084710,202609,5,92999,Adicional de Capital Principal,0.0,2026-12-12
+cielo,C0084710,202609,5,98576,IRRBB,0.0,2026-12-12
+cielo,C0084710,202609,5,134460,RWAcva (g5),0.0,2026-12-12
+cielo,C0084710,202609,5,134461,RWAsp (i),18917306476.13,2026-12-12
+cielo,C0084710,202609,5,138232,RWA para Risco de Crédito (f),5762823561.63,2026-12-12
+cielo,C0084710,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
 fiserv,C0086457,202312,1,78182,Ativo Total,4910440769.45,2026-12-05
 fiserv,C0086457,202312,1,78183,Carteira de Crédito Classificada,12162.64,2026-12-05
 fiserv,C0086457,202312,1,78184,Passivo Circulante e Exigível a Longo Prazo e Resultados de Exercícios Futuros,3720833289.36,2026-12-05
@@ -8818,3 +9609,136 @@ fiserv,C0086457,202606,5,134460,RWAcva (g5),0.0,2026-12-05
 fiserv,C0086457,202606,5,134461,RWAsp (i),1310068050.76,2026-12-05
 fiserv,C0086457,202606,5,138232,RWA para Risco de Crédito (f),1496870396.92,2026-12-05
 fiserv,C0086457,202606,5,142840,RWAdrc (g6),0.0,2026-12-05
+fiserv,C0086457,202609,1,16,Número de Agências,3.0,2026-12-12
+fiserv,C0086457,202609,1,17,Número de Postos de Atendimento,0.0,2026-12-12
+fiserv,C0086457,202609,1,79649,Patrimônio de Referência para Comparação com o RWA (e),581241600.18,2026-12-12
+fiserv,C0086457,202609,1,79662,Índice de Imobilização,0.0,2026-12-12
+fiserv,C0086457,202609,1,79664,Índice de Basileia,0.149608170567023,2026-12-12
+fiserv,C0086457,202609,1,140200,Títulos e Valores Mobiliários,30507164.17,2026-12-12
+fiserv,C0086457,202609,1,140220,Ativo Total,6980980118.28,2026-12-12
+fiserv,C0086457,202609,1,140239,Captações,1443449412.53,2026-12-12
+fiserv,C0086457,202609,1,140244,Passivo Exigível,5250333269.14,2026-12-12
+fiserv,C0086457,202609,1,140246,Patrimônio Líquido,1730646849.14,2026-12-12
+fiserv,C0086457,202609,1,141870,Lucro Líquido,-1854798.65999995,2026-12-12
+fiserv,C0086457,202609,1,141873,Carteira de Crédito,65394033.32,2026-12-12
+fiserv,C0086457,202609,2,140198,Disponibilidades (a),61285411.63,2026-12-12
+fiserv,C0086457,202609,2,140199,Aplicações Interfinanceiras de Liquidez (b),47015347.78,2026-12-12
+fiserv,C0086457,202609,2,140200,Títulos e Valores Mobiliários (c),30507164.17,2026-12-12
+fiserv,C0086457,202609,2,140201,Valor Contábil Bruto (e1),530521.83,2026-12-12
+fiserv,C0086457,202609,2,140202,Perda Esperada (e2),-12192.86,2026-12-12
+fiserv,C0086457,202609,2,140203,Hedge de Valor Justo (e3),0.0,2026-12-12
+fiserv,C0086457,202609,2,140204,Ajuste a Valor Justo (e4),0.0,2026-12-12
+fiserv,C0086457,202609,2,140205,Operações de Crédito (e),518328.97,2026-12-12
+fiserv,C0086457,202609,2,140207,Valor Contábil Bruto (f1),0.0,2026-12-12
+fiserv,C0086457,202609,2,140208,Perda Esperada (f2),0.0,2026-12-12
+fiserv,C0086457,202609,2,140209,Hedge de Valor Justo (f3),0.0,2026-12-12
+fiserv,C0086457,202609,2,140210,Operações de Arrendamento Financeiro (f),0.0,2026-12-12
+fiserv,C0086457,202609,2,140212,Valor Contábil Bruto (g1),67082170.21,2026-12-12
+fiserv,C0086457,202609,2,140213,Perda Esperada (g2),-2206465.86,2026-12-12
+fiserv,C0086457,202609,2,140214,Hedge de Valor Justo (g3),0.0,2026-12-12
+fiserv,C0086457,202609,2,140215,Ajuste a Valor Justo (g4),0.0,2026-12-12
+fiserv,C0086457,202609,2,140216,Outras Operações com Características de Concessão de Crédito (g),64875704.35,2026-12-12
+fiserv,C0086457,202609,2,140218,Outros Ativos Realizáveis (i),4957186250.09,2026-12-12
+fiserv,C0086457,202609,2,140219,Ativo Permanente (j),1812769333.32,2026-12-12
+fiserv,C0086457,202609,2,140220,Ativo Total (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),6980980118.28,2026-12-12
+fiserv,C0086457,202609,2,141612,Instrumentos Derivativos (d),6822577.97,2026-12-12
+fiserv,C0086457,202609,2,145831,Valor Contábil Bruto (h1),0.0,2026-12-12
+fiserv,C0086457,202609,2,145832,Perda Esperada (h2),0.0,2026-12-12
+fiserv,C0086457,202609,2,145833,Valores a Receber de Transações de Pagamentos - Usuários Finais (Pós-pago) (h),0.0,2026-12-12
+fiserv,C0086457,202609,3,140222,Depósitos à Vista (a1),0.0,2026-12-12
+fiserv,C0086457,202609,3,140223,Depósitos de Poupança (a2),0.0,2026-12-12
+fiserv,C0086457,202609,3,140224,Depósitos Interfinanceiros (a3),0.0,2026-12-12
+fiserv,C0086457,202609,3,140225,Depósitos a Prazo (a4),0.0,2026-12-12
+fiserv,C0086457,202609,3,140226,Conta de Pagamento Pré-Paga (a5),37222182.63,2026-12-12
+fiserv,C0086457,202609,3,140227,Depósitos Outros (a6),0.0,2026-12-12
+fiserv,C0086457,202609,3,140228,Depósitos (a),37222182.63,2026-12-12
+fiserv,C0086457,202609,3,140230,Obrigações por Operações Compromissadas (b),0.0,2026-12-12
+fiserv,C0086457,202609,3,140231,Letras de Crédito Imobiliário (c1),0.0,2026-12-12
+fiserv,C0086457,202609,3,140232,Letras de Crédito do Agronegócio (c2),0.0,2026-12-12
+fiserv,C0086457,202609,3,140233,Letras Financeiras (c3),0.0,2026-12-12
+fiserv,C0086457,202609,3,140234,Obrigações por Títulos e Valores Mobiliários no Exterior (c4),0.0,2026-12-12
+fiserv,C0086457,202609,3,140235,Demais instrumentos de dívida (c5),0.0,2026-12-12
+fiserv,C0086457,202609,3,140236,Outros Instrumentos de Dívida (c),0.0,2026-12-12
+fiserv,C0086457,202609,3,140238,Obrigações por Empréstimos e Repasses (d),1406227229.9,2026-12-12
+fiserv,C0086457,202609,3,140239,Captações (e) = (a) + (b) + (c) + (d),1443449412.53,2026-12-12
+fiserv,C0086457,202609,3,140241,Instrumentos Derivativos (f),0.0,2026-12-12
+fiserv,C0086457,202609,3,140242,Outras Obrigações (g),3806883856.61,2026-12-12
+fiserv,C0086457,202609,3,140243,Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+fiserv,C0086457,202609,3,140244,Passivo Exigível (i) = (e) + (f) + (g) + (h),5250333269.14,2026-12-12
+fiserv,C0086457,202609,3,140246,Patrimônio Líquido (j),1730646849.14,2026-12-12
+fiserv,C0086457,202609,3,140247,Passivo Total (k) = (i) + (j),6980980118.28,2026-12-12
+fiserv,C0086457,202609,4,140220,Ativo Total,6980980118.28,2026-12-12
+fiserv,C0086457,202609,4,141821,Receita de Juros com Aplicações Interfinanceiras de Liquidez (a1),1318378.05,2026-12-12
+fiserv,C0086457,202609,4,141822,Ajuste de Variação Cambial de Aplicações Interfinanceiras de Liquidez (a2),0.0,2026-12-12
+fiserv,C0086457,202609,4,141823,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Aplicações Interfinanceiras de Liquidez (a3),15253.04,2026-12-12
+fiserv,C0086457,202609,4,141825,Rendas de Aplicações Interfinanceiras de Liquidez (a),1333631.09,2026-12-12
+fiserv,C0086457,202609,4,141826,Receita de Juros com TVM (b1),324856.49,2026-12-12
+fiserv,C0086457,202609,4,141827,Ajuste de Variação Cambial de TVM (b2),0.0,2026-12-12
+fiserv,C0086457,202609,4,141828,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de TVM (b3),551872.8,2026-12-12
+fiserv,C0086457,202609,4,141829,Outros Resultados de TVM (b4),226189.68,2026-12-12
+fiserv,C0086457,202609,4,141830,Rendas de Títulos e Valores Mobiliários (b),1102918.97,2026-12-12
+fiserv,C0086457,202609,4,141831,Receita de Juros com Operações de Crédito (c1),7033946.01,2026-12-12
+fiserv,C0086457,202609,4,141832,Ajuste de Variação Cambial de Operações de Crédito (c2),0.0,2026-12-12
+fiserv,C0086457,202609,4,141833,Ajuste a Valor Justo e Ajuste de Hedge de Valor Justo de Operações de Crédito (c3),0.0,2026-12-12
+fiserv,C0086457,202609,4,141834,Outros Resultados de Operações de Crédito (c4),-19257.92,2026-12-12
+fiserv,C0086457,202609,4,141835,Rendas de Operações de Crédito (c),7014688.09,2026-12-12
+fiserv,C0086457,202609,4,141836,Rendas de Arrendamento Financeiro (d),0.0,2026-12-12
+fiserv,C0086457,202609,4,141837,Rendas de Outras Operações com Características de Concessão de Crédito (e),-509815.36,2026-12-12
+fiserv,C0086457,202609,4,141838,Resultado com Perda Esperada de Aplicações Interfinanceiras de Liquidez (f1),0.0,2026-12-12
+fiserv,C0086457,202609,4,141839,Resultado com Perda Esperada de TVM (f2),0.0,2026-12-12
+fiserv,C0086457,202609,4,141840,Resultado com Perda Esperada de Operações de Crédito (f3),1925.19,2026-12-12
+fiserv,C0086457,202609,4,141841,Resultado com Perda Esperada de Outros Ativos Geradores de Renda (f6),-319851.77,2026-12-12
+fiserv,C0086457,202609,4,141842,Resultado com Perda Esperada (f),-824599.54,2026-12-12
+fiserv,C0086457,202609,4,141843,Despesa de Juros com Captações (g1),-31960713.62,2026-12-12
+fiserv,C0086457,202609,4,141844,Ajuste de Variação Cambial de Captações (g2),0.0,2026-12-12
+fiserv,C0086457,202609,4,141845,Ajuste de Hedge de Valor Justo de Captações (g3),23861249.21,2026-12-12
+fiserv,C0086457,202609,4,141846,Outros Resultados de Captações (g4),0.0,2026-12-12
+fiserv,C0086457,202609,4,141847,Despesas de Captações (g),-8099464.41,2026-12-12
+fiserv,C0086457,202609,4,141848,Despesas de Instrumentos de Dívida Elegíveis a Capital (h),0.0,2026-12-12
+fiserv,C0086457,202609,4,141849,Resultado com Derivativos (i),-32402809.63,2026-12-12
+fiserv,C0086457,202609,4,141850,Outros Resultados de Intermediação Financeira (j),-5086214.47,2026-12-12
+fiserv,C0086457,202609,4,141851,Resultado de Intermediação Financeira (k) = (a) + (b) + (c) + (d) + (e) + (f) + (g) + (h) + (i) + (j),-37471665.26,2026-12-12
+fiserv,C0086457,202609,4,141852,Resultado com Serviços por Transações de Pagamento (l1),3575538.33999999,2026-12-12
+fiserv,C0086457,202609,4,141853,Resultados de Perda Esperada com Transações de Pagamento (l2),1120743.8,2026-12-12
+fiserv,C0086457,202609,4,141854,Outros Resultados com Transações de Pagamento (l3),246214278.57,2026-12-12
+fiserv,C0086457,202609,4,141855,Resultado com Transações de Pagamento (l),250910560.71,2026-12-12
+fiserv,C0086457,202609,4,141856,Rendas de Tarifas Bancárias (m),1343082.69,2026-12-12
+fiserv,C0086457,202609,4,141857,Outras Rendas de Prestação de Serviços (n),252094957.04,2026-12-12
+fiserv,C0086457,202609,4,141858,Despesas de Pessoal (o),-80683096.44,2026-12-12
+fiserv,C0086457,202609,4,141859,Despesas Administrativas (p),-257813703.58,2026-12-12
+fiserv,C0086457,202609,4,141860,Resultado com Perdas Esperadas de Outras Operações (q),0.0,2026-12-12
+fiserv,C0086457,202609,4,141861,Juros Sobre Capital Próprio de Cooperativas (aa),0.0,2026-12-12
+fiserv,C0086457,202609,4,141862,Despesas Tributárias (r),-33777936.01,2026-12-12
+fiserv,C0086457,202609,4,141863,Resultado de Participações (s),-4265226.31,2026-12-12
+fiserv,C0086457,202609,4,141864,Outras Receitas (t),13898025.8,2026-12-12
+fiserv,C0086457,202609,4,141865,Outras Despesas (u),-88306014.13,2026-12-12
+fiserv,C0086457,202609,4,141866,Outras Receitas / Despesas (v)= (m) + (n) + (o) + (p) + (q) + (r) + (s) + (t) + (u),-197509910.94,2026-12-12
+fiserv,C0086457,202609,4,141867,Resultado antes da Tributação e Participações (w) = (k) + (l) + (v),15928984.5100001,2026-12-12
+fiserv,C0086457,202609,4,141868,Imposto de Renda e Contribuição Social (x),-17783783.17,2026-12-12
+fiserv,C0086457,202609,4,141869,Participações no Lucro (y),0.0,2026-12-12
+fiserv,C0086457,202609,4,141870,Lucro Líquido (z) = (w) + (x) + (y),-1854798.65999995,2026-12-12
+fiserv,C0086457,202609,4,142851,Resultado com Perda Esperada de Arrendamento (f4),0.0,2026-12-12
+fiserv,C0086457,202609,4,142852,Resultado com Perda Esperada de Outras Operações com Características de Concessão de Crédito (f5),-506672.96,2026-12-12
+fiserv,C0086457,202609,5,79645,Capital Principal para Comparação com RWA (a),581241600.18,2026-12-12
+fiserv,C0086457,202609,5,79646,Capital Complementar (b),0.0,2026-12-12
+fiserv,C0086457,202609,5,79647,Patrimônio de Referência Nível I para Comparação com RWA (c) = (a) + (b),581241600.18,2026-12-12
+fiserv,C0086457,202609,5,79648,Capital Nível II (d),0.0,2026-12-12
+fiserv,C0086457,202609,5,79649,Patrimônio de Referência para Comparação com o RWA (e),581241600.18,2026-12-12
+fiserv,C0086457,202609,5,79651,RWA para Risco de Mercado (g) = (g1) + (g2) + (g3) + (g4) + (g5) + (g6),89978474.77,2026-12-12
+fiserv,C0086457,202609,5,79652,RWAcam (g1),89978474.77,2026-12-12
+fiserv,C0086457,202609,5,79653,RWAcom (g2),0.0,2026-12-12
+fiserv,C0086457,202609,5,79654,RWAjur (g3),0.0,2026-12-12
+fiserv,C0086457,202609,5,79655,RWAacs (g4),0.0,2026-12-12
+fiserv,C0086457,202609,5,79656,RWA para Risco Operacional (h),983195882.36,2026-12-12
+fiserv,C0086457,202609,5,79658,Exposição Total (k),0.0,2026-12-12
+fiserv,C0086457,202609,5,79659,Índice de Capital Principal (l) = (a) / (j),0.149608170567023,2026-12-12
+fiserv,C0086457,202609,5,79660,Índice de Capital Nível I (m) = (c) / (j),0.149608170567023,2026-12-12
+fiserv,C0086457,202609,5,79662,Índice de Imobilização (p),0.0,2026-12-12
+fiserv,C0086457,202609,5,79664,Índice de Basileia (n) = (e) / (j),0.149608170567023,2026-12-12
+fiserv,C0086457,202609,5,79665,Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i),3885092625.47,2026-12-12
+fiserv,C0086457,202609,5,92999,Adicional de Capital Principal,97127315.64,2026-12-12
+fiserv,C0086457,202609,5,98576,IRRBB,31446229.61,2026-12-12
+fiserv,C0086457,202609,5,134460,RWAcva (g5),0.0,2026-12-12
+fiserv,C0086457,202609,5,134461,RWAsp (i),1338463163.78,2026-12-12
+fiserv,C0086457,202609,5,138232,RWA para Risco de Crédito (f),1473455104.56,2026-12-12
+fiserv,C0086457,202609,5,142840,RWAdrc (g6),0.0,2026-12-12
