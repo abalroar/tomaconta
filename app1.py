@@ -5030,7 +5030,7 @@ def _carregar_bloprud_conta_por_periodos(
         tmp["VALOR_CONTA"] = pd.to_numeric(tmp[col_saldo], errors="coerce")
 
         if col_data_base:
-            tmp["DATA_BASE"] = tmp[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+            tmp["DATA_BASE"] = tmp[col_data_base].map(referencia)
         else:
             tmp["DATA_BASE"] = str(yyyymm_fallback)
 
@@ -5069,7 +5069,7 @@ def _carregar_bloprud_conta_por_periodos(
         if base is None or base.empty:
             return pd.DataFrame(columns=colunas_saida)
         base = base.copy()
-        base["DATA_BASE"] = base["DATA_BASE"].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+        base["DATA_BASE"] = base["DATA_BASE"].map(referencia)
         if "DOCUMENTO" in base.columns:
             base["DOCUMENTO"] = base["DOCUMENTO"].map(lambda v: _normalizar_documento_bloprudencial(v) or "")
         else:
@@ -5125,7 +5125,7 @@ def _carregar_bloprud_conta_por_periodos(
     for base_norm in bases_norm:
         if base_norm is not None and not base_norm.empty and "DATA_BASE" in base_norm.columns:
             periodos_cobertos.update(
-                p for p in base_norm["DATA_BASE"].astype(str).str.replace(r"\D", "", regex=True).str[:6].tolist()
+                p for p in base_norm["DATA_BASE"].map(referencia).tolist()
                 if _validar_yyyymm_str(p)
             )
     periodos_para_carregar = sorted(periodos_validos - periodos_cobertos)
@@ -6827,32 +6827,23 @@ def _carregar_cache_relatorio_slice(
     codinsts: tuple = (),
 ) -> Optional[pd.DataFrame]:
     """Carrega recorte de cache por período/instituição para reduzir I/O e RAM."""
-    def _periodos_to_yyyymm(periodos_src: tuple) -> tuple[str, ...]:
-        out = []
-        for p in (periodos_src or ()):
-            if not isinstance(p, str) or "/" not in p:
-                continue
-            mm, yyyy = p.split("/", 1)
-            mm = mm.strip().zfill(2)
-            yyyy = yyyy.strip()
-            if len(yyyy) == 4 and mm.isdigit():
-                out.append(f"{yyyy}{mm}")
-        return tuple(sorted(set(out)))
+    def _datas_compativeis(periodos_src: tuple, tipo):
+        import calendar
+        import pyarrow as pa
 
-    def _periodos_to_data_base_candidates(periodos_src: tuple) -> tuple:
-        vals = set()
-        for ym in _periodos_to_yyyymm(periodos_src):
-            vals.add(ym)
-            vals.add(int(ym))
-            ano = ym[:4]
-            mes = ym[4:6]
-            vals.add(f"{ano}-{mes}")
-            for dia in range(1, 32):
+        referencias = {referencia(p) for p in periodos_src} - {""}
+        candidatos = set()
+        for ym in referencias:
+            ano, mes = ym[:4], ym[4:]
+            candidatos.update((ym, f"{ano}-{mes}", f"{ano}/{mes}", f"{mes}/{ano}", f"{ano}{int(mes)}"))
+            for dia in range(1, calendar.monthrange(int(ano), int(mes))[1] + 1):
                 dd = f"{dia:02d}"
-                vals.add(f"{ym}{dd}")
-                vals.add(int(f"{ym}{dd}"))
-                vals.add(f"{ano}-{mes}-{dd}")
-        return tuple(sorted(vals, key=lambda x: str(x)))
+                candidatos.update((f"{ym}{dd}", f"{ano}-{mes}-{dd}", f"{dd}/{mes}/{ano}"))
+        if pa.types.is_integer(tipo):
+            return [int(d) for d in candidatos if d.isdecimal()]
+        if pa.types.is_string(tipo) or pa.types.is_large_string(tipo):
+            return list(candidatos)
+        return None
 
     manager = get_cache_manager()
     if manager is None:
@@ -6891,11 +6882,12 @@ def _carregar_cache_relatorio_slice(
                     f = ds.field("Período").isin(list(periodos))
                     filtro = f if filtro is None else filtro & f
                 elif tipo_cache == "bloprudencial":
-                    yyyymm_needed = _periodos_to_data_base_candidates(tuple(periodos))
-                    if yyyymm_needed and "DATA_BASE" in schema_names:
-                        # DATA_BASE pode vir como YYYYMM, YYYYMMDD, int ou data string.
-                        f = ds.field("DATA_BASE").isin(list(yyyymm_needed))
-                        filtro = f if filtro is None else filtro & f
+                    if "DATA_BASE" not in schema_names:
+                        raise KeyError("DATA_BASE")
+                    datas = _datas_compativeis(periodos, dataset.schema.field("DATA_BASE").type)
+                    if datas is None:
+                        raise TypeError("Filtragem por data nativa requer leitura pandas")
+                    filtro = ds.field("DATA_BASE").isin(datas)
             if codinsts and "CodInst" in schema_names:
                 f = ds.field("CodInst").isin(list(codinsts))
                 filtro = f if filtro is None else filtro & f
@@ -6916,9 +6908,8 @@ def _carregar_cache_relatorio_slice(
                 tabela = dataset.to_table(filter=filtro) if filtro is not None else dataset.to_table()
             return _normalizar_nomes_carteira(tabela.to_pandas())
         except Exception:
-            pass
+            logging.getLogger(__name__).warning("Recorte Parquet de %s indisponível. Tentando pandas.", tipo_cache, exc_info=True)
 
-    # Fallback: carregar e filtrar em pandas
     resultado = manager.carregar(tipo_cache)
     if not resultado.sucesso or resultado.dados is None:
         return None
@@ -6930,14 +6921,10 @@ def _carregar_cache_relatorio_slice(
         elif tipo_cache == "bloprudencial":
             col_data_base = next((c for c in ["DATA_BASE", "Data_Base", "data_base"] if c in df.columns), None)
             if col_data_base:
-                periodos_yyyymm = {
-                    str(p).split("/")[1] + str(p).split("/")[0].zfill(2)
-                    for p in periodos
-                    if isinstance(p, str) and "/" in p
-                }
-                if periodos_yyyymm:
-                    base_txt = df[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-                    df = df[base_txt.isin(periodos_yyyymm)]
+                referencias = {referencia(p) for p in periodos} - {""}
+                df = df[df[col_data_base].map(referencia).isin(referencias)]
+            else:
+                return df.iloc[:0]
     if codinsts and "CodInst" in df.columns:
         codigos_df = df["CodInst"].map(normalize_institution_code)
         df = df[codigos_df.isin(codinsts)]
@@ -7257,18 +7244,7 @@ def _preparar_metricas_extra_peers(
         return pivot_src.get((banco, str(periodo), coluna))
 
     def _periodo_to_yyyymm(periodo: str) -> Optional[str]:
-        parsed = _parse_periodo(periodo)
-        if not parsed:
-            return None
-        parte, ano, _ = parsed
-        tri_idx = _parte_periodo_para_trimestre_idx(parte)
-        if tri_idx is None:
-            return None
-        mes_map = {1: "03", 2: "06", 3: "09", 4: "12"}
-        mes = mes_map.get(tri_idx)
-        if mes is None:
-            return None
-        return f"{ano:04d}{mes}"
+        return referencia(periodo) or None
 
     def _bloprud_norm_name(valor: str) -> str:
         if valor is None:
@@ -7411,11 +7387,10 @@ def _preparar_metricas_extra_peers(
             df_blop["_cod_congl"] = ""
         col_data_base = _bloprud_pick_col(df_blop, ["DATA_BASE", "Data_Base", "data_base"])
         if col_data_base:
-            df_blop["_yyyymm"] = df_blop[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
+            df_blop["_yyyymm"] = df_blop[col_data_base].map(referencia)
             if yyyymm_blop_necessarios:
                 mask_ym = df_blop["_yyyymm"].isin(yyyymm_blop_necessarios)
-                if mask_ym.any():
-                    df_blop = df_blop.loc[mask_ym].copy()
+                df_blop = df_blop.loc[mask_ym].copy()
         else:
             df_blop["_yyyymm"] = None
 
