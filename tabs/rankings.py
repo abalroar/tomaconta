@@ -30,6 +30,23 @@ def excel_tabela(tabela, periodo):
     return buffer.getvalue()
 
 
+HOVER_CAPITAL = (
+    "<b>%{x}</b><br>Período: %{customdata[0]}<br>"
+    "CET1: %{customdata[1]}<br>AT1: %{customdata[2]}<br>"
+    "T2: %{customdata[3]}<br>Total: %{customdata[4]}<extra></extra>"
+)
+
+
+def hover_capital(quadro, formatar_periodo):
+    """A série plotada já está em pontos percentuais. Lacunas não recebem o sufixo %."""
+    def percentual(valor):
+        return "N/D" if pd.isna(valor) else f"{valor:.2f}%".replace(".", ",")
+
+    colunas = ["CET1 (%)", "AT1 (%)", "T2 (%)", "Índice de Basileia Total (%)"]
+    return np.column_stack([quadro["Período"].map(formatar_periodo),
+                            *(quadro[coluna].map(percentual) for coluna in colunas)])
+
+
 def dados_capital_excel(quadro):
     """As coordenadas do gráfico estão em pontos percentuais."""
     saida = quadro.rename(columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
@@ -1130,16 +1147,7 @@ def render(api):
                                         df_comp = df_selecionado_cap[df_selecionado_cap["Período"] == p].copy()
                                         if df_comp.empty:
                                             continue
-                                        customdata_comp = np.stack(
-                                            [
-                                                df_comp["Período"].apply(periodo_para_exibicao).values,
-                                                df_comp["CET1 (%)"].round(2).values,
-                                                df_comp["AT1 (%)"].round(2).values,
-                                                df_comp["T2 (%)"].round(2).values,
-                                                df_comp["Índice de Basileia Total (%)"].round(2).values,
-                                            ],
-                                            axis=-1,
-                                        )
+                                        customdata_comp = hover_capital(df_comp, periodo_para_exibicao)
                                         bar_trace = go.Bar(
                                             x=df_comp['Instituição'],
                                             y=df_comp[componente],
@@ -1153,14 +1161,7 @@ def render(api):
                                             textfont=dict(size=11, color=cores_label_componentes.get(componente, '#111111')),
                                             customdata=customdata_comp,
                                             meta={"periodo": p, "componente": componente},
-                                            hovertemplate=(
-                                                "<b>%{x}</b><br>"
-                                                "Período: %{customdata[0]}<br>"
-                                                "CET1: %{customdata[1]:.2f}%<br>"
-                                                "AT1: %{customdata[2]:.2f}%<br>"
-                                                "T2: %{customdata[3]:.2f}%<br>"
-                                                "Total: %{customdata[4]:.2f}%<extra></extra>"
-                                            )
+                                            hovertemplate=HOVER_CAPITAL
                                         )
                                         if mostrar_data_labels and exibir_composicao:
                                             _configurar_labels_basileia_comparativo(
@@ -1171,16 +1172,7 @@ def render(api):
                                             )
                                         fig_basileia.add_trace(bar_trace)
                                 else:
-                                    customdata_comp = np.stack(
-                                        [
-                                            df_selecionado_cap["Período"].fillna(periodo_resumo_base).apply(formatar_periodo_mm_yyyy).values,
-                                            df_selecionado_cap["CET1 (%)"].round(2).values,
-                                            df_selecionado_cap["AT1 (%)"].round(2).values,
-                                            df_selecionado_cap["T2 (%)"].round(2).values,
-                                            df_selecionado_cap["Índice de Basileia Total (%)"].round(2).values,
-                                        ],
-                                        axis=-1,
-                                    )
+                                    customdata_comp = hover_capital(df_selecionado_cap, formatar_periodo_mm_yyyy)
                                     fig_basileia.add_trace(go.Bar(
                                         x=df_selecionado_cap['Instituição'],
                                         y=df_selecionado_cap[componente],
@@ -1191,14 +1183,7 @@ def render(api):
                                         textfont=dict(size=11, color=cores_label_componentes.get(componente, '#111111')),
                                         customdata=customdata_comp,
                                         meta={"periodo": periodo_resumo_base, "componente": componente},
-                                        hovertemplate=(
-                                            "<b>%{x}</b><br>"
-                                            "Período: %{customdata[0]}<br>"
-                                            "CET1: %{customdata[1]:.2f}%<br>"
-                                            "AT1: %{customdata[2]:.2f}%<br>"
-                                            "T2: %{customdata[3]:.2f}%<br>"
-                                            "Total: %{customdata[4]:.2f}%<extra></extra>"
-                                        )
+                                        hovertemplate=HOVER_CAPITAL
                                     ))
 
                             referencia_display = REFERENCIA_BASILEIA * 100
