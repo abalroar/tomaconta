@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-09-10T22:25:56.059101",
+  "timestamp_salvamento": "2026-12-12T19:53:53.199370",
   "fonte": "ifdata_web",
   "total_registros": 63459,
   "colunas": [
@@ -114,9 +114,20 @@
       },
       "registros_periodo": 1398,
       "unidade": "R$; razões em decimal"
+    },
+    "unidade_indices": "decimal",
+    "conferencia_historica": {
+      "competencias": 46,
+      "origem": "https://www3.bcb.gov.br/ifdata/rest",
+      "metodo": "Razão da mesma safra ou índice publicado. Correção de escala condicionada à conciliação do fator 100."
+    },
+    "indices_reconciliados": {
+      "Índice de Basileia": 10213,
+      "Índice de Imobilização": 88
     }
   },
-  "publication_id": "tomaconta-jun26-20260911-v1",
-  "sha256": "539e940a4ababbbea349a67c448bf46de087db92b01897cdf95911220b33bdcc",
-  "release_tag": "v1.1-cache"
+  "sha256": "8c9239b4c228bbe49fd971f5af23fc2a46799aa30d5ee45ec85a8daecd78492b",
+  "release_tag": "v1.1-cache",
+  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }

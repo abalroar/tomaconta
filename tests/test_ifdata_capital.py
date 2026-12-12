@@ -1,5 +1,7 @@
 """Contratos dos índices divulgados nos relatórios 1 e 5 do IF.data."""
 
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -71,3 +73,23 @@ def test_base_curada_aceita_pr_ou_publicado_quando_falta_composicao(tmp_path):
     assert base["Índice de Basileia Total (%)"].tolist() == pytest.approx([1.1, 1.2])
     assert base.iloc[0]["Trace::Capital::Patrimônio de Referência"] == 110
     assert base.iloc[0]["Índice de Capital Principal (CET1)"] == pytest.approx(1.01)
+
+
+def test_capital_bundled_reconcilia_relatorios_em_junho_2026():
+    pasta = Path(__file__).resolve().parents[1] / "data" / "bundled"
+    casos = {"00731320": (8920599.59, 7464553.46), "C0088651": (62118937.86, 58967496.71)}
+    for nome, coluna in [("capital", "Índice de Basileia Capital"), ("principal", "Índice de Basileia")]:
+        campos = ["CodInst", coluna]
+        if nome == "capital":
+            campos += ["Patrimônio de Referência", "RWA Total", "Índice de Capital Principal"]
+        dados = pd.read_parquet(
+            pasta / nome / "dados.parquet", columns=campos,
+            filters=[("Período", "=", "2/2026")],
+        ).set_index("CodInst")
+        for cod, (pr, rwa) in casos.items():
+            assert dados.at[cod, coluna] == pytest.approx(pr / rwa)
+            if nome == "capital":
+                assert dados.at[cod, "Patrimônio de Referência"] == pytest.approx(pr)
+                assert dados.at[cod, "RWA Total"] == pytest.approx(rwa)
+        if nome == "capital":
+            assert dados.at["C0088651", "Índice de Capital Principal"] == pytest.approx(62118937.86 / 58967496.71)
