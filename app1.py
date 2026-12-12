@@ -9457,18 +9457,18 @@ def _snapshot_normalize_cmp_values(valor_atual, valor_base, higher_is_better: bo
 # ---------------------------------------------------------------------------
 
 SNAPSHOT_METRICS = {
-    "Índice de Basileia":                                {"tipo_delta": "bps", "escala": "dec"},
-    "ROE trim. anualizado":                              {"tipo_delta": "bps",  "escala": "dec"},
-    "ROE Ac. Anualizado":                                {"tipo_delta": "bps",  "escala": "dec"},
+    "Índice de Basileia":                                {"tipo_delta": "pp", "escala": "dec"},
+    "ROE trim. anualizado":                              {"tipo_delta": "pp",  "escala": "dec"},
+    "ROE Ac. Anualizado":                                {"tipo_delta": "pp",  "escala": "dec"},
     "Crédito / Captações":                               {"tipo_delta": "pp",  "escala": "dec"},
-    "Desp. Anualizada Captação / Volume Captação":       {"tipo_delta": "bps",  "escala": "dec"},
-    "Desp. Anualizada Captações / Volume Captações":     {"tipo_delta": "bps",  "escala": "dec"},
+    "Desp. Anualizada Captação / Volume Captação":       {"tipo_delta": "pp",  "escala": "dec"},
+    "Desp. Anualizada Captações / Volume Captações":     {"tipo_delta": "pp",  "escala": "dec"},
     "Perda Esperada / Estágio 3":                        {"tipo_delta": "pp",  "escala": "dec"},
     "Perda Esperada / Carteira":                         {"tipo_delta": "pp",  "escala": "dec"},
-    "Custo anualizado de captação":                      {"tipo_delta": "bps", "escala": "dec"},
-    "Inadimplência >90 dias":                            {"tipo_delta": "bps", "escala": "dec"},
+    "Custo anualizado de captação":                      {"tipo_delta": "pp", "escala": "dec"},
+    "Inadimplência >90 dias":                            {"tipo_delta": "pp", "escala": "dec"},
     "Cobertura dos vencidos >90 dias":                   {"tipo_delta": "pp", "escala": "dec"},
-    "CET1":                                              {"tipo_delta": "bps", "escala": "dec"},
+    "CET1":                                              {"tipo_delta": "pp", "escala": "dec"},
 }
 
 

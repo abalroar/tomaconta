@@ -376,9 +376,9 @@ def test_snapshot_payload_no_reference_keeps_reference_unavailable():
 
 @pytest.mark.parametrize("cfg,previous,yoy,expected_tone,expected_display", [
     ({"label": "Carteira de Crédito", "format_key": "Carteira de Crédito Bruta", "serie": {"4/2025": 120, "3/2025": 110, "4/2024": 100}}, "3/2025", "4/2024", "neutral", "Quebra em 2025"),
-    ({"label": "Índice de Basileia", "format_key": "Índice de Basileia", "is_pct": True, "status_marker": "†", "variation_reliable": False, "serie": {"4/2025": .152, "3/2025": .15, "4/2024": .14}}, "3/2025", "4/2024", "neutral", "↑ +120 bps"),
+    ({"label": "Índice de Basileia", "format_key": "Índice de Basileia", "is_pct": True, "status_marker": "†", "variation_reliable": False, "serie": {"4/2025": .152, "3/2025": .15, "4/2024": .14}}, "3/2025", "4/2024", "neutral", "↑ +1,20 p.p."),
     ({"label": "Perda Esperada / Estágio 3", "is_pct": True, "serie": {"4/2025": 1.935, "3/2025": 1.931, "4/2024": 1.931}}, "3/2025", "4/2024", "favorable", "↑ +0,40 p.p."),
-    ({"label": "Desp. Anualizada Captação / Volume Captação", "format_key": "Desp Captação / Captação", "is_pct": True, "higher_is_better": False, "serie": {"4/2025": -.06, "3/2025": -.05, "4/2024": -.05}}, "3/2025", "4/2024", "attention", "↓ −100 bps"),
+    ({"label": "Desp. Anualizada Captação / Volume Captação", "format_key": "Desp Captação / Captação", "is_pct": True, "higher_is_better": False, "serie": {"4/2025": -.06, "3/2025": -.05, "4/2024": -.05}}, "3/2025", "4/2024", "attention", "↓ −1,00 p.p."),
     ({"label": "Ativo Total", "format_key": "Ativo Total", "serie": {"4/2025": 120, "3/2025": 100, "4/2024": 100}}, "3/2025", "4/2024", "neutral", "↑ +20,00%"),
 ])
 def test_real_card_and_export_have_identical_delta_text_color_and_methodology_guard(cfg, previous, yoy, expected_tone, expected_display):

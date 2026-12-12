@@ -15,11 +15,11 @@ PERIMETER_HELP = ("Individual: pessoa jurídica identificada pelo CNPJ. Prudenci
                   "para acompanhar risco e capital, com eliminação das operações internas. "
                   "Mantenha o mesmo recorte ao comparar instituições e períodos.")
 COMPARISON_HELP = ("YoY compara com o mesmo trimestre do ano anterior; QoQ, com o trimestre anterior. "
-                   "A diferença entre taxas é expressa em pontos percentuais ou bps (100 bps = 1 p.p.), conforme a tela. Resultados acumulados precisam de janelas "
+                   "A diferença entre taxas é expressa em pontos percentuais (p.p.). Resultados acumulados precisam de janelas "
                    "de duração igual; mudanças contábeis em 2025 podem afetar a comparação.")
 PEERS_COMPARISON_HELP = ("YoY compara com o mesmo trimestre do ano anterior; QoQ, com o trimestre anterior. "
-                         "Taxas de capital, retorno e risco usam bps inteiros; coberturas e custo/receita usam pontos percentuais (p.p.). "
-                         "As duas unidades expressam subtração: 100 bps = 1 p.p. Exemplo: 2,18% para 2,25% = +7 bps; cobertura de 193,1% para 193,5% = +0,4 p.p. "
+                         "Indicadores percentuais variam em pontos percentuais (p.p.). "
+                         "De 2,18% para 2,25%, a variação é de +0,07 p.p. "
                          "Valores monetários variam em % com base positiva; múltiplos, em x. "
                          "Cada coluna identifica a referência usada. O delta usa valores sem arredondamento. Lucro YTD requer janelas de igual duração.")
 COSIF_BASE_HELP = ("4010: balancete individual mensal. 4060: balancete prudencial mensal. "

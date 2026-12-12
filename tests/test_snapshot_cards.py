@@ -197,10 +197,10 @@ def test_snapshot_contextual_movements_keep_direction_without_credit_judgment(la
 
 
 @pytest.mark.parametrize("label,current,reference,display,tone", [
-    ("Índice de Basileia", .1477, .1518, "↓ −41 bps", "attention"),
-    ("ROE trim. anualizado", .1518, .1477, "↑ +41 bps", "favorable"),
+    ("Índice de Basileia", .1477, .1518, "↓ −0,41 p.p.", "attention"),
+    ("ROE trim. anualizado", .1518, .1477, "↑ +0,41 p.p.", "favorable"),
     ("Perda Esperada / Estágio 3", 1.935, 1.971, "↓ −3,60 p.p.", "attention"),
-    ("Inadimplência >90 dias", .0225, .0218, "↑ +7 bps", "attention"),
+    ("Inadimplência >90 dias", .0225, .0218, "↑ +0,07 p.p.", "attention"),
     ("Cobertura dos vencidos >90 dias", 1.935, 1.931, "↑ +0,40 p.p.", "favorable"),
 ])
 def test_snapshot_credit_tones_and_units_are_shared_with_export_payload(label, current, reference, display, tone):
@@ -213,11 +213,11 @@ def test_snapshot_credit_tones_and_units_are_shared_with_export_payload(label, c
 
 
 @pytest.mark.parametrize("current,reference,display,tone", [
-    (.01, .02, "↓ −100 bps", "favorable"),
-    (.02, .01, "↑ +100 bps", "attention"),
-    (-.01, -.02, "↑ +100 bps", "attention"),
-    (-.02, -.01, "↓ −100 bps", "favorable"),
-    (0, .01, "↓ −100 bps", "favorable"),
+    (.01, .02, "↓ −1,00 p.p.", "favorable"),
+    (.02, .01, "↑ +1,00 p.p.", "attention"),
+    (-.01, -.02, "↑ +1,00 p.p.", "attention"),
+    (-.02, -.01, "↓ −1,00 p.p.", "favorable"),
+    (0, .01, "↓ −1,00 p.p.", "favorable"),
 ])
 def test_funding_cost_compares_economic_cost_and_preserves_signed_reversals(current, reference, display, tone):
     cfg = {
@@ -246,7 +246,7 @@ def test_snapshot_reference_quality_alert_keeps_delta_and_neutralizes_credit_ton
     assert payload["valido"]
     assert payload["current"] == .0225
     assert payload["reference"] == .0218
-    assert payload["display"] == "↑ +7 bps"
+    assert payload["display"] == "↑ +0,07 p.p."
     assert payload["tone"] == "neutral"
     assert "referência" in payload["reason"].lower()
     rendered = app1._render_snap_card(cfg, "2/2026", "1/2026", None, sparkline_values=[.0218, .0225])
@@ -288,7 +288,7 @@ def test_ytd_card_keeps_history_endpoint_neutral_even_with_favorable_annual_comp
         "serie": {"2/2026": .16, "1/2026": .10, "2/2025": .15},
     }
     annual = app1._snapshot_card_delta(cfg, "2/2026", "2/2025", "YoY YTD")
-    assert annual["display"] == "↑ +100 bps"
+    assert annual["display"] == "↑ +1,00 p.p."
     assert annual["tone"] == "favorable"
     quarterly = app1._snapshot_card_delta(cfg, "2/2026", "1/2026", "QoQ YTD")
     assert quarterly["tone"] == "neutral"
@@ -506,7 +506,7 @@ def test_snapshot_audit_detects_the_rendered_delta_instead_of_recomputing_it_twi
     monkeypatch.setattr(app1,"_snap_delta_calc",wrong_suffix)
     findings=app1._audit_deltas_snapshot(cfg,"1/2026","4/2025",None)
     assert len(findings) == 1
-    assert findings[0]["Delta esperado (bruto)"] == pytest.approx(-41)
+    assert findings[0]["Delta esperado (bruto)"] == pytest.approx(-.41)
 
 
 def test_cosif_signed_balance_keeps_absolute_difference_with_relative_nd():
