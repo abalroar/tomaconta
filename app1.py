@@ -1547,7 +1547,7 @@ def _get_sgs_credit_cache(cache_manager=None):
     if cache is None:
         from utils.ifdata_cache.sgs_credit import SGSCreditCache
 
-        cache = SGSCreditCache(Path.cwd())
+        cache = SGSCreditCache(manager.base_dir if manager is not None else APP_DIR)
         if manager is not None:
             manager.registrar(cache)
     return cache
@@ -2556,7 +2556,7 @@ def render_tab_cdsfn() -> None:
     )
 
     try:
-        df_instituicoes = load_instituicoes_csv_cdsfn(Path("JSON_Lista_Completa.csv"))
+        df_instituicoes = load_instituicoes_csv_cdsfn(APP_DIR / "JSON_Lista_Completa.csv")
     except Exception as exc:
         st.error(f"Erro ao carregar a base local de instituições para o Caderno 9011: {exc}")
         return
@@ -5136,7 +5136,7 @@ def _carregar_bloprud_conta_por_periodos(
         try:
             df_ym = load_bloprudencial_df_cached(
                 yyyymm=yyyymm,
-                cache_dir="data/cache/bcb_bloprudencial",
+                cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
         except Exception:
@@ -7125,7 +7125,7 @@ def _carregar_bloprudencial_fallback_periodos(yyyymm_needed: tuple) -> pd.DataFr
         try:
             df_ym = load_bloprudencial_df_cached(
                 yyyymm=ym_txt,
-                cache_dir="data/cache/bcb_bloprudencial",
+                cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
         except Exception:
