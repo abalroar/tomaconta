@@ -12,6 +12,8 @@ def ano_mes(valor, *, mensal: bool = False) -> tuple[int | None, int | None]:
 
 @lru_cache(maxsize=2048)
 def _interpretar(texto: str, mensal: bool) -> tuple[int | None, int | None]:
+    if re.fullmatch(r"\d{5,6}(?:\d{2})?\.0+", texto):
+        texto = texto.split(".", 1)[0]
     dia = 1
     br = re.fullmatch(r"(\d{1,2})\s*([Tt]?)/(\d{4}|\d{2})", texto)
     if br:

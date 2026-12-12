@@ -779,7 +779,7 @@ def filtrar_4060(df, documento):
     """PDD e estágios das telas críticas usam o balancete 4060."""
     if not documento:
         return df
-    docs = pd.to_numeric(df[documento], errors="coerce")
+    docs = pd.to_numeric(df[documento].replace({"4.060": "4060", "4.066": "4066"}), errors="coerce")
     return df.loc[docs.eq(4060)]
 
 
@@ -1029,10 +1029,6 @@ def _normalize_bloprud_frame(
         out["Período"] = out[col_data_base]
 
     def normalize_period_value(value: Any) -> str:
-        if isinstance(value, str) and re.fullmatch(r"\d{6}\.0+", value.strip()):
-            value = value.strip()[:6]
-        elif isinstance(value, float) and value.is_integer():
-            value = int(value)
         return api_period_to_display(value) or ""
 
     out["Período"] = out["Período"].map(normalize_period_value)

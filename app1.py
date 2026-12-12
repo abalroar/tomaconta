@@ -6785,24 +6785,6 @@ def _carregar_cache_relatorio_slice(
     codinsts: tuple = (),
 ) -> Optional[pd.DataFrame]:
     """Carrega recorte de cache por período/instituição para reduzir I/O e RAM."""
-    def _datas_compativeis(periodos_src: tuple, tipo):
-        import calendar
-        import pyarrow as pa
-
-        referencias = {referencia(p) for p in periodos_src} - {""}
-        candidatos = set()
-        for ym in referencias:
-            ano, mes = ym[:4], ym[4:]
-            candidatos.update((ym, f"{ano}-{mes}", f"{ano}/{mes}", f"{mes}/{ano}", f"{ano}{int(mes)}"))
-            for dia in range(1, calendar.monthrange(int(ano), int(mes))[1] + 1):
-                dd = f"{dia:02d}"
-                candidatos.update((f"{ym}{dd}", f"{ano}-{mes}-{dd}", f"{dd}/{mes}/{ano}"))
-        if pa.types.is_integer(tipo):
-            return [int(d) for d in candidatos if d.isdecimal()]
-        if pa.types.is_string(tipo) or pa.types.is_large_string(tipo):
-            return list(candidatos)
-        return None
-
     manager = get_cache_manager()
     if manager is None:
         return None
@@ -6835,17 +6817,8 @@ def _carregar_cache_relatorio_slice(
             dataset = ds.dataset(cache.arquivo_dados)
             schema_names = {str(n) for n in dataset.schema.names}
             filtro = None
-            if periodos:
-                if "Período" in schema_names:
-                    f = ds.field("Período").isin(list(periodos))
-                    filtro = f if filtro is None else filtro & f
-                elif tipo_cache == "bloprudencial":
-                    if "DATA_BASE" not in schema_names:
-                        raise KeyError("DATA_BASE")
-                    datas = _datas_compativeis(periodos, dataset.schema.field("DATA_BASE").type)
-                    if datas is None:
-                        raise TypeError("Filtragem por data nativa requer leitura pandas")
-                    filtro = ds.field("DATA_BASE").isin(datas)
+            if periodos and tipo_cache != "bloprudencial" and "Período" in schema_names:
+                filtro = ds.field("Período").isin(list(periodos))
             if codinsts and "CodInst" in schema_names:
                 f = ds.field("CodInst").isin(list(codinsts))
                 filtro = f if filtro is None else filtro & f
@@ -6855,12 +6828,22 @@ def _carregar_cache_relatorio_slice(
             if tipo_cache == "bloprudencial":
                 cols_blop = [
                     c for c in [
-                        "DATA_BASE", "Período", "DOCUMENTO", "CONTA", "SALDO",
+                        "DATA_BASE", "Data_Base", "data_base", "Período", "DOCUMENTO", "CONTA", "SALDO", "CodInst",
                         "NOME_INSTITUICAO", "NOME_CONGL", "COD_CONGL",
                         "Instituição", "Instituicao", "Documento", "Conta", "Saldo",
                         "Nome_Congl", "Cod_Congl",
                     ] if c in schema_names
                 ]
+                if periodos:
+                    from utils.ifdata_cache.bloprudencial_cache import load_bloprudencial_parquet_slice
+                    referencias = {referencia(p) for p in periodos} - {""}
+                    if not referencias:
+                        return pd.DataFrame(columns=cols_blop)
+                    df = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=tuple(referencias),
+                                                           columns=cols_blop or None)
+                    if codinsts and "CodInst" in df.columns:
+                        df = df[df["CodInst"].map(normalize_institution_code).isin(codinsts)]
+                    return _normalizar_nomes_carteira(df)
                 tabela = dataset.to_table(columns=cols_blop or None, filter=filtro) if filtro is not None else dataset.to_table(columns=cols_blop or None)
             else:
                 tabela = dataset.to_table(filter=filtro) if filtro is not None else dataset.to_table()
@@ -6874,10 +6857,10 @@ def _carregar_cache_relatorio_slice(
 
     df = _normalizar_nomes_carteira(resultado.dados)
     if periodos:
-        if "Período" in df.columns:
+        if "Período" in df.columns and tipo_cache != "bloprudencial":
             df = df[df["Período"].isin(periodos)]
         elif tipo_cache == "bloprudencial":
-            col_data_base = next((c for c in ["DATA_BASE", "Data_Base", "data_base"] if c in df.columns), None)
+            col_data_base = next((c for c in ["DATA_BASE", "Data_Base", "data_base", "Período"] if c in df.columns), None)
             if col_data_base:
                 referencias = {referencia(p) for p in periodos} - {""}
                 df = df[df[col_data_base].map(referencia).isin(referencias)]
