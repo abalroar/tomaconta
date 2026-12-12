@@ -129,3 +129,14 @@ def test_runtime_atualiza_a_revisao_que_ainda_nao_tinha_pr_de_marco(tmp_path):
         base_dir=tmp_path, instituicoes=[banco], periodos=["1/2026"], colunas=[trace],
     )
     assert dados[trace].item() == pytest.approx(5721484501.78, abs=.01)
+
+
+def test_pl_de_abertura_da_listo_e_roe_da_avancard_seguem_o_codigo():
+    pl = "Trace::PL Dez Ano Anterior"
+    roe = "ROE Ac. YTD an. (%)"
+    listo = _registro("2/2026", "LISTO SCD - PRUDENCIAL", [pl, roe])
+    assert listo[pl] == pytest.approx(20037771.95, abs=.01)
+    assert pd.isna(listo[roe])
+    avancard = _registro("2/2026", "AVANCARD PROVER IP - PRUDENCIAL", [pl, roe])
+    assert avancard[pl] == pytest.approx(165723406.87, abs=.01)
+    assert avancard[roe] == pytest.approx(-.263072968434)

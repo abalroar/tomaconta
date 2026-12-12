@@ -410,6 +410,65 @@ def normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _nome_roe(df: pd.DataFrame) -> pd.Series:
+    coluna = "InstituiçãoKey" if "InstituiçãoKey" in df else "Instituição"
+    return df[coluna].astype("string").str.strip().replace("", pd.NA)
+
+
+def identidade_roe(df: pd.DataFrame) -> pd.Series:
+    """Mantém códigos e nomes legados em espaços de identificação distintos."""
+    nome = "nome:" + _nome_roe(df)
+    if "CodInst" not in df:
+        return nome
+    from .institutions import normalize_institution_code
+
+    codigo = df["CodInst"].map(normalize_institution_code).astype("string").replace("", pd.NA)
+    return ("codigo:" + codigo).fillna(nome)
+
+
+def pl_abertura_roe(atual: pd.DataFrame, dezembro: Optional[pd.DataFrame] = None) -> pd.Series:
+    """Localiza o PL do dezembro anterior em um histórico ou no par já separado."""
+    historico = dezembro is None
+    if historico:
+        dezembro = atual
+
+    def chaves(df):
+        base = pd.DataFrame({"nome": _nome_roe(df), "id": identidade_roe(df)})
+        if historico:
+            periodo = df["Período"].astype(str).map(_parse_periodo)
+            base["ano"] = periodo.str[0]
+            base["mes"] = periodo.str[1]
+        else:
+            base["ano"] = base["mes"] = 0
+        return base.reset_index(drop=True)
+
+    destino = chaves(atual)
+    origem = destino.copy() if historico else chaves(dezembro)
+    origem["PL"] = _coerce_numeric(dezembro["Patrimônio Líquido"]).to_numpy()
+    if historico:
+        origem = origem[origem["mes"].eq(12)].copy()
+        origem["ano"] = origem["ano"] + 1
+
+    def buscar(campo):
+        chave = [campo, "ano"]
+        indice = pd.MultiIndex.from_frame(destino[chave])
+        dados = origem.dropna(subset=chave).drop_duplicates(chave, keep=False)
+        return dados.set_index(chave, drop=False)[["id", "PL"]].reindex(indice).reset_index(drop=True)
+
+    por_id = buscar("id")
+    por_nome = buscar("nome")
+    # A ponte nominal só vale na transição do acervo sem código e se o
+    # nome identifica uma única linha em cada uma das duas competências.
+    mesmo_codigo = por_id["id"].str.startswith("codigo:", na=False)
+    ponte = (
+        ~mesmo_codigo
+        & ~destino.duplicated(["nome", "ano", "mes"], keep=False)
+        & (destino["id"].str.startswith("nome:") | por_nome["id"].str.startswith("nome:"))
+    )
+    pl = por_id["PL"].where(mesmo_codigo).mask(ponte.fillna(False), por_nome["PL"])
+    return pl.set_axis(atual.index)
+
+
 def normalizar_resultado(df: pd.DataFrame, *, individual: bool = False) -> pd.DataFrame:
     """Normaliza lucro e ROE do Resumo pelo histórico do perímetro selecionado."""
     if df is None or df.empty or "Lucro Líquido Acumulado YTD" not in df:
@@ -419,7 +478,6 @@ def normalizar_resultado(df: pd.DataFrame, *, individual: bool = False) -> pd.Da
         return out
 
     periodo = out["Período"].astype(str).map(_parse_periodo)
-    ano = pd.to_numeric(periodo.str[0], errors="coerce")
     mes = pd.to_numeric(periodo.str[1], errors="coerce")
     fator = 12 / mes.where(mes.isin([3, 6, 9, 12]))
     pl = _coerce_numeric(out["Patrimônio Líquido"])
@@ -427,11 +485,7 @@ def normalizar_resultado(df: pd.DataFrame, *, individual: bool = False) -> pd.Da
         base = pl
     else:
         # O ROE prudencial exige dezembro do ano anterior e PL atual da mesma IF.
-        chave = "InstituiçãoKey" if "InstituiçãoKey" in out else "Instituição"
-        abertura = pd.DataFrame({"IF": out[chave], "Ano": ano, "PL": pl})
-        dezembro = abertura[mes.eq(12)].drop_duplicates(["IF", "Ano"], keep=False)
-        indice = pd.MultiIndex.from_arrays([out[chave], ano - 1])
-        anterior = dezembro.set_index(["IF", "Ano"])["PL"].reindex(indice).to_numpy()
+        anterior = pl_abertura_roe(out)
         out["Trace::PL Dez Ano Anterior"] = anterior
         base = (pl + anterior) / 2
     base = base.where(base > 0)

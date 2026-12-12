@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:03:44.988290",
+  "timestamp_salvamento": "2026-12-12T20:10:31.242314",
   "fonte": "ifdata_web",
   "total_registros": 63459,
   "colunas": [
@@ -126,10 +126,11 @@
       "Índice de Imobilização": 88
     },
     "lucro_liquido": "Semestral em Lucro Líquido. YTD do segundo semestre requer junho da mesma instituição.",
-    "base_roe": "Média do PL atual e de dezembro do ano anterior"
+    "base_roe": "Média do PL atual e de dezembro do ano anterior",
+    "chave_pl_dezembro": "CodInst, ou nome único nas duas competências quando um dos códigos não foi informado."
   },
-  "sha256": "b9324cc2c775941b96446f2452a9bdd6c1c04bb29418b07627edf6e15d97998a",
+  "sha256": "71c62ba07e963822dc4b9a216e3e5914fc6da377075d6bc7801428e1845d14af",
   "release_tag": "v1.1-cache",
   "baseline_publication_id": "tomaconta-jun26-20260911-v1",
-  "publication_id": "tomaconta-jun26-20261212-reconciliacao-r2"
+  "publication_id": "tomaconta-jun26-20261212-reconciliacao-r3"
 }

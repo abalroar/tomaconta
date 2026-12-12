@@ -3,7 +3,7 @@ import pytest
 
 from utils.ifdata_cache.availability import display_period_to_api
 from utils.ifdata_cache.critical_screens import _normalize_bloprud_frame, _normalize_principal_metrics
-from utils.ifdata_cache.derived_metrics import _anualizar_serie_por_periodo
+from utils.ifdata_cache.derived_metrics import _anualizar_serie_por_periodo, pl_abertura_roe
 from utils.ifdata_cache.diagnostics import normalize_period_reference
 
 
@@ -65,3 +65,47 @@ def test_lucro_sem_coluna_bruta_preserva_semestral_em_reprocessamento():
     assert segunda["Lucro Líquido Acumulado YTD"].tolist() == [100, 140, 170]
     assert segunda["Trace::Lucro Líquido Semestral"].tolist() == [100, 40, 70]
     pd.testing.assert_frame_equal(segunda, primeira)
+
+
+def test_pl_abertura_prioriza_codigo_e_pontes_apenas_no_par_de_periodos():
+    dados = pd.DataFrame({
+        "Instituição": ["A", "B", "A", "A", "A"],
+        "CodInst": [None, None, "C1", "C2", "C2"],
+        "Período": ["4/2024", "4/2024", "4/2025", "2/2026", "4/2026"],
+        "Patrimônio Líquido": [20, 40, 60, 80, 100],
+        "Lucro Líquido Acumulado YTD": [0, 0, 0, 12, 20],
+    })
+    abertura = "Trace::PL Dez Ano Anterior"
+    completo = _normalize_principal_metrics(dados)
+    assert completo.at[2, abertura] == 20
+    assert pd.isna(completo.at[3, abertura])
+    assert pd.isna(completo.at[3, "ROE Ac. YTD an. (%)"])
+    for i, anterior in [(2, 0), (3, 2), (4, 2)]:
+        recorte = _normalize_principal_metrics(dados.iloc[[i, anterior]])
+        pd.testing.assert_series_equal(recorte.loc[[i], abertura], completo.loc[[i], abertura])
+
+
+def test_pl_abertura_acompanha_codigo_quando_nome_muda():
+    dados = pd.DataFrame({
+        "Instituição": ["Listo SCD", "Listo IP", "Listo SCD"],
+        "CodInst": ["C0084930", "C0088383", "C0088383"],
+        "Período": ["4/2025", "4/2025", "2/2026"],
+        "Patrimônio Líquido": [100, 200, 300],
+        "Lucro Líquido Acumulado YTD": [0, 0, 10],
+    })
+    calculado = _normalize_principal_metrics(dados)
+    assert calculado.at[2, "Trace::PL Dez Ano Anterior"] == 200
+    assert calculado.at[2, "ROE Ac. YTD an. (%)"] == pytest.approx(20 / 250)
+
+
+def test_pl_abertura_em_recorte_estreito_bloqueia_ponte_nominal_ambigua():
+    dezembro = pd.DataFrame({
+        "Instituição": ["A", "B", "B", "C"], "Patrimônio Líquido": [100, 200, 300, 400],
+    })
+    atual = pd.DataFrame({"Instituição": ["A", "A", "B", "C"], "CodInst": ["01", "02", "03", "04"]})
+    pl = pl_abertura_roe(atual, dezembro)
+    assert pl.iloc[:3].isna().all()
+    assert pl.iloc[3] == 400
+    bruto = pl_abertura_roe(atual.drop(columns="CodInst"), dezembro)
+    assert bruto.iloc[:3].isna().all()
+    assert bruto.iloc[3] == 400
