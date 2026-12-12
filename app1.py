@@ -4323,13 +4323,10 @@ def _selecionar_valor_delta(df_periodo: pd.DataFrame, instituicao: str, coluna_v
         df_periodo.loc[df_periodo['Instituição'] == instituicao, coluna_variavel],
         errors='coerce'
     ).dropna()
-    if serie.empty:
+    unicos = serie.unique()
+    if len(unicos) != 1:
         return np.nan
-
-    # Em períodos com linhas duplicadas para a instituição, prioriza maior |valor|,
-    # reduzindo chance de capturar registro parcial/stale.
-    idx = serie.abs().idxmax()
-    return _normalizar_valor_indicador(serie.loc[idx], coluna_variavel)
+    return _normalizar_valor_indicador(unicos[0], coluna_variavel)
 
 
 def _classificar_par_periodos(p1: str, p2: str) -> str:
