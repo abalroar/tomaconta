@@ -58,7 +58,7 @@ def test_bundled_base_has_every_account_of_the_formula_and_reproduces_afinz():
     assert afinz.loc["202606", "garantia_total"] == pytest.approx(119_100_656.88, abs=1)
     assert afinz.loc["202606", "razao"] == pytest.approx(.2264, abs=.0005)
     # Até jan/26 o colateral estava em 1.3.6.15; a opção de câmaras dá a série contínua.
-    assert afinz.loc["202512", "garantia_total"] == 0
+    assert pd.isna(afinz.loc["202512", "garantia_total"])
     wide = model.build_series(accounts, include_clearing=True).query("COD_CONGL == 'C0083539'").set_index("DATA_BASE")
     assert wide.loc["202512", "razao"] == pytest.approx(.1249, abs=.0005)
     table = model.detail_table(accounts, model.build_series(accounts), "C0083539")
@@ -79,8 +79,8 @@ def test_rows_compare_with_previous_month_and_twelve_months_and_sort_keeps_missi
     assert first["cells"]["razao"] == {"raw": pytest.approx(.2), "value": "20,0%", "delta": "↑ 8,0 p.p.", "tone": "favorable", "annual": "↑ 10,0 p.p."}
     assert first["cells"]["obrigacoes"]["delta"] == "estável" and first["cells"]["obrigacoes"]["tone"] == ""
     assert first["spark"][-2:] == [pytest.approx(.12), pytest.approx(.2)] and len(first["spark"]) == 12
-    assert [row["code"] for row in sort_rows(rows, "razao")] == ["C1", "C2", "C3"]
-    assert [row["code"] for row in sort_rows(rows, "razao", descending=False)] == ["C2", "C1", "C3"]
+    assert [row["code"] for row in sort_rows(rows, "razao")] == ["C1", "C3", "C2"]
+    assert [row["code"] for row in sort_rows(rows, "razao", descending=False)] == ["C1", "C3", "C2"]
 
 
 def test_table_escapes_names_marks_older_dates_and_formats_in_portuguese():
@@ -108,3 +108,22 @@ def test_nomes_em_caixa_alta_ficam_legiveis_e_siglas_se_mantem():
     assert nome_legivel("NEON PAGAMENTOS S.A. IP") == "Neon Pagamentos S.A. IP"
     assert nome_legivel("ITAU - PRUDENCIAL") == "Itaú"
     assert nome_legivel("Itaú") == "Itaú"
+
+
+def test_garantia_ausente_fica_indisponivel_e_zero_declarado_permanece_zero():
+    accounts = _accounts([
+        ("202605", "C1", "A", "44160000", 500e6),
+        ("202606", "C1", "A", "44160000", 500e6),
+        ("202606", "C1", "A", "13616000", 0.0),
+        ("202606", "C1", "A", "30977000", 0.0),
+    ])
+    series = model.build_series(accounts)
+    assert pd.isna(series.iloc[0].razao)
+    assert series.iloc[1].razao == 0
+    rows = build_rows(series, ["C1"])
+    assert rows[0]["cells"]["controle"]["value"] == "R$ 0,0 mi"
+    assert rows[0]["cells"]["razao"]["delta"] == "N/D"
+    table = model.detail_table(accounts, series, "C1")
+    assert pd.isna(table.loc["Garantia considerada", "202605"])
+    assert pd.isna(table.iloc[4]["202605"])
+    assert table.iloc[4]["202606"] == 0

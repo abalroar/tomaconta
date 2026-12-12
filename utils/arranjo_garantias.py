@@ -65,7 +65,7 @@ def load_accounts(cache, today: date | None = None) -> pd.DataFrame:
 def build_series(accounts: pd.DataFrame, include_clearing: bool = False) -> pd.DataFrame:
     """Uma linha por conglomerado e mês: obrigações, garantia e a razão entre elas.
 
-    Conta não publicada soma zero. A razão fica vazia quando as obrigações não chegam a
+    Soma os saldos publicados por papel. Sem linhas, o papel fica indisponível. A razão fica vazia quando as obrigações não chegam a
     ``MIN_BASE``. ``include_clearing`` soma 1.3.6.15, usada por quem registrava ali o
     colateral do arranjo antes de migrar para 1.3.6.16.
     """
@@ -75,11 +75,12 @@ def build_series(accounts: pd.DataFrame, include_clearing: bool = False) -> pd.D
     # A base preserva duplicidades históricas na chave contábil; somá-las dobraria o saldo.
     frame = accounts.drop_duplicates(["DATA_BASE", "COD_CONGL", "CONTA"], keep="last")
     frame = frame.assign(papel=frame.CONTA.map(ROLE_BY_ACCOUNT))
-    wide = frame.pivot_table(index=["COD_CONGL", "DATA_BASE"], columns="papel", values="SALDO", aggfunc="sum")
-    wide = wide.reindex(columns=list(VALUE_COLUMNS)).fillna(0.0).reset_index()
+    saldos = frame.groupby(["COD_CONGL", "DATA_BASE", "papel"])["SALDO"]
+    wide = saldos.sum(min_count=1).where(saldos.count() == saldos.size()).unstack("papel")
+    wide = wide.reindex(columns=list(VALUE_COLUMNS)).reset_index()
     names = frame.sort_values("DATA_BASE").drop_duplicates("COD_CONGL", keep="last").set_index("COD_CONGL").NOME_CONGL
     wide["NOME_CONGL"] = wide.COD_CONGL.map(names)
-    wide["garantia_total"] = wide[COLLATERAL] + (wide[CLEARING] if include_clearing else 0.0)
+    wide["garantia_total"] = wide[[COLLATERAL, CLEARING]].sum(axis=1, min_count=1) if include_clearing else wide[COLLATERAL]
     wide[RATIO] = (wide.garantia_total / wide[OBLIGATIONS]).where(wide[OBLIGATIONS] >= MIN_BASE)
     return wide[columns].sort_values(["COD_CONGL", "DATA_BASE"]).reset_index(drop=True)
 
@@ -100,15 +101,15 @@ def detail_table(accounts: pd.DataFrame, series: pd.DataFrame, code: str) -> pd.
     own = accounts[accounts.COD_CONGL.eq(code)].drop_duplicates(["DATA_BASE", "CONTA"], keep="last")
     bank = series[series.COD_CONGL.eq(code)].set_index("DATA_BASE")
     periods = sorted(bank.index)
-    values = own.pivot_table(index="CONTA", columns="DATA_BASE", values="SALDO", aggfunc="sum").reindex(columns=periods)
+    values = own.pivot(index="CONTA", columns="DATA_BASE", values="SALDO").reindex(columns=periods)
     rows = {}
     for account, code_label, name, role in COMPONENTS:
         if role == OBLIGATIONS:
-            rows[f"{code_label} {name}"] = values.reindex([account]).iloc[0].fillna(0.0)
+            rows[f"{code_label} {name}"] = values.reindex([account]).iloc[0]
     rows["Obrigações do arranjo"] = bank[OBLIGATIONS]
     for account, code_label, name, role in COMPONENTS:
         if role != OBLIGATIONS:
-            rows[f"{code_label} {name}"] = values.reindex([account]).iloc[0].fillna(0.0)
+            rows[f"{code_label} {name}"] = values.reindex([account]).iloc[0]
     rows["Garantia considerada"] = bank.garantia_total
     rows["Garantia / Obrigações"] = bank[RATIO]
     return pd.DataFrame(rows).T.reindex(columns=periods)
