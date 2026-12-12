@@ -3,7 +3,7 @@ import math
 
 import pandas as pd
 
-from utils.ifdata_cache.derived_metrics import DERIVED_METRICS, build_derived_metrics
+from utils.ifdata_cache.derived_metrics import DERIVED_METRICS, _coerce_numeric, build_derived_metrics
 
 
 def _assert_close(actual, expected, tol=1e-6):
@@ -232,3 +232,11 @@ def test_derived_cache_desatualizado_por_metrica_forca_recalculo(tmp_path):
     # Metadata sem contadores não deve forçar recálculo (gate de mtime prevalece).
     metadata_path.write_text(json.dumps({"extra": {}}), encoding="utf-8")
     assert app1._derived_cache_cobre_metricas_atuais(_FakeCache(metadata_path)) is True
+
+
+def test_conversao_numerica_preserva_ponto_decimal_e_aceita_virgula_brasileira():
+    dados = [12.34, "12.34", "1.234", "-1.234,56", " 0,00 ", None, "12.34,56", "N/D"]
+    for dtype in [object, "string"]:
+        valores = _coerce_numeric(pd.Series(dados, dtype=dtype))
+        assert valores.iloc[:5].tolist() == [12.34, 12.34, 1.234, -1234.56, 0]
+        assert valores.iloc[5:].isna().all()

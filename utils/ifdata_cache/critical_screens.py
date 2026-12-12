@@ -25,6 +25,7 @@ from .derived_metrics import (
     _acumular_dre_ytd_por_periodo,
     _anualizar_serie_por_periodo,
     _media_captacoes_ytd,
+    _coerce_numeric,
     _prepare_base_dre,
     _prepare_base_principal,
     normalizar_lucro_liquido,
@@ -540,7 +541,7 @@ def _coerce_numeric_value(value) -> Optional[float]:
             # Preserve pandas' handling of integers outside float's range.
             pass
     try:
-        coerced = pd.to_numeric(pd.Series([value]), errors="coerce").iloc[0]
+        coerced = _coerce_numeric(pd.Series([value])).iloc[0]
     except Exception:
         return None
     if pd.isna(coerced):

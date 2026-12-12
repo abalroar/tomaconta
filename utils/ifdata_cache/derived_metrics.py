@@ -343,14 +343,15 @@ def _find_column(df: pd.DataFrame, label: str) -> Optional[str]:
 def _coerce_numeric(series: pd.Series) -> pd.Series:
     if series is None:
         return series
-    if series.dtype == object:
-        cleaned = (
-            series.astype(str)
-            .str.replace(".", "", regex=False)
-            .str.replace(",", ".", regex=False)
-        )
-        return pd.to_numeric(cleaned, errors="coerce")
-    return pd.to_numeric(series, errors="coerce")
+    if pd.api.types.is_numeric_dtype(series):
+        return pd.to_numeric(series, errors="coerce")
+    # O IF.data usa ponto decimal. Só remover pontos de milhar em textos
+    # brasileiros completos, com agrupamento válido e vírgula decimal.
+    texto = series.astype("string").str.strip()
+    local = texto.str.fullmatch(r"[+-]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+", na=False)
+    padrao = texto.loc[local].str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+    normalizado = texto.where(~local, padrao)
+    return pd.to_numeric(normalizado, errors="coerce").astype("float64")
 
 
 def _base_fluxo_semestral(df: pd.DataFrame, valores: pd.Series) -> pd.DataFrame:
