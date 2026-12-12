@@ -8315,8 +8315,8 @@ def _resolve_dre_entry_values_period_aware(
     new_values = _family_values(entry.get("sources_new"))
     q4_values = _family_values(entry.get("sources_new_q4"))
 
-    old_mask = df["ano"].fillna(0) <= 2024
-    new_mask = df["ano"].fillna(0) >= 2025
+    old_mask = df["ano"].le(2024).fillna(False)
+    new_mask = df["ano"].ge(2025).fillna(False)
     # O layout introduzido em dez/2025 permanece nos arquivos de 2026.
     q4_2025_mask = (df["ano"].eq(2025) & df["mes"].eq(12)) | df["ano"].ge(2026)
 
