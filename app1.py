@@ -4892,11 +4892,11 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
                 tabela = dataset.to_table(columns=[col_periodo])
                 valores_unicos = pc.unique(tabela[col_periodo]).to_pylist()
                 for valor in valores_unicos:
-                    canonico = re.sub(r"\D", "", str(valor or ""))[:6]
+                    canonico = referencia(valor)
                     if _validar_yyyymm_str(canonico):
                         periodos.add(canonico)
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Parquet COSIF indisponível: %s", exc)
 
     if official is not None:
         return sorted(periodos)
@@ -4914,14 +4914,14 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
                     ym = _validar_yyyymm_str(match.group(1))
                     if ym:
                         periodos.add(ym)
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Arquivos mensais COSIF indisponível: %s", exc)
 
     try:
         candidatos_bcb = _candidatos_sondagem_bloprudencial(periodos)
         periodos.update(_sondar_periodos_bloprudencial_bcb(candidatos_bcb))
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Sondagem COSIF no BCB indisponível: %s", exc)
 
     return sorted(periodos)
 
@@ -5081,7 +5081,8 @@ def _carregar_bloprud_conta_por_periodos(
                 cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
-        except Exception:
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Falha na carga COSIF de %s: %s", yyyymm, exc)
             continue
         tmp = _normalizar_bloprud_frame(df_ym, yyyymm_fallback=yyyymm)
         if tmp.empty:
@@ -7056,7 +7057,8 @@ def _carregar_bloprudencial_fallback_periodos(yyyymm_needed: tuple) -> pd.DataFr
         return pd.DataFrame()
     try:
         from utils.ifdata_cache import load_bloprudencial_df_cached
-    except Exception:
+    except ImportError as exc:
+        logging.getLogger(__name__).warning("Leitor COSIF indisponível: %s", exc)
         return pd.DataFrame()
 
     dfs_blop = []
@@ -7070,7 +7072,8 @@ def _carregar_bloprudencial_fallback_periodos(yyyymm_needed: tuple) -> pd.DataFr
                 cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
                 force_refresh=False,
             )
-        except Exception:
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Falha na carga COSIF de %s: %s", ym_txt, exc)
             continue
         if df_ym is None or df_ym.empty:
             continue
