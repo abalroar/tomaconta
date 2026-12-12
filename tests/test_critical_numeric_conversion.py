@@ -188,3 +188,11 @@ def test_real_bundle_slice_matches_legacy_conversion(monkeypatch, tmp_path):
     assert len(result.columns) >= 90
     assert result["Ativo Total"].notna().all()
     assert result["CapitalDisponivel"].all()
+
+
+def test_formato_brasileiro_se_aplica_as_colunas_mistas_e_preserva_o_contrato_escalar():
+    from utils.ifdata_cache.derived_metrics import _coerce_numeric
+
+    assert _coerce_numeric(pd.Series(["1,25", "1.25"])).tolist() == [1.25, 1.25]
+    assert critical._coerce_numeric_value("1,25") is None
+    assert critical._coerce_numeric_value("1.25") == 1.25
