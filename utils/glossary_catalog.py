@@ -435,14 +435,13 @@ TERMS = (
         "A mudança da carteira em 2025 também afeta a comparação histórica.",
         ("ifdata",), REPORTS, formula="Carteira de Crédito* ÷ Patrimônio Líquido", aliases=("Crédito/PL", "alavancagem de crédito")),
     GlossaryTerm("credit_loss_cost", "Custo de Crédito (%)", "Carteira e perdas", "",
-        "É um fluxo da DRE dividido por um estoque do balanço. Snapshot e Rankings usam o valor sem o sinal; "
-        "a tabela Peers preserva a distinção entre despesa positiva e reversão negativa ao inverter o sinal da DRE. "
+        "É um fluxo da DRE dividido por um estoque do balanço. A inversão do sinal contábil "
+        "apresenta despesa positiva e reversão negativa. "
         "O cálculo depende da linha específica de operações de crédito disponível desde 2025.",
         ("ifdata",), REPORTS, aliases=("cost of risk", "f3", "custo do risco"), metric_key="custo_credito"),
     GlossaryTerm("credit_loss_revenue", "Custo de Crédito / Receita de Crédito (%)", "Carteira e perdas", "",
         "Ambos os valores usam a mesma janela acumulada. A receita deve ser positiva e "
-        "as rubricas precisam estar disponíveis. Confira o sinal na DRE: Peers apresenta despesa positiva "
-        "e reversão negativa, enquanto os indicadores que usam valor absoluto retiram essa distinção.",
+        "as rubricas precisam estar disponíveis. Despesa positiva e reversão negativa seguem a inversão do sinal da DRE.",
         ("ifdata",), REPORTS, metric_key="custo_credito_receita"),
     GlossaryTerm("provision_income", "Despesa com perdas / Resultado de intermediação bruto", "Carteira e perdas",
         "Compara o resultado com perdas esperadas às rendas financeiras agregadas usadas pelo app. "

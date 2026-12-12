@@ -9,7 +9,8 @@ from typing import Mapping
 
 import pandas as pd
 
-from tabs.peers_config import PEERS_TABELA_LAYOUT, PEERS_GLOSSARIO_RESUMIDO
+from tabs.peers_config import PEERS_TABELA_LAYOUT, PEERS_GLOSSARIO_RESUMIDO, PEERS_RATIO_COMPONENTS
+from utils.ifdata_cache.derived_metrics import custo_credito_assinado
 from utils.ui_help import get_help_text
 from utils.snapshot_delta import compute_delta
 from utils.formatting import formatar_delta_br
@@ -150,6 +151,11 @@ def number(value):
         return v if math.isfinite(v) else None
     except (TypeError, ValueError):
         return None
+
+
+def custo_credito(row, key):
+    numerador, base = PEERS_RATIO_COMPONENTS[key]
+    return number(custo_credito_assinado(number(row.get(numerador)), number(row.get(base))))
 
 
 def period_sort(p):
@@ -315,14 +321,9 @@ def build_query(df, banks, periods, metrics, values, statuses, *, base, cache_to
                         reason = "Lucro YTD sem base de junho para recompor o segundo semestre"
                     if not comparable_ytd(lookup.get((bank, old_period), {}), old_period):
                         old = None
-                # Corrige apenas a consulta desta aba. Mantém as colunas do legado.
                 if key.startswith("Custo") and base != "Individual":
-                    trace = "Trace::Custo de Crédito::PDD Crédito Anualizada" if key == "Custo de Crédito (%)" else "Trace::Custo de Crédito::PDD Crédito YTD"
-                    denominator = "Carteira de Crédito Bruta" if key == "Custo de Crédito (%)" else "Trace::Custo de Crédito::Receita de Crédito YTD"
-                    def signed(r):
-                        n, d = number(r.get(trace)), number(r.get(denominator))
-                        return -n / d if n is not None and d is not None and d > 0 else None
-                    value, old = signed(row), signed(lookup.get((bank, old_period), {}))
+                    value = custo_credito(row, key)
+                    old = custo_credito(lookup.get((bank, old_period), {}), key)
                 if key == "Ativos Líquidos" and base != "Individual":
                     components = [number(row.get(f"Trace::Ativos Líquidos::{c}")) for c in ("Disponibilidades (a)", "Aplicações Interfinanceiras de Liquidez (b)", "Títulos e Valores Mobiliários (c)")]
                     if any(c is None for c in components):

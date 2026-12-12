@@ -8379,27 +8379,9 @@ def _calcular_metrica_extra_curada_peers(metric: str, row: Mapping[str, Any]) ->
         recomputed = _calcular_ratio_peers(row.get("Ativos Problemáticos 4.966"), row.get("Carteira Total 4.966"))
         return recomputed if recomputed is not None else valor
 
-    if metric == "Custo de Crédito (%)":
-        recomputed = _calcular_ratio_peers(
-            row.get("Trace::Custo de Crédito::PDD Crédito Anualizada"),
-            row.get("Carteira de Crédito Bruta"),
-            abs_num=True,
-        )
-        return recomputed if recomputed is not None else (abs(valor) if valor is not None and not pd.isna(valor) else valor)
-
-    if metric == "Custo de Crédito / Receita de Crédito (%)":
-        receita = _coerce_numeric_value(row.get("Trace::Custo de Crédito::Receita de Crédito YTD"))
-        # Receita nula ou negativa não é denominador válido: preserva o valor curado
-        # (que já é N/D nesse caso) em vez de inventar uma razão sem interpretação.
-        if receita is not None and not pd.isna(receita) and receita > 0:
-            recomputed = _calcular_ratio_peers(
-                row.get("Trace::Custo de Crédito::PDD Crédito YTD"),
-                receita,
-                abs_num=True,
-            )
-            if recomputed is not None:
-                return recomputed
-        return abs(valor) if valor is not None and not pd.isna(valor) else valor
+    if metric in {"Custo de Crédito (%)", "Custo de Crédito / Receita de Crédito (%)"}:
+        from utils.peers_table_model import custo_credito
+        return custo_credito(row, metric)
 
     if metric in {"Perda Esperada / Carteira de Crédito Bruta", "Perda Esperada / Carteira de Crédito*"}:
         recomputed = _calcular_ratio_peers(
@@ -8976,8 +8958,8 @@ def _build_memoria_calculo_curado_metrica(
                 "Ativos Estágio 3 / Carteira de Crédito": ("Ativos Estágio 3", "Carteira de Crédito Bruta", "Ativos Estágio 3 ÷ Carteira de Crédito Bruta"),
                 "Inadimplência / Carteira Total": ("Inadimplência 4.966", "Carteira Total 4.966", "Inadimplência ÷ Carteira Total (IFData Rel. 16)"),
                 "Ativos Problemáticos / Carteira Total": ("Ativos Problemáticos 4.966", "Carteira Total 4.966", "Ativos problemáticos ÷ Total Geral (IFData Rel. 16)"),
-                "Custo de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito Anualizada", "Carteira de Crédito Bruta", "|PDD de crédito (f3) YTD anualizada| ÷ Carteira de Crédito*"),
-                "Custo de Crédito / Receita de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito YTD", "Trace::Custo de Crédito::Receita de Crédito YTD", "|PDD de crédito (f3) YTD| ÷ Rendas de Op. de Crédito (c) YTD"),
+                "Custo de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito Anualizada", "Carteira de Crédito Bruta", "−PDD de crédito (f3) YTD anualizada ÷ Carteira de Crédito*"),
+                "Custo de Crédito / Receita de Crédito (%)": ("Trace::Custo de Crédito::PDD Crédito YTD", "Trace::Custo de Crédito::Receita de Crédito YTD", "−PDD de crédito (f3) YTD ÷ Rendas de Op. de Crédito (c) YTD"),
                 "Inadimplência / Carteira de Crédito": ("Inadimplência", "Carteira de Crédito Bruta", "Inadimplência ÷ Carteira de Crédito Bruta"),
                 "Perda Esperada / Estágio 3": ("Perda Esperada", "Ativos Estágio 3", "|Perda Esperada| ÷ Estágio 3"),
                 "Perda Esperada / Carteira de Crédito*": ("Perda Esperada", "Carteira de Crédito*", "|Perda Esperada| ÷ Carteira de Crédito*"),
@@ -8992,6 +8974,8 @@ def _build_memoria_calculo_curado_metrica(
                 row.get(den_col),
                 abs_num=metrica in PEERS_ALLOWANCE_RATIO_METRICS,
             )
+            if metrica.startswith("Custo de Crédito"):
+                ratio_result = _calcular_metrica_extra_curada_peers(metrica, row)
             if metrica.startswith("Perda Esperada /"):
                 qualidade_status = str(row.get("Trace::Qualidade Carteira::Status") or "").strip()
                 if (resultado is None or pd.isna(resultado)) and qualidade_status:
