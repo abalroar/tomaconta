@@ -2127,10 +2127,13 @@ def carregar_conglomerados() -> list[dict]:
     """Carrega conglomerados com fallback progressivo (CSV local -> API -> BLOPRUDENCIAL)."""
     arquivo_local = APP_DIR / "conglomerados.csv"
     if arquivo_local.exists():
-        conteudo = arquivo_local.read_text(encoding="utf-8", errors="ignore")
-        dados_csv = _parsear_conglomerados_csv(conteudo)
-        if dados_csv:
-            return dados_csv
+        try:
+            dados_csv = _parsear_conglomerados_csv(arquivo_local.read_text(encoding="utf-8"))
+            if dados_csv:
+                return dados_csv
+            st.warning("conglomerados.csv sem participantes válidos. Consultando o BCB.")
+        except (OSError, ValueError) as exc:
+            st.warning(f"Falha ao ler conglomerados.csv. Consultando o BCB. {exc}")
 
     url = "https://www3.bcb.gov.br/informes/rest/conglomerados"
     headers = {
@@ -2148,9 +2151,9 @@ def carregar_conglomerados() -> list[dict]:
             dados_api = payload.get("content", []) if isinstance(payload, dict) else payload
             if dados_api:
                 return dados_api
-        except Exception:
-            continue
-
+        except (requests.RequestException, ValueError) as exc:
+            logging.getLogger(__name__).warning("Cadastro de conglomerados via %s indisponível: %s", metodo, exc)
+    st.warning("Cadastro do BCB indisponível. Consultando os participantes do BLOPRUDENCIAL de reserva.")
     fallback = _carregar_conglomerados_bloprudencial_fallback()
     if fallback:
         return fallback
