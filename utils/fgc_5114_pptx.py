@@ -36,16 +36,15 @@ LARGURA, ALTURA = Inches(13.333), Inches(7.5)
 MARGEM = Inches(0.6)
 
 
-def _bi(v) -> str:
-    return "—" if v is None or pd.isna(v) else f"{v / 1e9:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+_bi = F.em_bilhoes
 
 
 def _vezes(v) -> str:
-    return "—" if v is None or pd.isna(v) else f"{v:.1f}×".replace(".", ",")
+    return "N/D" if v is None or pd.isna(v) else f"{v:.1f}×".replace(".", ",")
 
 
 def _pct(v) -> str:
-    return "—" if v is None or pd.isna(v) else f"{v * 100:.0f}%"
+    return "N/D" if v is None or pd.isna(v) else f"{v * 100:.0f}%"
 
 
 def _lista(itens: list[str]) -> str:
@@ -200,25 +199,26 @@ def _slide_conclusao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     st_col, ma_col = f"status_{cenario}", f"ma_{cenario}"
     grupos = posicao[st_col].map(_grupo)
-    desenq = posicao[grupos == "Desenquadrado"].sort_values(ma_col, ascending=False)
+    positivas = posicao[grupos == "A alocar"].sort_values(ma_col, ascending=False)
     monitorar = posicao[grupos == "Monitorar"]
-    total = desenq[ma_col].sum()
+    faltantes = int(posicao[ma_col].isna().sum())
+    total = posicao[ma_col].sum(skipna=False)
     rot = F.rotulo(data_base)
-    if desenq.empty:
-        titulo = f"Nenhuma das {len(posicao)} instituições acompanhadas está desenquadrada em {rot}"
+    if positivas.empty:
+        titulo = f"Em {rot}, nenhuma estimativa disponível de MA TPF é positiva"
     else:
-        verbo = "está desenquadrada" if len(desenq) == 1 else "estão desenquadradas"
-        titulo = (f"{_lista(desenq.nome.tolist())} {verbo} em {rot} e "
-                  f"{'precisa' if len(desenq) == 1 else 'precisam'} reservar R$ {_bi(total)} bi em títulos públicos")
+        titulo = f"MA TPF estimado positivo em {rot} para {_lista(positivas.nome.tolist())}"
 
     # Números-chave à esquerda.
-    kpis = [(f"{len(desenq)} de {len(posicao)}", "instituições desenquadradas", ALERTA if len(desenq) else TINTA),
-            (f"R$ {_bi(total)} bi", "montante a alocar em títulos públicos (MA TPF)", TINTA)]
-    if len(monitorar):
-        kpis.append((str(len(monitorar)), "acionam o gatilho I, ainda sem valor a alocar", ATENCAO))
+    kpis = [(f"{len(positivas)} de {len(posicao)}", "instituições com MA estimado positivo", ALERTA if len(positivas) else TINTA),
+            ("N/D" if faltantes else f"R$ {_bi(total)} bi", "MA TPF estimado total", TINTA)]
+    if faltantes:
+        kpis.append((str(faltantes), "instituições com insumos incompletos", ATENCAO))
+    elif len(monitorar):
+        kpis.append((str(len(monitorar)), "acionam o gatilho I com MA estimado zero", ATENCAO))
     else:
-        estimados = int((desenq.vr_origem == "estimado").sum())
-        kpis.append((f"{estimados} de {len(desenq)}", "desenquadradas com VR estimado (sem 4010)", TINTA))
+        estimados = int((posicao.vr_origem == "estimado").sum())
+        kpis.append((f"{estimados} de {len(posicao)}", "instituições com VR estimado (sem 4010)", TINTA))
     y = Inches(2.15)
     for valor, rotulo, cor in kpis:
         _texto(slide, MARGEM, y, Inches(3.6), Inches(0.6), valor, tamanho=34, cor=cor, negrito=False)
@@ -226,7 +226,7 @@ def _slide_conclusao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
         y += Inches(1.45)
     _regua(slide, Inches(4.55), Inches(2.15), Inches(0), cor=REGUA)
 
-    # Tabela: desenquadradas e as mais próximas do limite.
+    # Tabela: instituições com MA positivo e as mais próximas do limite.
     ordem = posicao.sort_values([ma_col, "vr_cr"], ascending=[False, False]).head(8)
     cab = ["Instituição", "VR", "VR/PLA", "VR/CR", "MA TPF", "Status"]
     x, w = Inches(4.9), Inches(7.83)
@@ -240,10 +240,10 @@ def _slide_conclusao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
                 alinhar=PP_ALIGN.LEFT if j in (0, 5) else PP_ALIGN.RIGHT)
     for i, (_, r) in enumerate(ordem.iterrows(), start=1):
         grupo = _grupo(r[st_col])
-        cor_status = {"Desenquadrado": ALERTA, "Monitorar": ATENCAO}.get(grupo, SUAVE)
-        valores = [r.nome, _bi(r.vr), _vezes(r.vr_pla), _pct(r.vr_cr), _bi(r[ma_col]) if r[ma_col] > 0 else "—", grupo]
+        cor_status = {"A alocar": ALERTA, "Monitorar": ATENCAO}.get(grupo, SUAVE)
+        valores = [r.nome, _bi(r.vr), _vezes(r.vr_pla), _pct(r.vr_cr), _bi(r[ma_col]), grupo]
         for j, v in enumerate(valores):
-            negrito = (j == 0 and grupo != "Enquadrado") or (j == 2 and r.vr_pla > 6) or (j == 3 and r.vr_cr > .8)
+            negrito = (j == 0 and grupo != "MA zero") or (j == 2 and pd.notna(r.vr_pla) and r.vr_pla > 6) or (j == 3 and pd.notna(r.vr_cr) and r.vr_cr > .8)
             _celula(tabela.cell(i, j), v, negrito=negrito, cor=cor_status if j == 5 else (TINTA if j == 0 else TEXTO),
                     alinhar=PP_ALIGN.LEFT if j in (0, 5) else PP_ALIGN.RIGHT,
                     sobrescrito="e" if j == 1 and r.vr_origem == "estimado" else "")
@@ -251,8 +251,8 @@ def _slide_conclusao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
     _texto(slide, x, Inches(2.1) + Inches(0.36) * (len(ordem) + 1) + Inches(0.12), w, Inches(0.3),
            "R$ bi. Em negrito, razões acima do limite do gatilho I. Sobrescrito e: VR estimado pelo IF.data.", tamanho=10, cor=SUAVE)
 
-    nota = ("Desenquadra quem tem VR (depósitos e letras garantidos pelo FGC) acima de 6× o patrimônio (PLA) e acima de "
-            "80% da captação relevante (CR). Fonte: BCB, IF.data e balancete 4010; cálculo do Toma Conta.")
+    nota = ("Estimativa com PL contábil e base de dez/23. Vale o maior MA entre os gatilhos aplicáveis. "
+            "Sem comprovação de alocação. Fonte BCB, IF.data e 4010.")
     _moldura(slide, titulo, kicker, nota, 1)
 
 
@@ -277,15 +277,14 @@ def _slide_dispersao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
     quadro = quadro[(quadro.vr_pla > 0) & (quadro.vr_cr > 0)]
     quadro["grupo"] = quadro[st_col].map(_grupo)
     acima_pla = int((quadro.vr_pla > 6).sum())
-    gatilho = int(quadro.grupo.isin(["Desenquadrado", "Monitorar"]).sum())
-    titulo = (f"{acima_pla} instituições têm VR acima de 6× o patrimônio, mas só {gatilho} "
-              f"{'passa' if gatilho == 1 else 'passam'} também de 80% da captação")
+    gatilho = int(quadro.gatilho_i.eq(True).sum())
+    titulo = f"VR acima de 6× o PL em {acima_pla} casos. Gatilho I acionado em {gatilho} de {len(quadro)} casos com razões disponíveis"
     teto_x = float(max(20, -(-quadro.vr_pla.max() * 1.1 // 2) * 2))
     teto_y = max(1.0, float(quadro.vr_cr.max()) * 1.05)
 
     dados = XyChartData()
     series = []
-    for grupo, cor, tamanho in (("Enquadrado", NEUTRO, 7), ("Monitorar", ATENCAO, 9), ("Desenquadrado", ALERTA, 10)):
+    for grupo, cor, tamanho in (("N/D", SUAVE, 7), ("MA zero", NEUTRO, 7), ("Monitorar", ATENCAO, 9), ("A alocar", ALERTA, 10)):
         parte = quadro[quadro.grupo == grupo]
         if parte.empty:
             continue
@@ -316,7 +315,7 @@ def _slide_dispersao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
         s.marker.format.fill.solid()
         s.marker.format.fill.fore_color.rgb = cor
         s.marker.format.line.color.rgb = BRANCO
-        rotular = parte.nome.tolist() if grupo != "Enquadrado" else parte[(parte.vr_pla > 8) | (parte.vr_cr > .7)].nome.tolist()
+        rotular = parte.nome.tolist() if grupo != "MA zero" else parte[(parte.vr_pla > 8) | (parte.vr_cr > .7)].nome.tolist()
         for k, (_, r) in enumerate(parte.iterrows()):
             if r.nome not in rotular:
                 continue
@@ -327,7 +326,7 @@ def _slide_dispersao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
             fonte = rotulo.text_frame.paragraphs[0].runs[0].font
             fonte.size = Pt(9)
             fonte.name = FONTE
-            fonte.color.rgb = TINTA if grupo != "Enquadrado" else SUAVE
+            fonte.color.rgb = TINTA if grupo != "MA zero" else SUAVE
     for s in list(plot.series)[len(series):]:
         s.marker.style = XL_MARKER_STYLE.NONE
         s.format.line.color.rgb = NEUTRO
@@ -355,7 +354,7 @@ def _slide_dispersao(prs, posicao: pd.DataFrame, cenario: str, data_base: str, k
         "Cada ponto é uma instituição.",
         "À direita da linha de 6×, o VR já supera seis vezes o patrimônio.",
         "Acima da linha de 80%, o VR é a maior parte da captação.",
-        "Só quem passa das duas linhas aciona o gatilho I e pode ter de alocar em títulos públicos.",
+        "As duas linhas definem o gatilho I. Os gatilhos II e III têm peso positivo desde jul/26 no cenário 5.295.",
     ]
     _texto(slide, x, Inches(2.6), Inches(3.2), Inches(3.4), leitura, tamanho=12, cor=TEXTO)
     _moldura(slide, titulo, kicker, f"Posição em {F.rotulo(data_base)}. Fonte: BCB, IF.data e balancete 4010; cálculo do Toma Conta.", 2)
@@ -367,31 +366,27 @@ def _slide_evolucao(prs, quadro: pd.DataFrame, cenario: str, data_base: str, kic
     datas = [d for d in sorted(quadro.data_base.unique()) if F.INICIO_MA <= d <= data_base]
     ultimas = datas[-6:]
     hist = quadro[quadro.data_base.isin(datas)]
-    totais = hist.groupby("data_base")[ma_col].sum().reindex(datas).fillna(0)
+    totais = hist.groupby("data_base")[ma_col].agg(lambda grupo: grupo.sum(skipna=False)).reindex(datas)
     com_ma = hist[hist.data_base.isin(ultimas) & (hist[ma_col] > 0)].nome.unique().tolist()
     pivo = (hist[hist.nome.isin(com_ma) & hist.data_base.isin(ultimas)]
-            .pivot_table(index="nome", columns="data_base", values=ma_col, aggfunc="sum").reindex(columns=ultimas))
-    pivo = pivo.loc[pivo[ultimas[-1]].fillna(0).sort_values(ascending=False).index] if not pivo.empty else pivo
+            .pivot(index="nome", columns="data_base", values=ma_col).reindex(columns=ultimas))
+    pivo = pivo.loc[pivo[ultimas[-1]].sort_values(ascending=False).index] if not pivo.empty else pivo
 
     fim = totais.iloc[-1]
-    anterior = totais.iloc[-2] if len(totais) > 1 else fim
-    direcao = "caiu" if fim < anterior else "subiu"
-    titulo = (f"O montante a alocar {direcao} de R$ {_bi(anterior)} bi para R$ {_bi(fim)} bi "
-              f"em {F.rotulo(datas[-1])}")
+    titulo = f"MA TPF estimado em {F.rotulo(datas[-1])}"
+    titulo += " indisponível para o conjunto das instituições" if pd.isna(fim) else f" de R$ {_bi(fim)} bi"
     if datas[-1] == F.INICIO_4010:
-        titulo += ", com a troca do VR estimado pelo VR reportado no balancete 4010"
-    elif len(totais) > 1:
-        titulo += f", ante R$ {_bi(totais.max())} bi no pico, em {F.rotulo(totais.idxmax())}"
+        titulo += ", com VR do balancete 4010 quando disponível"
     saem, entram = [], []
     if len(ultimas) > 1 and not pivo.empty:
-        antes, agora = pivo[ultimas[-2]].fillna(0), pivo[ultimas[-1]].fillna(0)
+        antes, agora = pivo[ultimas[-2]], pivo[ultimas[-1]]
         saem = [n for n in pivo.index if antes[n] > 0 and agora[n] == 0]
         entram = [n for n in pivo.index if antes[n] == 0 and agora[n] > 0]
 
     # Linha do total à esquerda.
     dados = CategoryChartData()
     dados.categories = [F.rotulo(d) for d in datas]
-    dados.add_series("MA TPF total", [round(v / 1e9, 2) for v in totais])
+    dados.add_series("MA TPF total", [v / 1e9 if pd.notna(v) else None for v in totais])
     forma = slide.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, MARGEM, Inches(2.0), Inches(5.6), Inches(4.6), dados)
     grafico = forma.chart
     _fonte_grafico(grafico)
@@ -405,16 +400,17 @@ def _slide_evolucao(prs, quadro: pd.DataFrame, cenario: str, data_base: str, kic
     serie.marker.format.fill.solid()
     serie.marker.format.fill.fore_color.rgb = AZUL
     serie.marker.format.line.color.rgb = BRANCO
-    ultimo = serie.points[len(datas) - 1].data_label
-    ultimo.has_text_frame = True
-    ultimo.text_frame.text = f"R$ {_bi(fim)} bi"
-    ultimo.position = XL_LABEL_POSITION.ABOVE
-    ultimo.text_frame.paragraphs[0].runs[0].font.bold = True
-    ultimo.text_frame.paragraphs[0].runs[0].font.color.rgb = TINTA
+    if pd.notna(fim):
+        ultimo = serie.points[len(datas) - 1].data_label
+        ultimo.has_text_frame = True
+        ultimo.text_frame.text = f"R$ {_bi(fim)} bi"
+        ultimo.position = XL_LABEL_POSITION.ABOVE
+        ultimo.text_frame.paragraphs[0].runs[0].font.bold = True
+        ultimo.text_frame.paragraphs[0].runs[0].font.color.rgb = TINTA
     _eixo_discreto(grafico.category_axis)
     grafico.category_axis.tick_labels.font.size = Pt(9)
     _eixo_discreto(grafico.value_axis, grade=True)
-    grafico.value_axis.tick_labels.number_format = '#,##0'
+    grafico.value_axis.tick_labels.number_format = '#,##0.000' if totais.max() < .1e9 else '#,##0'
     grafico.value_axis.tick_labels.number_format_is_linked = False
     grafico.value_axis.minimum_scale = 0
     _texto(slide, MARGEM, Inches(1.75), Inches(5.6), Inches(0.3), "MA TPF total, R$ bi", tamanho=12, cor=TINTA, negrito=True)
@@ -432,14 +428,14 @@ def _slide_evolucao(prs, quadro: pd.DataFrame, cenario: str, data_base: str, kic
     for j, d in enumerate(ultimas, start=1):
         _celula(tabela.cell(0, j), F.rotulo(d), cor=SUAVE, tamanho=10)
     if pivo.empty:
-        _celula(tabela.cell(1, 0), "Nenhuma instituição com MA", alinhar=PP_ALIGN.LEFT, tamanho=11)
+        _celula(tabela.cell(1, 0), "Sem MA positivo disponível", alinhar=PP_ALIGN.LEFT, tamanho=11)
         for j in range(1, len(ultimas) + 1):
-            _celula(tabela.cell(1, j), "—", tamanho=11)
+            _celula(tabela.cell(1, j), _bi(totais.iloc[-len(ultimas) + j - 1]), tamanho=11)
     for i, (nome, valores) in enumerate(pivo.iterrows(), start=1):
         _celula(tabela.cell(i, 0), nome, alinhar=PP_ALIGN.LEFT, cor=TINTA, tamanho=11)
         for j, d in enumerate(ultimas, start=1):
             v = valores[d]
-            _celula(tabela.cell(i, j), _bi(v) if pd.notna(v) and v > 0 else "—", tamanho=11)
+            _celula(tabela.cell(i, j), _bi(v), tamanho=11)
     i_total = linhas - 1
     _celula(tabela.cell(i_total, 0), "Total", alinhar=PP_ALIGN.LEFT, negrito=True, cor=TINTA, tamanho=11, fundo=FUNDO)
     for j, d in enumerate(ultimas, start=1):
@@ -453,8 +449,8 @@ def _slide_evolucao(prs, quadro: pd.DataFrame, cenario: str, data_base: str, kic
     if movimentos:
         _texto(slide, x, Inches(2.1) + Inches(0.34) * linhas + Inches(0.15), Inches(6.08), Inches(0.5),
                " ".join(movimentos), tamanho=11, cor=TEXTO)
-    nota = ("MA TPF a partir de jun/24, quando a regra passou a valer. Até jun/26 o VR é estimado pelo IF.data "
-            "(a4 + c1 + c2); depois, reportado no 4010 quando disponível. Fonte: BCB; cálculo do Toma Conta.")
+    nota = ("Estimativas trimestrais desde jun/24. PL contábil e dez/23 são aproximações. "
+            "VR do 4010 desde jun/26 quando disponível. Demais VR estimados pelo IF.data.")
     _moldura(slide, titulo, kicker, nota, 3)
 
 

@@ -28,11 +28,11 @@ def test_tres_slides_nativos_em_calibri(quadro, cenario, data_base):
     assert fontes == {"Calibri"}
 
 
-def test_titulo_do_primeiro_slide_nomeia_as_desenquadradas(quadro):
+def test_titulo_do_primeiro_slide_nomeia_as_instituicoes_com_ma_positivo(quadro):
     prs = Presentation(BytesIO(gerar_apresentacao(quadro, "5295", "2026-06-30")))
     textos = " ".join(forma.text_frame.text for forma in prs.slides[0].shapes if forma.has_text_frame)
     posicao = quadro[quadro.data_base == "2026-06-30"]
-    for nome in posicao[posicao.status_5295.str.startswith("Desenquadrado")].nome:
+    for nome in posicao[posicao.status_5295.str.startswith("A alocar")].nome:
         assert nome in textos
 
 
@@ -46,7 +46,7 @@ def test_data_anterior_ao_ma_gera_dois_slides(quadro, data_base):
 
 
 def test_monitorar_conta_desde_o_inicio_do_gatilho(quadro):
-    """Quem passa de Desenquadrado para Monitorar segue no gatilho I desde o início da sequência."""
+    """Quem passa de A alocar para Monitorar segue no gatilho I desde o início da sequência."""
     from tabs.fgc_5114 import _resumo_instituicao
     serie = quadro[quadro.nome.str.contains("BMG") & (quadro.data_base <= "2024-09-30")].sort_values("data_base")
     assert serie.status_5114.iloc[-1].startswith("Monitorar")

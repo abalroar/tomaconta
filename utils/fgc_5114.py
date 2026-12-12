@@ -5,14 +5,13 @@ Base individual (CNPJ base), como no Comunicado 36.763. Insumos:
 - IF.data, Passivo individual (relatório 3): a3, a4, c1, c2, e e PL;
 - Balancete 4010 individual, a partir de jun/26: AR (3822000003) e VR reportado (9822500002).
 
-Regras (conferidas contra o painel público de referência em 704/704 valores de VR,
-excedente, MA TPF, gatilhos e status; ver tests/test_fgc_5114.py):
+Estimativa trimestral com os insumos disponíveis, sem comprovação de alocação.
 
 - VR = VR reportado no 4010 a partir de jun/26; senão VR estimado = a4 + c1 + c2.
-- CR = e − a3; PLA = PL. A partir de jun/24, CR e PLA efetivos = máx(trimestre, média
+- CR = e − a3; PLA aproximado pelo PL. A partir de jun/24, CR e PLA efetivos = máx(trimestre, média
   dos 4 trimestres ANTERIORES). A média do CR exige os 4; a do PLA aceita de 1 a 4.
 - Gatilho I: VR > 6·PLA e VR > 0,8·CR. II: VR > 10·PLA. III: VR > AR.
-- Excedente = mín(5·(VR − 0,8·CR), VR − 6·PLA) se gatilho I. Base = excedente de dez/23.
+- Excedente = mín(5·(VR − 0,8·CR), VR − 6·PLA) se gatilho I. Base aproximada por dez/23.
 - MA TPF (i) = máx(excedente − f_n·base, 0) a partir de jun/24; (ii) e (iii) com f'_n.
 """
 from __future__ import annotations
@@ -29,7 +28,7 @@ ARQUIVO = Path(__file__).resolve().parents[1] / "data" / "bundled" / "fgc_5114" 
 
 DATA_BASE_INICIAL = "2023-12-31"   # proxy de 30/11/2023 (base do excedente)
 INICIO_MEDIA = "2024-06-30"        # CR e PLA efetivos (art. 9º, §1º)
-INICIO_MA = "2024-06-30"           # MA TPF passa a valer
+INICIO_MA = "2024-06-30"           # primeira estimativa trimestral de MA
 INICIO_4010 = "2026-06-30"         # VR e AR reportados no balancete 4010
 
 CONTAS_IFDATA = {
@@ -193,14 +192,24 @@ def apurar(insumos: dict, presenca: dict[str, list[str]] | None = None) -> pd.Da
     return pd.DataFrame(linhas)
 
 
-def status(gatilho_i: bool, ma: float, origem: str) -> str:
-    """Status do ranking: só o gatilho I e o MA definem; VR estimado ganha a ressalva."""
+def status(gatilho_i: bool | None, ma: float, origem: str | None) -> str:
+    """Estimativa de montante para o cenário, sem inferir cumprimento pela instituição."""
     if pd.isna(ma):
         return "N/D"
-    if not gatilho_i:
-        return "Enquadrado"
-    base = "Desenquadrado" if ma > 0 else "Monitorar"
+    if ma == 0 and not gatilho_i:
+        return "MA zero" if gatilho_i is not None else "N/D"
+    base = "A alocar" if ma > 0 else "Monitorar"
     return base + (" (VR estim.)" if origem == "estimado" else "")
+
+
+def em_bilhoes(valor: float | None) -> str:
+    """Conserva montantes positivos que se perderiam ao arredondar para 0,01 bi."""
+    if pd.isna(valor):
+        return "N/D"
+    if 0 < abs(valor) < 500_000:
+        return "<0,001" if valor > 0 else "−<0,001"
+    casas = 3 if 0 < abs(valor) < 5_000_000 else 2
+    return f"{valor / 1e9:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def data_coleta(insumos: dict) -> date | None:
