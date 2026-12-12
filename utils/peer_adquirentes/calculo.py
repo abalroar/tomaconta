@@ -25,7 +25,7 @@ _OPS = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv}
 
 
 def avaliar(expr: str, nomes: dict[str, float | None]) -> float | None:
-    """Expressão com + - * / e nomes. Qualquer nome ausente ou None devolve None (o "–" da tabela)."""
+    """Expressão com + - * / e nomes. Qualquer nome ausente ou None devolve None (o "N/D" da tabela)."""
     def ev(n):
         if isinstance(n, ast.Expression):
             return ev(n.body)

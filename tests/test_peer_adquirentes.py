@@ -199,3 +199,14 @@ def test_safra_preserva_indice_retirado_e_reapresentacoes_menores_que_meio_ponto
     assert ifdata.visao(base, "original").valor.iloc[0] == .26
     assert pd.isna(ifdata.visao(base).valor.iloc[0])
     assert pd.isna(ifdata.visao(base.iloc[1:].assign(safra=["2026-05-05", "2026-05-04"]), "original").valor.iloc[0])
+
+
+def test_lacunas_em_adquirentes_ficam_indisponiveis_e_vazias_no_excel():
+    from openpyxl import load_workbook
+
+    linha = V.Linha("Basileia", [V.Cel(None, "pct1"), V.Cel(0, "pct1")])
+    assert [V.texto(c) for c in linha.cels] == ["N/D", "0,0%"]
+    vista = V.Vista("capital", "Capital", V.Tab("Taxa", ["1T26", "2T26"], [linha]))
+    ws = load_workbook(io.BytesIO(exportar.para_excel(vista))).active
+    assert ws["B4"].value is None
+    assert ws["C4"].value == 0 and "%" in ws["C4"].number_format
