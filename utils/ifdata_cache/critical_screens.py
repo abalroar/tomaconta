@@ -27,6 +27,7 @@ from .derived_metrics import (
     _media_captacoes_ytd,
     _prepare_base_dre,
     _prepare_base_principal,
+    normalizar_lucro_liquido,
 )
 from .institutions import (
     build_institution_to_conglomerate_map,
@@ -145,6 +146,7 @@ CRITICAL_TRACE_COLUMNS = [
     "InstituiçãoRaw",
     "Trace::PL Dez Ano Anterior",
     "Trace::Fator Anualização",
+    "Trace::Lucro Líquido Semestral",
     "Trace::Ativos Líquidos::Disponibilidades (a)",
     "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)",
     "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)",
@@ -940,35 +942,8 @@ def _normalize_principal_metrics(df: pd.DataFrame) -> pd.DataFrame:
     ll_col = "Lucro Líquido Acumulado YTD"
     pl_col = "Patrimônio Líquido"
     if ll_col in out.columns:
-        ll_ytd_ajustado = pd.Series(np.nan, index=out.index, dtype="float64")
-        ll_trimestral = pd.Series(np.nan, index=out.index, dtype="float64")
-        for (_, _), idx in out.groupby(["InstituiçãoKey", "_ano_tmp"], dropna=False, observed=False).groups.items():
-            grupo = out.loc[idx].copy().sort_values("_tri_idx_tmp")
-            raw_map = pd.to_numeric(grupo[ll_col], errors="coerce")
-            raw_map = pd.Series(raw_map.to_numpy(), index=grupo["_tri_idx_tmp"].to_numpy()).to_dict()
-            for row_idx, tri_idx in zip(grupo.index, grupo["_tri_idx_tmp"]):
-                tri = int(tri_idx) if pd.notna(tri_idx) else None
-                ll_db = raw_map.get(tri)
-                if tri is None or pd.isna(ll_db):
-                    continue
-                if tri in (1, 2):
-                    ll_ytd_ajustado.at[row_idx] = float(ll_db)
-                elif tri in (3, 4):
-                    ll_jun = raw_map.get(2)
-                    if pd.notna(ll_jun):
-                        ll_ytd_ajustado.at[row_idx] = float(ll_jun) + float(ll_db)
-                if tri in (1, 3):
-                    ll_trimestral.at[row_idx] = float(ll_db)
-                elif tri == 2:
-                    ll_mar = raw_map.get(1)
-                    if pd.notna(ll_mar):
-                        ll_trimestral.at[row_idx] = float(ll_db) - float(ll_mar)
-                elif tri == 4:
-                    ll_set = raw_map.get(3)
-                    if pd.notna(ll_set):
-                        ll_trimestral.at[row_idx] = float(ll_db) - float(ll_set)
-        out[ll_col] = ll_ytd_ajustado.where(ll_ytd_ajustado.notna(), pd.to_numeric(out[ll_col], errors="coerce"))
-        out["Lucro Líquido Trimestral"] = ll_trimestral
+        out["Trace::Lucro Líquido Semestral"] = out.get("Lucro Líquido", out[ll_col])
+        out = normalizar_lucro_liquido(out)
 
     if {ll_col, pl_col}.issubset(out.columns):
         ll_num = pd.to_numeric(out[ll_col], errors="coerce")
@@ -1964,6 +1939,7 @@ def build_critical_screens_dataframe(
                 "Índice de Basileia Total (%)": indice_basileia,
                 "Trace::PL Dez Ano Anterior": pl_dez_anterior,
                 "Trace::Fator Anualização": fator_anualizacao,
+                "Trace::Lucro Líquido Semestral": item.get("Trace::Lucro Líquido Semestral"),
                 "Trace::Ativos Líquidos::Disponibilidades (a)": trace_disp,
                 "Trace::Ativos Líquidos::Aplicações Interfinanceiras de Liquidez (b)": trace_aplic,
                 "Trace::Ativos Líquidos::Títulos e Valores Mobiliários (c)": trace_tvm,

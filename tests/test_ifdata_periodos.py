@@ -36,3 +36,19 @@ def test_data_base_valida_data_brasileira_e_ignora_data_invalida():
     dados = pd.DataFrame({"DATA_BASE": ["31/03/2025", "202503", "202503.0", "20250332"]})
     recorte = _normalize_bloprud_frame(dados, ["1/2025"])
     assert recorte["DATA_BASE"].tolist() == ["31/03/2025", "202503", "202503.0"]
+
+
+def test_lucro_semestral_sem_junho_do_mesmo_codigo_fica_fora_do_ytd():
+    principal = pd.DataFrame({
+        "InstituiçãoKey": ["a", "a", "a", "b", "b"],
+        "CodInst": ["01", "01", "02", "03", "03"],
+        "Período": ["4/2024", "2/2025", "3/2025", "4/2025", "2/2025"],
+        "Lucro Líquido Acumulado YTD": [40, 15, 8, 24, 0],
+        "Patrimônio Líquido": [100] * 5,
+    })
+    resultado = _normalize_principal_metrics(principal)
+    assert pd.isna(resultado.at[0, "Lucro Líquido Acumulado YTD"])
+    assert pd.isna(resultado.at[2, "Lucro Líquido Acumulado YTD"])
+    assert pd.isna(resultado.at[2, "ROE Ac. Anualizado (%)"])
+    assert resultado.at[2, "Lucro Líquido Trimestral"] == 8
+    assert resultado.at[3, "Lucro Líquido Acumulado YTD"] == 24

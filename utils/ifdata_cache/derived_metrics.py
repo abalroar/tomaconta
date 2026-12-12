@@ -355,56 +355,56 @@ def _coerce_numeric(series: pd.Series) -> pd.Series:
     return pd.to_numeric(series, errors="coerce")
 
 
-def _acumular_dre_ytd_por_periodo(
-    df_base: pd.DataFrame,
-    serie_valor: pd.Series,
-) -> pd.Series:
-    """Converte série DRE para acumulado YTD quando necessário.
+def _base_fluxo_semestral(df: pd.DataFrame, valores: pd.Series) -> pd.DataFrame:
+    periodo = df["Período"].astype(str).map(_parse_periodo)
+    nome = df["InstituiçãoKey"] if "InstituiçãoKey" in df else df["Instituição"]
+    identidade = nome.astype(str)
+    if "CodInst" in df:
+        # Há anos de transição com o código só no fim do ano. Só completar a
+        # chave pelo nome se houver um único código conhecido naquele exercício.
+        codigo = df["CodInst"].astype("string").str.strip().replace("", pd.NA)
+        grupo = codigo.groupby([identidade, periodo.str[0]])
+        unico = grupo.transform("first").where(grupo.transform("nunique").eq(1))
+        identidade = codigo.fillna(unico).fillna(identidade)
+    return pd.DataFrame({
+        "Instituição": identidade, "Ano": periodo.str[0], "Mes": periodo.str[1],
+        "Valor": pd.to_numeric(valores, errors="coerce").astype("float64"),
+    })
 
-    Relatório 4 (DRE) do BCB é semestral no 2º semestre:
-      - 3/AAAA (Set): Jul-Set, precisa somar 2/AAAA (Jan-Jun)
-      - 4/AAAA (Dez): Jul-Dez, precisa somar 2/AAAA (Jan-Jun)
 
-    Para períodos no formato mensal:
-      - MM=09 ou MM=12, soma MM=06 do mesmo ano.
-    """
-    out = serie_valor.astype("float64").copy()
+def _valor_no_mes(base: pd.DataFrame, mes) -> pd.Series:
+    chaves = ["Instituição", "Ano", "Mes"]
+    dados = base.dropna(subset=chaves).drop_duplicates(chaves, keep=False)
+    lookup = dados.set_index(chaves)["Valor"]
+    destino = base[chaves].assign(Mes=mes)
+    valores = lookup.reindex(pd.MultiIndex.from_frame(destino))
+    return pd.Series(valores.to_numpy(), index=base.index)
 
-    if out.empty:
-        return out
 
-    df_aux = pd.DataFrame(
-        {
-            "Instituição": df_base["Instituição"],
-            "Período": df_base["Período"].astype(str),
-            "Valor": out,
-        }
-    )
-    ano_mes = df_aux["Período"].apply(_parse_periodo)
-    df_aux["Ano"] = ano_mes.str[0]
-    df_aux["Mes"] = ano_mes.str[1]
+def _acumulado_semestral(base: pd.DataFrame) -> pd.Series:
+    # No segundo semestre o IF.data recomeça a acumulação em julho.
+    valor = base["Valor"].where(base["Mes"].notna())
+    return valor.where(base["Mes"] <= 6, valor + _valor_no_mes(base, 6))
 
-    base_lookup = (
-        df_aux[["Instituição", "Ano", "Mes", "Valor"]]
-        .dropna(subset=["Ano", "Mes"])
-        .drop_duplicates(subset=["Instituição", "Ano", "Mes"], keep="last")
-        .rename(columns={"Valor": "Valor_lookup"})
-    )
 
-    precisa_acumular = df_aux["Mes"].isin([9, 12])
-    if not precisa_acumular.any():
-        return out
+def _acumular_dre_ytd_por_periodo(df_base: pd.DataFrame, serie_valor: pd.Series) -> pd.Series:
+    """Recompõe os fluxos de janeiro até a competência, exigindo junho após julho."""
+    return _acumulado_semestral(_base_fluxo_semestral(df_base, serie_valor))
 
-    idx = df_aux.index[precisa_acumular]
-    chave = df_aux.loc[idx, ["Instituição", "Ano"]].copy()
-    chave["Mes"] = 6
-    jun_lookup = chave.merge(
-        base_lookup,
-        on=["Instituição", "Ano", "Mes"],
-        how="left",
-    )["Valor_lookup"]
 
-    out.loc[idx] = out.loc[idx] + jun_lookup.values
+def normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
+    """Separa resultado publicado, acumulado anual e trimestre isolado."""
+    acumulado = "Lucro Líquido Acumulado YTD"
+    if df is None or df.empty or acumulado not in df:
+        return df
+    out = df.copy()
+    bruto = out["Lucro Líquido"] if "Lucro Líquido" in out else out[acumulado]
+    base = _base_fluxo_semestral(out, bruto)
+    mes = base["Mes"]
+    anterior = _valor_no_mes(base, mes - 3)
+    trimestral = base["Valor"].where(mes.isin([3, 9]), base["Valor"] - anterior)
+    out["Lucro Líquido Trimestral"] = trimestral.where(mes.isin([3, 6, 9, 12]))
+    out[acumulado] = _acumulado_semestral(base)
     return out
 
 
