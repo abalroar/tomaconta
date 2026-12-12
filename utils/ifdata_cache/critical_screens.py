@@ -28,6 +28,7 @@ from .derived_metrics import (
     _prepare_base_dre,
     _prepare_base_principal,
     normalizar_lucro_liquido,
+    custo_credito_assinado,
 )
 from .institutions import (
     build_institution_to_conglomerate_map,
@@ -621,15 +622,16 @@ def _derive_runtime_compatible_metrics(df: pd.DataFrame) -> pd.DataFrame:
     assign_ratio("Inadimplência / Carteira de Crédito", inadimplencia, carteira_bruta)
     assign_ratio("Inadimplência / Carteira Total", inadimplencia_4966, carteira_total_4966)
     assign_ratio("Ativos Problemáticos / Carteira Total", ativos_problematicos_4966, carteira_total_4966)
-    # As duas razões de custo de crédito só são recomponíveis se o bundle legado já
-    # trouxer os traces do Rel. 4. Sem eles a coluna permanece N/D — nunca zero.
-    assign_ratio("Custo de Crédito (%)", pdd_credito_anual, carteira_bruta, abs_num=True)
-    assign_ratio(
-        "Custo de Crédito / Receita de Crédito (%)",
-        pdd_credito_ytd,
-        rec_credito_ytd.mask(rec_credito_ytd <= 0),
-        abs_num=True,
-    )
+    # Slices estreitos podem projetar somente o índice já calculado. Quando
+    # os componentes vêm no recorte, a ausência de um valor impede a divisão.
+    for coluna, trace, base, fluxo, denominador in (
+        ("Custo de Crédito (%)", "Trace::Custo de Crédito::PDD Crédito Anualizada",
+         "Carteira de Crédito Bruta", pdd_credito_anual, carteira_bruta),
+        ("Custo de Crédito / Receita de Crédito (%)", "Trace::Custo de Crédito::PDD Crédito YTD",
+         "Trace::Custo de Crédito::Receita de Crédito YTD", pdd_credito_ytd, rec_credito_ytd),
+    ):
+        if coluna not in out or (trace in out and base in out):
+            out[coluna] = custo_credito_assinado(fluxo, denominador)
     assign_ratio("Ativos Estágio 3 / Carteira de Crédito", estagio3, carteira_bruta)
     assign_ratio("Perda Esperada / Carteira de Crédito Bruta", perda_esperada, carteira_bruta, abs_num=True)
     assign_ratio("Perda Esperada / Carteira de Crédito*", perda_esperada, carteira_bruta, abs_num=True)
@@ -1406,25 +1408,20 @@ def _build_dre_ratios_lookup(
     # tipo de ativo e as duas métricas de custo de crédito permanecem N/D.
     col_pdd_credito = colunas_dre.get("desp_pdd_credito")
     col_rec_credito = colunas_dre.get("rec_credito")
-    if (
-        col_pdd_credito
-        and col_pdd_credito in df_dre_base.columns
-        and col_rec_credito
-        and col_rec_credito in df_dre_base.columns
-    ):
+    if col_pdd_credito and col_pdd_credito in df_dre_base.columns:
         pdd_credito_ytd = _acumular_dre_ytd_por_periodo(
             df_dre_base, pd.to_numeric(df_dre_base[col_pdd_credito], errors="coerce")
         )
         pdd_credito_anualizada = _anualizar_serie_por_periodo(pdd_credito_ytd, periodos)
+    else:
+        pdd_credito_ytd = pdd_credito_anualizada = vazio
+    if col_rec_credito and col_rec_credito in df_dre_base.columns:
         rec_credito_ytd = _acumular_dre_ytd_por_periodo(
             df_dre_base, pd.to_numeric(df_dre_base[col_rec_credito], errors="coerce")
         )
-        # Receita nula ou negativa não é denominador válido: quem não opera crédito
-        # fica N/D em vez de produzir uma razão sem interpretação.
-        rec_credito_positiva = rec_credito_ytd.where(rec_credito_ytd > 0)
-        ratio_pdd_receita = pdd_credito_ytd.abs() / rec_credito_positiva
     else:
-        pdd_credito_ytd = pdd_credito_anualizada = rec_credito_ytd = ratio_pdd_receita = vazio
+        rec_credito_ytd = vazio
+    ratio_pdd_receita = custo_credito_assinado(pdd_credito_ytd, rec_credito_ytd)
 
     df_lookup = pd.DataFrame(
         {
@@ -1873,7 +1870,7 @@ def build_critical_screens_dataframe(
         )
         # Divide pela mesma Carteira de Crédito* renderizada na linha acima, para que a
         # memória de cálculo feche com o valor exibido em vez de com um denominador paralelo.
-        custo_credito = _calc_ratio(pdd_credito_anual, carteira_bruta, abs_num=True)
+        custo_credito = custo_credito_assinado(pdd_credito_anual, carteira_bruta)
         credito_capt = _calc_ratio(carteira_bruta, core_funding)
         if perda_esperada is None:
             qualidade_status = "loss_source_unavailable"

@@ -136,8 +136,8 @@ def test_regra_de_anualizacao_por_trimestre(periodo):
     assert math.isclose(float(valores[periodo]), esperado, rel_tol=TOL)
 
 
-def test_numerador_usa_valor_absoluto():
-    """PDD publicada como negativa e como positiva devem gerar o mesmo custo."""
+def test_reversao_reduz_o_custo_de_credito():
+    """O custo é positivo para despesa e negativo para reversão."""
     negativa, _ = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4), _df_principal(), df_ativo=_df_ativo()
     )
@@ -146,7 +146,7 @@ def test_numerador_usa_valor_absoluto():
     )
     assert math.isclose(
         float(_custo_credito(negativa)["1/2025"]),
-        float(_custo_credito(positiva)["1/2025"]),
+        -float(_custo_credito(positiva)["1/2025"]),
         rel_tol=TOL,
     )
 
@@ -168,7 +168,7 @@ def test_nd_quando_junho_ausente():
     assert pd.isna(valores["4/2025"])
 
 
-@pytest.mark.parametrize("carteira", [0.0, float("nan")])
+@pytest.mark.parametrize("carteira", [-10.0, 0.0, float("nan")])
 def test_nd_quando_carteira_zero_ou_ausente(carteira):
     df_resultado, _ = build_derived_metrics(
         _df_dre(f3=[-2.0] * 4),

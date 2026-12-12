@@ -471,6 +471,19 @@ def _safe_ratio(
     return resultado
 
 
+def custo_credito_assinado(f3, denominador, metrica=None, contadores=None):
+    """Inverte o sinal contábil de f3 e exige uma carteira ou receita positiva."""
+    if isinstance(denominador, pd.Series):
+        base = pd.to_numeric(denominador, errors="coerce")
+        base = base.where(base > 0)
+        if contadores is not None:
+            contadores[metrica] = int(base.isna().sum())
+        return -f3 / base
+    if pd.isna(f3) or pd.isna(denominador) or denominador <= 0:
+        return np.nan
+    return -f3 / denominador
+
+
 def _prepare_base_dre(df_dre: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, str]]:
     col_periodo = _find_column(df_dre, "Período") or _find_column(df_dre, "Periodo")
     col_inst = _find_column(df_dre, "Instituição") or _find_column(df_dre, "Instituicao")
@@ -747,7 +760,7 @@ def build_derived_metrics(
     )
     dados_metricas.append((METRIC_DESP_CAPT, serie_metric_3))
 
-    # Custo de Crédito: |PDD de crédito (f3)| anualizada ÷ Carteira de Crédito*.
+    # Custo de Crédito: −f3 anualizada ÷ Carteira de Crédito*.
     # f3 só existe no layout IFData 2025+; períodos anteriores permanecem NaN
     # (o layout antigo tem apenas o PDD total b5, sem abertura por tipo de ativo).
     carteira_lookup, carteira_fonte = _carteira_credito_lookup(df_principal, df_ativo)
@@ -768,15 +781,15 @@ def build_derived_metrics(
                 how="left",
             )["Carteira de Crédito*"]
             carteira_serie.index = df_base.index
-        serie_custo_credito = _safe_ratio(
-            desp_pdd_credito_anualizada.abs(),
-            pd.to_numeric(carteira_serie, errors="coerce"),
+        serie_custo_credito = custo_credito_assinado(
+            desp_pdd_credito_anualizada,
+            carteira_serie,
             METRIC_CUSTO_CREDITO,
             denominador_counts,
         )
     dados_metricas.append((METRIC_CUSTO_CREDITO, serie_custo_credito))
 
-    # Custo de Crédito / Receita de Crédito: |f3| YTD ÷ (c) YTD.
+    # Custo de Crédito / Receita de Crédito: −f3 YTD ÷ (c) YTD.
     # Numerador e denominador são fluxos do mesmo período, então nenhum fator de
     # anualização é aplicado — ele se cancelaria na razão. Receita nula, negativa ou
     # ausente devolve NaN: é o caso das instituições que não operam crédito.
@@ -785,11 +798,9 @@ def build_derived_metrics(
         denominador_counts[METRIC_CUSTO_CREDITO_RECEITA] = int(len(df_base))
     else:
         rec_credito_ytd = _acumular_dre_ytd_por_periodo(df_base, rec_credito)
-        rec_credito_ytd_positiva = pd.to_numeric(rec_credito_ytd, errors="coerce")
-        rec_credito_ytd_positiva = rec_credito_ytd_positiva.where(rec_credito_ytd_positiva > 0)
-        serie_custo_credito_receita = _safe_ratio(
-            desp_pdd_credito_ytd.abs(),
-            rec_credito_ytd_positiva,
+        serie_custo_credito_receita = custo_credito_assinado(
+            desp_pdd_credito_ytd,
+            rec_credito_ytd,
             METRIC_CUSTO_CREDITO_RECEITA,
             denominador_counts,
         )
