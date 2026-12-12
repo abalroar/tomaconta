@@ -1,8 +1,8 @@
 {
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "release_tag": "v1.1-cache",
-  "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-  "timestamp_salvamento": "2026-12-12T19:52:34.804415",
+  "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+  "timestamp_salvamento": "2026-12-12T20:04:18.324941",
   "fonte": "ifdata_web",
   "total_registros": 63007,
   "colunas": [
@@ -127,14 +127,261 @@
       "unidade": "R$; razões em decimal",
       "registros_periodo": 1354
     },
-    "operacao": "Inclusão de 3/2026"
+    "operacao": "Inclusão de 3/2026",
+    "unidade_indices": "decimal",
+    "conferencia_historica": {
+      "competencias": 46,
+      "origem": "https://www3.bcb.gov.br/ifdata/rest",
+      "metodo": "Ajuste de escala somente quando confirmado pelo índice publicado ou pela razão dos saldos da mesma safra. Setembro de 2026 extraído diretamente em decimal."
+    },
+    "indices_reconciliados": {
+      "Índice de Basileia Capital": 10217,
+      "Índice de Capital Principal": 3544,
+      "Índice de Capital Nível I": 281,
+      "Razão de Alavancagem": 18,
+      "Índice de Imobilização Capital": 29
+    },
+    "arquivos_conferencia_sha256": {
+      "201503": {
+        "info201503.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "cadastro201503_1004.json": "c987f0923542e5efb7dbcf6a4b7beaeea3259bd68bf36b922c4cf32e5d3a033d",
+        "dados201503_1.json": "054ff96b3a5c60f59dcb1c7372ebc94bce6bea419f6f05bd4faaae489bd31b46"
+      },
+      "201506": {
+        "info201506.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "dados201506_1.json": "60c8b30c728d5d90a015b4ba7a0381e83e838b920a18243aeb9f7b9f830977ae",
+        "cadastro201506_1004.json": "74acdbeb260cf9285fa139a3318af26fba55a13852b9f1f595bbf69a07193eb4"
+      },
+      "201509": {
+        "dados201509_1.json": "eed7338633ab6e428d7562c2267faab4d084479c1efef3a6ff4440f85f139b4c",
+        "cadastro201509_1004.json": "6d1fce3252d602045bce9a70fb1315b5709c90d3e5cf65920fab4e69e4e2d1c5",
+        "info201509.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d"
+      },
+      "201512": {
+        "info201512.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "cadastro201512_1004.json": "891c8f959bfeb7e9e45a0c830d84cbcef6459586ccbce46e54cc9666b82196e7",
+        "dados201512_1.json": "18873813c7b804acb2391476aac26eb4e61cd80125fe1d874bb2ddbe82080d43"
+      },
+      "201603": {
+        "cadastro201603_1004.json": "ac27140f1708c16874597488d7b7be610e783e6d2cc0f221c065705ba59dbb3b",
+        "info201603.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "dados201603_1.json": "bad43f733508dd68b8baafd72efddb6b200dd231e42ff4a11247364828221b5b"
+      },
+      "201606": {
+        "dados201606_1.json": "aa4c7084da7657f1cb6fef80cf3ae806c8554c14d11ef311a76c92235f1b474f",
+        "info201606.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "cadastro201606_1004.json": "6728ab3dd04a1e8573a57646df7bf0919734b1629389c49718ec142a3f989061"
+      },
+      "201609": {
+        "cadastro201609_1004.json": "4f8f081dd48e5121543fe6f286d93294436907b069be71aeeffd70828bfba21c",
+        "dados201609_1.json": "56c2cdd9f8087f3d14a47c7f477e605fc4801d911ca738304445e5538963cb56",
+        "info201609.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d"
+      },
+      "201612": {
+        "dados201612_1.json": "2c02b6e8285c270ebf510a059a53b1835f86fc0395ea39a3847bb50685469a78",
+        "cadastro201612_1004.json": "f0ed197a5cb5ceabb41429bbae762dc58b98d431568e15c93a89b5f87a2af522",
+        "info201612.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d"
+      },
+      "201703": {
+        "info201703.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "cadastro201703_1004.json": "60d3d5a782e8dfcd667f4e26e1a409382296901fee08b0c608c5c50eacf63995",
+        "dados201703_1.json": "7a2721acb4e1bf7518e6f7dee3cbf582ba692fde6c17155e9139671db979b4c1"
+      },
+      "201706": {
+        "dados201706_1.json": "832fc30b6062225d600f2430c6ce12ac57ba8e85757d55a961fbfd8289fa238f",
+        "cadastro201706_1004.json": "14a7cffe9a2e26380e0b2820d783743ce05c5556053e465b93261689b45328f2",
+        "info201706.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d"
+      },
+      "201709": {
+        "info201709.json": "65c6a054fb25c5500863350d55e2942b99b6ba5c4387b58e757a29a74f2d9d9d",
+        "dados201709_1.json": "fd33aa4f4701257202414d8834246678182009c1931577bb298986c94e31ce68",
+        "cadastro201709_1004.json": "f8ef909307a8d31bc2ff014682e0f22d5aeab4c712c5e6468da5223a70d73a78"
+      },
+      "201712": {
+        "cadastro201712_1004.json": "f1c41365a1e05020458adcd28692d5a381fa22515594b41aa529ee8825e55988",
+        "info201712.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "dados201712_1.json": "63d4ac1a50476d5f70b56289b346aed74d4102bb6095bfac4e2ecfa43cbaaefa"
+      },
+      "201803": {
+        "dados201803_1.json": "e9b5127fc722e838e57447109aed9330d77ed4b310c2bf623b385e35769ff165",
+        "info201803.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro201803_1004.json": "ceb338b6656fce77bde693636dadc464b4b1f1fd16c5dca9337921c4e6241a39"
+      },
+      "201806": {
+        "info201806.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro201806_1004.json": "373787550a8fd94250c7beda9015a1fc62cf532e46120f13fd23562c2c7c58ab",
+        "dados201806_1.json": "0de7c5a2d364c30929e394c216d9f57979d6486de27e875f82354be4e6861277"
+      },
+      "201809": {
+        "dados201809_1.json": "ce78ee2a862f61e4125d9a92cb6867fd1ea321b0bfcd85818c695de8d03e1a5e",
+        "cadastro201809_1004.json": "f4e6e6ec3bdd5b802e08c3d0a1ce5e5834b7c53a1160b1e26d33b8d6e091b8f1",
+        "info201809.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e"
+      },
+      "201812": {
+        "cadastro201812_1004.json": "988c4d513d8d7bc25aab68f1411afe44c7ec96d06ae9bc402a920b2586a315d0",
+        "dados201812_1.json": "07e73fc759a87fb77a043f1ddaeea619eaf2230037215d13625e72c56b438f1b",
+        "info201812.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e"
+      },
+      "201903": {
+        "dados201903_1.json": "c929ee1a0d38191e6ec5eb6297d72fe8fb9e546b37216f865ecf1ba755296e92",
+        "info201903.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro201903_1004.json": "2b9bcf75653f16228ba3c23645c7125c9dd44b53927288f78ada6075ad9b0b88"
+      },
+      "201906": {
+        "cadastro201906_1004.json": "7f8bd568f9b13d2a42fbcd37fbad5238630843fc2724c69981d6dd2405d49bf4",
+        "info201906.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "dados201906_1.json": "3d410a183e8b2b5c4f47fecf7bd40358113e0e430b05fd7c8bcc2dd5cbb9455d"
+      },
+      "201909": {
+        "cadastro201909_1004.json": "fdc39ee211bc07476d1c4715839e035c75a99edbf45ea538b40e4e20e643e8e4",
+        "dados201909_1.json": "4ab13e54c50ec55a69d354cd5d1fde54d66c05fc843181d352626ade041791ef",
+        "info201909.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e"
+      },
+      "201912": {
+        "info201912.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro201912_1004.json": "32974fbadba4ad1daa58c3c988d2e9bad9a1e1e16733823e2e7c84b645e0fc94",
+        "dados201912_1.json": "53298ee1694656e56d1b4b5616d9232336d48b7f5cec8aa38e5468d1524d830b"
+      },
+      "202003": {
+        "dados202003_1.json": "2649e0124a55811630d440dd3dd76a9e88b30f8f4d682eb1ac2d789daaf003d1",
+        "info202003.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro202003_1004.json": "d03c73b9b418748a42d04b3d875476cef4233b75b67cbc89f4560af862e89c39"
+      },
+      "202006": {
+        "info202006.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e",
+        "cadastro202006_1004.json": "1b1b50808fea085ce35d78cca49a6850f440702e60f0637b6208b5704a5bca67",
+        "dados202006_1.json": "c982eac83204ea6eadf41b1c24a9f41f3cd5abd97f570d6748936cfd3472b13d"
+      },
+      "202009": {
+        "dados202009_1.json": "0ec08dadb39c80d015df09a5fd758638f4fe7a0d4786ceec201dafc7168b3afa",
+        "cadastro202009_1004.json": "edbdefcc38d47266d58a3e0fa0ea0c250cafbf1221f94fb0ead11f81ac18a8b2",
+        "info202009.json": "a1a3eea86081d2c098dbc06c373dfa1510824ea6ce5f83c99ff476df34c2d06e"
+      },
+      "202012": {
+        "cadastro202012_1004.json": "8acb69e31607dc7649424701be8dec3b15c383d51f542ce75c041fa75e7cebd7",
+        "dados202012_1.json": "6fa0303c032a610432916b16e66addce163c12053e6bcfc2332073dd456b03ca",
+        "info202012.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4"
+      },
+      "202103": {
+        "info202103.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "cadastro202103_1004.json": "ce8f67f346b51415fc2f683e841db38c40dc7a6557197790eca1b4890de633d7",
+        "dados202103_1.json": "72aca6d361333342f57b02851242b49fb1b1e251f12a9f88c07473070ade0eee"
+      },
+      "202106": {
+        "dados202106_1.json": "0714c1b6e7c095eacb23e17f743279eff10432d6a68b9cad7b2594e70681264e",
+        "info202106.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "cadastro202106_1004.json": "e8fa06d3c11d90ce31f849f44fa153f39943f5f5f8ffefa9f9ee7f8b0b6ea43e"
+      },
+      "202109": {
+        "dados202109_1.json": "b1720803007febc042f140645965956e768ca40cbb3991dfdf3826a6cdfadb1f",
+        "info202109.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "cadastro202109_1004.json": "ad00e6d40e5a480c23694ed5ef1f3fd483b31525edde7613e81dda80f65c6716"
+      },
+      "202112": {
+        "info202112.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "dados202112_1.json": "8b57f8146e71dbd892acff4b058ae8e19dd26d04c766ea83e7ef806bfb0e2802",
+        "cadastro202112_1004.json": "ae0ab0fb843a21f6c423de9cdac63c370ba80a3b20db421098d6df09fabf4df6"
+      },
+      "202203": {
+        "cadastro202203_1004.json": "1aa7a8447d3b96a671c2ba0b07913198a71e1964f4d9f25bbb76230c1411eee1",
+        "info202203.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "dados202203_1.json": "fd173bdb2247f09dd4409225e2e20602ccb57cb5e8e3a21f3ae5dcf0ce2c8289"
+      },
+      "202206": {
+        "info202206.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4",
+        "dados202206_1.json": "11af3a43cb06240df9e393cc4c0e90ba9df2bf0797b024de56c21f4b4a49ff30",
+        "cadastro202206_1004.json": "925fcc5d5cf15bc4ff9ef809450bea779f62fc4b1271da4432e80f5382ccf9a3"
+      },
+      "202209": {
+        "cadastro202209_1004.json": "2ca2dcb4aca8509bbd8a90bbfa13379744a8986d0a95312779c11650d4730dca",
+        "dados202209_1.json": "29a53eb7ab3301466e18bae5a87d277ad3c59c9aebbd37ceb0f5cd48ba1503d4",
+        "info202209.json": "111455c846a0181dd0c806a701c24c3c3c4aa91a37124c86e91d1b94633764b4"
+      },
+      "202212": {
+        "cadastro202212_1004.json": "fe737fa4d3573d814bf7efd7744d0c8e6af5d478ce26843cebad6264942544b9",
+        "info202212.json": "77db03ff9d2d9f5bef0ee1a0f354cc5297699e5b103d6ce3b3fbd033de92c343",
+        "dados202212_5.json": "7da2a02fa6fb0ce54fc34c87fa0f9a8ce57b0cb375ec82b993ea935fb1500327"
+      },
+      "202303": {
+        "info202303.json": "77db03ff9d2d9f5bef0ee1a0f354cc5297699e5b103d6ce3b3fbd033de92c343",
+        "dados202303_5.json": "902a4d28a2a84ecfbdbfe14af0220babd64dd255d66dc8348a888e6cf1967807",
+        "cadastro202303_1004.json": "ce25e7523d51146f105e09ad8b610b86c0ded14ac5323786ce56816296b64139"
+      },
+      "202306": {
+        "cadastro202306_1004.json": "a19808ef7b62dd0caed7cd6105ec0cf6b9256d5e1d47d783981061ecc37dafad",
+        "info202306.json": "77db03ff9d2d9f5bef0ee1a0f354cc5297699e5b103d6ce3b3fbd033de92c343",
+        "dados202306_5.json": "7e61f68919aaf6dcc14f248eae09bb0ff6488530302af63c371d361b0d38ab4c"
+      },
+      "202309": {
+        "dados202309_5.json": "6bc29a4032afa9246d9df756bd9265a196ed47fff0e6b7272c7c5531276c4ef2",
+        "info202309.json": "77db03ff9d2d9f5bef0ee1a0f354cc5297699e5b103d6ce3b3fbd033de92c343",
+        "cadastro202309_1009.json": "0d4f65635e5a8d00f6adceb4141eedda5f5025b77ef5f5c67ca2a225a95b12b8"
+      },
+      "202312": {
+        "cadastro202312_1009.json": "f01b9d12698739ae7604d67c7ff4715864359097e185c85da12ad325e1b4724e",
+        "info202312.json": "11a0704ec62d3123c8af2ceb7c98b545c683781e297f8a3f4d89e449122c7ee2",
+        "dados202312_5.json": "65ec8241710a54fecc511b2739884559e4819d939125f9391b057410a3744fc6"
+      },
+      "202403": {
+        "cadastro202403_1009.json": "6d5ca3a719e15f32d8a350f93f56297a3726234a9654c200fed87cb593f84c91",
+        "dados202403_5.json": "3ea89b1aa259a95590c74966782de3af82993a2c54d70dbb109d579cfba8d446",
+        "info202403.json": "11a0704ec62d3123c8af2ceb7c98b545c683781e297f8a3f4d89e449122c7ee2"
+      },
+      "202406": {
+        "info202406.json": "11a0704ec62d3123c8af2ceb7c98b545c683781e297f8a3f4d89e449122c7ee2",
+        "dados202406_5.json": "cce559135568af83859bb9cf5febf7f8faf0fe3ad25cb04986361d0ad330294d",
+        "cadastro202406_1009.json": "fe55a826a0f9e0e9ce229c73961ac124bb59b30f4e35b1bb11af546f6690fd73"
+      },
+      "202409": {
+        "cadastro202409_1009.json": "298ea1071a3c054ce2a78ffba11435568273ad159c513e328dcff8fe053dcf66",
+        "dados202409_5.json": "c65c36f84990c26145605ac819d70db3aa9ab765404a2500ae29fcf98d82cfb9",
+        "info202409.json": "11a0704ec62d3123c8af2ceb7c98b545c683781e297f8a3f4d89e449122c7ee2"
+      },
+      "202412": {
+        "dados202412_5.json": "3d799d69af4a07ecf031b831946ae8c2c4d428546aee31fc4af356f201812f6c",
+        "info202412.json": "9c09219eeb7aa558e0ac74e32b905ba940ec00b0bc01f761b1d086aef86cca28",
+        "cadastro202412_1009.json": "9ce0bedccf66db29b665c417817fd03ea4e49c2f3ed0980eb66412dcae990c1f"
+      },
+      "202503": {
+        "dados202503_5.json": "476a6a88d43860492313a4cdc1f0eb6ae8a4505b6dca2c40d7e55e2ecd7d2779",
+        "info202503.json": "b8f1c2c2dc428af21367ea0dbaf0212181f160be984d258bb0af03fbd1a4fdae",
+        "cadastro202503_1009.json": "fbee4194d56185178522c8f8e02847a3621b0da5e47c5b61f847144c83fd9587"
+      },
+      "202506": {
+        "cadastro202506_1009.json": "da6c74e519beed9dbc7405afad9517dedf100cbe244128b1cc5c49a2284cb445",
+        "dados202506_5.json": "f735236644633abd807618784bf210e76ecbb08dcaa0e4011c1a7649665821c8",
+        "info202506.json": "9c09219eeb7aa558e0ac74e32b905ba940ec00b0bc01f761b1d086aef86cca28"
+      },
+      "202509": {
+        "info202509.json": "94e348cc4fd201734fcfa27036ed008b1e72dde0cf4e500da4aab32fb81412ef",
+        "dados202509_5.json": "2f7098ce96f013eba65933c8ab2286cd8c9b0f3946798e6e55411443d78f568f",
+        "cadastro202509_1009.json": "547280d707ee8f6313439528eda97fdb5741a4a252e37eed1abd85dc205d660a"
+      },
+      "202512": {
+        "info202512.json": "94e348cc4fd201734fcfa27036ed008b1e72dde0cf4e500da4aab32fb81412ef",
+        "cadastro202512_1009.json": "3bca620bdcf0c02de3c0eeab05e5e3a687f18a44893252dd40e5e914299fb53f",
+        "dados202512_5.json": "bcf3e48faa92bcc388c74f35bc744407f3dd84ee8b662b129fb4e81bc0099db5"
+      },
+      "202603": {
+        "dados202603_5.json": "3318e2ca3f217cfefbb05c7cae3519c8629e6f4217b343d1b86c406b493cfde9",
+        "info202603.json": "a971b090d6b4ef920166bf78cd4ac12ed5c44bbdc0e68e0dca7c2acb051c4662",
+        "cadastro202603_1009.json": "8467c4efa2c945ff15db0b35d3be1a3377e6e329c22f4750f12912abe153da1b"
+      },
+      "202606": {
+        "cadastro202606_1009.json": "16894c0d6a6ddb6ec62df8c79de3ff2db91edd5c3d03ea3661551c9f32653a52",
+        "info202606.json": "7493e647feff953cb74c45a1d45b823c4660717e750879e3475923fd4a142098",
+        "dados202606_5.json": "a2b28dff2b82883135326c74a8bcb477b5937379da8b17a8d964c0934c07c3ad"
+      }
+    },
+    "pr_recuperado_rel5": 7660,
+    "pr_recuperado_rel1_validado": 196
   },
-  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "7d2e628d296c4b91b6b41a7b87c0098f",
+    "geracao": "cccef36906464cdc9007f0b2e8ddb01b",
     "arquivo_dados": "dados.parquet",
-    "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-    "tamanho_bytes": 4228764
+    "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+    "tamanho_bytes": 4313898
   }
 }

@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T19:52:43.583777",
+  "timestamp_salvamento": "2026-12-12T20:04:21.850633",
   "fonte": "derivado",
   "total_registros": 323870,
   "colunas": [
@@ -123,15 +123,15 @@
     "cache_origem_ativo": "ativo",
     "carteira_fonte": "relatorio_2_carteira_credito_bruta"
   },
-  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "a211c837641c4b62a3ee6bf3c87cd965",
+    "geracao": "c2727d4372b44b15b897498fe03397db",
     "arquivo_dados": "dados.parquet",
     "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
     "tamanho_bytes": 547312
   },
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "release_tag": "v1.1-cache",
   "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9"
 }

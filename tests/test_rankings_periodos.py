@@ -199,3 +199,14 @@ def test_extracao_parcial_nao_reduz_cobertura_de_periodos(tmp_path):
     )
     assert resultado.sucesso
     assert set(pd.read_parquet(cache.arquivo_dados_runtime)["Período"]) == {"1/2026"}
+
+
+def test_leitura_do_cache_preserva_escala_mesmo_em_recortes_extremos():
+    for indicador in ["Índice de Basileia", "Índice de Capital Principal (CET1)"]:
+        for razao in [1.25, 0.002, -1.25, 0.0]:
+            serie = pd.Series([razao])
+            assert app1._normalizar_indice_para_decimal(serie).iat[0] == razao
+            assert app1._normalizar_valor_indicador(razao, indicador) == razao
+            assert app1._calcular_valores_display(serie, indicador, {}).iat[0] == razao * 100
+    recorte = pd.DataFrame({"Índice de Basileia": [1.25, None]})
+    pd.testing.assert_frame_equal(app1._ajustar_basileia_para_scatter(recorte), recorte)

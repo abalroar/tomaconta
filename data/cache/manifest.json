@@ -1,6 +1,6 @@
 {
-  "run_id": "tomaconta-3t26-20261212-v1",
-  "generated_at_utc": "2026-12-12T22:54:53.161301+00:00",
+  "run_id": "tomaconta-3t26-20261212-v2",
+  "generated_at_utc": "2026-12-12T23:06:12.099141+00:00",
   "release": {
     "repo": "abalroar/tomaconta",
     "tag": "v1.1-cache",
@@ -19,15 +19,15 @@
       "cache": "principal",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-12-12T19:52:33.943073",
+      "timestamp": "2026-12-12T20:04:18.143864",
       "max_period": "3/2026",
       "max_period_ref": "202609",
       "period_count": 47,
       "record_count": 64847,
       "path": "data/cache/principal/dados.parquet",
       "metadata_path": "data/cache/principal/metadata.json",
-      "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
-      "metadata_sha256": "8a08a7618847ddb0c7af1e1e3953a7691684a65bfa69efe059f396780056e006",
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+      "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -53,15 +53,15 @@
       "cache": "capital",
       "exists": true,
       "source": "ifdata_web",
-      "timestamp": "2026-12-12T19:52:34.804415",
+      "timestamp": "2026-12-12T20:04:18.324941",
       "max_period": "3/2026",
       "max_period_ref": "202609",
       "period_count": 47,
       "record_count": 63007,
       "path": "data/cache/capital/dados.parquet",
       "metadata_path": "data/cache/capital/metadata.json",
-      "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-      "metadata_sha256": "ad55b0e3d6083b51aad31d970cd33bdaecb72e155fdc90150b20dea2bd82c956",
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "metadata_sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -207,7 +207,7 @@
       "cache": "derived_metrics",
       "exists": true,
       "source": "derivado",
-      "timestamp": "2026-12-12T19:52:43.583777",
+      "timestamp": "2026-12-12T20:04:21.850633",
       "max_period": "3/2026",
       "max_period_ref": "202609",
       "period_count": 47,
@@ -215,7 +215,7 @@
       "path": "data/cache/derived_metrics/dados.parquet",
       "metadata_path": "data/cache/derived_metrics/metadata.json",
       "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
-      "metadata_sha256": "7fce7a71a7fe37b81287f0ae934851695b5ac1ad522d7cd6bf6e0d793836bccf",
+      "metadata_sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -224,7 +224,7 @@
       "cache": "derived_metrics_individual",
       "exists": true,
       "source": "derivado",
-      "timestamp": "2026-12-12T19:52:46.619038",
+      "timestamp": "2026-12-12T20:04:23.575307",
       "max_period": "3/2026",
       "max_period_ref": "202609",
       "period_count": 19,
@@ -232,7 +232,7 @@
       "path": "data/cache/derived_metrics_individual/dados.parquet",
       "metadata_path": "data/cache/derived_metrics_individual/metadata.json",
       "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
-      "metadata_sha256": "28bc2a63182de575776c54394777720b4b5dd0f2c11480d54b4b743a2f156354",
+      "metadata_sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -241,15 +241,15 @@
       "cache": "critical_screens",
       "exists": true,
       "source": "materialized",
-      "timestamp": "2026-12-12T19:54:47.323860",
+      "timestamp": "2026-12-12T20:06:06.919325",
       "max_period": "3/2026",
       "max_period_ref": "202609",
       "period_count": 47,
       "record_count": 64767,
       "path": "data/cache/critical_screens/dados.parquet",
       "metadata_path": "data/cache/critical_screens/metadata.json",
-      "sha256": "cf6575a5f0ce0846792925f1be3e99150f8dffa525cfa85e9f138a53275767d2",
-      "metadata_sha256": "ee0a437ce1582a735e16b7c6103a3829f9ae27befc239959356a54ba76d9896b",
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+      "metadata_sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
       "release_repo": "abalroar/tomaconta",
       "release_tag": "v1.1-cache",
       "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -409,15 +409,15 @@
           "cache": "critical_screens",
           "exists": true,
           "source": "materialized",
-          "timestamp": "2026-12-12T19:54:47.323860",
+          "timestamp": "2026-12-12T20:06:06.919325",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 47,
           "record_count": 64767,
           "path": "data/cache/critical_screens/dados.parquet",
           "metadata_path": "data/cache/critical_screens/metadata.json",
-          "sha256": "cf6575a5f0ce0846792925f1be3e99150f8dffa525cfa85e9f138a53275767d2",
-          "metadata_sha256": "ee0a437ce1582a735e16b7c6103a3829f9ae27befc239959356a54ba76d9896b",
+          "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
+          "metadata_sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -435,15 +435,15 @@
           "cache": "principal",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-12-12T19:52:33.943073",
+          "timestamp": "2026-12-12T20:04:18.143864",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 47,
           "record_count": 64847,
           "path": "data/cache/principal/dados.parquet",
           "metadata_path": "data/cache/principal/metadata.json",
-          "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
-          "metadata_sha256": "8a08a7618847ddb0c7af1e1e3953a7691684a65bfa69efe059f396780056e006",
+          "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+          "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -452,15 +452,15 @@
           "cache": "capital",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-12-12T19:52:34.804415",
+          "timestamp": "2026-12-12T20:04:18.324941",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 47,
           "record_count": 63007,
           "path": "data/cache/capital/dados.parquet",
           "metadata_path": "data/cache/capital/metadata.json",
-          "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-          "metadata_sha256": "ad55b0e3d6083b51aad31d970cd33bdaecb72e155fdc90150b20dea2bd82c956",
+          "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+          "metadata_sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -495,15 +495,15 @@
           "cache": "principal",
           "exists": true,
           "source": "ifdata_web",
-          "timestamp": "2026-12-12T19:52:33.943073",
+          "timestamp": "2026-12-12T20:04:18.143864",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 47,
           "record_count": 64847,
           "path": "data/cache/principal/dados.parquet",
           "metadata_path": "data/cache/principal/metadata.json",
-          "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
-          "metadata_sha256": "8a08a7618847ddb0c7af1e1e3953a7691684a65bfa69efe059f396780056e006",
+          "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+          "metadata_sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -512,7 +512,7 @@
           "cache": "derived_metrics",
           "exists": true,
           "source": "derivado",
-          "timestamp": "2026-12-12T19:52:43.583777",
+          "timestamp": "2026-12-12T20:04:21.850633",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 47,
@@ -520,7 +520,7 @@
           "path": "data/cache/derived_metrics/dados.parquet",
           "metadata_path": "data/cache/derived_metrics/metadata.json",
           "sha256": "5ce95c18b908ba30ae2c40cacbbfaa9003bdc31b173d403a245a6ef3bb6386a9",
-          "metadata_sha256": "7fce7a71a7fe37b81287f0ae934851695b5ac1ad522d7cd6bf6e0d793836bccf",
+          "metadata_sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -572,7 +572,7 @@
           "cache": "derived_metrics_individual",
           "exists": true,
           "source": "derivado",
-          "timestamp": "2026-12-12T19:52:46.619038",
+          "timestamp": "2026-12-12T20:04:23.575307",
           "max_period": "3/2026",
           "max_period_ref": "202609",
           "period_count": 19,
@@ -580,7 +580,7 @@
           "path": "data/cache/derived_metrics_individual/dados.parquet",
           "metadata_path": "data/cache/derived_metrics_individual/metadata.json",
           "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
-          "metadata_sha256": "28bc2a63182de575776c54394777720b4b5dd0f2c11480d54b4b743a2f156354",
+          "metadata_sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
           "release_repo": "abalroar/tomaconta",
           "release_tag": "v1.1-cache",
           "release_base_url": "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
@@ -638,7 +638,7 @@
     "total_gates": 4,
     "successful_gates": 4
   },
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "supplemental": {
     "spb": {
       "nucleo_trimestral": {
@@ -1388,12 +1388,12 @@
   },
   "published_assets": {
     "principal_dados.parquet": {
-      "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
       "bytes": 5808952
     },
     "principal_metadata.json": {
-      "sha256": "8a08a7618847ddb0c7af1e1e3953a7691684a65bfa69efe059f396780056e006",
-      "bytes": 4453
+      "sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
+      "bytes": 4894
     },
     "principal_individual_dados.parquet": {
       "sha256": "5e758e6c887bc1e20d72cf54d4df4ec3af874197cfbaf16ef72b3e255e333887",
@@ -1404,12 +1404,12 @@
       "bytes": 3952
     },
     "capital_dados.parquet": {
-      "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-      "bytes": 4228764
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "bytes": 4313898
     },
     "capital_metadata.json": {
-      "sha256": "ad55b0e3d6083b51aad31d970cd33bdaecb72e155fdc90150b20dea2bd82c956",
-      "bytes": 4380
+      "sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
+      "bytes": 19931
     },
     "ativo_dados.parquet": {
       "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
@@ -1472,24 +1472,24 @@
       "bytes": 547312
     },
     "derived_metrics_metadata.json": {
-      "sha256": "7fce7a71a7fe37b81287f0ae934851695b5ac1ad522d7cd6bf6e0d793836bccf",
-      "bytes": 2704
+      "sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
+      "bytes": 2703
     },
     "derived_metrics_individual_dados.parquet": {
       "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
       "bytes": 649032
     },
     "derived_metrics_individual_metadata.json": {
-      "sha256": "28bc2a63182de575776c54394777720b4b5dd0f2c11480d54b4b743a2f156354",
-      "bytes": 1918
+      "sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
+      "bytes": 1900
     },
     "critical_screens_dados.parquet": {
-      "sha256": "cf6575a5f0ce0846792925f1be3e99150f8dffa525cfa85e9f138a53275767d2",
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
       "bytes": 17727510
     },
     "critical_screens_metadata.json": {
-      "sha256": "ee0a437ce1582a735e16b7c6103a3829f9ae27befc239959356a54ba76d9896b",
-      "bytes": 1187333
+      "sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
+      "bytes": 1187332
     },
     "bloprudencial_dados.parquet": {
       "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
@@ -1620,7 +1620,7 @@
       "bytes": 3006
     }
   },
-  "previous_publication_id": "cosif-202609-bcb-20261130",
+  "previous_publication_id": "tomaconta-3t26-20261212-v1",
   "publication_expected_periods": {
     "quarterly": "202609",
     "bloprudencial": "202609",
@@ -1720,7 +1720,7 @@
           "forced_remote": false
         }
       ],
-      "run_id": "1caa68c261184f6fb0eb9c39e2251de0"
+      "run_id": "954e6e83b2b64675a308254acde86f2d"
     },
     {
       "cache": "derived_metrics_individual",
@@ -1743,7 +1743,7 @@
           "forced_remote": false
         }
       ],
-      "run_id": "95542bbd3fda4b7683755f176fddea5a"
+      "run_id": "ac9e413ee72e49208ca5c6434c26257b"
     },
     {
       "cache": "critical_screens",
@@ -1815,7 +1815,7 @@
           "forced_remote": false
         }
       ],
-      "run_id": "b47edecc232f48068e005d8deab5a20d"
+      "run_id": "7cad9ea206b74be0af3de697cf2a30cf"
     }
   ],
   "quality_checks": {
@@ -2135,13 +2135,13 @@
   "publication_assets": [
     {
       "name": "principal_dados.parquet",
-      "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
+      "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
       "size_bytes": 5808952
     },
     {
       "name": "principal_metadata.json",
-      "sha256": "8a08a7618847ddb0c7af1e1e3953a7691684a65bfa69efe059f396780056e006",
-      "size_bytes": 4453
+      "sha256": "df3e0f784852553885914334dd82895c0b904e36d7dc95be567b962bb3379ca5",
+      "size_bytes": 4894
     },
     {
       "name": "principal_individual_dados.parquet",
@@ -2155,13 +2155,13 @@
     },
     {
       "name": "capital_dados.parquet",
-      "sha256": "27fe7012d0b308dd8bbc32b94989f26863458fb35d76cf7b57a1e86515bde32b",
-      "size_bytes": 4228764
+      "sha256": "38da510aa71e4e217df95bd2c6abdb92089b1270c7bf1e20e56b44cce65fb91d",
+      "size_bytes": 4313898
     },
     {
       "name": "capital_metadata.json",
-      "sha256": "ad55b0e3d6083b51aad31d970cd33bdaecb72e155fdc90150b20dea2bd82c956",
-      "size_bytes": 4380
+      "sha256": "addc8c09726360f41f72c47a7197fa5e30c63e0002f3b8329aa483031f832d8f",
+      "size_bytes": 19931
     },
     {
       "name": "ativo_dados.parquet",
@@ -2260,8 +2260,8 @@
     },
     {
       "name": "derived_metrics_metadata.json",
-      "sha256": "7fce7a71a7fe37b81287f0ae934851695b5ac1ad522d7cd6bf6e0d793836bccf",
-      "size_bytes": 2704
+      "sha256": "a1a15cb04f20c76fbe1d0834b500d69e7647865099b530730e6c44fd91a90cb1",
+      "size_bytes": 2703
     },
     {
       "name": "derived_metrics_individual_dados.parquet",
@@ -2270,18 +2270,18 @@
     },
     {
       "name": "derived_metrics_individual_metadata.json",
-      "sha256": "28bc2a63182de575776c54394777720b4b5dd0f2c11480d54b4b743a2f156354",
-      "size_bytes": 1918
+      "sha256": "b557153e76bf62684b031bd28bc2bbefd4a5d0f4367bb75a568b1804f215c927",
+      "size_bytes": 1900
     },
     {
       "name": "critical_screens_dados.parquet",
-      "sha256": "cf6575a5f0ce0846792925f1be3e99150f8dffa525cfa85e9f138a53275767d2",
+      "sha256": "d194a2d5f97a02511237610ebe78c551ffc544da25950da2629bb4f5adcc46ac",
       "size_bytes": 17727510
     },
     {
       "name": "critical_screens_metadata.json",
-      "sha256": "ee0a437ce1582a735e16b7c6103a3829f9ae27befc239959356a54ba76d9896b",
-      "size_bytes": 1187333
+      "sha256": "b177a6cb1ffe950b151e37d890924e5736c17d25b53a59d3851932bca651cdd2",
+      "size_bytes": 1187332
     },
     {
       "name": "scr_segmento_dados.parquet",

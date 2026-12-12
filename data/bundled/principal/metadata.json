@@ -1,8 +1,8 @@
 {
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "release_tag": "v1.1-cache",
-  "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
-  "timestamp_salvamento": "2026-12-12T19:52:33.943073",
+  "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
+  "timestamp_salvamento": "2026-12-12T20:04:18.143864",
   "fonte": "ifdata_web",
   "total_registros": 64847,
   "colunas": [
@@ -128,14 +128,24 @@
       "unidade": "R$; razões em decimal",
       "registros_periodo": 1388
     },
-    "operacao": "Inclusão de 3/2026"
+    "operacao": "Inclusão de 3/2026",
+    "unidade_indices": "decimal",
+    "conferencia_historica": {
+      "competencias": 46,
+      "origem": "https://www3.bcb.gov.br/ifdata/rest",
+      "metodo": "Ajuste de escala somente quando confirmado pelo índice publicado ou pela razão dos saldos da mesma safra. Setembro de 2026 extraído diretamente em decimal."
+    },
+    "indices_reconciliados": {
+      "Índice de Basileia": 10213,
+      "Índice de Imobilização": 88
+    }
   },
-  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "e7219cbaa0374d73b4c4de36fbd32f56",
+    "geracao": "56a96d3838aa408ab8cc31d35d1f48a7",
     "arquivo_dados": "dados.parquet",
-    "sha256": "6bccfdb2df27576a4f0bfdba8e7f8cdf4e958734f617e61e8b22ea8f4978710b",
+    "sha256": "66b92f997f68f029a33ad6209148210667fc0a1b411aedfaa1996b91261d98c2",
     "tamanho_bytes": 5808952
   }
 }

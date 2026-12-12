@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T19:52:46.619038",
+  "timestamp_salvamento": "2026-12-12T20:04:23.575307",
   "fonte": "derivado",
   "total_registros": 148275,
   "colunas": [
@@ -68,15 +68,15 @@
     "cache_origem_ativo": "",
     "carteira_fonte": "fallback_principal:Carteira de Crédito"
   },
-  "baseline_publication_id": "tomaconta-individual-set25-dedup-20261010-v1",
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
   "integridade": {
     "versao": 1,
-    "geracao": "87ad67b697a541a685fc5a16adfc4964",
+    "geracao": "d33ccc7b9db14d06a49c664456973e98",
     "arquivo_dados": "dados.parquet",
     "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb",
     "tamanho_bytes": 649032
   },
-  "publication_id": "tomaconta-3t26-20261212-v1",
+  "publication_id": "tomaconta-3t26-20261212-v2",
   "release_tag": "v1.1-cache",
   "sha256": "8ce97815236ea509d13e4ac5f1172d173c2202f951dde6b0a287947b84ff3edb"
 }

@@ -156,3 +156,48 @@ def test_extractor_web_backend_is_explicit(tmp_path, monkeypatch):
     assert len(extractor.extrair_cadastro("202606")) == 2
     assert len(extractor.extrair_valores("202606", 1, 3)) == 1
     get_web_source.cache_clear()
+
+
+def test_catalogo_anterior_a_divulgacao_e_renovado_uma_vez(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    path = source_files(tmp_path) / "relatorios2025a2030.json"
+    valido = path.read_bytes()
+    path.write_text("[]")
+    get = Mock(return_value=Mock(content=valido))
+    monkeypatch.setattr("utils.ifdata_cache.ifdata_web.requests.get", get)
+    for _ in range(2):
+        assert IFDataWeb("202606", tmp_path).catalog["dt"] == 202606
+    get.assert_called_once()
+    assert path.read_bytes() == valido
+
+
+def test_extrator_preserva_razoes_acima_de_cem_por_cento(monkeypatch):
+    import pandas as pd
+    from utils.ifdata_cache import extractor
+
+    def valores(periodo, relatorio, **kwargs):
+        colunas = {
+            1: {"Índice de Basileia": 1.25, "Índice de Imobilização": 1.09},
+            5: {
+                "Patrimônio de Referência para Comparação com o RWA (e)": 125.0,
+                "Ativos Ponderados pelo Risco (RWA) (j) = (f) + (g) + (h) + (i)": 100.0,
+                "Índice de Basileia (n) = (e) / (j)": 1.25,
+                "Índice de Capital Principal (l) = (a) / (j)": 1.08,
+            },
+        }
+        return pd.DataFrame([
+            {"CodInst": "00000007", "NomeColuna": nome, "Saldo": saldo}
+            for nome, saldo in colunas[relatorio].items()
+        ])
+
+    monkeypatch.setattr(extractor, "extrair_valores", valores)
+    monkeypatch.setattr(extractor, "extrair_cadastro", lambda periodo: pd.DataFrame())
+    monkeypatch.setattr("utils.ifdata_cache.institution_registry.attach_institution_names",
+                        lambda dados, *args: dados.assign(Instituição="BANCO"))
+    resumo = extractor.extrair_resumo("202609").iloc[0]
+    capital = extractor.extrair_capital("202609").iloc[0]
+    assert resumo["Índice de Basileia"] == capital["Índice de Basileia Capital"] == 1.25
+    assert capital["Patrimônio de Referência"] / capital["RWA Total"] == 1.25
+    assert capital["Índice de Capital Principal"] == 1.08
+    assert resumo["Índice de Imobilização"] == 1.09
