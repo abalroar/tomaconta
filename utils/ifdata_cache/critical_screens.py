@@ -1513,24 +1513,22 @@ def build_critical_screens_dataframe(
     blop_lookup = _build_bloprud_lookup(df_bloprudencial, catalog_map)
     desp_capt_lookup = _build_dre_ratios_lookup(df_dre, df_principal, catalog_map)
 
-    col_disp_ativo = _pick_col(ativo, ["Disponibilidades (a)", "Disponibilidades", "Disponibilidades (a) ="])
-    col_aplic_ativo = _pick_col(
-        ativo,
-        [
-            "Aplicações Interfinanceiras de Liquidez (b)",
-            "Aplicacoes Interfinanceiras de Liquidez (b)",
-            "Aplicações Interfinanceiras de Liquidez",
-        ],
+    def rubrica_liquidez(*nomes: str) -> Optional[str]:
+        # Aceitar só nomes equivalentes. O antigo agregado de TVM e derivativos
+        # inclui outra exposição e não permite isolar a parcela de TVM.
+        colunas = _pick_exact_cols(ativo, nomes)
+        if not colunas:
+            return None
+        principal = colunas[0]
+        for alternativa in colunas[1:]:
+            ativo[principal] = ativo[principal].combine_first(ativo[alternativa])
+        return principal
+
+    col_disp_ativo = rubrica_liquidez("Disponibilidades (a)", "Disponibilidades", "Disponibilidades (a) =")
+    col_aplic_ativo = rubrica_liquidez(
+        "Aplicações Interfinanceiras de Liquidez (b)", "Aplicações Interfinanceiras de Liquidez",
     )
-    col_tvm_ativo = _pick_col(
-        ativo,
-        [
-            "Títulos e Valores Mobiliários (c)",
-            "Titulos e Valores Mobiliarios (c)",
-            "Títulos e Valores Mobiliários e Instrumentos Financeiros Derivativos (c)",
-            "Títulos e Valores Mobiliários",
-        ],
-    )
+    col_tvm_ativo = rubrica_liquidez("Títulos e Valores Mobiliários (c)", "Títulos e Valores Mobiliários")
     cols_depositos_passivo = _pick_exact_cols(passivo, DEPOSITOS_TOTAIS_AGGREGATE_CANDIDATES)
     col_dep_a1 = _pick_col(passivo, ["Depósitos à Vista (a1)", "Depositos a Vista (a1)", "Depósitos à Vista", "Depositos a Vista"])
     col_dep_a2 = _pick_col(passivo, ["Depósitos de Poupança (a2)", "Depositos de Poupanca (a2)", "Depósitos de Poupança"])
@@ -1731,7 +1729,7 @@ def build_critical_screens_dataframe(
         carteira_status = str(carteira_resolution["source_kind"] or "")
         carteira_field = str(carteira_resolution["source_field"] or "")
 
-        ativos_liquidos = _sum_values(
+        ativos_liquidos = _sum_required_values(
             [
                 trace_disp,
                 trace_aplic,

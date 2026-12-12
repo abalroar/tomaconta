@@ -1385,3 +1385,33 @@ def test_dre_ratios_align_filtered_indices_with_funding_denominator():
     june = next(value for key, value in lookup.items() if key[1] == "2/2026")
     assert june["Trace::Desp Captação::Captações Média YTD"] == 150.
     assert abs(june["Desp Captação / Captação"] - (-40. / 150.)) < 1e-12
+
+
+def test_liquidez_exige_tres_rubricas_comparaveis_na_linha(tmp_path):
+    principal = pd.DataFrame({
+        "Instituição": ["ITAU - PRUDENCIAL"] * 4,
+        "Período": ["4/2024", "1/2025", "2/2025", "3/2025"],
+    })
+    ativo = principal.assign(**{
+        "Disponibilidades (a)": [10, 10, None, 0],
+        "Aplicações Interfinanceiras de Liquidez (b)": [20, 20, 20, 20],
+        "Títulos e Valores Mobiliários e Instrumentos Financeiros Derivativos (c)": [30, None, None, None],
+        "Títulos e Valores Mobiliários (c)": [None, 30, 30, None],
+        "Títulos e Valores Mobiliários": [None, None, None, 0],
+    })
+
+    def liquidez(ativos):
+        curado = build_critical_screens_dataframe(
+            df_principal=principal, df_ativo=ativos, df_capital=None, df_passivo=None,
+            df_dre=None, df_carteira_pf=None, df_carteira_pj=None, base_dir=tmp_path,
+            df_carteira_instrumentos=None, df_bloprudencial=None,
+        )
+        return curado.set_index("Período")["Ativos Líquidos"]
+
+    serie = liquidez(ativo)
+    assert pd.isna(serie["4/2024"])
+    assert serie["1/2025"] == 60
+    assert pd.isna(serie["2/2025"])
+    assert serie["3/2025"] == 20
+    somente_legado = ativo.iloc[:1, :5]
+    assert pd.isna(liquidez(somente_legado)["4/2024"])
