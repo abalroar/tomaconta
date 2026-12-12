@@ -221,6 +221,7 @@ if st.session_state.get("_official_revision_id") != _official_revision_id:
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
         "bloprudencial_yyyymm", "bloprudencial_yyyymm_list", "cache_manager",
+        "_bloprudencial_sincronizado",
     ):
         st.session_state.pop(_revision_state_key, None)
 st.session_state["_official_revision_id"] = _official_revision_id
@@ -14833,18 +14834,23 @@ def _sincronizar_bloprudencial_publicado(manager):
     """Uma vez por sessão: traz a competência publicada pela tela de atualização."""
     if st.session_state.get("_bloprudencial_sincronizado"):
         return
-    st.session_state["_bloprudencial_sincronizado"] = True
+    if _official_read_snapshot is not None:
+        return
     from utils.individual_release_cache import ensure_published_bloprudencial, ensure_published_individual_statements
     try:
         manifesto = _carregar_manifest_release_cache(_CARTEIRA_4966_RELEASE_MANIFEST_URL, _EXPECTED_CACHE_RELEASE_TAG)
         caches = manifesto.get("caches") or {}
-        atualizou = False
-        if caches.get("bloprudencial"):
-            atualizou = ensure_published_bloprudencial(manager.get_cache("bloprudencial"), caches["bloprudencial"], _CARTEIRA_4966_RELEASE_BASE_URL)
-        if caches.get("balancete_individual"):
-            atualizou = ensure_published_individual_statements(manager.get_cache("balancete_individual"), caches["balancete_individual"], _CARTEIRA_4966_RELEASE_BASE_URL) or atualizou
-        if atualizou:
-            st.cache_data.clear()
+        if not any(caches.get(nome) for nome in ("bloprudencial", "balancete_individual")):
+            if manifesto.get("_erro"):
+                _carregar_manifest_release_cache.clear(_CARTEIRA_4966_RELEASE_MANIFEST_URL, _EXPECTED_CACHE_RELEASE_TAG)
+                st.warning(f"Falha ao ler a publicação COSIF: {manifesto['_erro']}")
+            return
+        for nome, garantir in (("bloprudencial", ensure_published_bloprudencial),
+                               ("balancete_individual", ensure_published_individual_statements)):
+            if caches.get(nome):
+                garantir(manager.get_cache(nome), caches[nome], _CARTEIRA_4966_RELEASE_BASE_URL)
+        # As funções de leitura usam o token do arquivo em cada consulta.
+        st.session_state["_bloprudencial_sincronizado"] = True
     except Exception as exc:
         # A base instalada continua válida; a falha fica visível, sem interromper a leitura.
         st.warning(f"Não foi possível conferir a base COSIF publicada: {exc}")
