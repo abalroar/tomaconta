@@ -12532,7 +12532,6 @@ def _get_analise_base_df(
         return pd.DataFrame()
 
     result = pd.concat(dados_periodos.values(), ignore_index=True)
-    assert result.shape[0] > 0, "get_analise_base_df retornou vazio"
 
     if result is None or result.empty:
         return pd.DataFrame()
