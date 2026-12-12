@@ -986,12 +986,13 @@ def _adicionar_painel(
     if datas_taxas:
         dados.categories.number_format = "dd/mm/yyyy" if diaria else "mmm/yy"
     ordem = [s for s in painel.ordem_series if s in tabela.columns]
+    formatos_series = getattr(painel, "formatos_series", {})
     for nome in ordem:
         coluna = tabela[nome]
         valores = [None if pd.isna(v) else float(v) for v in coluna]
         dados.add_series(
             rotulo_serie_fn(nome), valores,
-            number_format=getattr(painel, "formato_numero", FORMATO_PERCENTUAL) if taxas else None,
+            number_format=formatos_series.get(nome, getattr(painel, "formato_numero", FORMATO_PERCENTUAL) if taxas else None),
         )
 
     tipo_grafico = getattr(painel, "tipo_grafico", "line")
@@ -1154,8 +1155,9 @@ def _adicionar_painel(
         # empilhada o texto é mais largo que a barra e vira uma pilha ilegível
         # à direita; lá o nome fica na legenda e o rótulo leva só o valor.
         com_nome = not eh_coluna and not taxas
+        formato_serie = formatos_series.get(nome, formato_numero)
         if rotular_todos:
-            _rotular_todos_os_pontos(serie, len(coluna), formato_numero, com_nome)
+            _rotular_todos_os_pontos(serie, len(coluna), formato_serie, com_nome)
             indices_rotulados = [
                 indice for indice, valor in enumerate(coluna) if pd.notna(valor)
             ]
@@ -1167,7 +1169,7 @@ def _adicionar_painel(
             indices_rotulados = []
         else:
             _rotular_apenas_ultimo_ponto(
-                serie, ultimo_valido, formato_numero, com_nome
+                serie, ultimo_valido, formato_serie, com_nome
             )
             indices_rotulados = [ultimo_valido] if ultimo_valido >= 0 else []
         # A posição do rótulo é validada pelo tipo do gráfico: coluna aceita

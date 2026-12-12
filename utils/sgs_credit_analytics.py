@@ -916,6 +916,7 @@ def line_figure(
     compacto: bool = False,
     secundarios: Sequence[str] | None = None,
     y_title_secundario: str = "",
+    pp_aliases: Sequence[str] = (),
 ) -> go.Figure:
     """Gráfico de linhas com hierarquia de espessura e rótulo no fim da linha.
 
@@ -924,6 +925,9 @@ def line_figure(
     resto fica na espessura de contexto.
     """
     presentes = [alias for alias in aliases if alias in wide.columns]
+    em_pp = set(pp_aliases)
+    if "p.p." in y_title.lower() and "%" not in y_title:
+        em_pp.update(presentes)
     # Acima de cinco séries a legenda separada obriga o olho a ir e voltar
     # comparando cores parecidas; o nome vai para a ponta da linha. Em card de
     # meia largura vale a partir da terceira, porque a legenda horizontal já
@@ -962,6 +966,7 @@ def line_figure(
         else:
             width = LARGURA_LINHA_CONTEXTO
         secundario = alias in no_secundario
+        sufixo = " p.p." if alias in em_pp else suffix
         traco = go.Scatter(
             x=wide.index,
             y=values,
@@ -972,10 +977,11 @@ def line_figure(
             line={"color": color, "width": width, "dash": dash or "solid"},
             meta={
                 "series_alias": alias,
+                "em_pp": alias in em_pp,
                 "eixo": "secundario" if secundario else "primario",
                 "rotulo_limpo": label,
             },
-            hovertemplate="%{y:.2f}" + (suffix or "") + "<extra>%{fullData.name}</extra>",
+            hovertemplate="%{y:.2f}" + (sufixo or "") + "<extra>%{fullData.name}</extra>",
         )
         if no_secundario:
             fig.add_trace(traco, secondary_y=secundario)
@@ -984,7 +990,7 @@ def line_figure(
         valid = values.dropna()
         if not valid.empty:
             value = float(valid.iloc[-1])
-            numero = formatar_numero(value, decimals, suffix)
+            numero = formatar_numero(value, decimals, sufixo)
             if not rotulo_direto:
                 texto = numero
             elif compacto:

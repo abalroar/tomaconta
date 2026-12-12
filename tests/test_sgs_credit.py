@@ -441,3 +441,34 @@ def test_taxas_por_produto_selects_periods_and_exports_pptx():
 def test_cache_manager_registers_sgs_cache(tmp_path):
     manager = CacheManager(base_dir=tmp_path)
     assert isinstance(manager.get_cache("mercado_credito_sgs"), SGSCreditCache)
+
+
+def test_ritmo_exporta_variacao_em_pontos_percentuais_no_grafico_nativo():
+    from pptx import Presentation
+
+    datas = pd.date_range("2025-01-01", periods=3, freq="MS")
+    fig = line_figure(pd.DataFrame({"taxa_pf_livre": [-1., 0., 2.]}, index=datas),
+                      ["taxa_pf_livre"], title="Ritmo", y_title="variação em 12 meses (p.p.)")
+    blob, _ = exportar_figuras_pptx([fig], titulo_deck="Teste")
+    deck = Presentation(BytesIO(blob))
+    grafico = next(f.chart for f in deck.slides[0].shapes if f.has_chart)
+    assert list(grafico.series[0].values) == [-1., 0., 2.]
+    assert grafico.value_axis.tick_labels.number_format == '0.0" p.p."'
+    assert grafico.series[0]._ser.xpath(".//c:dLbl/c:numFmt")[0].get("formatCode") == '0.0" p.p."'
+    assert "p.p." in fig.data[0].hovertemplate
+
+
+def test_grafico_misto_respeita_unidades_de_taxa_e_spread():
+    from pptx import Presentation
+
+    dados = pd.DataFrame({"taxa_pf_livre": [20., 21.], "spread_pf_livre": [3., 4.]},
+                         index=pd.date_range("2025-01-01", periods=2, freq="MS"))
+    fig = line_figure(dados, dados.columns, title="Taxa e spread", y_title="% a.a. / p.p.",
+                      suffix="%", pp_aliases=["spread_pf_livre"])
+    assert "%" in fig.data[0].hovertemplate and "p.p." in fig.data[1].hovertemplate
+    blob, _ = exportar_figuras_pptx([fig], titulo_deck="Teste")
+    deck = Presentation(BytesIO(blob))
+    grafico = next(f.chart for f in deck.slides[0].shapes if f.has_chart)
+    assert grafico.series[0].values[-1] == 21 and grafico.series[1].values[-1] == 4
+    assert [s._ser.xpath(".//c:dLbl/c:numFmt")[0].get("formatCode") for s in grafico.series] == [
+        '0.0"%"', '0.0" p.p."']
