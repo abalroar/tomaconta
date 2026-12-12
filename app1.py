@@ -8232,15 +8232,15 @@ def _find_dre_source_column(df: pd.DataFrame, source_name: str) -> Optional[str]
 
 @revision_cache_data(ttl=3600, show_spinner=False)
 def _load_dre_mapping_payload():
-    caminho = Path("data/dre_mapping.json")
-    if not caminho.exists():
-        return []
+    caminho = APP_DIR / "data/dre_mapping.json"
     try:
         payload = json.loads(caminho.read_text(encoding="utf-8"))
-    except Exception:
+        if not isinstance(payload, list) or any(not isinstance(item, dict) for item in payload):
+            raise ValueError("lista de rubricas inválida")
+        return payload
+    except (OSError, ValueError) as exc:
+        st.warning(f"Mapeamento da DRE indisponível ({caminho.name}): {exc}")
         return []
-    return payload if isinstance(payload, list) else []
-
 
 def _build_dre_consolidated_mapping_entries() -> list[dict]:
     payload = _load_dre_mapping_payload()
