@@ -13416,8 +13416,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Core Funding*"] = serie_core
 
     serie_cet1 = _coalesce_colunas([
-        "Índice de Capital Principal (CET1)",
         "Índice de Capital Principal (CET1)_capital_idx",
+        "Índice de Capital Principal (CET1)",
         "Índice de Capital Principal",
         "Índice de CET1",
     ])
@@ -13425,8 +13425,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Índice de Capital Principal (CET1)"] = _normalizar_indice_para_decimal(serie_cet1)
 
     serie_t1 = _coalesce_colunas([
-        "Índice de Capital T1 (%)",
         "Índice de Capital T1 (%)_capital_idx",
+        "Índice de Capital T1 (%)",
         "Índice de Capital Nível I",
         "Índice Capital Nível I",
         "Índice de Capital Nivel I",
@@ -13437,8 +13437,8 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Índice de Capital T1 (%)"] = _normalizar_indice_para_decimal(serie_t1)
 
     serie_basileia_total = _coalesce_colunas([
-        "Índice de Basileia Total (%)",
         "Índice de Basileia Total (%)_capital_idx",
+        "Índice de Basileia Total (%)",
         "Índice de Basileia",
         "Índice de Basileia Total",
     ])
