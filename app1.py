@@ -13926,7 +13926,8 @@ def _aplicar_navegacao_inicial_mobile() -> None:
     if not profile.is_mobile and profile.confidence in {"low", "unknown"}:
         browser_profile = _browser_device_profile()
         if browser_profile is None:
-            st.stop()
+            # O componente pode responder em outro ciclo. Respeitar a navegação até lá.
+            return
         st.session_state["_device_profile_browser"] = browser_profile
 
     st.session_state["_mobile_snapshot_autoroute_done"] = True
