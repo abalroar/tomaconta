@@ -155,6 +155,13 @@ def _figura(
     sufixo: str = "", secundarias: tuple[str, ...] = (), eixo_direito: str = "",
     faixa: tuple[float, float] | None = None, formato: tuple[str, float] | None = None,
 ) -> go.Figure:
+    # Plotly recebe os pontos do eixo. Os dois exportadores partem desta mesma unidade.
+    if sufixo == "%" or eixo == "p.p.":
+        wide = wide * 100
+        if faixa is not None:
+            faixa = (faixa[0] * 100, faixa[1] * 100)
+        if formato is None:
+            formato = ("0.0%", 0.01)
     fig = line_figure(
         wide, list(wide.columns), title=titulo, y_title=eixo, decimals=decimais, suffix=sufixo,
         compacto=True, secundarios=[s for s in secundarias if s in wide.columns],
@@ -307,8 +314,8 @@ def conclusao_cartoes(series: Mapping[str, pd.DataFrame]) -> str:
     data = min(mdr["Crédito"].dropna().index.max(), inter["Crédito"].dropna().index.max())
     m, i = mdr.loc[data, "Crédito"], inter.loc[data, "Crédito"]
     return (f"No {P.rotulo_trimestre(data)}, o MDR médio do cartão de crédito foi "
-            f"<b>{formatar_numero(m, 2)}%</b> e o intercâmbio, {formatar_numero(i, 2)}%: "
-            f"sobram {formatar_numero(m - i, 2)}&nbsp;p.p. ao credenciador, que ainda paga a bandeira.")
+            f"<b>{formatar_numero(100 * m, 2)}%</b> e o intercâmbio, {formatar_numero(100 * i, 2)}%: "
+            f"sobram {formatar_numero(100 * (m - i), 2)}&nbsp;p.p. ao credenciador, que ainda paga a bandeira.")
 
 
 # ---------------------------------------------------------------------------
@@ -359,11 +366,11 @@ def conclusao_canais(series: Mapping[str, pd.DataFrame]) -> str:
     if qtd.empty or val.empty or "Celular" not in qtd.columns:
         return ""
     data = qtd.index.max()
-    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(qtd.loc[data, 'Celular'], 1)}% das "
+    texto = (f"No {P.rotulo_trimestre(data)}, <b>{formatar_numero(100 * qtd.loc[data, 'Celular'], 1)}% das "
              f"transações financeiras</b> passaram pelo celular, que respondeu por "
-             f"{formatar_numero(val.loc[data, 'Celular'], 1)}% do valor")
+             f"{formatar_numero(100 * val.loc[data, 'Celular'], 1)}% do valor")
     if "Agências" in val.columns and pd.notna(val.loc[data, "Agências"]):
-        texto += f"; as agências ainda concentram {formatar_numero(val.loc[data, 'Agências'], 1)}% do valor"
+        texto += f"; as agências ainda concentram {formatar_numero(100 * val.loc[data, 'Agências'], 1)}% do valor"
     return texto + "."
 
 
@@ -438,6 +445,9 @@ def excel(cards: list[Card]) -> bytes:
                 linhas[nome] = pd.Series(list(trace.y), index=pd.to_datetime(list(trace.x)),
                                          dtype="float64").dropna()
             quadro = pd.DataFrame(linhas).sort_index().T
+            percentual = card.unidade.startswith("%")
+            if percentual:
+                quadro /= 100
             quadro.columns = [_rotulo_periodo(d, card.trimestral) for d in quadro.columns]
             quadro.index.name = f"{card.titulo} ({card.unidade})"
             nome_aba = card.titulo[:31]
@@ -449,7 +459,7 @@ def excel(cards: list[Card]) -> bytes:
             planilha.column_dimensions["A"].width = 34
             for linha in planilha.iter_rows(min_row=2, min_col=2):
                 for celula in linha:
-                    celula.number_format = "#,##0.00"
+                    celula.number_format = "0.00%" if percentual else "#,##0.00"
     return buffer.getvalue()
 
 
