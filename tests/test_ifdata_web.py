@@ -144,8 +144,10 @@ def test_web_registry_includes_financial_groups_without_merging_perimeters(tmp_p
 
 def test_extractor_web_backend_is_explicit(tmp_path, monkeypatch):
     source_files(tmp_path)
-    from utils.ifdata_cache import extractor
+    from utils.ifdata_cache import extractor, institution_registry
     from utils.ifdata_cache.ifdata_web import get_web_source
+    # O cadastro sintético não deve herdar instituições da publicação real.
+    monkeypatch.setattr(institution_registry, "_root", lambda base_dir=None: tmp_path)
     monkeypatch.setenv("TOMACONTA_IFDATA_SOURCE", "web")
     monkeypatch.setenv("TOMACONTA_IFDATA_WEB_DIR", str(tmp_path))
     monkeypatch.setenv("TOMACONTA_IFDATA_REGISTRY_DIR", str(tmp_path / "registry"))
