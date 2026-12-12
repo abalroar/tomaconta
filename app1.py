@@ -13006,7 +13006,7 @@ def _published_bundle_status_for_ui() -> tuple[str, list[dict]]:
                 "SHA256": str(identity.get("sha256") or "")[:12] or "N/D",
                 "Linhas": int(identity.get("rows") or 0),
                 "Competência máxima": identity.get("max_period") or "N/D",
-                "Schema": identity.get("schema_version") or "N/D",
+                "Schema": str(identity["schema_version"]) if identity.get("schema_version") is not None else "N/D",
                 "Caminho": identity.get("path") or "N/D",
             }
         )
