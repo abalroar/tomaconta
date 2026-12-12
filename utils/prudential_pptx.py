@@ -5,7 +5,7 @@ from io import BytesIO
 import json
 
 from .prudential_analysis import DRE_WINDOW_NOTE
-from .financial_statement_style import BAND, BAND_MUTED, BAND_NEGATIVE, MISSING, NEGATIVE, SECTION
+from .financial_statement_style import BAND, BAND_MUTED, BAND_NEGATIVE, NEGATIVE, SECTION
 from .presentation_tables import pin_run_fonts, _slide, _table, _cell, _font, _text, _WIDTH, _HEIGHT, _MARGIN, _CONTENT, _MUTED
 from .prudential_presentation import (PAGE_GROUPS, committee_panel, reference_note, display_rows, format_cell, institution_label,
                                       period_cells, period_label, period_source, row_tier, value_tone, with_band_gaps)
@@ -216,7 +216,7 @@ def _committee_slide(prs, analysis, institution):
         x += panel_width + PANEL_GAP
     # A ressalva, quando existe, entra na mesma área do rodapé, sem encostar nas tabelas.
     _text(slide, _MARGIN, 6.88 if reference_note(analysis) else 7.04, _CONTENT, .45,
-          f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {DRE_WINDOW_NOTE} {MISSING} indica dado indisponível. {reference_note(analysis)}".rstrip(), 9, color=_MUTED)
+          f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {DRE_WINDOW_NOTE} N/D indica dado indisponível. {reference_note(analysis)}".rstrip(), 9, color=_MUTED)
     slide.notes_slide.notes_text_frame.text = json.dumps({
         "institution": analysis.code, "periods": periods, "statement": "Balanço e DRE",
         "rows": {name: [row[0] for row in rows if row] for name, rows in panels.items()},
@@ -234,7 +234,7 @@ def _portfolio_statement_slides(prs, analysis, institution):
         slide = _slide(prs, f"{name} · {group}", f"{institution}  ·  {analysis.scope_label}  ·  {span}", len(prs.slides) + 1)
         _statement_table(slide, analysis, name, rows, periods, offset)
         _text(slide, _MARGIN, 7.04, _CONTENT, .22,
-              f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. {MISSING}: dado não disponível.", 9, color=_MUTED)
+              f"Fonte: Banco Central, {analysis.source_label} e IF.data. R$ milhões. N/D: dado não disponível.", 9, color=_MUTED)
         slide.notes_slide.notes_text_frame.text = json.dumps({
             "institution": analysis.code, "periods": periods, "statement": name,
             "rows": [row[0] for row in rows], "methodology": analysis.limitations,

@@ -356,7 +356,7 @@ def test_presentation_keeps_negative_small_zero_and_missing_distinct():
     from utils.prudential_analysis import Cell
     from utils.prudential_presentation import format_cell, value_tone
     money = "#,##0;[Red]-#,##0;0"
-    assert [format_cell(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, .3, -1234.4, "N/D")] == ["0", "0", "-<1", "<1", "-1.234", "–"]
+    assert [format_cell(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, .3, -1234.4, "N/D")] == ["0", "0", "-<1", "<1", "-1.234", "N/D"]
     assert [value_tone(Cell(v, fmt=money)) for v in (0, 9.5e-13, -.3, -5, 5, "N/D")] == ["zero", "zero", "negative", "negative", "", "missing"]
     assert format_cell(Cell(-.001, fmt="0%;[Red]-0%;0%")) == "0%"
     assert format_cell(Cell(.003, fmt="0.00%")) == "0,30%"
@@ -398,11 +398,16 @@ def test_default_periods_are_last_four_closed_consecutive_quarters():
     assert default_periods(["202604", "202605"], date(2026, 10, 31)) == ["202605", "202604"]
 
 
-def test_workbook_prints_unavailable_as_dash_but_keeps_the_value(simple_sources):
-    a = build_analysis(simple_sources, {}, "C1", ["202606"])
-    wb = load_workbook(BytesIO(render_xlsx(a)), data_only=True)
-    ws = wb["Balanço"]
-    assert any(cell.value == "N/D" and cell.number_format.endswith(';"–"') for row in ws.iter_rows(min_row=7) for cell in row)
+@pytest.mark.parametrize("data_only", [False, True])
+def test_workbook_keeps_unavailable_cells_blank_even_in_committee(simple_sources, data_only):
+    a = build_analysis(simple_sources[~simple_sources.CONTA.str.startswith("8")], {}, "C1", ["202606"])
+    wb = load_workbook(BytesIO(render_xlsx(a)), data_only=data_only)
+    for sheet, key in (("Balanço", "net"), ("DRE", "gross"), ("DRE", "net"), ("DRE", "after_pdd")):
+        assert wb[sheet][f"C{a.rows[sheet][key]}"].value is None
+    cells = [cell.value for row in wb["Comitê"].iter_rows() for cell in row]
+    assert "N/D" not in cells
+    assert f"='DRE'!C{a.rows['DRE']['net']}" not in cells
+    assert wb["DRE"][f"C{a.rows['DRE']['credit']}"].value is not None
 
 
 def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
@@ -411,7 +416,8 @@ def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
     periods = ["202512", "202606"]
     assert prior_periods(periods) == ["202412"]
     assert required_periods(["202609"]) == ["202512", "202606", "202609"]
-    analysis = build_analysis(pd.concat([simple_sources.assign(DATA_BASE=p) for p in periods]), {}, "C1", periods)
+    sources = pd.concat([simple_sources, records([("1600000000", "Crédito", 100)])])
+    analysis = build_analysis(pd.concat([sources.assign(DATA_BASE=p) for p in periods]), {}, "C1", periods)
     add_nim_rows(analysis, {"202412": 40.0})
     sheet, rows = analysis.sheets["DRE"], analysis.rows["DRE"]
     assert rows["nim_gross"] == rows["net"] + 1 and rows["nim_after_pdd"] == rows["net"] + 2
@@ -423,7 +429,7 @@ def test_nim_uses_average_with_prior_year_end_and_annualizes(simple_sources):
     wb = load_workbook(BytesIO(render_xlsx(analysis)))
     assert "AVERAGE" in wb["DRE"][f"E{rows['nim_gross']}"].value
     # A nota desce sem cobrir as métricas: nenhuma mesclagem pode ocupar suas linhas.
-    assert wb["DRE"][f"C{rows['nim_after_pdd']}"].value is not None
+    assert wb["DRE"][f"C{rows['nim_after_pdd']}"].value is None
     merged = [m for m in wb["DRE"].merged_cells.ranges if m.min_row > 6]
     assert all(m.min_row > rows["nim_after_pdd"] for m in merged)
 
