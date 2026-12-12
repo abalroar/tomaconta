@@ -205,6 +205,7 @@ from utils.ifdata_cache import (
     filter_supported_periods,
     describe_support_window,
 )
+from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
@@ -1254,6 +1255,8 @@ def _fator_anualizacao(mes: int) -> float:
     """Retorna fator de anualização por mês: Mar=4, Jun=2, Set=12/9, Dez=1."""
     if isinstance(mes, pd.Series):
         return pd.to_numeric(mes, errors='coerce').map(_fator_anualizacao)
+    if pd.isna(mes) or not 1 <= mes <= 12:
+        return np.nan
     if mes == 3:
         return 4.0
     elif mes == 6:
@@ -1341,8 +1344,6 @@ def recalcular_metricas_derivadas(dados_periodos):
         if 'Período' in df_atualizado.columns and len(df_atualizado) > 0:
             periodo_str = df_atualizado['Período'].iloc[0]
         mes = _extrair_mes_periodo(periodo_str, periodo)
-        if mes is None:
-            mes = 12
 
         # ROE Anualizado com PL Médio - SEMPRE recalcular
         # Fórmula: (LL_YTD × fator) / ((PL_t + PL_Dez_ano_anterior) / 2)
@@ -1453,8 +1454,6 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
             if 'Período' in df_atualizado.columns and len(df_atualizado) > 0:
                 periodo_str = df_atualizado['Período'].iloc[0]
             mes = _extrair_mes_periodo(periodo_str, periodo)
-            if mes is None:
-                mes = 12
 
             ll_ytd = pd.to_numeric(df_atualizado["Lucro Líquido Acumulado YTD"], errors="coerce")
             pl_t = pd.to_numeric(df_atualizado["Patrimônio Líquido"], errors="coerce")
@@ -1480,25 +1479,7 @@ def _sincronizar_roe_anualizado(dados_periodos: dict) -> dict:
 
 
 def _extrair_mes_periodo(periodo_preferencial: Optional[str], periodo_fallback: Optional[str]) -> Optional[int]:
-    for periodo_raw in (periodo_preferencial, periodo_fallback):
-        if not periodo_raw:
-            continue
-        periodo_str = str(periodo_raw)
-        if "/" in periodo_str:
-            parte = periodo_str.split("/")[0].strip()
-            if parte.isdigit():
-                parte_int = int(parte)
-                if 1 <= parte_int <= 4:
-                    return {1: 3, 2: 6, 3: 9, 4: 12}.get(parte_int)
-                if 1 <= parte_int <= 12:
-                    return parte_int
-        if periodo_str.isdigit() and len(periodo_str) >= 6:
-            mes = periodo_str[4:6]
-            if mes.isdigit():
-                return int(mes)
-    return None
-
-# Variáveis de capital que serão mescladas com os dados principais
+    return ano_mes(periodo_preferencial)[1] or ano_mes(periodo_fallback)[1]
 
 def normalizar_colunas_capital(df_capital: pd.DataFrame) -> pd.DataFrame:
     mapa_colunas = {
@@ -3141,49 +3122,11 @@ def _validar_token_release_github(repo: str, token: Optional[str], tag: Optional
 
 
 def ordenar_periodos(periodos, reverso=False):
-    def chave_periodo(valor):
-        try:
-            mes, ano = valor.split('/')
-            return (int(ano), int(mes))
-        except (ValueError, AttributeError):
-            return (0, 0)
-
-    return sorted(periodos, key=chave_periodo, reverse=reverso)
-
+    return sorted(periodos, key=_periodo_sort_key_geral, reverse=reverso)
 
 def _periodo_sort_key_geral(valor) -> tuple[int, int, str]:
-    texto = str(valor or "").strip()
-    if not texto:
-        return (0, 0, "")
-
-    if "/" in texto:
-        partes = texto.split("/")
-        if len(partes) == 2:
-            parte_txt, ano_txt = partes
-            try:
-                parte = int(parte_txt)
-                ano = int(ano_txt)
-                if ano < 100:
-                    ano += 2000
-                mes = parte * 3 if 1 <= parte <= 4 else parte
-                return (ano, mes, texto)
-            except ValueError:
-                return (0, 0, texto)
-
-    if texto.isdigit():
-        if len(texto) >= 6:
-            try:
-                return (int(texto[:4]), int(texto[4:6]), texto)
-            except ValueError:
-                return (0, 0, texto)
-        if len(texto) == 5:
-            try:
-                return (int(texto[:4]), int(texto[4:5]), texto)
-            except ValueError:
-                return (0, 0, texto)
-
-    return (0, 0, texto)
-
+    ano, mes = ano_mes(valor)
+    return ano or 0, mes or 0, str(valor)
 
 def _periodos_ordenados_mais_recentes(periodos) -> list:
     valores = list(dict.fromkeys([p for p in periodos if p is not None]))
@@ -3210,74 +3153,17 @@ def _periodos_mais_recentes(periodos, quantidade: int) -> list:
 
 
 def periodo_para_exibicao(periodo_trimestre: str) -> str:
-    """Converte período trimestral para formato mês abreviado (Mar/25).
-
-    Args:
-        periodo_trimestre: Período no formato "trimestre/ano" (ex: "1/2025")
-
-    Returns:
-        Período no formato "Mês/AA" (ex: "Mar/25")
-    """
-    if not periodo_trimestre or '/' not in str(periodo_trimestre):
+    ano, mes = ano_mes(periodo_trimestre)
+    if not ano:
         return str(periodo_trimestre)
-    try:
-        trimestre, ano = str(periodo_trimestre).split('/')
-        trimestre_norm = trimestre.strip().lstrip("0") or "0"
-        meses_map = {
-            '1': 'Mar', '2': 'Jun', '3': 'Set', '4': 'Dez',
-            '03': 'Mar', '06': 'Jun', '09': 'Set', '12': 'Dez',
-        }
-        mes = meses_map.get(trimestre_norm, trimestre.strip())
-        ano_curto = ano[-2:] if len(ano) == 4 else ano
-        return f"{mes}/{ano_curto}"
-    except Exception:
-        return str(periodo_trimestre)
-
+    meses = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+    return f"{meses[mes - 1]}/{ano % 100:02d}"
 
 def formatar_periodo_mm_yyyy(periodo_val: object, trimestral_para_mes_final: bool = True) -> str:
-    """Normaliza rótulos de período para MM/YYYY (ex.: 03/2025).
-
-    Quando `trimestral_para_mes_final=True`, entradas no formato trimestre/ano
-    (ex.: 1/2025, 2/2025, 3/2025, 4/2025) são convertidas para mês final do
-    trimestre (03/2025, 06/2025, 09/2025, 12/2025).
-    """
-    if periodo_val is None:
-        return ""
-    periodo_str = str(periodo_val).strip()
-    if not periodo_str:
-        return ""
-
-    if trimestral_para_mes_final:
-        m_tri = re.fullmatch(r"([1-4])(?:\s*[Tt])?/(\d{4})", periodo_str)
-        if m_tri:
-            trimestre = int(m_tri.group(1))
-            ano = m_tri.group(2)
-            return f"{trimestre * 3:02d}/{ano}"
-
-    m_iso = re.fullmatch(r"(\d{4})-(\d{1,2})", periodo_str)
-    if m_iso:
-        ano, mes = m_iso.group(1), int(m_iso.group(2))
-        if 1 <= mes <= 12:
-            return f"{mes:02d}/{ano}"
-
-    m_br = re.fullmatch(r"(\d{1,2})/(\d{4})", periodo_str)
-    if m_br:
-        mes, ano = int(m_br.group(1)), m_br.group(2)
-        if trimestral_para_mes_final and mes in (1, 2, 4) and periodo_str.startswith("0"):
-            return f"{mes * 3:02d}/{ano}"
-        if 1 <= mes <= 12:
-            return f"{mes:02d}/{ano}"
-
-    yyyymm = _validar_yyyymm_str(periodo_str)
-    if yyyymm:
-        return f"{yyyymm[4:6]}/{yyyymm[:4]}"
-
-    dt = pd.to_datetime(periodo_str, errors="coerce")
-    if not pd.isna(dt):
-        return dt.strftime("%m/%Y")
-
-    return periodo_str
-
+    ano, mes = ano_mes(periodo_val, mensal=not trimestral_para_mes_final)
+    if ano:
+        return f"{mes:02d}/{ano}"
+    return "" if periodo_val is None else str(periodo_val).strip()
 
 def _prox_periodo_api(periodo_exib: str) -> str:
     if not periodo_exib or "/" not in str(periodo_exib):
@@ -3386,46 +3272,10 @@ def _status_cache_atualizacao(info_local: dict, info_github: dict) -> str:
     return "Ausente"
 
 def _periodo_exibicao_para_api_local(periodo_exib: str) -> str:
-    """Converte período T/YYYY para YYYYMM (local, sem depender do extrator)."""
-    if not periodo_exib or "/" not in str(periodo_exib):
-        return ""
-    try:
-        tri, ano = str(periodo_exib).split("/")
-        tri = tri.strip()
-        mes_map = {"1": "03", "2": "06", "3": "09", "4": "12"}
-        mes = mes_map.get(tri, "03")
-        return f"{ano.strip()}{mes}"
-    except Exception:
-        return ""
-
+    return referencia(periodo_exib)
 
 def _normalizar_periodo_cache(periodo_raw) -> str:
-    """Normaliza período do metadata para formato YYYYMM."""
-    if periodo_raw is None:
-        return ""
-    texto = str(periodo_raw).strip()
-    if not texto:
-        return ""
-
-    if len(texto) == 6 and texto.isdigit():
-        return texto
-
-    if "/" in texto:
-        parte1, parte2 = texto.split("/", 1)
-        parte1 = parte1.strip()
-        parte2 = parte2.strip()
-
-        if len(parte1) == 4 and parte1.isdigit() and len(parte2) == 2 and parte2.isdigit():
-            return f"{parte1}{parte2}"
-
-        if len(parte2) == 4 and parte2.isdigit():
-            mes_map = {"1": "03", "2": "06", "3": "09", "4": "12"}
-            mes = mes_map.get(parte1, "")
-            if mes:
-                return f"{parte2}{mes}"
-
-    return ""
-
+    return referencia(periodo_raw)
 
 def _periodo_yyyymm_para_exibicao(periodo_yyyymm: str) -> str:
     """Converte YYYYMM para MM/YYYY."""
@@ -3435,12 +3285,7 @@ def _periodo_yyyymm_para_exibicao(periodo_yyyymm: str) -> str:
 
 
 def _periodo_ref_cache(periodo_raw) -> str:
-    """Normaliza período para comparação cronológica YYYYMM."""
-    ref = normalize_period_reference(periodo_raw)
-    if ref and len(str(ref)) == 6 and str(ref).isdigit():
-        return str(ref)
-    return _normalizar_periodo_cache(periodo_raw)
-
+    return referencia(periodo_raw)
 
 def _periodo_sort_key_cache(periodo_raw) -> tuple[int, int, str]:
     ref = _periodo_ref_cache(periodo_raw)
@@ -6188,37 +6033,7 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
 
 
 def _parte_periodo_para_trimestre_idx(valor) -> Optional[int]:
-    """Normaliza parte do período para índice trimestral (1..4).
-
-    Aceita formatos com trimestre (1/2/3/4) e mensal trimestral (03/06/09/12).
-    """
-    parte_txt = str(valor).strip()
-
-    # Primeiro resolve formatos mensais trimestrais com zero à esquerda.
-    if parte_txt == "03":
-        return 1
-    if parte_txt == "06":
-        return 2
-    if parte_txt == "09":
-        return 3
-    if parte_txt == "12":
-        return 4
-
-    try:
-        parte = int(parte_txt)
-    except Exception:
-        return None
-
-    if parte in (1, 2, 3, 4):
-        return parte
-    if parte == 6:
-        return 2
-    if parte == 9:
-        return 3
-    if parte == 12:
-        return 4
-    return None
-
+    return trimestre_final(valor)
 
 def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
     """Retorna período de dezembro do ano anterior respeitando formato da parte.
@@ -6239,7 +6054,7 @@ def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
         return None
 
     parte_txt = str(parte).strip()
-    if parte_txt in ("03", "06", "09", "12"):
+    if len(parte_txt) == 2 and 1 <= parte_int <= 12:
         parte_dez = "12"
     elif parte_int in (1, 2, 3, 4):
         parte_dez = "4"
@@ -6256,32 +6071,8 @@ def _periodo_dez_ano_anterior(periodo: str) -> Optional[str]:
 
 # Conversão de período usada pela DRE do conglomerado e por _aplicar_base_trimestral_dre.
 def extrair_ano_mes_periodo(serie_periodo: pd.Series) -> pd.DataFrame:
-    """Extrai ano/mês de períodos em formatos `T/AAAA`, `AAAAMM` e `AAAAMMDD`."""
-    texto = serie_periodo.astype(str).str.strip()
-    ano = pd.Series(pd.NA, index=serie_periodo.index, dtype="Float64")
-    mes = pd.Series(pd.NA, index=serie_periodo.index, dtype="Float64")
-
-    mask_slash = texto.str.contains("/", na=False)
-    if mask_slash.any():
-        partes = texto[mask_slash].str.split("/", expand=True)
-        p1 = pd.to_numeric(partes[0], errors="coerce")
-        p2 = pd.to_numeric(partes[1], errors="coerce")
-        ano.loc[mask_slash] = p2
-        mes_calc = p1.copy()
-        tri_mask = p1.between(1, 4, inclusive="both")
-        mes_calc.loc[tri_mask] = p1.loc[tri_mask].map({1: 3, 2: 6, 3: 9, 4: 12})
-        mes.loc[mask_slash] = mes_calc
-
-    mask_num = ~mask_slash & texto.str.match(r"^\d{6,8}$", na=False)
-    if mask_num.any():
-        nums = texto[mask_num]
-        ano_num = pd.to_numeric(nums.str.slice(0, 4), errors="coerce")
-        mes_num = pd.to_numeric(nums.str.slice(4, 6), errors="coerce")
-        ano.loc[mask_num] = ano_num
-        mes.loc[mask_num] = mes_num
-
-    return pd.DataFrame({"ano": ano.astype("Int64"), "mes": mes.astype("Int64")})
-
+    return pd.DataFrame(serie_periodo.map(ano_mes).tolist(), index=serie_periodo.index,
+                        columns=["ano", "mes"], dtype="Int64")
 
 def _aplicar_base_trimestral_dre(df: pd.DataFrame, df_valores_raw: pd.DataFrame) -> pd.DataFrame:
     """Converte linhas da DRE para base trimestral usando valores brutos (pré-YTD).
@@ -6392,10 +6183,9 @@ def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
     out["Lucro Líquido Trimestral"] = np.nan
     ll_ytd_ajustado = pd.Series(np.nan, index=out.index, dtype="float64")
 
-    periodo_split = out["Período"].astype(str).str.split("/", expand=True)
-    out["_tri_tmp"] = pd.to_numeric(periodo_split[0], errors="coerce")
-    out["_tri_idx_tmp"] = out["_tri_tmp"].map(_parte_periodo_para_trimestre_idx)
-    out["_ano_tmp"] = pd.to_numeric(periodo_split[1], errors="coerce")
+    datas = extrair_ano_mes_periodo(out["Período"])
+    out["_tri_idx_tmp"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
+    out["_ano_tmp"] = datas.ano
 
     for (_, _), idx in out.groupby(["Instituição", "_ano_tmp"], dropna=False, observed=False).groups.items():
         g = out.loc[idx].copy().sort_values("_tri_idx_tmp")
@@ -6405,13 +6195,12 @@ def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
             tri_int = int(tri) if pd.notna(tri) else None
             if tri_int is None:
                 out.at[row_idx, "Lucro Líquido Trimestral"] = np.nan
-                ll_ytd_ajustado.at[row_idx] = out.at[row_idx, col_ll]
                 continue
 
             out.at[row_idx, "Lucro Líquido Trimestral"] = _calcular_ll_trimestral(raw_map, tri_int)
             ll_ytd_ajustado.at[row_idx] = _calcular_ll_ytd(raw_map, tri_int)
 
-    out[col_ll] = ll_ytd_ajustado.where(out["_tri_idx_tmp"].notna(), out[col_ll])
+    out[col_ll] = ll_ytd_ajustado
     out = out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp"], errors="ignore")
     return out
 
@@ -8063,8 +7852,8 @@ def _preparar_metricas_extra_peers(
         if "Período" not in df_blop.columns:
             col_data_base = _bloprud_pick_col(df_blop, ["DATA_BASE", "Data_Base", "data_base"])
             if col_data_base:
-                base_txt = df_blop[col_data_base].astype(str).str.replace(r"\D", "", regex=True).str[:6]
-                df_blop["Período"] = base_txt.str[4:6] + "/" + base_txt.str[:4]
+                base_txt = df_blop[col_data_base].map(referencia)
+                df_blop["Período"] = (base_txt.str[4:6] + "/" + base_txt.str[:4]).where(base_txt.ne(""))
         if col_blop_documento:
             docs_num = pd.to_numeric(df_blop[col_blop_documento], errors="coerce")
             mask_4060 = docs_num == 4060
@@ -12671,44 +12460,14 @@ def _construir_indices_capital_instituicao_slice(
 
 
 def normalizar_periodo_chave(periodo: str) -> str:
-    if periodo is None:
-        return ""
-    periodo_str = str(periodo)
-    if "/" in periodo_str:
-        return periodo_str
-    if periodo_str.isdigit() and len(periodo_str) == 6:
-        return f"{periodo_str[4:6]}/{periodo_str[:4]}"
-    if periodo_str.isdigit() and len(periodo_str) == 5:
-        return f"0{periodo_str[3:5]}/{periodo_str[:4]}"
-    return periodo_str
-
+    texto = "" if periodo is None else str(periodo).strip()
+    return texto if "/" in texto else formatar_periodo_mm_yyyy(texto)
 
 def _periodo_para_ano_trimestre(periodo: str) -> Optional[tuple[int, int]]:
-    if periodo is None:
+    ano, mes = ano_mes(periodo)
+    if not mes or mes % 3:
         return None
-    parsed = _parse_periodo(str(periodo))
-    if parsed:
-        parte, ano, _ = parsed
-        return int(ano), _parte_periodo_para_trimestre_idx(parte)
-
-    periodo_str = str(periodo).strip()
-    match_mes = re.match(r"^(\d{1,2})\/(\d{4})$", periodo_str)
-    if not match_mes:
-        return None
-    mes = int(match_mes.group(1))
-    ano = int(match_mes.group(2))
-    if 1 <= mes <= 3:
-        tri = 1
-    elif 4 <= mes <= 6:
-        tri = 2
-    elif 7 <= mes <= 9:
-        tri = 3
-    elif 10 <= mes <= 12:
-        tri = 4
-    else:
-        return None
-    return ano, tri
-
+    return ano, mes // 3
 
 def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
     chave_a = _periodo_para_ano_trimestre(periodo_a)
