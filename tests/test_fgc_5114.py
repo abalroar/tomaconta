@@ -67,3 +67,51 @@ def test_status_so_olha_gatilho_i():
     assert F.status(False, 10.0, "reportado") == "Enquadrado"
     assert F.status(True, 0.0, "reportado") == "Monitorar"
     assert F.status(True, 1.0, "estimado") == "Desenquadrado (VR estim.)"
+
+
+def exemplo(periodo="202609", *, cr=200, pl=30, ar=20):
+    chave = f"EX|{periodo}"
+    return {
+        "instituicoes": [{"id_if": "EX", "nome": "Exemplo", "inicio": F.data_base_de(periodo)}],
+        "passivo": {chave: {"e": cr * 1e6, "pl": pl * 1e6, "a3": 0, "a4": 100e6, "c1": 0, "c2": 0}},
+        "r4010": {chave: {"vr": 100e6, "ar": None if ar is None else ar * 1e6}},
+    }
+
+
+def test_base_historica_independe_do_recorte_e_ausencia_nao_e_zero():
+    import pandas as pd
+    dados = exemplo(cr=100, pl=10)
+    parcial = F.apurar(dados).iloc[0]
+    assert pd.isna(parcial.base) and pd.isna(parcial.ma_i) and pd.isna(parcial.ma_5295)
+    dados["passivo"]["EX|202312"] = dict(dados["passivo"]["EX|202609"])
+    completo = F.apurar(dados).iloc[0]
+    assert completo.base == 40e6 and completo.ma_i == 20e6
+    assert "dez/23" in completo.base_origem and "PL" in completo.pla_origem
+    assert completo.vr_origem == "reportado" and "4010" in completo.ar_origem
+
+
+def test_coleta_e_apuracao_distinguem_nulo_de_zero(monkeypatch):
+    import pandas as pd
+    from scripts import atualizar_fgc_5114 as coleta
+    from unittest.mock import Mock
+    dados = exemplo()
+    resposta = Mock()
+    resposta.json.return_value = {"value": [
+        {"CodInst": "1", "Conta": F.CONTAS_IFDATA[k][1], "Saldo": v} for k, v in [("pl", None), ("c1", 0)]
+    ]}
+    monkeypatch.setattr(coleta.requests, "get", lambda *args, **kwargs: resposta)
+    linha = coleta._passivo_trimestre("202609", {"00000001"})["00000001"]
+    assert linha.get("pl") is None and linha["c1"] == 0
+    del dados["passivo"]["EX|202609"]["pl"]
+    del dados["passivo"]["EX|202609"]["a4"]
+    row = F.apurar(dados).iloc[0]
+    assert pd.isna(row.pla) and pd.isna(row.vr_estimado) and row.vr == 100e6
+    assert pd.isna(row.gatilho_i) and pd.isna(row.ma_5295)
+
+
+def test_ar_ausente_so_impede_o_maximo_com_fator_ativo():
+    import pandas as pd
+    assert F.apurar(exemplo("202606", ar=None)).iloc[0].ma_5295 == 0
+    linha = F.apurar(exemplo(ar=None)).iloc[0]
+    assert pd.isna(linha.ma_iii) and pd.isna(linha.ma_5295) and linha.ma_5114 == 0
+    assert linha.status_5295 == "N/D"
