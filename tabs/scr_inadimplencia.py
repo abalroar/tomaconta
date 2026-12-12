@@ -205,15 +205,11 @@ def construir_panorama(
     serie_cliente = Q.serie_temporal(df, metrica, by=["cliente"])
     serie_cliente = serie_cliente.rename(columns={"cliente": "recorte"})
 
-    composicao = Q.agregar(df, "carteira_ativa", by=["data_base"])
-    for coluna, rotulo in (
-        ("vencido_de_15_ate_90_dias", "Vencido 15–90d"),
-        ("vencido_acima_de_90_dias", "Vencido > 90d"),
-    ):
-        parcial = df.groupby("data_base", as_index=False, observed=True)[coluna].sum()
-        composicao = composicao.merge(parcial, on="data_base", how="left")
+    composicao = Q.somar_com_cobertura(
+        df, ["data_base"], ["carteira_ativa", "vencido_de_15_ate_90_dias", "vencido_acima_de_90_dias"]
+    )
     composicao["A vencer"] = (
-        composicao["valor"]
+        composicao["carteira_ativa"]
         - composicao["vencido_de_15_ate_90_dias"]
         - composicao["vencido_acima_de_90_dias"]
     )
@@ -461,7 +457,7 @@ def construir_por_regiao(
             ["uf", "valor"]
         ].rename(columns={"valor": "carteira_rs_mil"})
         mapa = mapa.merge(carteira_uf, on="uf", how="left")
-        carteira_brasil = float(mapa["carteira_rs_mil"].sum())
+        carteira_brasil = float(mapa["carteira_rs_mil"].sum(skipna=False))
         mapa["participacao_carteira"] = mapa["carteira_rs_mil"].div(
             carteira_brasil if carteira_brasil > 0 else float("nan")
         )
@@ -919,9 +915,9 @@ def construir_paineis(
         ultima = series["data_base"].astype(str).max()
         carteira = float(
             series[(series["data_base"].astype(str) == ultima) & (series["serie"] == SERIE_TOTAL)]
-            ["denominador"].sum()
+            ["denominador"].sum(skipna=False)
         ) if SERIE_TOTAL in set(series["serie"]) else float(
-            series[series["data_base"].astype(str) == ultima]["denominador"].sum()
+            series[series["data_base"].astype(str) == ultima]["denominador"].sum(skipna=False)
         )
 
         paineis.append(PainelSpec(

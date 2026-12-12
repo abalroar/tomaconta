@@ -31,6 +31,7 @@ from utils.ifdata_cache.scr_data import (
     QUEBRAS_DE_SERIE,
     REGIAO_POR_UF,
     SUBMODALIDADES_LEGADO,
+    somar_com_cobertura,
 )
 
 logger = logging.getLogger("scr_data_query")
@@ -294,10 +295,7 @@ def agregar(
     if df.empty:
         return pd.DataFrame(columns=[*chaves, "numerador", "denominador", "valor"])
 
-    if chaves:
-        agregado = df.groupby(chaves, as_index=False, observed=True)[colunas_soma].sum()
-    else:
-        agregado = df[colunas_soma].sum().to_frame().T
+    agregado = somar_com_cobertura(df, chaves, colunas_soma)
 
     agregado["numerador"] = agregado[definicao.numerador].astype("float64")
     if definicao.denominador:
@@ -540,9 +538,9 @@ def resumo_supressao(df: pd.DataFrame) -> Dict[str, Any]:
     if df.empty or "ops_suprimidas" not in df.columns:
         return vazio
 
-    total = float(df["carteira_ativa"].astype("float64").sum())
+    total = float(df["carteira_ativa"].astype("float64").sum(skipna=False))
     suprimida = (
-        float(df["carteira_suprimida"].astype("float64").sum())
+        float(df["carteira_suprimida"].astype("float64").sum(skipna=False))
         if "carteira_suprimida" in df.columns
         else 0.0
     )
@@ -562,7 +560,7 @@ def resumo_supressao(df: pd.DataFrame) -> Dict[str, Any]:
 def formatar_valor(valor: Optional[float], formato: str, *, casas: int = 2) -> str:
     """Formata um valor conforme o tipo da métrica (R$ mil na origem)."""
     if valor is None or pd.isna(valor):
-        return "—"
+        return "N/D"
     if formato == "percentual":
         return f"{valor * 100:.{casas}f}%".replace(".", ",")
     if formato == "monetario":
@@ -572,6 +570,8 @@ def formatar_valor(valor: Optional[float], formato: str, *, casas: int = 2) -> s
 
 def formatar_reais_de_mil(valor_em_mil: float, *, casas: int = 1) -> str:
     """Converte R$ mil na escala legível (mil / mi / bi / tri)."""
+    if pd.isna(valor_em_mil):
+        return "N/D"
     reais = float(valor_em_mil) * ESCALA_MONETARIA
     for limite, sufixo in ((1e12, "tri"), (1e9, "bi"), (1e6, "mi"), (1e3, "mil")):
         if abs(reais) >= limite:
