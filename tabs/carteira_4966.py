@@ -902,6 +902,15 @@ def build_carteira_4966_model(
     selected_base = None
     if base_period in valid_base_periods:
         selected_base = str(base_period)
+    elif base_period is not None:
+        affected = [spec.key for spec in ROW_SPECS if spec.denominator_key == "base_total"]
+        for period in ordered_periods:
+            carteira_issues.append(QualityIssue(
+                period=period, severity="warning", code="invalid_base_period",
+                pdd_value=None, portfolio_value=None, ratio=None,
+                row_key=affected[0], affected_row_keys=tuple(affected[1:]),
+                details=(format_period_label(base_period),),
+            ))
     else:
         fourth_quarters = [period for period in valid_base_periods if _period_sort_key(period)[1] == 4]
         if fourth_quarters:
@@ -1021,6 +1030,9 @@ def quality_issue_message(issue: QualityIssue) -> str:
     affected_label = ROW_BY_KEY.get(issue.row_key, ROW_BY_KEY["provision"]).label
     details = ", ".join(issue.details)
 
+    if issue.code == "invalid_base_period":
+        return (f"A carteira da base solicitada ({details}) está indisponível ou sem saldo positivo "
+                "no recorte. Os percentuais da base comum ficam N/D.")
     if issue.code == "carteira_conflicting_rows":
         return (f"Em {period_label}, o Relatório 16 informa saldos divergentes para {details}. "
                 "Os valores afetados e as razões que dependem deles ficam N/D.")

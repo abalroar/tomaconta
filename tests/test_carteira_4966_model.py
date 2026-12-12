@@ -795,3 +795,16 @@ def test_relatorio_16_isola_conflito_sem_eleicao_por_ordem():
         assert "C5" in quality_issue_message(alerta)
     repetida = build_carteira_4966_model(pd.concat([carteira, carteira]), _ativo_frame(), ["1/2026"])
     assert repetida.cell_quality_issue("c5", "1/2026") is None
+
+
+def test_base_comum_invalida_nao_e_trocada_em_silencio():
+    carteira = _carteira_frame()
+    carteira.loc[carteira["Período"].eq("1/2026"), "Total Geral"] = 0
+    modelo = build_carteira_4966_model(carteira, _ativo_frame(), ["4/2025", "1/2026"], base_period="1/2026")
+    assert modelo.base_period is None and modelo.base_value is None
+    assert modelo.cells["c1"]["4/2025"].primary == 20 * MM
+    assert modelo.cells["c1"]["4/2025"].secondary is None
+    issue = modelo.cell_quality_issue("c1", "4/2025")
+    assert issue.code == "invalid_base_period"
+    assert "Mar/26" in quality_issue_message(issue)
+    assert modelo.cells["delinquency"]["4/2025"].secondary == pytest.approx(30 / 270)
