@@ -47,6 +47,20 @@ def hover_capital(quadro, formatar_periodo):
                             *(quadro[coluna].map(percentual) for coluna in colunas)])
 
 
+def texto_diferenca_media(comparacao):
+    """Apresenta a coluna que a mesma comparação entrega à planilha."""
+    formatos = {
+        "Diferença vs Média (p.p.)": (1, " p.p."),
+        "Diferença vs Média (%)": (100, "%"),
+        "Diferença vs Média (x)": (1, "x"),
+    }
+    coluna = next(nome for nome in formatos if nome in comparacao)
+    fator, unidade = formatos[coluna]
+    return comparacao[coluna].map(
+        lambda v: "N/D" if pd.isna(v) else f"{v * fator:+.2f}".replace(".", ",") + unidade
+    )
+
+
 def dados_capital_excel(quadro):
     """As coordenadas do gráfico estão em pontos percentuais."""
     saida = quadro.rename(columns={"Diferença vs Média (%)": "Diferença vs Média (p.p.)"})
@@ -123,6 +137,7 @@ def render(api):
     _perf_start = api["_perf_start"]
     _periodo_mais_recente = api["_periodo_mais_recente"]
     _popover_exportar = api["_popover_exportar"]
+    _comparar_media_rankings = api["_comparar_media_rankings"]
     _rankings_diagnostico_fontes = api["_rankings_diagnostico_fontes"]
     _rankings_principal_cache_disponivel = api["_rankings_principal_cache_disponivel"]
     _resolve_rankings_source_request = api["_resolve_rankings_source_request"]
@@ -1457,20 +1472,14 @@ def render(api):
                                 df_selecionado = df_selecionado.sort_values('ordem')
 
                             df_selecionado['ranking'] = df_selecionado['valor_display'].rank(method='first', ascending=ordenar_asc).astype(int)
-                            df_selecionado['diff_media'] = df_selecionado['valor_display'] - media_display
-                            df_selecionado['diff_media_raw'] = df_selecionado[indicador_col] - media_raw
-
-                            if media_display and media_display != 0:
-                                df_selecionado['diff_pct'] = (df_selecionado['valor_display'] / media_display - 1) * 100
-                                df_selecionado['diff_pct_text'] = df_selecionado['diff_pct'].map(lambda v: f"{v:,.1f}%".replace(",", "X").replace(".", ",").replace("X", "."))
-                            else:
-                                df_selecionado['diff_pct_text'] = "N/D"
-
+                            comparacao = _comparar_media_rankings(
+                                pd.DataFrame({"Valor": df_selecionado[indicador_col], "Média do Grupo": media_raw}),
+                                indicador_col,
+                            )
+                            df_selecionado["diff_text"] = texto_diferenca_media(comparacao)
+                            df_selecionado["media_text"] = _formatar_valor_ranking(media_raw, indicador_col)
                             df_selecionado['valor_text'] = df_selecionado[indicador_col].map(
                                 lambda v: formatar_numero(v, format_info, variavel_ref=indicador_col)
-                            )
-                            df_selecionado['diff_text'] = df_selecionado['diff_media_raw'].map(
-                                lambda v: formatar_numero(v, format_info, incluir_sinal=True, variavel_ref=indicador_col)
                             )
 
                             n_bancos = len(df_selecionado)
@@ -1512,15 +1521,15 @@ def render(api):
                                 customdata=np.stack([
                                     df_plot_chart['ranking'],
                                     df_plot_chart['diff_text'],
-                                    df_plot_chart['diff_pct_text'],
+                                    df_plot_chart['media_text'],
                                     df_plot_chart['valor_text'],
                                 ], axis=-1),
                                 hovertemplate=(
                                     f"<b>{banco_hover}</b><br>"
                                     f"{indicador_label}: %{{customdata[3]}}<br>"
                                     "Ranking: %{customdata[0]}<br>"
-                                    "Diferença vs média: %{customdata[1]}<br>"
-                                    "Diferença vs média (%): %{customdata[2]}"
+                                    "Média da seleção: %{customdata[2]}<br>"
+                                    "Diferença vs média: %{customdata[1]}"
                                     "<extra></extra>"
                                 )
                             ))
@@ -1628,18 +1637,6 @@ def render(api):
                                 'Diferença vs Média'
                             ]].rename(columns={'ranking': 'Ranking'})
 
-                            df_plotado = df_selecionado[[
-                                'Instituição',
-                                'ranking',
-                                'valor_display',
-                                'diff_media',
-                                'diff_pct_text',
-                            ]].rename(columns={
-                                'ranking': 'Ranking',
-                                'valor_display': 'Valor Plotado',
-                                'diff_media': 'Diferença vs Média',
-                                'diff_pct_text': 'Diferença vs Média (%)',
-                            })
                             tabela_wide = tabela_indicador(df_selecionado, indicador_col, periodo_resumo).reset_index()
                             colunas_periodo = [c for c in tabela_wide.columns if c != "Instituição"]
                             mapa_colunas = {c: formatar_periodo_mm_yyyy(c) for c in colunas_periodo}

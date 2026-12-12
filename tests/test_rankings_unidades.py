@@ -49,3 +49,18 @@ def test_diagnostico_sem_dados_exibe_dataframe_sem_testar_seu_valor_logico(monke
     rankings.exibir_diagnostico(diagnostico)
     rankings.exibir_diagnostico(diagnostico.iloc[:0])
     assert len(exibidos) == 1 and exibidos[0].equals(diagnostico)
+
+
+@pytest.mark.parametrize("indicador,valor,media,esperado", [
+    ("ROE Ac. Anualizado (%)", .2, .15, "+5,00 p.p."),
+    ("Ativo Total", 120, 100, "+20,00%"),
+    ("Ativo Total", 120, 0, "N/D"),
+    ("Lucro Líquido Trimestral", 25, -50, "N/D"),
+    ("Carteira de Crédito Bruta / PL", 2.5, 3, "-0,50x"),
+])
+def test_hover_usa_a_mesma_diferenca_do_excel(indicador, valor, media, esperado):
+    import app1
+
+    df = pd.DataFrame({"Valor": [valor], "Média do Grupo": [media]})
+    comparacao = app1._comparar_media_rankings(df, indicador)
+    assert rankings.texto_diferenca_media(comparacao).item() == esperado
