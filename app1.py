@@ -6282,22 +6282,9 @@ def _calcular_roe_alinhado_peers_para_instituicao(df_base: pd.DataFrame, institu
 
 
 def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
-    """Cria índice rápido (Instituição, Período) -> linha para lookups repetidos.
-
-    Esta função evita filtros booleanos O(n) em cada célula da tabela de peers.
-    O lookup é armazenado em ``df.attrs`` e reutilizado enquanto o DataFrame
-    não muda (mesmo shape e mesmas colunas).
-    """
-    if df is None or df.empty:
+    """Monta o índice uma vez para o quadro da consulta atual."""
+    if df is None or df.empty or not {"Instituição", "Período"}.issubset(df):
         return {}
-    if "Instituição" not in df.columns or "Período" not in df.columns:
-        return {}
-
-    meta_nova = (len(df), tuple(df.columns))
-    meta_existente = df.attrs.get("_peers_lookup_meta")
-    lookup_existente = df.attrs.get("_peers_lookup")
-    if meta_existente == meta_nova and isinstance(lookup_existente, dict):
-        return lookup_existente
 
     lookup = {}
     lookup_por_codigo = {}
@@ -6339,10 +6326,8 @@ def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
                     if inst_norm:
                         instituicao_para_codigos.setdefault(inst_norm, set()).add(cod_norm)
 
-    df.attrs["_peers_lookup"] = lookup
     df.attrs["_peers_lookup_por_codigo"] = lookup_por_codigo
     df.attrs["_peers_inst_to_codigos"] = instituicao_para_codigos
-    df.attrs["_peers_lookup_meta"] = meta_nova
     return lookup
 
 
