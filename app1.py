@@ -5943,67 +5943,7 @@ def _aplicar_base_trimestral_dre(df: pd.DataFrame, df_valores_raw: pd.DataFrame)
 
 
 def _normalizar_lucro_liquido(df: pd.DataFrame) -> pd.DataFrame:
-    """Normaliza LL para YTD consistente e calcula LL Trimestral.
-
-    Regras (IF.data com acumulação semestral):
-      - Q1 (Mar): LL_trimestral = LL(03)
-      - Q2 (Jun): LL_trimestral = LL(06) - LL(03)
-      - Q3 (Set): LL_trimestral = LL(09)
-      - Q4 (Dez): LL_trimestral = LL(12) - LL(09)
-    """
-    def _calcular_ll_ytd(raw_map: dict[int, float], tri_idx: int) -> float:
-        ll_db = raw_map.get(tri_idx)
-        if pd.isna(ll_db):
-            return np.nan
-        if tri_idx in (1, 2):
-            return ll_db
-        if tri_idx in (3, 4):
-            ll_jun = raw_map.get(2)
-            return ll_jun + ll_db if pd.notna(ll_jun) else np.nan
-        return np.nan
-
-    def _calcular_ll_trimestral(raw_map: dict[int, float], tri_idx: int) -> float:
-        ll_db = raw_map.get(tri_idx)
-        if pd.isna(ll_db):
-            return np.nan
-        if tri_idx in (1, 3):
-            return ll_db
-        if tri_idx == 2:
-            ll_mar = raw_map.get(1)
-            return ll_db - ll_mar if pd.notna(ll_mar) else np.nan
-        if tri_idx == 4:
-            ll_set = raw_map.get(3)
-            return ll_db - ll_set if pd.notna(ll_set) else np.nan
-        return np.nan
-
-    col_ll = "Lucro Líquido Acumulado YTD"
-    if df is None or df.empty or col_ll not in df.columns:
-        return df
-
-    out = df.copy()
-    out["Lucro Líquido Trimestral"] = np.nan
-    ll_ytd_ajustado = pd.Series(np.nan, index=out.index, dtype="float64")
-
-    datas = extrair_ano_mes_periodo(out["Período"])
-    out["_tri_idx_tmp"] = (datas.mes // 3).where(datas.mes.isin([3, 6, 9, 12]))
-    out["_ano_tmp"] = datas.ano
-
-    for (_, _), idx in out.groupby(["Instituição", "_ano_tmp"], dropna=False, observed=False).groups.items():
-        g = out.loc[idx].copy().sort_values("_tri_idx_tmp")
-        raw_map = g.set_index("_tri_idx_tmp")[col_ll].to_dict()
-
-        for row_idx, tri in zip(g.index, g["_tri_idx_tmp"]):
-            tri_int = int(tri) if pd.notna(tri) else None
-            if tri_int is None:
-                out.at[row_idx, "Lucro Líquido Trimestral"] = np.nan
-                continue
-
-            out.at[row_idx, "Lucro Líquido Trimestral"] = _calcular_ll_trimestral(raw_map, tri_int)
-            ll_ytd_ajustado.at[row_idx] = _calcular_ll_ytd(raw_map, tri_int)
-
-    out[col_ll] = ll_ytd_ajustado
-    out = out.drop(columns=["_tri_tmp", "_tri_idx_tmp", "_ano_tmp"], errors="ignore")
-    return out
+    return _ifdata_derived_metrics.normalizar_lucro_liquido(df)
 
 
 def _base_roe(df: pd.DataFrame) -> pd.DataFrame:
