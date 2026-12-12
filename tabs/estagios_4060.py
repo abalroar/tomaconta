@@ -121,7 +121,7 @@ def _tabela(posicao: pd.DataFrame, mes: str) -> str:
         f"<caption>Maiores {LINHAS_RANKING} por total em estágios · {rotulo_mes(mes)} · R$ bi</caption>"
         f"<thead><tr>{cab}</tr></thead><tbody>{''.join(linhas)}</tbody></table></div>"
         f'<p class="est-nota">Problemáticos = Estágio 3 + problemáticos da metodologia simplificada. '
-        f"Os {len(posicao)} conglomerados estão no Excel.</p>"
+        f"O sistema inclui {len(posicao)} conglomerados.</p>"
     )
 
 
@@ -188,20 +188,27 @@ def _historico_html(tabela: pd.DataFrame) -> str:
             f'<thead><tr><th scope="col"></th>{cab}</tr></thead><tbody>{"".join(corpo)}</tbody></table></div>')
 
 
-def _planilha(quadro: pd.DataFrame, mes: str) -> bytes:
+def _serie(quadro: pd.DataFrame, mes: str, escolhido: str) -> pd.DataFrame:
+    codigo = quadro.loc[quadro.mes.eq(mes) & quadro.conglomerado.eq(escolhido), "codigo"].item()
+    return quadro[quadro.codigo.eq(codigo) & quadro.mes.le(mes)].sort_values("mes")
+
+
+def _planilha(quadro: pd.DataFrame, mes: str, escolhido: str | None = None) -> bytes:
     colunas = {
         "conglomerado": "Conglomerado", "mes": "Mês", "metodologia": "Metodologia", "e1": "Estágio 1 (3311)",
         "e2": "Estágio 2 (3312)", "e3": "Estágio 3 (3313)", "simpl_nao_problematicos": "Simplificada não probl. (3314)",
         "simpl_problematicos": "Simplificada probl. (3315)", "total": "Total em estágios (3310)",
         "problematicos": "Problemáticos", "indice_problematicos": "% problemáticos",
-        "indice_e2": "Estágio 2 / completa",
+        "indice_e2": "Estágio 2 / completa", "documento": "Documento",
     }
-    posicao = E.posicao(quadro, mes).reset_index()
+    posicao = E.posicao(quadro, mes).head(LINHAS_RANKING).reset_index()
+    historico = _serie(quadro, mes, escolhido or posicao.conglomerado.iloc[0]).tail(12)
+    posicao["var_12m"] *= 100
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as escritor:
-        posicao[list(colunas) + ["var_12m"]].rename(columns={**colunas, "var_12m": "Δ 12 meses"}).to_excel(
+        posicao[list(colunas) + ["var_12m"]].rename(columns={**colunas, "var_12m": "Δ 12 meses (p.p.)"}).to_excel(
             escritor, sheet_name=f"Posição {mes}", index=False)
-        quadro.sort_values(["conglomerado", "mes"])[list(colunas)].rename(columns=colunas).to_excel(
+        historico[list(colunas)].rename(columns=colunas).to_excel(
             escritor, sheet_name="Série mensal", index=False)
         pd.DataFrame({"Notas": [p.strip() for p in NOTAS.strip().split("\n\n")]}).to_excel(
             escritor, sheet_name="Notas", index=False)
@@ -209,6 +216,9 @@ def _planilha(quadro: pd.DataFrame, mes: str) -> bytes:
             aba.freeze_panes = "B2"
             for coluna in aba.columns:
                 aba.column_dimensions[coluna[0].column_letter].width = 20
+                if coluna[0].value in {"% problemáticos", "Estágio 2 / completa", "Δ 12 meses (p.p.)"}:
+                    for celula in coluna[1:]:
+                        celula.number_format = '0.0" p.p."' if coluna[0].value == "Δ 12 meses (p.p.)" else "0.0%"
         escritor.sheets["Notas"].column_dimensions["A"].width = 120
     return buffer.getvalue()
 
@@ -249,17 +259,16 @@ def render() -> None:
         st.html('<h4 class="est-subtitulo">Por conglomerado</h4>')
         nomes = posicao.index.tolist()
         escolhido = st.selectbox("Conglomerado", nomes, format_func=nome_curto, key="est_conglomerado", width=320)
-        serie = quadro[(quadro.conglomerado == escolhido) & (quadro.mes <= mes)].sort_values("mes")
+        serie = _serie(quadro, mes, escolhido)
         sistema = _sistema(quadro[quadro.mes <= mes])
         st.html('<h4 class="est-grafico-titulo">Problemáticos sobre o total em estágios</h4>'
                 + _legenda(nome_curto(escolhido)))
         st.plotly_chart(_grafico(serie, sistema, nome_curto(escolhido)), config=PLOTLY_CONFIG, theme=None,
                         key="est_grafico", width="stretch")
-        # Doze meses cabem na largura; a série inteira vai para o Excel.
         st.html(_historico_html(_historico(serie.tail(12))))
 
         st.download_button(
-            "Estágios em Excel", data=lambda: _planilha(quadro, mes), file_name=f"estagios_4060_{mes}.xlsx",
+            "Estágios em Excel", data=lambda: _planilha(quadro, mes, escolhido), file_name=f"estagios_4060_{mes}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             icon=":material/download:", on_click="ignore", key="est_excel")
         with st.expander("Escopo, metodologia e conferência"):

@@ -87,3 +87,25 @@ def test_documento_unico_por_competencia_preserva_ausencia_e_fechamento(tmp_path
     assert q.loc["C", "documento"] == "4066"
     assert q.loc["C", "indice_problematicos"] == pytest.approx(.05)
     assert pd.isna(E.resumo(q)["indice"])
+
+
+def test_excel_reflete_a_instituicao_a_janela_e_as_unidades():
+    import openpyxl
+    from io import BytesIO
+    from tabs import estagios_4060 as T
+
+    quadro = E.carregar()
+    for mes in ["202506", "202606"]:
+        banco = "ITAU - PRUDENCIAL"
+        posicao = E.posicao(quadro, mes)
+        serie = quadro[(quadro.codigo == posicao.loc[banco, "codigo"]) & (quadro.mes <= mes)].sort_values("mes")
+        planilha = openpyxl.load_workbook(BytesIO(T._planilha(quadro, mes, banco)))
+        mensal = planilha["Série mensal"]
+        linhas = list(mensal.values)
+        assert {l[0] for l in linhas[1:]} == {banco}
+        assert [l[1] for l in linhas[1:]] == serie.mes.tail(12).tolist()
+        assert mensal.cell(2, linhas[0].index("% problemáticos") + 1).number_format == "0.0%"
+        ranking = planilha[f"Posição {mes}"]
+        assert ranking.max_row == T.LINHAS_RANKING + 1
+        if mes == "202606":
+            assert ranking.cell(2, ranking.max_column).value == pytest.approx(100 * posicao.var_12m.iloc[0])
