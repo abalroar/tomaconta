@@ -9676,12 +9676,7 @@ def _snap_metric_favorable_direction(metric_cfg: dict) -> Optional[str]:
         "Cobertura dos vencidos >90 dias": "up",
     }
     label = str(metric_cfg.get("label") or "")
-    if label in policies:
-        return policies[label]
-    if not metric_cfg.get("is_pct", False):
-        return None  # Saldos e resultados monetários exigem contexto de crédito.
-    favorable = metric_cfg.get("favorable_direction")
-    return favorable if favorable in {"up", "down"} else None
+    return policies.get(label)
 
 
 def _snapshot_card_delta(
@@ -9717,7 +9712,8 @@ def _snapshot_card_delta(
             display="Quebra em 2025", suffix="—", tone="neutral", direction=None, valido=False,
             reason="O formato e a base contábil do IFData mudaram em 2025; a comparação cruza essa mudança.",
         )
-    if metric_cfg.get("comparison_basis") == "ytd" and str(label).startswith("QoQ"):
+    if (metric_cfg.get("comparison_basis") == "ytd" and reference_period
+            and (ano_mes(current_period)[1] is None or ano_mes(current_period)[1] != ano_mes(reference_period)[1])):
         payload.update(
             display="Janelas YTD diferentes", suffix="—", tone="neutral", direction=None, valido=False,
             reason="Acumulados no ano têm janelas de duração diferente. Compare o mesmo trimestre do ano anterior.",
