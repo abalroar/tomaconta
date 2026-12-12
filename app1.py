@@ -13622,6 +13622,8 @@ def _get_rankings_source_df(
             alias_sig,
             periodos_filter=periodos_filter,
         )
+    if source_kind != "analytical_principal":
+        raise ValueError(f"Origem de Rankings desconhecida: {source_kind!r}")
     return _get_rankings_analytical_df(
         principal_token,
         alias_sig,
