@@ -8919,10 +8919,19 @@ def _build_memoria_calculo_curado_metrica(
             add("Resultado renderizado", "Snapshot/Peers", metrica, formula, _memoria_fmt_resultado(metrica, ratio_result if ratio_result is not None else resultado))
             continue
 
+        if metrica in {"Índice de Capital Principal (CET1)", "CET1", "Índice de Basileia Total (%)", "Índice de Basileia"}:
+            indice = "Basileia" if "Basileia" in metrica else "CET1"
+            publicado = _coerce_numeric_value(row.get(f"Trace::Capital::Índice {indice} Publicado"))
+            if pd.notna(resultado) and pd.notna(publicado) and abs(resultado - publicado) > 1e-8:
+                add("Conferência", "BCB IFData Rel. 5", f"Índice {indice} publicado",
+                    "Índice informado", _memoria_fmt_resultado(metrica, publicado))
+                add("Conferência", "BCB IFData Rel. 5", "Diferença em p.p.",
+                    "Índice calculado menos publicado", formatar_delta_br((resultado - publicado) * 100, "p.p.", casas=2))
+
         if metrica in {"Índice de Capital Principal (CET1)", "CET1"}:
             cp = row.get("Trace::Capital::Capital Principal")
             rwa = row.get("Trace::Capital::RWA Total")
-            if cp is not None and not pd.isna(cp) and rwa is not None and not pd.isna(rwa):
+            if pd.notna(cp) and pd.notna(rwa) and rwa > 0:
                 add("Numerador", "BCB IFData Rel. 5", "Capital Principal", "Valor publicado", _memoria_fmt_monetario(cp))
                 add("Denominador", "BCB IFData Rel. 5", "RWA Total", "Valor publicado", _memoria_fmt_monetario(rwa))
                 add("Resultado renderizado", "Snapshot/Peers", "Índice de Capital Principal (CET1)", "Capital Principal ÷ RWA Total", _memoria_fmt_resultado(metrica, resultado))
