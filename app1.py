@@ -3327,23 +3327,31 @@ def _manifest_official_cache() -> Optional[dict]:
     if snapshot is None:
         return None
     manager = get_cache_manager()
-    caches = {}
+    caches, erros = {}, {}
     for name in manager.listar_caches():
         cache = manager.get_cache(name)
-        info = cache.get_info()
-        if not info.get("existe"):
+        try:
+            info = cache.get_info()
+            if not info.get("existe"):
+                continue
+            data, _ = cache.coherent_read_paths()
+            logical = Path(data).relative_to(snapshot.root).as_posix()
+            digest = snapshot.manifest["files"][logical]["sha256"]
+            if not digest:
+                raise ValueError("sha256 ausente")
+        except (KeyError, ValueError, TypeError, OSError) as exc:
+            erros[name] = str(exc)
+            logging.getLogger(__name__).warning("Entrada oficial incompleta para %s: %s", name, exc)
             continue
-        data, _ = cache.coherent_read_paths()
-        logical = data.relative_to(snapshot.root).as_posix()
         periods = [str(value) for value in (info.get("periodos") or [])]
         refs = [value for value in (_periodo_ref_cache(period) for period in periods) if value]
-        caches[name] = {"sha256": snapshot.manifest["files"][logical]["sha256"],
+        caches[name] = {"sha256": digest,
                         "max_period": max(refs) if refs else "",
                         "period_count": info.get("total_periodos", len(set(periods))),
                         "record_count": info.get("total_registros", 0),
                         "timestamp_salvamento": info.get("timestamp_salvamento")}
     return {"official_revision_id": snapshot.revision_id,
-            "generated_at_utc": snapshot.manifest.get("created_at_utc"), "caches": caches}
+            "generated_at_utc": snapshot.manifest.get("created_at_utc"), "caches": caches, "erros": erros}
 
 
 @revision_cache_data(ttl=300, show_spinner=False)
