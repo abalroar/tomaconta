@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -106,3 +107,25 @@ def test_pr_do_relatorio_5_independe_do_relatorio_1_na_mesma_competencia():
     assert pr == pytest.approx(5721484501.78, abs=.01)
     trace = "Trace::Capital::Patrimônio de Referência"
     assert _registro("1/2026", nome, [trace])[trace] == pr
+
+
+def test_runtime_atualiza_a_revisao_que_ainda_nao_tinha_pr_de_marco(tmp_path):
+    from utils.ifdata_cache.critical_screens import CriticalScreensCache, load_critical_screens_slice
+
+    cache = CriticalScreensCache(tmp_path)
+    pasta = BUNDLED / "critical_screens"
+    info = json.loads((pasta / "metadata.json").read_text(encoding="utf-8"))
+    trace = "Trace::Capital::Patrimônio de Referência"
+    banco = "MERCADO PAGO IP - PRUDENCIAL"
+    anterior = pd.DataFrame({
+        "Instituição": banco, "InstituiçãoKey": banco, "Período": info["periodos"], trace: float("nan"),
+    })
+    assert cache.salvar_local(
+        anterior, info_extra={"schema_version": info["extra"]["schema_version"]},
+        metadata_extra={"publication_id": "tomaconta-jun26-20261212-reconciliacao"},
+    ).sucesso
+    shutil.copytree(pasta, cache.bundled_dir, dirs_exist_ok=True)
+    dados = load_critical_screens_slice(
+        base_dir=tmp_path, instituicoes=[banco], periodos=["1/2026"], colunas=[trace],
+    )
+    assert dados[trace].item() == pytest.approx(5721484501.78, abs=.01)
