@@ -82,6 +82,12 @@ def tabela_indicador(dados, indicador, periodos):
             .reindex(index=ordem, columns=periodos))
 
 
+def exibir_diagnostico(diagnostico):
+    if diagnostico is not None and not diagnostico.empty:
+        with st.expander("Diagnóstico das fontes", expanded=False):
+            st.dataframe(diagnostico, width="stretch", hide_index=True)
+
+
 def render(api):
     METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA = api["METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA"]
     METRIC_CUSTO_CREDITO = api["METRIC_CUSTO_CREDITO"]
@@ -396,15 +402,8 @@ def render(api):
                 st.error(
                     f"não foi possível montar a base de **{indicador_label}** para {_periodos_pedidos}."
                 )
-                st.caption(
-                    "O cache `principal` não retornou dados para esse recorte. "
-                    "Verifique em **Atualizar Base** se o cache está íntegro "
-                    "(≈62 mil registros e 45 períodos) e reprocesse se necessário."
-                )
-                _rankings_diag = _rankings_diagnostico_fontes(_periodos_rankings_filter)
-                if _rankings_diag:
-                    with st.expander("Diagnóstico das fontes", expanded=False):
-                        st.dataframe(_rankings_diag, width="stretch", hide_index=True)
+                st.caption("Confira a cobertura dos períodos nas fontes e a situação em **Atualizar Base**.")
+                exibir_diagnostico(_rankings_diagnostico_fontes(_periodos_rankings_filter))
                 st.stop()
 
             # Re-resolve indicator column after enrichment (handles column name variants)

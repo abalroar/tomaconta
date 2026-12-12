@@ -37,3 +37,15 @@ def test_comparacao_aceita_selecao_inteira_sem_valor_no_periodo_base():
     tab = rankings.tabela_indicador(validos, "ROE", periodos)
     assert pd.isna(tab.loc["A", "2/2026"]) and tab.loc["A", "1/2026"] == .25
     assert rankings.recorte_indicador(df, periodos, ["A"], "Ausente")[1].empty
+
+
+def test_diagnostico_sem_dados_exibe_dataframe_sem_testar_seu_valor_logico(monkeypatch):
+    from contextlib import nullcontext
+
+    exibidos = []
+    monkeypatch.setattr(rankings.st, "expander", lambda *_a, **_k: nullcontext())
+    monkeypatch.setattr(rankings.st, "dataframe", lambda df, **_k: exibidos.append(df))
+    diagnostico = pd.DataFrame({"Cache": ["principal"], "Arquivo": ["ausente"]})
+    rankings.exibir_diagnostico(diagnostico)
+    rankings.exibir_diagnostico(diagnostico.iloc[:0])
+    assert len(exibidos) == 1 and exibidos[0].equals(diagnostico)
