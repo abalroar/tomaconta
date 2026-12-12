@@ -8399,7 +8399,7 @@ def _montar_tabela_peers(
                                 row_cap.get("Índice de Basileia Total (%)")
                             )
 
-    coluna_credito = _resolver_coluna_peers(df, ["Carteira de Crédito Bruta", "Carteira de Crédito"])
+    coluna_credito = "Carteira de Crédito Bruta" if "Carteira de Crédito Bruta" in df else None
 
     t_calc = time.perf_counter()
     for section in PEERS_TABELA_LAYOUT:
@@ -8407,7 +8407,7 @@ def _montar_tabela_peers(
             label = row["label"]
             candidatos = row.get("data_keys", [])
             coluna = _resolver_coluna_peers(df, candidatos) if candidatos else None
-            if label == "Ativo Total / PL":
+            if label in {"Ativo Total / PL", "Carteira de Crédito* / PL"}:
                 coluna = None
             colunas_usadas[label] = coluna
             if coluna is None and row.get("todo"):
