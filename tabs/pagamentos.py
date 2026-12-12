@@ -8,6 +8,7 @@ de grandeza e o botão Exportar no canto. As séries saem de
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -567,6 +568,23 @@ def _grade(cards: list[Card]) -> None:
                     st.caption(f"Dados até {_rotulo_periodo(max(datas), card.trimestral)}")
 
 
+def _carregar_series(cache) -> tuple[dict[str, pd.DataFrame], list[str]]:
+    bases = {}
+    falhas = []
+    for chave in DATASETS:
+        try:
+            resultado = cache.carregar() if chave == "nucleo_trimestral" else cache.carregar_dataset(chave)
+        except Exception as exc:
+            logging.getLogger(__name__).exception("Falha ao carregar %s", chave)
+            falhas.append(f"{chave} ({type(exc).__name__})")
+            continue
+        if resultado.sucesso and resultado.dados is not None:
+            bases[chave] = resultado.dados
+        else:
+            falhas.append(f"{chave} ({resultado.mensagem})")
+    return montar_series(bases), falhas
+
+
 def render(api) -> None:
     get_cache_manager = api["get_cache_manager"]
     revision_cache_data = api["revision_cache_data"]
@@ -580,24 +598,21 @@ def render(api) -> None:
     render_module_help(CHAVE)
 
     @revision_cache_data(ttl=1800, show_spinner="Carregando as estatísticas de pagamentos...")
-    def _series(cache_token: str) -> dict[str, pd.DataFrame]:
+    def _series(cache_token: str) -> tuple[dict[str, pd.DataFrame], list[str]]:
         manager = get_cache_manager()
         cache = manager.get_cache("spb_meios_pagamento") if manager else None
         if cache is None:
-            return {}
-        bases = {}
-        for chave in DATASETS:
-            try:
-                resultado = cache.carregar() if chave == "nucleo_trimestral" else cache.carregar_dataset(chave)
-            except Exception:
-                continue
-            if resultado.sucesso and resultado.dados is not None:
-                bases[chave] = resultado.dados
-        return montar_series(bases)
+            return {}, ["cache de pagamentos indisponível"]
+        return _carregar_series(cache)
 
-    series = _series(_cache_version_token("spb_meios_pagamento"))
+    token = _cache_version_token("spb_meios_pagamento")
+    series, falhas = _series(token)
+    if falhas:
+        st.warning("Falha ao carregar dados de pagamentos — " + ", ".join(falhas))
+        _series.clear(token)
     if not series or all(w.empty for w in series.values()):
-        st.warning("As estatísticas de pagamentos ainda não foram carregadas. Atualize a base em Atualizar Base.")
+        if not falhas:
+            st.warning("As estatísticas de pagamentos ainda não foram carregadas. Atualize a base em Atualizar Base.")
         return
 
     with st.container(key="spb_pagina"):

@@ -212,3 +212,19 @@ def test_cartoes_sem_coluna_ou_competencia_comum():
     outra = pd.DataFrame({"Débito": [.01]}, index=[pd.Timestamp("2024-06-01")])
     assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra}) == ""
     assert T.conclusao_cartoes({"mdr": mdr, "intercambio": outra.rename(columns={"Débito": "Crédito"})}) == ""
+
+
+def test_carga_parcial_identifica_falha_e_preserva_bases_validas():
+    from types import SimpleNamespace
+
+    def ler(chave):
+        if chave == "desconto":
+            raise OSError("parquet ilegível")
+        return SimpleNamespace(sucesso=False, mensagem="arquivo ausente")
+
+    nucleo = pd.DataFrame({"trimestre": ["20261"], "quantidade_pix": [5]})
+    cache = SimpleNamespace(carregar=lambda: SimpleNamespace(sucesso=True, dados=nucleo), carregar_dataset=ler)
+    series, falhas = T._carregar_series(cache)
+    assert not series["nucleo_tri_quantidade"].empty
+    assert any("desconto" in f and "OSError" in f for f in falhas)
+    assert any("cartoes" in f and "arquivo ausente" in f for f in falhas)
