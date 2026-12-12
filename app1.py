@@ -1388,9 +1388,7 @@ def recalcular_metricas_derivadas(dados_periodos):
         if "Carteira/Ativo (%)" in df_atualizado.columns and "Crédito/Ativo (%)" not in df_atualizado.columns:
             df_atualizado["Crédito/Ativo (%)"] = df_atualizado["Carteira/Ativo (%)"]
 
-        # Normalizar índices percentuais para base decimal (0-1).
-        # O cache (parquet/pickle) pode conter valores em 0-100 (API bruta)
-        # ou em 0-1 (extrator normalizado). Forçar sempre 0-1.
+        # Os índices do IF.data já estão em decimal, inclusive acima de 100%.
         for _col_pct in (
             "Índice de Basileia",
             "Índice de Basileia Total",
@@ -4366,11 +4364,21 @@ _INDICADORES_SOMENTE_ACUM = {
 
 def _calcular_valores_display(serie: pd.Series, variavel: str, format_info: dict) -> pd.Series:
     """A escala da coluna é independente dos valores e da seleção."""
+    if "multiplicador" not in format_info:
+        format_info = get_axis_format(variavel)
     return pd.to_numeric(serie, errors="coerce") * format_info["multiplicador"]
 
 
 def _normalizar_indice_para_decimal(serie: pd.Series) -> pd.Series:
     return pd.to_numeric(serie, errors="coerce")
+
+
+def _ajustar_basileia_para_scatter(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty or "Índice de Basileia" not in df.columns:
+        return df
+    df_out = df.copy()
+    df_out["Índice de Basileia"] = _normalizar_indice_para_decimal(df_out["Índice de Basileia"])
+    return df_out
 
 
 def _log_diagnostico_basileia_scatter(
@@ -4398,18 +4406,11 @@ def _log_diagnostico_basileia_scatter(
         row = df_base.loc[mask].iloc[0]
         valor_bruto = row.get(eixo_variavel)
         valor_display = row.get(eixo_display)
-        escala = "0-1"
-        if escala == "0-1":
-            transformacao = "display = valor_bruto * 100"
-        elif escala == "0-100":
-            transformacao = "display = valor_bruto (já em percentual)"
-        else:
-            transformacao = "display indefinido (valor nulo/não numérico)"
-
+        transformacao = "display = valor_bruto * 100" if pd.notna(valor_bruto) else "indisponível"
         print(
             f"[DIAG][SCATTER][{contexto}] período={periodo} | banco={row.get('Instituição')} | "
             f"valor_bruto={valor_bruto} | tipo={type(valor_bruto).__name__} | "
-            f"escala_inferida={escala} | transformação={transformacao} | "
+            f"escala=decimal | transformação={transformacao} | "
             f"valor_display={valor_display}"
         )
         bancos_registrados.append(str(row.get("Instituição")))
@@ -4420,18 +4421,11 @@ def _log_diagnostico_basileia_scatter(
         row = df_base.loc[mask_controle].iloc[0]
         valor_bruto = row.get(eixo_variavel)
         valor_display = row.get(eixo_display)
-        escala = "0-1"
-        if escala == "0-1":
-            transformacao = "display = valor_bruto * 100"
-        elif escala == "0-100":
-            transformacao = "display = valor_bruto (já em percentual)"
-        else:
-            transformacao = "display indefinido (valor nulo/não numérico)"
-
+        transformacao = "display = valor_bruto * 100" if pd.notna(valor_bruto) else "indisponível"
         print(
             f"[DIAG][SCATTER][{contexto}] período={periodo} | banco_controle={row.get('Instituição')} | "
             f"valor_bruto={valor_bruto} | tipo={type(valor_bruto).__name__} | "
-            f"escala_inferida={escala} | transformação={transformacao} | "
+            f"escala=decimal | transformação={transformacao} | "
             f"valor_display={valor_display}"
         )
 

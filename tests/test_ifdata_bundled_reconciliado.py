@@ -140,3 +140,12 @@ def test_pl_de_abertura_da_listo_e_roe_da_avancard_seguem_o_codigo():
     avancard = _registro("2/2026", "AVANCARD PROVER IP - PRUDENCIAL", [pl, roe])
     assert avancard[pl] == pytest.approx(165723406.87, abs=.01)
     assert avancard[roe] == pytest.approx(-.263072968434)
+
+
+def test_3t26_recompoe_acumulado_por_codigo_sem_preencher_junho_ausente():
+    ytd = "Lucro Líquido Acumulado YTD"
+    apex = _registro("3/2026", "APEX GROUP DTVM - PRUDENCIAL", [ytd, "ROE Ac. Anualizado (%)"])
+    assert apex[ytd] == pytest.approx(29_081_841.94, rel=0, abs=.01)
+    assert apex["ROE Ac. Anualizado (%)"] == pytest.approx(.3652087)
+    sem_junho = _registro("3/2026", "8B SERVICOS FINANCEIROS IP - PRUDENCIAL", [ytd])
+    assert pd.isna(sem_junho[ytd])

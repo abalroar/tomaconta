@@ -1,7 +1,7 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:00:47.625763",
+  "timestamp_salvamento": "2026-12-12T20:29:21.236124",
   "fonte": "derivado",
-  "total_registros": 317015,
+  "total_registros": 323870,
   "colunas": [
     "Instituição",
     "Período",
@@ -46,6 +46,7 @@
     "3/2023",
     "3/2024",
     "3/2025",
+    "3/2026",
     "4/2015",
     "4/2016",
     "4/2017",
@@ -58,14 +59,14 @@
     "4/2024",
     "4/2025"
   ],
-  "total_periodos": 46,
+  "total_periodos": 47,
   "extra": {
     "denominador_zero_ou_nan": {
-      "Desp PDD / Resultado Intermediação Fin. Bruto": 55519,
-      "Desp Captação / Captação": 17182,
-      "Custo de Crédito (%)": 2482,
-      "Custo de Crédito / Receita de Crédito (%)": 57164,
-      "Ativos Problemáticos / Carteira Total": 57148
+      "Desp PDD / Resultado Intermediação Fin. Bruto": 55602,
+      "Desp Captação / Captação": 17524,
+      "Custo de Crédito (%)": 2778,
+      "Custo de Crédito / Receita de Crédito (%)": 57519,
+      "Ativos Problemáticos / Carteira Total": 57451
     },
     "period_type": "trimestral",
     "periodos_detectados": [
@@ -104,6 +105,7 @@
       "3/2023",
       "3/2024",
       "3/2025",
+      "3/2026",
       "4/2015",
       "4/2016",
       "4/2017",
@@ -122,8 +124,15 @@
     "carteira_fonte": "relatorio_2_carteira_credito_bruta",
     "custo_credito": "−f3 dividido por base positiva"
   },
+  "baseline_publication_id": "tomaconta-3t26-20261212-v2",
+  "integridade": {
+    "versao": 1,
+    "geracao": "d61ebcd3542d4005ac46cc3c705fff4e",
+    "arquivo_dados": "dados.parquet",
+    "sha256": "4d905f3cc03364212b31c85444cf7d63c93398cb285ec0482fef2b24368fdf90",
+    "tamanho_bytes": 411090
+  },
+  "publication_id": "tomaconta-3t26-20261212-v3-auditoria",
   "release_tag": "v1.1-cache",
-  "sha256": "506aa844b39a005a116cbcb0614db886ef87e6db694ba86d2cce723478e8296c",
-  "baseline_publication_id": "tomaconta-jun26-20260911-v1",
-  "publication_id": "tomaconta-jun26-20261212-reconciliacao-r2"
+  "sha256": "4d905f3cc03364212b31c85444cf7d63c93398cb285ec0482fef2b24368fdf90"
 }
