@@ -92,3 +92,17 @@ def test_digest_do_pacote_identifica_o_parquet_consumido(nome):
     metadados = json.loads((pasta / "metadata.json").read_text(encoding="utf-8"))
     with (pasta / "dados.parquet").open("rb") as arquivo:
         assert hashlib.file_digest(arquivo, "sha256").hexdigest() == metadados["sha256"]
+
+
+def test_pr_do_relatorio_5_independe_do_relatorio_1_na_mesma_competencia():
+    # O Total e o RWA do Rel. 5 de mar/26 são da mesma edição da conta 79649.
+    # O Resumo segue com seus valores próprios.
+    nome = "MERCADO PAGO IP - PRUDENCIAL"
+    pr = pd.read_parquet(
+        BUNDLED / "capital" / "dados.parquet",
+        filters=[("Período", "=", "1/2026"), ("CodInst", "=", "C0084820")],
+        columns=["Patrimônio de Referência"],
+    )["Patrimônio de Referência"].item()
+    assert pr == pytest.approx(5721484501.78, abs=.01)
+    trace = "Trace::Capital::Patrimônio de Referência"
+    assert _registro("1/2026", nome, [trace])[trace] == pr

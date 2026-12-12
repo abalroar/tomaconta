@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T19:53:53.088698",
+  "timestamp_salvamento": "2026-12-12T20:05:58.222013",
   "fonte": "ifdata_web",
   "total_registros": 61653,
   "colunas": [
@@ -127,7 +127,7 @@
       "Razão de Alavancagem": 18,
       "Índice de Imobilização Capital": 29
     },
-    "pr_recuperado_rel5": 7660,
+    "pr_recuperado_rel5": 7689,
     "pr_recuperado_rel1_validado": 196,
     "arquivos_conferencia_sha256": {
       "201503": {
@@ -360,9 +360,11 @@
         "info202606.json": "7493e647feff953cb74c45a1d45b823c4660717e750879e3475923fd4a142098",
         "dados202606_5.json": "a2b28dff2b82883135326c74a8bcb477b5937379da8b17a8d964c0934c07c3ad"
       }
-    }
+    },
+    "pr_rel5_validado_por_rwa_e_indice": 29,
+    "pr_ausente": 24
   },
-  "sha256": "f01645023939775ebd6a66237587412c5f38e4e1ddfc3b274669077063e9f68f",
+  "sha256": "f82ded5261d321d48385aca0eb07535f86dd8f27fecca91e6d3da43e38dfc0bf",
   "release_tag": "v1.1-cache",
   "baseline_publication_id": "tomaconta-jun26-20260911-v1",
   "publication_id": "tomaconta-jun26-20261212-reconciliacao"

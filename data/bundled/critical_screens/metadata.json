@@ -1,5 +1,5 @@
 {
-  "timestamp_salvamento": "2026-12-12T20:00:39.749980",
+  "timestamp_salvamento": "2026-12-12T20:05:58.560871",
   "fonte": "materialized",
   "total_registros": 63379,
   "colunas": [
@@ -347,7 +347,7 @@
         "fonte": "ifdata_web"
       },
       "capital": {
-        "timestamp_salvamento": "2026-12-12T19:53:53.088698",
+        "timestamp_salvamento": "2026-12-12T20:05:58.222013",
         "total_registros": 61653,
         "total_periodos": 46,
         "fonte": "ifdata_web"
@@ -9581,6 +9581,6 @@
   },
   "baseline_publication_id": "tomaconta-jun26-20260911-v1",
   "release_tag": "v1.1-cache",
-  "sha256": "c351c04e7135f2c62d4b7f9b987482875ec57be90f1b9f46a042b7615ba516bd",
+  "sha256": "235632ec754518a1244eee9e44cce31950bc7abb21f7ca2c613d262d1fb31efb",
   "publication_id": "tomaconta-jun26-20261212-reconciliacao"
 }
