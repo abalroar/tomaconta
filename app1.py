@@ -3148,7 +3148,6 @@ def _prox_periodo_api(periodo_exib: str) -> str:
     except Exception:
         return ""
 
-CHECKPOINT_ATUALIZACAO_PATH = APP_DIR / "data/cache/update_checkpoint.json"
 STATUS_ATUALIZACAO_PATH = APP_DIR / "data/cache/update_job_status.json"
 
 def _carregar_checkpoint_atualizacao(cache_tipo: str = None) -> dict:
@@ -3158,18 +3157,15 @@ def _carregar_checkpoint_atualizacao(cache_tipo: str = None) -> dict:
         return checkpoint_view(record)
     return {}
 
-def _salvar_checkpoint_atualizacao(payload: dict) -> None:
+def _limpar_checkpoint_atualizacao(cache_tipo: str, *, supersede: bool) -> None:
+    """O serviço persiste cada lote. Só o reinício manual encerra uma execução pendente."""
+    if not supersede:
+        return
     with mutation_lock(APP_DIR):
-        _write_json_atomic(CHECKPOINT_ATUALIZACAO_PATH, payload)
-
-def _limpar_checkpoint_atualizacao(cache_tipo: str = None, *, supersede: bool = False) -> None:
-    with mutation_lock(APP_DIR):
-        if supersede:
-            store = UpdateRunStore(APP_DIR)
-            record = store.latest(cache_tipo)
-            if record and resumable_run(record, record["cache_type"]):
-                store.finish(record, "superseded")
-        CHECKPOINT_ATUALIZACAO_PATH.unlink(missing_ok=True)
+        store = UpdateRunStore(APP_DIR)
+        record = store.latest(cache_tipo)
+        if record and resumable_run(record, cache_tipo):
+            store.finish(record, "superseded")
 
 def _carregar_status_atualizacao() -> dict:
     try:

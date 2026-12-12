@@ -40,7 +40,6 @@ def render(api):
     _resolver_release_repo = api["_resolver_release_repo"]
     _resolver_release_tag = api["_resolver_release_tag"]
     _resumo_publicacao_consistente = api["_resumo_publicacao_consistente"]
-    _salvar_checkpoint_atualizacao = api["_salvar_checkpoint_atualizacao"]
     _salvar_status_atualizacao = api["_salvar_status_atualizacao"]
     _senha_admin_configurada = api["_senha_admin_configurada"]
     _status_cache_atualizacao = api["_status_cache_atualizacao"]
@@ -1409,13 +1408,11 @@ def render(api):
                                             cache_manager, update_store, record_bg,
                                             progress_callback=callback_progresso_bg,
                                             save_callback=lambda info: status_bg("salvando"),
-                                            checkpoint_callback=_salvar_checkpoint_atualizacao,
                                             materialize=materialize_bg,
                                             publish=publish_bg if publicar_auto_bg and gh_token_bg else None,
                                         )
                                         publication = completed.get("publication") or {}
                                         if completed["status"] in {"saved", "published"}:
-                                            _limpar_checkpoint_atualizacao(cache_tipo_bg)
                                             status_bg("concluído", 1.0, running=False, publish_message=publication.get("message"))
                                         elif completed["status"] == "partial":
                                             status_bg("parcial", running=False)
@@ -1457,7 +1454,7 @@ def render(api):
                         resultado, completed_record = run_quarterly_update(
                             cache_manager, update_store, update_record,
                             progress_callback=callback_progresso, save_callback=callback_salvamento,
-                            error_callback=callback_erro, checkpoint_callback=_salvar_checkpoint_atualizacao,
+                            error_callback=callback_erro,
                             materialize=materialize_cycle,
                             publish=publish_cycle if publicar_auto and gh_token_final and token_validado else None,
                         )
@@ -1544,9 +1541,7 @@ def render(api):
 
                             pendentes_final = completed_record["pending_periods"]
                             extracao_completa = not pendentes_final and completed_record["status"] in {"saved", "published", "publish_failed"}
-                            if extracao_completa:
-                                _limpar_checkpoint_atualizacao(cache_selecionado)
-                            elif pendentes_final:
+                            if pendentes_final:
                                 st.warning(f"extração parcial concluída. pendentes: {len(pendentes_final)}. clique em retomar para continuar.")
                                 if st.button("retomar agora", type="primary", width='stretch', key="retomar_inline_pos_parcial"):
                                     st.session_state["_retomar_checkpoint_inline"] = cache_selecionado
