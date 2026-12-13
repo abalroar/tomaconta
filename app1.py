@@ -3400,9 +3400,12 @@ def _release_base_candidates_cache(
     for item in _manifest_items_cache(manifest):
         base_url = _manifest_release_base_url_cache(item)
         ref = _periodo_maximo_manifest_cache(item, cache_name)
-        if base_url and ref and ref == latest:
-            entry = _manifest_cache_entry_cache(item, cache_name)
-            candidates.setdefault((base_url, str(entry.get("sha256") or "")), entry)
+        entry = _manifest_cache_entry_cache(item, cache_name)
+        digest = str(entry.get("sha256") or "")
+        if digest and not base_url:
+            base_url = _release_config_app().release_base_url
+        if base_url and (ref or digest) and ref == latest:
+            candidates.setdefault((base_url, digest), entry)
     return [(url, entry) for (url, _), entry in candidates.items()]
 
 
@@ -3523,6 +3526,28 @@ def _cache_period_status_from_result(cache_name: str, result, manifest: dict | N
     }
 
 
+def _cache_local_confere_sha(cache, result, expected: str) -> bool:
+    """Compara os bytes da leitura validada ou o asset de origem antes da reserialização."""
+    if not expected or not result.sucesso:
+        return False
+    expected = expected.strip().lower()
+    metadata = result.metadata or {}
+    # carregar_local valida a integridade sobre o mesmo descritor de arquivo usado na leitura.
+    integrity = (metadata.get("integridade") or {}).get("sha256")
+    try:
+        actual = integrity or _arquivo_sha256_cache(cache.arquivo_dados)
+    except OSError:
+        return False
+    if actual == expected:
+        return True
+    if integrity and str(metadata.get("fonte", "")).startswith("github_releases_fallback:"):
+        if (metadata.get("extra") or {}).get("release_asset_sha256") == expected:
+            return True
+    if actual == (integrity or metadata.get("sha256")):
+        return expected in (metadata.get("supersedes_sha256"), cache._publication_metadata().get("supersedes_sha256"))
+    return False
+
+
 def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Sequence[dict] | None):
     from utils.ifdata_cache.official_store import get_official_read_snapshot
     if get_official_read_snapshot() is not None:
@@ -3554,9 +3579,15 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         status.update(download)
         return CacheResult(False, f"{cache_name}: revisão atual indisponível ({error})"), status
 
-    # Compatibilidade com manifestos anteriores à publicação dos hashes.
-    result = manager.carregar(cache_name)
+    # Com digest, evite download da tag padrão antes de conferir a revisão solicitada.
+    cache = manager.get_cache(cache_name) if signed else None
+    result = cache.carregar_local() if signed else manager.carregar(cache_name)
     status = _cache_period_status_from_result(cache_name, result, manifest)
+    if signed and result.sucesso and status["release_ref"] and status["local_ref"] > status["release_ref"]:
+        status.update(remote_forced=False, fallback_release_base="", warning="Competência local mais recente que a publicada.")
+        return result, status
+    if signed and not _cache_local_confere_sha(cache, result, signed[0][1]["sha256"]):
+        status["stale"] = True
     if status["stale"]:
         if not signed:
             result = manager.carregar(cache_name, forcar_remoto=True)
@@ -3580,7 +3611,8 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         status["remote_forced"] = False
         status["fallback_release_base"] = ""
     if status["stale"]:
-        return CacheResult(False, f"{cache_name}: cobertura inferior à publicada"), status
+        error = "revisão publicada não validada" if signed else "cobertura inferior à publicada"
+        return CacheResult(False, f"{cache_name}: {error}"), status
     return result, status
 
 
@@ -3670,28 +3702,17 @@ def _load_carteira_4966_ativo_periods_impl(
 
     entry = _manifest_cache_entry_cache(manifest, "ativo")
     expected_sha256 = str(entry.get("sha256") or "").strip().lower()
-    local_integrity_verified = False
-    if cache.arquivo_dados.exists() and expected_sha256:
-        try:
-            local_integrity_verified = (
-                _arquivo_sha256_cache(cache.arquivo_dados).lower() == expected_sha256
-            )
-        except OSError:
-            local_integrity_verified = False
-
-    if local_integrity_verified or not expected_sha256:
-        local_result = cache.carregar_local() if cache.existe() else None
-        if local_result is not None and local_result.sucesso and local_result.dados is not None:
-            status = {
-                "valid": True,
-                "integrity_verified": local_integrity_verified,
-                "source": local_result.fonte,
-            }
-            if not expected_sha256:
-                status["warning"] = (
-                    "manifesto do release sem digest do Relatório 2; "
-                    "usando o cache local disponível"
-                )
+    local_result = cache.carregar_local()
+    if local_result.sucesso and local_result.dados is not None:
+        verified = _cache_local_confere_sha(cache, local_result, expected_sha256)
+        periods = _cache_period_status_from_result("ativo", local_result, manifest)
+        newer = bool(periods["release_ref"] and periods["local_ref"] > periods["release_ref"])
+        if verified or not expected_sha256 or newer:
+            status = {"valid": True, "integrity_verified": verified, "source": local_result.fonte}
+            if newer:
+                status["warning"] = "Competência local do Relatório 2 mais recente que a publicada."
+            elif not expected_sha256:
+                status["warning"] = "Manifesto sem digest do Relatório 2. Usando o cache local disponível."
             return _filtrar_periodos_carteira_4966(local_result.dados, periodos), status
 
     remote_result = _baixar_cache_release_base_cache(
@@ -3795,47 +3816,29 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
 
     entry = _carteira_4966_manifest_entry(manifest)
     expected_sha256 = str(entry.get("sha256") or "").strip().lower()
-    local_integrity_verified = False
-    local_result = None
-
-    if cache.arquivo_dados.exists() and expected_sha256:
-        try:
-            local_integrity_verified = _arquivo_sha256_cache(cache.arquivo_dados).lower() == expected_sha256
-        except OSError:
-            local_integrity_verified = False
-    if not local_integrity_verified and expected_sha256 and cache.existe():
-        local_candidate = cache.carregar_local()
-        candidate_status = _carteira_4966_result_status(local_candidate, manifest)
-        local_is_newer = bool(
-            candidate_status.get("local_ref", "") > candidate_status.get("release_ref", "")
-            or candidate_status.get("local_period_count", 0)
-            > candidate_status.get("release_period_count", 0)
-        )
-        if candidate_status["valid"] and local_is_newer:
-            prepared = canonicalize_institution_history(local_candidate.dados, base_dir=APP_DIR)
-            candidate_status["integrity_verified"] = False
-            candidate_status["warning"] = (
+    local_result = cache.carregar_local()
+    local_integrity_verified = _cache_local_confere_sha(cache, local_result, expected_sha256)
+    local_status = _carteira_4966_result_status(local_result, manifest)
+    local_is_newer = bool(
+        local_status["release_ref"] and local_status["local_ref"] > local_status["release_ref"]
+        or local_status["release_period_count"] and local_status["local_period_count"] > local_status["release_period_count"]
+    )
+    if local_status["valid"] and (local_integrity_verified or not expected_sha256 or local_is_newer):
+        local_status["integrity_verified"] = local_integrity_verified
+        if not expected_sha256:
+            local_status["warning"] = (
+                "manifesto do release curado indisponível ou sem digest; "
+                "usando cache local com cobertura validada"
+            )
+        elif not local_integrity_verified:
+            local_status["warning"] = (
                 "cache local mais recente que o release curado; usando a atualização local validada"
             )
-            candidate_status["identity_collision_count"] = int(
-                prepared.attrs.get("institution_identity_collision_count", 0)
-            )
-            return prepared, candidate_status
-    if local_integrity_verified or not expected_sha256:
-        local_result = cache.carregar_local()
-        local_status = _carteira_4966_result_status(local_result, manifest)
-        if local_status["valid"]:
-            local_status["integrity_verified"] = local_integrity_verified
-            if not expected_sha256:
-                local_status["warning"] = (
-                    "manifesto do release curado indisponível ou sem digest; "
-                    "usando cache local com cobertura validada"
-                )
-            prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
-            local_status["identity_collision_count"] = int(
-                prepared.attrs.get("institution_identity_collision_count", 0)
-            )
-            return prepared, local_status
+        prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
+        local_status["identity_collision_count"] = int(
+            prepared.attrs.get("institution_identity_collision_count", 0)
+        )
+        return prepared, local_status
 
     remote_result = _baixar_cache_release_base_cache(
         "carteira_instrumentos",
@@ -3855,10 +3858,7 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
         )
         return prepared, remote_status
 
-    if local_result is None and cache.existe():
-        local_result = cache.carregar_local()
-    if local_result is not None:
-        local_status = _carteira_4966_result_status(local_result, manifest)
+    if local_result.sucesso:
         if local_status["valid"]:
             prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
             local_status["integrity_verified"] = False
