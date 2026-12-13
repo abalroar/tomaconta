@@ -244,7 +244,7 @@ build_derived_metrics = _ifdata_derived_metrics.build_derived_metrics
 materialize_derived_metrics_cache = _ifdata_derived_metrics.materialize_derived_metrics_cache
 load_derived_metrics_slice = _ifdata_derived_metrics.load_derived_metrics_slice
 _resolve_carteira_credito_bruta_series = _ifdata_derived_metrics._resolve_carteira_credito_bruta_series
-from utils.ifdata_cache.diagnostics import build_runtime_manifest, max_period_from_values, normalize_period_reference
+from utils.ifdata_cache.diagnostics import max_period_from_values, normalize_period_reference
 from utils.ifdata_cache.artifact_identity import artifact_content_token, build_bundle_id, inspect_parquet_artifact
 import utils.ifdata_cache.institutions as _ifdata_institutions
 
@@ -3182,6 +3182,8 @@ def _status_cache_atualizacao(info_local: dict, info_github: dict) -> str:
     existe_github = info_github.get("existe", False)
     if existe_github:
         return "Publicado"
+    if info_local.get("origin") == "bundled":
+        return "Incluído no app"
     if existe_local:
         return "Somente local"
     return "Ausente"

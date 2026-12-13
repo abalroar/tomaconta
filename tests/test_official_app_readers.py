@@ -214,3 +214,16 @@ def test_direct_download_and_save_helpers_are_blocked_before_http(monkeypatch, t
              "_salvar_cache_fallback_local": lambda: app1._salvar_cache_fallback_local(app1.get_cache_manager(), "principal", CacheResult(True, "fixture", _principal()))}
     with pytest.raises(S.OfficialReadOnlyError):
         calls[name]()
+
+
+def test_admin_diagnostics_do_not_fill_gaps_in_official_revision(monkeypatch, tmp_path):
+    from utils.ifdata_cache.diagnostics import build_read_diagnostics, load_institution_pairs_for_diagnostic
+
+    _enable(monkeypatch, tmp_path, {"principal": _principal()})
+    manager = app1.get_cache_manager()
+    result = build_read_diagnostics(manager)
+    assert result["caches"]["principal"]["origin"] == "official"
+    assert not result["caches"]["capital"]["exists"]
+    assert not result["gates"]["rankings"]["success"]
+    assert "capital" in result["gates"]["rankings"]["message"]
+    assert not load_institution_pairs_for_diagnostic(manager.get_cache("capital"))[-1]["carregado"]

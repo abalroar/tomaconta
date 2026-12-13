@@ -97,12 +97,12 @@ def validate_official_publication(manager, selected, details):
     return scope
 
 
-class _CacheReadGeneration:
+class CacheReadGeneration:
     """Fixa o par e os auxiliares no diretório da mesma geração de leitura."""
 
-    def __init__(self, cache):
+    def __init__(self, cache, *, paths=None):
         self.original = cache
-        self.arquivo_dados, self.arquivo_metadata = cache.coherent_read_paths()
+        self.arquivo_dados, self.arquivo_metadata = paths or cache.coherent_read_paths()
         self.cache_dir = self.arquivo_dados.parent
         self.arquivo_dados_pickle = self.cache_dir / cache.arquivo_dados_pickle.name
 
@@ -200,15 +200,48 @@ def _assert_job_revision(snapshot, job):
         raise ValueError("A identidade da revisão preparada diverge deste job")
 
 
+def inspect_read_generation(cache: CacheReadGeneration, *, read_periods=False):
+    """Confere um pacote sem materializar a base inteira, na importação e no diagnóstico."""
+    import pyarrow.parquet as pq
+    from .release_ops import _assert_required_native_assets
+
+    name = cache.config.nome
+    generation_manager = SimpleNamespace(get_cache=lambda _: cache)
+    _assert_required_native_assets(generation_manager, name)
+    data, metadata_path = cache.arquivo_dados, cache.arquivo_metadata
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    assert_adapter_complete(SimpleNamespace(sucesso=True, metadata=metadata))
+    if name in {"taxas_juros_historico", "scr_data", "spb_meios_pagamento"}:
+        native_manifest = json.loads(cache.manifest_path.read_text(encoding="utf-8"))
+        assert_adapter_complete(SimpleNamespace(sucesso=True, metadata=native_manifest))
+    if data.suffix != ".parquet":
+        raise ValueError(f"{name}: converta o cache legado para parquet antes de importar")
+    with pq.ParquetFile(data) as parquet:
+        columns = parquet.schema_arrow.names
+        required = set(cache.config.colunas_obrigatorias)
+        if required - set(columns):
+            raise ValueError(f"{name}: colunas obrigatórias ausentes")
+        if "total_registros" in metadata and metadata["total_registros"] != parquet.metadata.num_rows:
+            raise ValueError(f"{name}: quantidade de registros diverge da metadata")
+        if "colunas" in metadata and metadata["colunas"] != columns:
+            raise ValueError(f"{name}: colunas divergem da metadata")
+        periods = None
+        if read_periods:
+            column = "Período" if "Período" in columns else "Periodo"
+            if column not in columns:
+                raise ValueError(f"{name}: coluna de período ausente")
+            periods = parquet.read(columns=[column]).column(0).unique().to_pylist()
+        return metadata, parquet.metadata.num_rows, periods
+
+
 def collect_official_artifacts(manager, *, changed=(), validate_quality=True):
     """Coleciona todos os caches presentes, sem download nem atualização implícita.
 
     Dados, metadata e arquivos nativos pertencem à mesma revisão global.
     Comprovantes, staging temporário e credenciais ficam fora da publicação.
     """
-    import pyarrow.parquet as pq
     from .release_ops import (
-        _assert_complete_metadata, _assert_complete_update, _assert_required_native_assets,
+        _assert_complete_metadata, _assert_complete_update,
         release_assets_for_cache, validate_cache_quality,
     )
 
@@ -222,30 +255,14 @@ def collect_official_artifacts(manager, *, changed=(), validate_quality=True):
         original = manager.get_cache(name)
         if not original.existe_leitura():
             continue
-        cache = _CacheReadGeneration(original)
+        cache = CacheReadGeneration(original)
         generation_manager = SimpleNamespace(get_cache=lambda _: cache)
         names.append(name)
         _assert_complete_metadata(cache.arquivo_metadata, name)
         if name in changed:
             _assert_complete_update(manager.base_dir, name)
-        _assert_required_native_assets(generation_manager, name)
-        data, metadata_path = cache.arquivo_dados, cache.arquivo_metadata
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        assert_adapter_complete(SimpleNamespace(sucesso=True, metadata=metadata))
-        if name in {"taxas_juros_historico", "scr_data", "spb_meios_pagamento"}:
-            native_manifest = json.loads(cache.manifest_path.read_text(encoding="utf-8"))
-            assert_adapter_complete(SimpleNamespace(sucesso=True, metadata=native_manifest))
-        if data.suffix != ".parquet":
-            raise ValueError(f"{name}: converta o cache legado para parquet antes de importar")
-        parquet = pq.ParquetFile(data)
-        columns = parquet.schema_arrow.names
-        required = set(cache.config.colunas_obrigatorias)
-        if required - set(columns):
-            raise ValueError(f"{name}: colunas obrigatórias ausentes")
-        if "total_registros" in metadata and metadata["total_registros"] != parquet.metadata.num_rows:
-            raise ValueError(f"{name}: quantidade de registros diverge da metadata")
-        if "colunas" in metadata and metadata["colunas"] != columns:
-            raise ValueError(f"{name}: colunas divergem da metadata")
+        inspect_read_generation(cache)
+        data = cache.arquivo_dados
         for path, _ in release_assets_for_cache(generation_manager, name):
             # Bundled e runtime convergem para o mesmo caminho lógico portátil.
             relative = path.relative_to(cache.bundled_dir if path.is_relative_to(cache.bundled_dir) else cache.cache_dir)

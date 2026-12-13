@@ -46,7 +46,6 @@ def render(api):
     _validar_token_release_github = api["_validar_token_release_github"]
     _versao_local_cache = api["_versao_local_cache"]
     adapter_update_session = api["adapter_update_session"]
-    build_runtime_manifest = api["build_runtime_manifest"]
     checkpoint_view = api["checkpoint_view"]
     describe_support_window = api["describe_support_window"]
     extract_taxas_window = api["extract_taxas_window"]
@@ -68,6 +67,7 @@ def render(api):
 
     # Importar o gerenciador de cache unificado
     from utils.ifdata_cache import CACHES_INFO, gerar_periodos_trimestrais as gerar_periodos_cache
+    from utils.ifdata_cache.diagnostics import build_read_diagnostics
     from utils.ifdata_cache.update_app_bridge import bridge_from_env
 
     try:
@@ -88,15 +88,16 @@ def render(api):
     if cache_manager.get_cache("cosif_4010") is None:
         cache_manager.registrar(_get_cosif_4010_cache())
     release_cfg = _release_config_app()
-    runtime_manifest = build_runtime_manifest(cache_manager, release_config=release_cfg)
-    runtime_caches = runtime_manifest.get("caches", {})
-    runtime_gates = runtime_manifest.get("gates", {})
+    diagnostics = build_read_diagnostics(cache_manager)
+    runtime_caches = diagnostics["caches"]
+    runtime_gates = diagnostics["gates"]
+    origins = {"bundled": "Incluído no app", "runtime": "Servidor", "official": "Base oficial"}
 
-    cache_curado = cache_manager.get_cache("critical_screens")
-    if cache_curado is not None and (cache_curado.arquivo_dados.exists() or cache_curado.arquivo_dados_pickle.exists()):
+    curated = runtime_caches.get("critical_screens", {})
+    if curated.get("exists"):
         st.success("critical_screens disponível")
     else:
-        st.warning("critical_screens ainda não materializado")
+        st.warning(f"critical_screens indisponível. {curated.get('message', 'Cache não configurado')}")
 
     st.markdown("### Extração de Dados (Admin)")
 
@@ -115,11 +116,12 @@ def render(api):
 
     status_data = []
     for tipo_cache in caches_disponiveis:
-        info = cache_manager.info(tipo_cache)
         cache_info = caches_info.get(tipo_cache, {})
         gh_info = gh_caches.get(tipo_cache, {})
         runtime_info = runtime_caches.get(tipo_cache, {})
-        existe_local = info.get("existe", False)
+        existe_local = runtime_info.get("exists", False)
+        info = {"existe": existe_local, "origin": runtime_info.get("origin"),
+                "periodos": runtime_info.get("periods"), "timestamp_salvamento": runtime_info.get("timestamp")}
         if update_bridge is not None:
             gh_info = {"existe": existe_local}
         existe_github = gh_info.get("existe", False)
@@ -128,26 +130,28 @@ def render(api):
         status_data.append({
             "Cache": cache_info.get("nome_exibicao", tipo_cache),
             "Status": _status_cache_atualizacao(info, gh_info),
-            "Local": "Sim" if existe_local else "Não",
+            "Leitura": "Sim" if existe_local else "Não",
+            "Origem": origins.get(runtime_info.get("origin"), "N/D"),
+            "Diagnóstico": runtime_info.get("message", ""),
             publication_column: "Sim" if existe_github else "Não",
             "Versão local": _versao_local_cache(info) if existe_local else "-",
             "Período inicial": periodo_inicial,
             "Período final": periodo_final,
             "Período máximo": runtime_info.get("max_period") or periodo_final,
-            "Fonte local": runtime_info.get("source") or info.get("fonte") or "-",
-            "Atualizado em": runtime_info.get("timestamp") or info.get("timestamp_salvamento") or "-",
-            "Períodos": str(info.get("total_periodos", 0)) if existe_local else "-",
-            "Registros": str(info.get("total_registros", 0)) if existe_local else "-",
+            "Fonte local": runtime_info.get("source") or "N/D",
+            "Atualizado em": runtime_info.get("timestamp") or "N/D",
+            "Períodos": str(runtime_info.get("period_count") or "N/D"),
+            "Registros": str(runtime_info.get("record_count") or "N/D"),
             ("Tamanho publicado" if update_bridge is not None else "Tamanho GH"): gh_info.get("tamanho_fmt", "-") if existe_github else "-",
         })
 
-    total_local = sum(1 for s in status_data if s["Local"] == "Sim")
+    total_local = sum(1 for s in status_data if s["Leitura"] == "Sim")
     total_github = sum(1 for s in status_data if s[publication_column] == "Sim")
     total_efemero = sum(1 for s in status_data if s["Status"] == "Somente local")
 
     col_r1, col_r2, col_r3 = st.columns(3)
     with col_r1:
-        st.metric("Caches locais", f"{total_local}/{len(status_data)}")
+        st.metric("Disponíveis para leitura", f"{total_local}/{len(status_data)}")
     with col_r2:
         st.metric("Caches publicados", f"{total_github}/{len(status_data)}")
     with col_r3:
@@ -160,6 +164,10 @@ def render(api):
             f"Release ativo em runtime: `{release_cfg.repo}@{release_cfg.tag}` "
             f"(repo={release_cfg.repo_source} | tag={release_cfg.tag_source})"
         )
+
+    indisponiveis = [name for name, record in runtime_caches.items() if not record["exists"]]
+    if indisponiveis:
+        st.caption("Sem leitura local confirmada: " + ", ".join(indisponiveis) + ". Veja os detalhes dos caches.")
 
     if total_efemero > 0 and update_bridge is None:
         caches_efemeros = [s["Cache"] for s in status_data if s["Status"] == "Somente local"]
@@ -187,11 +195,13 @@ def render(api):
             runtime_rows.append(
                 {
                     "Cache": cache_name,
-                    "Fonte local": record.get("source"),
+                    "Origem": origins.get(record.get("origin"), "N/D"),
+                    "Diagnóstico": record.get("message", "Disponível"),
+                    "Fonte local": record.get("source") or "N/D",
                     "Período máximo": record.get("max_period") or "-",
                     "Timestamp": record.get("timestamp") or "-",
-                    "Registros": record.get("record_count") or 0,
-                    "Períodos": record.get("period_count") or 0,
+                    "Registros": record.get("record_count"),
+                    "Períodos": record.get("period_count"),
                     "SHA256": (record.get("sha256") or "")[:12],
                 }
             )
@@ -322,40 +332,23 @@ def render(api):
         is_spb_meios_pagamento = (cache_selecionado == "spb_meios_pagamento")
         is_series_mensais = cache_selecionado in {"mercado_credito_sgs", "mercado_imobiliario"}
 
-        # Mostrar status do cache selecionado
-        if is_spb_meios_pagamento:
-            cache_spb_status = cache_manager.get_cache("spb_meios_pagamento")
-            if cache_spb_status is not None:
-                paths_spb = cache_spb_status.dataset_paths()
-                existentes_spb = [k for k, p in paths_spb.items() if p.exists()]
-                st.info(f"Cache atual SPB: {len(existentes_spb)}/{len(paths_spb)} dataset(s) materializado(s) localmente")
-            else:
-                st.warning("Cache 'spb_meios_pagamento' não está registrado no CacheManager")
-        elif is_bloprudencial:
-            from utils.ifdata_cache.official_store import get_official_read_snapshot
-            if get_official_read_snapshot() is not None:
-                info_bloprud = cache_manager.info("bloprudencial")
-                if info_bloprud.get("existe"):
-                    st.info(f"Cache oficial BLOPRUDENCIAL: {info_bloprud.get('total_periodos', 0)} períodos, {info_bloprud.get('total_registros', 0):,} registros")
-                else:
-                    st.warning("BLOPRUDENCIAL não incluído na revisão oficial")
-            else:
-                cache_bloprud_status = cache_manager.get_cache("bloprudencial")
-                base_bloprud = (cache_bloprud_status.base_dir if cache_bloprud_status else APP_DIR) / "data/cache/bcb_bloprudencial"
-                zips_dir = base_bloprud / "zips"
-                csv_dir = base_bloprud / "csv"
-                total_zips = len(list(zips_dir.glob("*.zip"))) if zips_dir.exists() else 0
-                total_csv = len(list(csv_dir.glob("*.csv"))) if csv_dir.exists() else 0
-                if total_zips > 0 or total_csv > 0:
-                    st.info(f"Cache atual BLOPRUDENCIAL: {total_zips} ZIP(s), {total_csv} CSV(s)")
-                else:
-                    st.warning("Cache BLOPRUDENCIAL ainda não existe")
+        selected = runtime_caches[cache_selecionado]
+        if selected["exists"]:
+            st.info(f"Cache atual ({origins[selected['origin']]}): {selected['period_count'] or 'N/D'} períodos, "
+                    f"{selected['record_count']:,} registros")
         else:
-            info_selecionado = cache_manager.info(cache_selecionado)
-            if info_selecionado.get("existe"):
-                st.info(f"Cache atual: {info_selecionado.get('total_periodos', 0)} períodos, {info_selecionado.get('total_registros', 0):,} registros")
-            else:
-                st.warning(f"Cache '{cache_selecionado}' não existe ainda")
+            st.warning(f"Cache '{cache_selecionado}' indisponível. {selected['message']}")
+
+        # Os arquivos de extração no servidor são independentes do pacote disponível para leitura.
+        if is_spb_meios_pagamento and _official_read_snapshot is None:
+            paths_spb = cache_manager.get_cache(cache_selecionado).dataset_paths()
+            existentes_spb = sum(p.is_file() for p in paths_spb.values())
+            st.caption(f"Extração SPB no servidor: {existentes_spb}/{len(paths_spb)} arquivos.")
+        elif is_bloprudencial and _official_read_snapshot is None:
+            base_bloprud = cache_manager.base_dir / "data/cache/bcb_bloprudencial"
+            total_zips = len(list((base_bloprud / "zips").glob("*.zip")))
+            total_csv = len(list((base_bloprud / "csv").glob("*.csv")))
+            st.caption(f"Extração BLOPRUDENCIAL no servidor: {total_zips} ZIP(s), {total_csv} CSV(s).")
 
         # =============================================================
         # MODO DE ATUALIZAÇÃO
