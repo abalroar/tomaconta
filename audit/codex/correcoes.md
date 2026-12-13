@@ -38,6 +38,9 @@ Esses valores comparam os arquivos públicos de cada revisão. Peers e Snapshot 
 | Rejeita o parquet substituído mesmo quando gravado com a identificação da revisão atual e preserva recálculos válidos | `utils/ifdata_cache/base.py`, `utils/individual_release_cache.py`, `tests/test_individual_release_cache.py` | `test_runtime_substituido_com_baseline_atual_perde_precedencia`, `test_manifesto_substituido_preserva_runtime_atual` | `a43e628` |
 | Valida a assinatura na recuperação dos filtros individuais de Peers e Snapshot. Se o cadastro ou a cobertura continuarem inválidos, a consulta fica indisponível | `app1.py`, `tests/test_peers_individual_release_guard.py` | `test_filtros_nao_recuperam_release_substituida_se_cadastro_local_falhar` | `ecafc69` |
 | Alinha o manifesto local à publicação, incluindo os metadados dos seis caches | `data/cache/manifest.json`, `tests/test_ifdata_bundled_reconciliado.py` | `test_manifesto_publica_os_mesmos_parquets_e_metadados_da_revisao_embarcada` | `c4b04ca` |
+| Impede que a recuperação da DRE Individual aceite uma competência anterior ou arquivos com assinaturas divergentes | `app1.py`, `utils/ifdata_cache/relatorios_completos.py`, `utils/individual_release_cache.py`, `tests/test_dre_individual_periods.py` | `test_dre_recupera_apenas_a_competencia_e_assinatura_atual`, `test_dre_legada_bloqueia_dados_antigos_se_a_atualizacao_falhar` | `8f30758` |
+
+**DRE Individual.** O diagnóstico público mostrou a tag configurada `v2.0-cache` com março de 2026 e a cópia local com setembro. Preservamos a configuração do servidor e os arquivos daquela tag. Na recuperação, a DRE compara as competências dos dois manifestos. Para setembro, exige os arquivos da `v1.1-cache` com as assinaturas do manifesto atualizado. Se a cobertura continuar insuficiente, a consulta informa indisponibilidade.
 
 ## Para revisar antes do próximo comitê
 
