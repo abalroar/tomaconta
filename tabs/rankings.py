@@ -207,7 +207,7 @@ def render(api):
             METRIC_CUSTO_CREDITO: [METRIC_CUSTO_CREDITO],
             METRIC_CUSTO_CREDITO_RECEITA: [METRIC_CUSTO_CREDITO_RECEITA],
             METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA: [METRIC_ATIVOS_PROBLEMATICOS_CARTEIRA],
-            'Core Funding*': ['Core Funding*', 'Core Funding', 'Captações'],
+            'Core Funding*': ['Core Funding*', 'Core Funding'],
             'Patrimônio Líquido': ['Patrimônio Líquido'],
             'Índice de Capital Principal (CET1)': ['Índice de Capital Principal (CET1)', 'Índice de Capital Principal'],
             'Índice de Capital T1 (%)': ['Índice de Capital T1 (%)', 'Índice de Capital T1', 'Índice de Capital Nível I', 'Índice Capital Nível I', 'Índice de Capital Nivel I', 'Índice Capital T1'],
@@ -2148,7 +2148,7 @@ def render(api):
                     colunas_tabela = {
                         'Ativo Total': 'Ativo Total',
                         'Carteira de Crédito': next((c for c in ['Carteira de Crédito*', 'Carteira de Crédito Bruta', 'Carteira de Crédito'] if c in df.columns), None),
-                        'Core Funding': next((c for c in ['Core Funding*', 'Core Funding', 'Captações'] if c in df.columns), None),
+                        'Core Funding': next((c for c in ['Core Funding*', 'Core Funding'] if c in df.columns), None),
                         'Patrimônio Líquido': 'Patrimônio Líquido' if 'Patrimônio Líquido' in df.columns else None,
                         'CET1 (%)': next((c for c in ['Índice de Capital Principal (CET1)', 'Índice de Capital Principal'] if c in df.columns), None),
                         'Basileia (%)': next((c for c in ['Índice de Basileia Total (%)', 'Índice de Basileia', 'Índice de Basileia Total'] if c in df.columns), None),
@@ -2159,7 +2159,7 @@ def render(api):
                     colunas_tabela = {
                         'Ativo Total': 'Ativo Total',
                         'Carteira de Crédito': next((c for c in ['Carteira de Crédito*', 'Carteira de Crédito Bruta', 'Carteira de Crédito'] if c in df.columns), None),
-                        'Core Funding': next((c for c in ['Core Funding*', 'Core Funding', 'Captações'] if c in df.columns), None),
+                        'Core Funding': next((c for c in ['Core Funding*', 'Core Funding'] if c in df.columns), None),
                         'Patrimônio Líquido': 'Patrimônio Líquido' if 'Patrimônio Líquido' in df.columns else None,
                         'CET1 (%)': next((c for c in ['Índice de Capital Principal (CET1)', 'Índice de Capital Principal'] if c in df.columns), None),
                         'Basileia (%)': next((c for c in ['Índice de Basileia Total (%)', 'Índice de Basileia', 'Índice de Basileia Total'] if c in df.columns), None),

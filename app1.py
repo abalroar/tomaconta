@@ -13247,11 +13247,15 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Carteira de Crédito Bruta"] = serie_carteira
         df_out["Carteira de Crédito*"] = serie_carteira
 
-    serie_core = _coalesce_colunas([
-        "Core Funding*",
-        "Core Funding",
-        "Captações",
-    ])
+    serie_core = _coalesce_colunas(["Core Funding*", "Core Funding"])
+    if "Captações" in df_out:
+        # Em 2025+ a falta do componente (h) precisa continuar visível como N/D.
+        if serie_core is None:
+            serie_core = pd.Series(np.nan, index=df_out.index)
+        if "Período" in df_out:
+            anos = df_out["Período"].map(lambda p: _periodo_ano_int(p) if referencia(p) else None)
+            captacoes = pd.to_numeric(df_out["Captações"], errors="coerce")
+            serie_core = serie_core.combine_first(captacoes.where(anos.between(1900, 2024)))
     if serie_core is not None:
         df_out["Core Funding"] = serie_core
         df_out["Core Funding*"] = serie_core
