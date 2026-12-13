@@ -992,78 +992,79 @@ def render(api):
                 })
         return rows
 
-    buffer_excel = BytesIO()
-    with pd.ExcelWriter(buffer_excel, engine="xlsxwriter") as writer:
-        workbook = writer.book
-        worksheet = workbook.add_worksheet("DRE Individual")
-        writer.sheets["DRE Individual"] = worksheet
-        fmt_head_dark = workbook.add_format({"bold": True, "font_color": "white", "bg_color": "#111111", "align": "center", "valign": "vcenter", "border": 1})
-        fmt_head_mid = workbook.add_format({"bold": True, "font_color": "white", "bg_color": "#6E6E6E", "align": "center", "valign": "vcenter", "border": 1})
-        fmt_item = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1})
-        fmt_item_child = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1, "indent": 1})
-        fmt_num = workbook.add_format({"align": "right", "valign": "vcenter", "border": 1, "num_format": "#,##0"})
-        fmt_pct = workbook.add_format({"align": "right", "valign": "vcenter", "border": 1, "num_format": "0.00%"})
-        worksheet.merge_range(0, 0, 1, 0, "Item", fmt_head_dark)
-        for idx, periodo in enumerate(periodos_disponiveis):
-            col_idx = 1 + idx
-            worksheet.write(0, col_idx, periodo, fmt_head_dark)
-            worksheet.write(1, col_idx, "YTD", fmt_head_mid)
-        row_idx = 2
-        for entry in entradas_com_label:
-            label = entry["label"]
-            worksheet.write(row_idx, 0, entry.get("label_exib", label), fmt_item_child if entry.get("is_child") else fmt_item)
+    def _gerar_excel_dre_individual() -> bytes:
+        buffer_excel = BytesIO()
+        with pd.ExcelWriter(buffer_excel, engine="xlsxwriter") as writer:
+            workbook = writer.book
+            worksheet = workbook.add_worksheet("DRE Individual")
+            writer.sheets["DRE Individual"] = worksheet
+            fmt_head_dark = workbook.add_format({"bold": True, "font_color": "white", "bg_color": "#111111", "align": "center", "valign": "vcenter", "border": 1})
+            fmt_head_mid = workbook.add_format({"bold": True, "font_color": "white", "bg_color": "#6E6E6E", "align": "center", "valign": "vcenter", "border": 1})
+            fmt_item = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1})
+            fmt_item_child = workbook.add_format({"align": "left", "valign": "vcenter", "border": 1, "indent": 1})
+            fmt_num = workbook.add_format({"align": "right", "valign": "vcenter", "border": 1, "num_format": "#,##0"})
+            fmt_pct = workbook.add_format({"align": "right", "valign": "vcenter", "border": 1, "num_format": "0.00%"})
+            worksheet.merge_range(0, 0, 1, 0, "Item", fmt_head_dark)
             for idx, periodo in enumerate(periodos_disponiveis):
-                cell = df_filtrado[(df_filtrado["Label"] == label) & (df_filtrado["PeriodoExib"] == periodo)]
-                valor = pd.NA
-                yoy_val = pd.NA
-                if not cell.empty:
-                    valor = cell["ytd"].iloc[0]
-                    yoy_val = pd.to_numeric(cell["yoy"].iloc[0], errors="coerce")
-                formato = formato_por_label.get(label, "num")
-                base_fmt = fmt_pct if formato == "pct" else fmt_num
-                _write_excel_number_or_blank(worksheet, row_idx, 1 + idx, valor, base_fmt)
-            row_idx += 1
-        worksheet.set_column(0, 0, 52)
-        worksheet.set_column(1, len(periodos_disponiveis), 16)
-        worksheet.freeze_panes(2, 1)
-        ws_gloss = workbook.add_worksheet("Glossário COSIF")
-        writer.sheets["Glossário COSIF"] = ws_gloss
-        gloss_headers = ["Ordem", "Nível", "Linha DRE", "Referência IFData", "Contas COSIF", "Descrição COSIF", "Fórmula COSIF", "Título", "Função", "Base normativa", "Status Mapeamento"]
-        for col_idx, head in enumerate(gloss_headers):
-            ws_gloss.write(0, col_idx, head, fmt_head_dark)
-        gloss_rows = _montar_glossario_export_rows()
-        for row_idx_gl, row_data in enumerate(gloss_rows, start=1):
-            ws_gloss.write_number(row_idx_gl, 0, int(row_data["Ordem"]))
-            ws_gloss.write(row_idx_gl, 1, row_data["Nível"])
-            ws_gloss.write(row_idx_gl, 2, row_data["Linha DRE"])
-            ws_gloss.write(row_idx_gl, 3, row_data["Referência IFData"])
-            ws_gloss.write(row_idx_gl, 4, row_data["Contas COSIF"])
-            ws_gloss.write(row_idx_gl, 5, row_data["Descrição COSIF"])
-            ws_gloss.write(row_idx_gl, 6, row_data["Fórmula COSIF"])
-            ws_gloss.write(row_idx_gl, 7, row_data["Título"])
-            ws_gloss.write(row_idx_gl, 8, row_data["Função"])
-            ws_gloss.write(row_idx_gl, 9, row_data["Base normativa"])
-            ws_gloss.write(row_idx_gl, 10, row_data["Status Mapeamento"])
-        ws_gloss.set_column(0, 0, 8)
-        ws_gloss.set_column(1, 1, 18)
-        ws_gloss.set_column(2, 2, 50)
-        ws_gloss.set_column(3, 3, 50)
-        ws_gloss.set_column(4, 4, 45)
-        ws_gloss.set_column(5, 5, 90)
-        ws_gloss.set_column(6, 6, 55)
-        ws_gloss.set_column(7, 7, 45)
-        ws_gloss.set_column(8, 8, 80)
-        ws_gloss.set_column(9, 9, 22)
-        ws_gloss.set_column(10, 10, 22)
-        ws_gloss.freeze_panes(1, 0)
-        ws_gloss.autofilter(0, 0, max(1, len(gloss_rows)), len(gloss_headers) - 1)
-    buffer_excel.seek(0)
+                col_idx = 1 + idx
+                worksheet.write(0, col_idx, periodo, fmt_head_dark)
+                worksheet.write(1, col_idx, "YTD", fmt_head_mid)
+            row_idx = 2
+            for entry in entradas_com_label:
+                label = entry["label"]
+                worksheet.write(row_idx, 0, entry.get("label_exib", label), fmt_item_child if entry.get("is_child") else fmt_item)
+                for idx, periodo in enumerate(periodos_disponiveis):
+                    cell = df_filtrado[(df_filtrado["Label"] == label) & (df_filtrado["PeriodoExib"] == periodo)]
+                    valor = pd.NA
+                    yoy_val = pd.NA
+                    if not cell.empty:
+                        valor = cell["ytd"].iloc[0]
+                        yoy_val = pd.to_numeric(cell["yoy"].iloc[0], errors="coerce")
+                    formato = formato_por_label.get(label, "num")
+                    base_fmt = fmt_pct if formato == "pct" else fmt_num
+                    _write_excel_number_or_blank(worksheet, row_idx, 1 + idx, valor, base_fmt)
+                row_idx += 1
+            worksheet.set_column(0, 0, 52)
+            worksheet.set_column(1, len(periodos_disponiveis), 16)
+            worksheet.freeze_panes(2, 1)
+            ws_gloss = workbook.add_worksheet("Glossário COSIF")
+            writer.sheets["Glossário COSIF"] = ws_gloss
+            gloss_headers = ["Ordem", "Nível", "Linha DRE", "Referência IFData", "Contas COSIF", "Descrição COSIF", "Fórmula COSIF", "Título", "Função", "Base normativa", "Status Mapeamento"]
+            for col_idx, head in enumerate(gloss_headers):
+                ws_gloss.write(0, col_idx, head, fmt_head_dark)
+            gloss_rows = _montar_glossario_export_rows()
+            for row_idx_gl, row_data in enumerate(gloss_rows, start=1):
+                ws_gloss.write_number(row_idx_gl, 0, int(row_data["Ordem"]))
+                ws_gloss.write(row_idx_gl, 1, row_data["Nível"])
+                ws_gloss.write(row_idx_gl, 2, row_data["Linha DRE"])
+                ws_gloss.write(row_idx_gl, 3, row_data["Referência IFData"])
+                ws_gloss.write(row_idx_gl, 4, row_data["Contas COSIF"])
+                ws_gloss.write(row_idx_gl, 5, row_data["Descrição COSIF"])
+                ws_gloss.write(row_idx_gl, 6, row_data["Fórmula COSIF"])
+                ws_gloss.write(row_idx_gl, 7, row_data["Título"])
+                ws_gloss.write(row_idx_gl, 8, row_data["Função"])
+                ws_gloss.write(row_idx_gl, 9, row_data["Base normativa"])
+                ws_gloss.write(row_idx_gl, 10, row_data["Status Mapeamento"])
+            ws_gloss.set_column(0, 0, 8)
+            ws_gloss.set_column(1, 1, 18)
+            ws_gloss.set_column(2, 2, 50)
+            ws_gloss.set_column(3, 3, 50)
+            ws_gloss.set_column(4, 4, 45)
+            ws_gloss.set_column(5, 5, 90)
+            ws_gloss.set_column(6, 6, 55)
+            ws_gloss.set_column(7, 7, 45)
+            ws_gloss.set_column(8, 8, 80)
+            ws_gloss.set_column(9, 9, 22)
+            ws_gloss.set_column(10, 10, 22)
+            ws_gloss.freeze_panes(1, 0)
+            ws_gloss.autofilter(0, 0, max(1, len(gloss_rows)), len(gloss_headers) - 1)
+        return buffer_excel.getvalue()
+
     nome_arquivo = re.sub(r"[^A-Za-z0-9_\-]+", "_", nome_visao)[:80]
     periodos_nome_arquivo = re.sub(r"[^A-Za-z0-9_\-]+", "_", "_".join(periodos_disponiveis))[:80] or "periodos"
-    _bytes_dre_individual = buffer_excel.getvalue()
     _popover_exportar("dre_individual", [(
         "Excel, DRE e glossário",
-        lambda: _bytes_dre_individual,
+        _gerar_excel_dre_individual,
         f"DRE_Individual_{nome_arquivo}_{periodos_nome_arquivo}.xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )])
