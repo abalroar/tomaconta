@@ -293,7 +293,7 @@ def test_individual_release_confere_snapshot_sem_lock_escrita_ou_http(tmp_path, 
         S._READ_CONTEXT.reset(token)
 
 
-@pytest.mark.parametrize("operation", ["checkpoint", "financial_update", "legacy", "statement", "4010"])
+@pytest.mark.parametrize("operation", ["checkpoint", "financial_update", "relative_store", "legacy", "statement", "4010"])
 def test_update_entry_points_preserve_official_snapshot(tmp_path, monkeypatch, operation):
     import pandas as pd
     from utils.ifdata_cache import CacheManager, financial_analysis_update, update_service
@@ -302,18 +302,18 @@ def test_update_entry_points_preserve_official_snapshot(tmp_path, monkeypatch, o
     store = S.LocalRevisionStore(tmp_path / "official")
     revision = _stage(store, tmp_path, "first")
     store.activate(revision.revision_id, expected_parent=None)
-    monkeypatch.setenv("TOMACONTA_OFFICIAL_STORE_DIR", str(store.root))
+    root = tmp_path if operation == "relative_store" else tmp_path / "app"
+    monkeypatch.setenv("TOMACONTA_OFFICIAL_STORE_DIR", "official" if operation == "relative_store" else str(store.root))
     monkeypatch.setattr("requests.get", lambda *a, **kw: pytest.fail("HTTP em modo oficial"))
     token = S._READ_CONTEXT.set(None)
     try:
-        root = tmp_path / "app"
         snapshot = S.begin_official_read(root)
         manager = CacheManager(root)
         before = {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")}
         with pytest.raises(S.OfficialReadOnlyError):
             if operation == "checkpoint":
                 update_service.prepare_run(manager, "principal", ["202603"], "incremental", {})
-            elif operation == "financial_update":
+            elif operation in {"financial_update", "relative_store"}:
                 financial_analysis_update.update(snapshot.root, offline=True)
             elif operation == "legacy":
                 financial_analysis_update.promote_legacy(manager, None, [])
