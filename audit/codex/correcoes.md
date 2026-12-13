@@ -18,7 +18,26 @@ A revisão `7495a4c` preserva a divulgação de setembro que entrou na `main` pe
 
 **Diferenças em relação ao PR 415.** A publicação anterior já havia corrigido a escala de capital. Recuperamos mais 29 saldos históricos de PR e dez índices de Basileia mudaram na camada de telas críticas. Nas métricas derivadas prudenciais, mudaram 884 custos sobre carteira e 869 sobre receita, incluindo 16 recuperações de cada indicador. A mesma identificação por código recuperou 20 razões de PDD sobre intermediação e alterou 50 razões de despesa de captação, das quais 15 estavam indisponíveis.
 
-**FGC e distribuição.** O FGC passou a cobrir setembro com 35 instituições, das quais quatro têm estimativa positiva a alocar, 30 têm montante zero e uma está sem informação suficiente. O manifesto local identifica os seis pacotes da revisão `tomaconta-3t26-20261212-v3-auditoria` e passou nos quatro controles de alinhamento. A release separada `v1.1-cache` ficou inalterada. Cada pacote individual traz a assinatura exata da versão que substitui para impedir que o aplicativo reinstale aquela revisão. Publicações posteriores com outra assinatura continuam sujeitas à validação normal.
+**FGC e distribuição.** O FGC passou a cobrir setembro com 35 instituições, das quais quatro têm estimativa positiva a alocar, 30 têm montante zero e uma está sem informação suficiente. O manifesto local identifica os seis pacotes da revisão `tomaconta-3t26-20261212-v3-auditoria` e passou nos quatro controles de alinhamento.
+
+### Sincronização da v1.1-cache em 13/12/2026
+
+A [release pública](https://github.com/abalroar/tomaconta/releases/tag/v1.1-cache) passou da v2 à mesma revisão de auditoria do repositório. Os seis parquets, os seis metadados e o [manifesto](https://github.com/abalroar/tomaconta/releases/download/v1.1-cache/manifest.json) foram baixados novamente e conferidos por SHA-256. Os outros 68 arquivos mantiveram identificadores e assinaturas. O SHA-256 do manifesto publicado é `82147d278eda3ec449c808504dde3c2db0432c8d59dacaa0fad6a263038451a2`.
+
+| Instituição e perímetro | Campo no arquivo de setembro de 2026 | v2 | v3 |
+|---|---|---:|---:|
+| Banco do Brasil S.A. individual, código `00000000` | Lucro líquido acumulado no ano | R$ 1.209.329.621,14 | R$ 7.425.385.466,44 |
+| APEX Group DTVM prudencial | Lucro líquido acumulado no ano | R$ 15.047.036,63 | R$ 29.081.841,94 |
+| Original prudencial | Custo de crédito sobre carteira | +1,2605% | −1,2605% |
+| Banco Original S.A. individual | Custo de crédito sobre carteira | +1,4663% | −1,4663% |
+
+Esses valores comparam os arquivos públicos de cada revisão. Peers e Snapshot Individual já recalculavam o lucro acumulado do BB a partir dos semestres. A diferença nessa linha afeta a leitura direta do parquet antigo. No prudencial, Rankings e o Excel usam o custo corrigido do Original.
+
+| Correção | Arquivos | Teste | Commit |
+|---|---|---|---|
+| Rejeita o parquet substituído mesmo quando gravado com a identificação da revisão atual e preserva recálculos válidos | `utils/ifdata_cache/base.py`, `utils/individual_release_cache.py`, `tests/test_individual_release_cache.py` | `test_runtime_substituido_com_baseline_atual_perde_precedencia`, `test_manifesto_substituido_preserva_runtime_atual` | `a43e628` |
+| Valida a assinatura na recuperação dos filtros individuais de Peers e Snapshot. Se o cadastro ou a cobertura continuarem inválidos, a consulta fica indisponível | `app1.py`, `tests/test_peers_individual_release_guard.py` | `test_filtros_nao_recuperam_release_substituida_se_cadastro_local_falhar` | `ecafc69` |
+| Alinha o manifesto local à publicação, incluindo os metadados dos seis caches | `data/cache/manifest.json`, `tests/test_ifdata_bundled_reconciliado.py` | `test_manifesto_publica_os_mesmos_parquets_e_metadados_da_revisao_embarcada` | `c4b04ca` |
 
 ## Para revisar antes do próximo comitê
 
