@@ -155,6 +155,20 @@ def ensure_individual_release_cache(cache, info: Mapping, release_base_url: str,
     Falhas de rede, assinatura, leitura ou validação deixam a fonte anterior
     intacta e propagam erro; o consumidor deve bloquear esse recorte.
     """
+    if getattr(cache, "_official_snapshot", None) is not None:
+        from .ifdata_cache.official_store import OfficialStoreError
+
+        if not isinstance(info, Mapping):
+            raise ValueError("Manifesto do cache individual ausente.")
+        _, expected, _ = _release_descriptor(cache, info)
+        try:
+            current = Path(cache.read_data_file)
+        except (OfficialStoreError, OSError) as exc:
+            raise ValueError(f"{cache.config.nome}: arquivo oficial ausente ou inválido.") from exc
+        if _file_sha256(current) != expected:
+            raise ValueError(f"{cache.config.nome}: arquivo oficial ausente ou SHA-256 divergente.")
+        return current
+
     with mutation_lock(cache.base_dir, owner={"cache_type": cache.config.nome}):
         cache._recover_local_transaction()
         return _ensure_individual_release_cache_locked(cache, info, release_base_url, download_status=download_status)

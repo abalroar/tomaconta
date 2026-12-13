@@ -245,3 +245,49 @@ def test_env_is_opt_in_and_configured_empty_store_does_not_choose_legacy(tmp_pat
     assert S.store_from_env(tmp_path).root == tmp_path / "official"
     with pytest.raises(S.StoreNotInitialized):
         S.resolve_official_path(DATA, base_dir=tmp_path)
+
+
+def test_individual_release_confere_snapshot_sem_lock_escrita_ou_http(tmp_path, monkeypatch):
+    import pandas as pd
+    from utils.ifdata_cache.manager import CacheManager
+    from utils import individual_release_cache as releases
+
+    store = S.LocalRevisionStore(tmp_path / "official")
+    source = tmp_path / "source"
+    manager = CacheManager(source)
+    artifacts = {}
+    for name in ("principal_individual", "derived_metrics_individual"):
+        cache = manager.get_cache(name)
+        frame = pd.DataFrame({"Instituição": ["Banco A"], "Período": ["2/2026"], "Ativo Total": [10.],
+                              "Métrica": ["Desp Captação / Captação"], "Valor": [0.05], "Unidade": ["%"]})
+        assert cache.salvar_local(frame).sucesso
+        for path in (cache.arquivo_dados_runtime, cache.arquivo_metadata_runtime):
+            artifacts[path.relative_to(source).as_posix()] = path
+    revision = store.stage(artifacts)
+    store.activate(revision.revision_id, expected_parent=None)
+    monkeypatch.setenv("TOMACONTA_OFFICIAL_STORE_DIR", str(store.root))
+    monkeypatch.setattr(releases.requests, "get", lambda *a, **kw: pytest.fail("HTTP em modo oficial"))
+    token = S._READ_CONTEXT.set(None)
+    try:
+        root = tmp_path / "app"
+        snapshot = S.begin_official_read(root)
+        manager = CacheManager(root)
+        before = {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")}
+        for name in ("principal_individual", "derived_metrics_individual"):
+            cache = manager.get_cache(name)
+            logical = f"data/cache/{name}/dados.parquet"
+            info = {"sha256": snapshot.manifest["files"][logical]["sha256"]}
+            assert releases.ensure_individual_release_cache(cache, info, "https://invalid.local") == snapshot.root / logical
+            with pytest.raises(ValueError, match="SHA-256"):
+                releases.ensure_individual_release_cache(cache, {"sha256": "0" * 64}, "https://invalid.local")
+            with pytest.raises(ValueError, match="Manifesto"):
+                releases.ensure_individual_release_cache(cache, None, "https://invalid.local")
+        with pytest.raises(ValueError, match="oficial"):
+            releases.ensure_individual_release_cache(manager.get_cache("dre_individual"), info, "https://invalid.local")
+        for name, check in (("bloprudencial", releases.ensure_published_bloprudencial),
+                            ("balancete_individual", releases.ensure_published_individual_statements)):
+            assert not check(manager.get_cache(name), {**info, "max_period_ref": "202609"}, "https://invalid.local")
+        assert not list(snapshot.root.rglob(".update.lock"))
+        assert {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")} == before
+    finally:
+        S._READ_CONTEXT.reset(token)
