@@ -1,6 +1,6 @@
 {
   "run_id": "tomaconta-3t26-20261212-v3-auditoria",
-  "generated_at_utc": "2026-12-12T23:34:27.597296+00:00",
+  "generated_at_utc": "2026-12-13T20:40:37.722812+00:00",
   "release": {
     "repo": "abalroar/tomaconta",
     "tag": "v1.1-cache",
@@ -1423,7 +1423,7 @@
         "critical_screens"
       ],
       "source": "data/bundled",
-      "release_updated": false
+      "release_updated": true
     }
   },
   "published_assets": {
@@ -1685,41 +1685,87 @@
   "selected_caches": [
     "principal",
     "principal_individual",
-    "capital",
-    "ativo",
-    "passivo",
-    "dre",
-    "dre_individual",
-    "carteira_pf",
-    "carteira_pj",
-    "carteira_instrumentos",
-    "mercado_credito_sgs",
-    "mercado_imobiliario",
-    "scr_segmento",
-    "spb_meios_pagamento",
-    "taxas_juros_historico"
+    "capital"
   ],
   "published_caches": [
     "principal",
     "principal_individual",
     "capital",
-    "ativo",
-    "passivo",
-    "dre",
-    "dre_individual",
-    "carteira_pf",
-    "carteira_pj",
-    "carteira_instrumentos",
-    "mercado_credito_sgs",
-    "mercado_imobiliario",
     "derived_metrics",
     "derived_metrics_individual",
-    "critical_screens",
-    "scr_segmento",
-    "spb_meios_pagamento",
-    "taxas_juros_historico"
+    "critical_screens"
   ],
   "confirmed_source_assets": [
+    {
+      "cache": "ativo",
+      "asset": "ativo_dados.parquet",
+      "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3"
+    },
+    {
+      "cache": "ativo",
+      "asset": "ativo_metadata.json",
+      "sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c"
+    },
+    {
+      "cache": "passivo",
+      "asset": "passivo_dados.parquet",
+      "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03"
+    },
+    {
+      "cache": "passivo",
+      "asset": "passivo_metadata.json",
+      "sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3"
+    },
+    {
+      "cache": "dre",
+      "asset": "dre_dados.parquet",
+      "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47"
+    },
+    {
+      "cache": "dre",
+      "asset": "dre_metadata.json",
+      "sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448"
+    },
+    {
+      "cache": "dre_individual",
+      "asset": "dre_individual_dados.parquet",
+      "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088"
+    },
+    {
+      "cache": "dre_individual",
+      "asset": "dre_individual_metadata.json",
+      "sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726"
+    },
+    {
+      "cache": "carteira_pf",
+      "asset": "carteira_pf_dados.parquet",
+      "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c"
+    },
+    {
+      "cache": "carteira_pf",
+      "asset": "carteira_pf_metadata.json",
+      "sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf"
+    },
+    {
+      "cache": "carteira_pj",
+      "asset": "carteira_pj_dados.parquet",
+      "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211"
+    },
+    {
+      "cache": "carteira_pj",
+      "asset": "carteira_pj_metadata.json",
+      "sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34"
+    },
+    {
+      "cache": "carteira_instrumentos",
+      "asset": "carteira_instrumentos_dados.parquet",
+      "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02"
+    },
+    {
+      "cache": "carteira_instrumentos",
+      "asset": "carteira_instrumentos_metadata.json",
+      "sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66"
+    },
     {
       "cache": "bloprudencial",
       "asset": "bloprudencial_dados.parquet",
@@ -2188,274 +2234,252 @@
     {
       "name": "principal_dados.parquet",
       "sha256": "ce31c4ae7ef20313a2e04b80389d4b74e3407fbf3f131190931cd44bfc6b0672",
-      "size_bytes": 5477866,
-      "origin": "bundled"
+      "size_bytes": 5477866
     },
     {
       "name": "principal_metadata.json",
       "sha256": "1a63d77fe69a8311a962bfb442e3659ce43dfb8fc094642c9104af3aab12173d",
-      "size_bytes": 5204,
-      "origin": "bundled"
+      "size_bytes": 5204
     },
     {
       "name": "principal_individual_dados.parquet",
       "sha256": "825005eb0a3a17337ca557564affaec2312b850ce11156628125fa1832114d4a",
-      "size_bytes": 2261804,
-      "origin": "bundled"
+      "size_bytes": 2261804
     },
     {
       "name": "principal_individual_metadata.json",
       "sha256": "cf50682575d276c6c982a1ca086b0fa32b270e596eda1cf5e073c3065c426687",
-      "size_bytes": 4177,
-      "origin": "bundled"
+      "size_bytes": 4177
     },
     {
       "name": "capital_dados.parquet",
       "sha256": "bf0d38d42ed78ee1392faf49a61ab5a3f0dd5b880ea5b5ee43698bd377c42a0a",
-      "size_bytes": 4133050,
-      "origin": "bundled"
+      "size_bytes": 4133050
     },
     {
       "name": "capital_metadata.json",
       "sha256": "1a910836972057c598dfef3bd1aaf8e55d2336671bcad31e3b8415bcb5811981",
-      "size_bytes": 20008,
-      "origin": "bundled"
-    },
-    {
-      "name": "ativo_dados.parquet",
-      "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
-      "size_bytes": 5833947
-    },
-    {
-      "name": "ativo_metadata.json",
-      "sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c",
-      "size_bytes": 5605
-    },
-    {
-      "name": "passivo_dados.parquet",
-      "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03",
-      "size_bytes": 5286180
-    },
-    {
-      "name": "passivo_metadata.json",
-      "sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3",
-      "size_bytes": 5228
-    },
-    {
-      "name": "dre_dados.parquet",
-      "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
-      "size_bytes": 11793757
-    },
-    {
-      "name": "dre_metadata.json",
-      "sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
-      "size_bytes": 9064
-    },
-    {
-      "name": "dre_individual_dados.parquet",
-      "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
-      "size_bytes": 5851737
-    },
-    {
-      "name": "dre_individual_metadata.json",
-      "sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
-      "size_bytes": 8144
-    },
-    {
-      "name": "carteira_pf_dados.parquet",
-      "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c",
-      "size_bytes": 608734
-    },
-    {
-      "name": "carteira_pf_metadata.json",
-      "sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf",
-      "size_bytes": 6521
-    },
-    {
-      "name": "carteira_pj_dados.parquet",
-      "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211",
-      "size_bytes": 489532
-    },
-    {
-      "name": "carteira_pj_metadata.json",
-      "sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34",
-      "size_bytes": 6451
-    },
-    {
-      "name": "carteira_instrumentos_dados.parquet",
-      "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02",
-      "size_bytes": 617181
-    },
-    {
-      "name": "carteira_instrumentos_metadata.json",
-      "sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66",
-      "size_bytes": 3580
-    },
-    {
-      "name": "mercado_credito_sgs_dados.parquet",
-      "sha256": "9ecebcdf5262ad099f22ec29f74860f3964a4807489ca21fd3796f2ad17ad3cb",
-      "size_bytes": 353009
-    },
-    {
-      "name": "mercado_credito_sgs_metadata.json",
-      "sha256": "b96e73d7535508ebf1dba0d1167141834f13fb4569395638bd894fcb060bfa45",
-      "size_bytes": 25905
-    },
-    {
-      "name": "mercado_imobiliario_dados.parquet",
-      "sha256": "136ef883582bee9e4d9f8c23ba91ce093f8942eb25cba0b46752eeaf3556df91",
-      "size_bytes": 2550422
-    },
-    {
-      "name": "mercado_imobiliario_metadata.json",
-      "sha256": "d4c891a468b24e8049aeb24257044fac1983fb404f21b1894c20122ac982d1f9",
-      "size_bytes": 75604
+      "size_bytes": 20008
     },
     {
       "name": "derived_metrics_dados.parquet",
       "sha256": "040c0b92036dd113f1331eb8254d02677f4e46398f54bed043b68ea86b08a1ea",
-      "size_bytes": 411330,
-      "origin": "bundled"
+      "size_bytes": 411330
     },
     {
       "name": "derived_metrics_metadata.json",
       "sha256": "2e2b0000af371665c44e320c173bd289bbf1ea5bb2a5eb85ca49eb9b60cfa4d8",
-      "size_bytes": 2856,
-      "origin": "bundled"
+      "size_bytes": 2856
     },
     {
       "name": "derived_metrics_individual_dados.parquet",
       "sha256": "7eec3537fd0f75196739a4950010093d238258daca6ccc1790eadfc6feed0314",
-      "size_bytes": 490764,
-      "origin": "bundled"
+      "size_bytes": 490764
     },
     {
       "name": "derived_metrics_individual_metadata.json",
       "sha256": "6da6e44fbabc9cc9d871f904e5a0fb4ea29dfba74ccba57d952da51e3562e63a",
-      "size_bytes": 2058,
-      "origin": "bundled"
+      "size_bytes": 2058
     },
     {
       "name": "critical_screens_dados.parquet",
       "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3",
-      "size_bytes": 18262501,
-      "origin": "bundled"
+      "size_bytes": 18262501
     },
     {
       "name": "critical_screens_metadata.json",
       "sha256": "6516a08aeba1d612ebbb2beac912a3900d26e172512dfbd89ea02c7579868655",
-      "size_bytes": 1188864,
-      "origin": "bundled"
-    },
-    {
-      "name": "scr_segmento_dados.parquet",
-      "sha256": "a9ed241f077475136b2214e6785fd0cb0bc0c6a1ed7bf5cfe8ae2ede43bc6ab1",
-      "size_bytes": 1155986
-    },
-    {
-      "name": "scr_segmento_metadata.json",
-      "sha256": "d3113ae18c3199d26977a4a598a070dcc472e4df883d46b31f2668405d6c9cc1",
-      "size_bytes": 3006
-    },
-    {
-      "name": "spb_meios_pagamento_dados.parquet",
-      "sha256": "e1672f24d078c5358b54716a2f96131151bdc6ff4f9f5ed3123a550697450c7e",
-      "size_bytes": 27166
-    },
-    {
-      "name": "spb_meios_pagamento_metadata.json",
-      "sha256": "1325e9af553928b777d3ad769b3050cb54487b795ff2b49f600092e581db3077",
-      "size_bytes": 6258
-    },
-    {
-      "name": "spb_meios_pagamento_nucleo_mensal.parquet",
-      "sha256": "b6210e344c97891e8f9c722bd62efeae1ab309e63e07d487a32bad344a312fec",
-      "size_bytes": 29271
-    },
-    {
-      "name": "spb_meios_pagamento_cartoes.parquet",
-      "sha256": "02a325f35ab595a5d3bda8de23e109f2ea6d56010d2e4bcc78ee9325a29cf5f6",
-      "size_bytes": 271752
-    },
-    {
-      "name": "spb_meios_pagamento_intercambio.parquet",
-      "sha256": "4b6b40d237210227ffbe07adaccf1bcfae6f21ba324e6259e7cff6efaad2e9bb",
-      "size_bytes": 10411493
-    },
-    {
-      "name": "spb_meios_pagamento_desconto.parquet",
-      "sha256": "89bd9394c3655d138d357b063d427ceb4cf1a4f2e3b6a3b726075ab8a9e1440e",
-      "size_bytes": 313544
-    },
-    {
-      "name": "spb_meios_pagamento_portador.parquet",
-      "sha256": "7f7a0e066e47b61b40c36dcc3338730f8b9b79293d105b71a7de80859cb925a4",
-      "size_bytes": 191414
-    },
-    {
-      "name": "spb_meios_pagamento_atm.parquet",
-      "sha256": "7cdaf8285c3accbe036e72be6bf635455ba466028c9e0da24789bec9f917c166",
-      "size_bytes": 164771
-    },
-    {
-      "name": "spb_meios_pagamento_terminais.parquet",
-      "sha256": "5890075ea0ec178aa42882a4737c0d203cb2e156c9fe9ac5a424aafcad28e385",
-      "size_bytes": 55055
-    },
-    {
-      "name": "spb_meios_pagamento_estabelecimentos_credenciados.parquet",
-      "sha256": "82bbc34c88f549c1baef9a3332f50568932afd24d3d85e23d99466bbebde20ce",
-      "size_bytes": 24311
-    },
-    {
-      "name": "spb_meios_pagamento_infra_estabelecimentos.parquet",
-      "sha256": "68fad75f225adaf0bb647f79ee1962b2b4c1a2883f113a01f01b2c1cee8151dc",
-      "size_bytes": 46227
-    },
-    {
-      "name": "spb_meios_pagamento_canais_servicos.parquet",
-      "sha256": "84d2c2e73ea62ebe51b185962132726c29b2fad564af7bd978cb79e542ef8050",
-      "size_bytes": 18448
-    },
-    {
-      "name": "spb_meios_pagamento_canais_transacoes.parquet",
-      "sha256": "6752151c90495aa2f59448902dd261a0f1314e83a6efbed6c1dd017d2d4bdb8a",
-      "size_bytes": 100583
-    },
-    {
-      "name": "spb_meios_pagamento_manifest.json",
-      "sha256": "5740998dc57a51ce70ff1a800cb6bb72dde39eb0c79273155c321e47076a7489",
-      "size_bytes": 397
-    },
-    {
-      "name": "taxas_juros_historico_dados.parquet",
-      "sha256": "b527a136e4b248246e27510ee0d112353b61138a2f94a94b68fe40b535ed7cb5",
-      "size_bytes": 18757880
-    },
-    {
-      "name": "taxas_juros_historico_metadata.json",
-      "sha256": "e218186b713a3d847d3f4fca7c56bfe676bf40fa11517906100dc684de2bb3d9",
-      "size_bytes": 68120
-    },
-    {
-      "name": "taxas_juros_historico_dim_parametros.parquet",
-      "sha256": "70ee6dbbaac7041a12d7acfeb3bd841e6e573d6f3daa3d8a882683edc8642c3b",
-      "size_bytes": 4342
-    },
-    {
-      "name": "taxas_juros_historico_dim_datas.parquet",
-      "sha256": "ea2a071468daf33ab52c94f5be9eb7841ac5a9e4572e3f90b79aeace50cf21cd",
-      "size_bytes": 69395
-    },
-    {
-      "name": "taxas_juros_historico_dim_instituicoes.parquet",
-      "sha256": "a01dda78400ae0ac83911561aa8d6fcbddf0d870e34070f27f0b867b81f6a631",
-      "size_bytes": 21494
-    },
-    {
-      "name": "taxas_juros_historico_manifest.json",
-      "sha256": "72387f016c4a05319dd82d1faee194c697385563e4d5ba9245653c801255acaf",
-      "size_bytes": 522
+      "size_bytes": 1188864
     }
-  ]
+  ],
+  "publication_validation": {
+    "base_dir": ".",
+    "caches": [
+      "principal",
+      "principal_individual",
+      "capital",
+      "ativo",
+      "passivo",
+      "dre",
+      "dre_individual",
+      "carteira_pf",
+      "carteira_pj",
+      "carteira_instrumentos",
+      "bloprudencial",
+      "derived_metrics",
+      "derived_metrics_individual",
+      "critical_screens"
+    ],
+    "assets": [
+      {
+        "name": "principal_dados.parquet",
+        "path": "data/bundled/principal/dados.parquet",
+        "sha256": "ce31c4ae7ef20313a2e04b80389d4b74e3407fbf3f131190931cd44bfc6b0672",
+        "size_bytes": 5477866
+      },
+      {
+        "name": "principal_metadata.json",
+        "path": "data/bundled/principal/metadata.json",
+        "sha256": "1a63d77fe69a8311a962bfb442e3659ce43dfb8fc094642c9104af3aab12173d",
+        "size_bytes": 5204
+      },
+      {
+        "name": "principal_individual_dados.parquet",
+        "path": "data/bundled/principal_individual/dados.parquet",
+        "sha256": "825005eb0a3a17337ca557564affaec2312b850ce11156628125fa1832114d4a",
+        "size_bytes": 2261804
+      },
+      {
+        "name": "principal_individual_metadata.json",
+        "path": "data/bundled/principal_individual/metadata.json",
+        "sha256": "cf50682575d276c6c982a1ca086b0fa32b270e596eda1cf5e073c3065c426687",
+        "size_bytes": 4177
+      },
+      {
+        "name": "capital_dados.parquet",
+        "path": "data/bundled/capital/dados.parquet",
+        "sha256": "bf0d38d42ed78ee1392faf49a61ab5a3f0dd5b880ea5b5ee43698bd377c42a0a",
+        "size_bytes": 4133050
+      },
+      {
+        "name": "capital_metadata.json",
+        "path": "data/bundled/capital/metadata.json",
+        "sha256": "1a910836972057c598dfef3bd1aaf8e55d2336671bcad31e3b8415bcb5811981",
+        "size_bytes": 20008
+      },
+      {
+        "name": "ativo_dados.parquet",
+        "path": "data/bundled/ativo/dados.parquet",
+        "sha256": "6f7badc47b29c6b0debb76ba1f2a80e883a3013927e70ddb9cfb6c86ccab24e3",
+        "size_bytes": 5833947
+      },
+      {
+        "name": "ativo_metadata.json",
+        "path": "data/bundled/ativo/metadata.json",
+        "sha256": "088347afef67ae17214666179ae00dc63c9b907380cc43c50f46320bf11c428c",
+        "size_bytes": 5605
+      },
+      {
+        "name": "passivo_dados.parquet",
+        "path": "data/bundled/passivo/dados.parquet",
+        "sha256": "954f49ae7596de6afbf00afe176b025879e561e082de44cbd688f48a40198c03",
+        "size_bytes": 5286180
+      },
+      {
+        "name": "passivo_metadata.json",
+        "path": "data/bundled/passivo/metadata.json",
+        "sha256": "ee62ae83056f752cdb7cefc9b7de6585b9056a53d5545d216fb8cb46078cacd3",
+        "size_bytes": 5228
+      },
+      {
+        "name": "dre_dados.parquet",
+        "path": "data/bundled/dre/dados.parquet",
+        "sha256": "58ae416ad3eb3c70988eba59174c1eaceab577a8f4aaf40010b6a8cbe029bc47",
+        "size_bytes": 11793757
+      },
+      {
+        "name": "dre_metadata.json",
+        "path": "data/bundled/dre/metadata.json",
+        "sha256": "98e84b8adf70df365d2a017e031d5d55e7b7fdc03f08d86a989a3081d86cd448",
+        "size_bytes": 9064
+      },
+      {
+        "name": "dre_individual_dados.parquet",
+        "path": "data/bundled/dre_individual/dados.parquet",
+        "sha256": "3f008f4091a3bfb303f97efb3e3438fe1c529b31e91b11d0b0fcce51c8951088",
+        "size_bytes": 5851737
+      },
+      {
+        "name": "dre_individual_metadata.json",
+        "path": "data/bundled/dre_individual/metadata.json",
+        "sha256": "5a88d9b9bc07cae2747c91d1301168eefe7c7073d943c37fb7f439f602988726",
+        "size_bytes": 8144
+      },
+      {
+        "name": "carteira_pf_dados.parquet",
+        "path": "data/bundled/carteira_pf/dados.parquet",
+        "sha256": "f74e7a50ea6b08e34f8db998e88952ab76be9a5bc57b7d76a883fc3ad4fa978c",
+        "size_bytes": 608734
+      },
+      {
+        "name": "carteira_pf_metadata.json",
+        "path": "data/bundled/carteira_pf/metadata.json",
+        "sha256": "cc3741d6c67625ed1fd6fd28c417008c31a7033104977cd3bd0152d0967ee0bf",
+        "size_bytes": 6521
+      },
+      {
+        "name": "carteira_pj_dados.parquet",
+        "path": "data/bundled/carteira_pj/dados.parquet",
+        "sha256": "fe728f122a1536e72e84fb959d62fd0cb368074cff6764e21245a3556b2c5211",
+        "size_bytes": 489532
+      },
+      {
+        "name": "carteira_pj_metadata.json",
+        "path": "data/bundled/carteira_pj/metadata.json",
+        "sha256": "caa3883371a74c456a6b589f39fa8ee6959b404e3c5745f2e99e18d2f2daab34",
+        "size_bytes": 6451
+      },
+      {
+        "name": "carteira_instrumentos_dados.parquet",
+        "path": "data/bundled/carteira_instrumentos/dados.parquet",
+        "sha256": "17f17794e827152560f5c0618b46846065e328b4a2a033c0033de537a2ff1f02",
+        "size_bytes": 617181
+      },
+      {
+        "name": "carteira_instrumentos_metadata.json",
+        "path": "data/bundled/carteira_instrumentos/metadata.json",
+        "sha256": "f0ab669d24388d246f83db68409efd0f0180aa3215eecc4852c7c5c3b63b6e66",
+        "size_bytes": 3580
+      },
+      {
+        "name": "bloprudencial_dados.parquet",
+        "path": "data/bundled/bloprudencial/dados.parquet",
+        "sha256": "f6fca119736530a92df472b6af7e28ed732ee44f59eba6ba6de411e9a9b18655",
+        "size_bytes": 11672638
+      },
+      {
+        "name": "bloprudencial_metadata.json",
+        "path": "data/bundled/bloprudencial/metadata.json",
+        "sha256": "12a14c70782ca8d0ab1460a243f3598d023d4380a789c5c582fbfed9b5421ef2",
+        "size_bytes": 18186
+      },
+      {
+        "name": "derived_metrics_dados.parquet",
+        "path": "data/bundled/derived_metrics/dados.parquet",
+        "sha256": "040c0b92036dd113f1331eb8254d02677f4e46398f54bed043b68ea86b08a1ea",
+        "size_bytes": 411330
+      },
+      {
+        "name": "derived_metrics_metadata.json",
+        "path": "data/bundled/derived_metrics/metadata.json",
+        "sha256": "2e2b0000af371665c44e320c173bd289bbf1ea5bb2a5eb85ca49eb9b60cfa4d8",
+        "size_bytes": 2856
+      },
+      {
+        "name": "derived_metrics_individual_dados.parquet",
+        "path": "data/bundled/derived_metrics_individual/dados.parquet",
+        "sha256": "7eec3537fd0f75196739a4950010093d238258daca6ccc1790eadfc6feed0314",
+        "size_bytes": 490764
+      },
+      {
+        "name": "derived_metrics_individual_metadata.json",
+        "path": "data/bundled/derived_metrics_individual/metadata.json",
+        "sha256": "6da6e44fbabc9cc9d871f904e5a0fb4ea29dfba74ccba57d952da51e3562e63a",
+        "size_bytes": 2058
+      },
+      {
+        "name": "critical_screens_dados.parquet",
+        "path": "data/bundled/critical_screens/dados.parquet",
+        "sha256": "d922eed3bf506b7fc33f55b1bd6f218d6fa6a99f5a67a923adc5cb1f067780b3",
+        "size_bytes": 18262501
+      },
+      {
+        "name": "critical_screens_metadata.json",
+        "path": "data/bundled/critical_screens/metadata.json",
+        "sha256": "6516a08aeba1d612ebbb2beac912a3900d26e172512dfbd89ea02c7579868655",
+        "size_bytes": 1188864
+      }
+    ],
+    "previous_manifest_sha256": "6eac725082c8c16e42a261beabad8e6dbec3e2704166043c2ebf826b069a591d"
+  }
 }

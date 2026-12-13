@@ -95,6 +95,25 @@ def test_digest_do_pacote_identifica_o_parquet_consumido(nome):
         assert hashlib.file_digest(arquivo, "sha256").hexdigest() == metadados["sha256"]
 
 
+def test_manifesto_publica_os_mesmos_parquets_e_metadados_da_revisao_embarcada():
+    manifesto = json.loads((BUNDLED.parent / "cache" / "manifest.json").read_bytes())
+    revisao = manifesto["supplemental"]["bundled_corrections"]
+    assert revisao["release_updated"] is True
+    enviados = {item["name"]: item["sha256"] for item in manifesto["publication_assets"]}
+    for nome in revisao["caches"]:
+        info = manifesto["caches"][nome]
+        # Publicações incrementais posteriores podem substituir parte do lote.
+        if info.get("publication_id") != revisao["publication_id"]:
+            continue
+        for arquivo, chave in (("dados.parquet", "sha256"), ("metadata.json", "metadata_sha256")):
+            asset = f"{nome}_{arquivo}"
+            with (BUNDLED / nome / arquivo).open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            assert digest == info[chave] == manifesto["published_assets"][asset]["sha256"]
+            if manifesto["publication_id"] == revisao["publication_id"]:
+                assert enviados[asset] == digest
+
+
 def test_pr_do_relatorio_5_independe_do_relatorio_1_na_mesma_competencia():
     # O Total e o RWA do Rel. 5 de mar/26 são da mesma edição da conta 79649.
     # O Resumo segue com seus valores próprios.

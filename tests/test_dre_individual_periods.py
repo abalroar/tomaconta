@@ -1,9 +1,61 @@
+from hashlib import sha256
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pandas as pd
+import pytest
 
 import app1
 from tabs.dre_ifdata_schema import _bar_from_canonicals, _waterfall_figure
+from utils.ifdata_cache.manager import CacheManager
+
+
+@pytest.mark.parametrize("nome", ["dre_individual", "principal_individual"])
+@pytest.mark.parametrize("resposta", ["correta", "substituida", "antiga"])
+def test_dre_recupera_apenas_a_competencia_e_assinatura_atual(tmp_path, monkeypatch, nome, resposta):
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache(nome)
+    marco = pd.DataFrame({"Período": ["1/2026"], "Instituição": ["BANCO A S.A."], "Valor": [1.]})
+    setembro = marco.assign(Período="3/2026", Valor=2.)
+    assert cache.salvar_local(marco).sucesso
+    original = cache.arquivo_dados_runtime.read_bytes()
+    correto = setembro.to_parquet(index=False, compression="gzip")
+    antigo = "https://github.com/abalroar/tomaconta/releases/download/v2.0-cache"
+    atual = "https://github.com/abalroar/tomaconta/releases/download/v1.1-cache"
+
+    def manifesto(url, periodo, raw):
+        return {"release": {"release_base_url": url}, "caches": {
+            nome: {"cache": nome, "max_period": periodo, "sha256": sha256(raw).hexdigest()},
+        }}
+
+    manifestos = [manifesto(antigo, "1/2026", original), manifesto(atual, "3/2026", correto)]
+    raw = {"correta": correto, "substituida": setembro.assign(Valor=1.).to_parquet(index=False),
+           "antiga": original}[resposta]
+    get = Mock(return_value=Mock(status_code=200, content=raw))
+    monkeypatch.setattr(app1.requests, "get", get)
+    legado = Mock(return_value=cache.carregar_local())
+    monkeypatch.setattr(manager, "carregar", legado)
+
+    result, status = app1._carregar_cache_com_freshness(manager, nome, manifestos)
+
+    if resposta == "correta":
+        assert result.sucesso and not status["stale"]
+        pd.testing.assert_frame_equal(result.dados, setembro)
+        assert cache.coherent_read_paths()[0].read_bytes() == correto
+    else:
+        assert not result.sucesso and result.dados is None
+        assert cache.arquivo_dados_runtime.read_bytes() == original
+    legado.assert_not_called()
+    get.assert_called_once()
+    assert get.call_args.args[0].startswith(f"{atual}/{nome}_dados.parquet?")
+
+
+def test_dre_legada_bloqueia_dados_antigos_se_a_atualizacao_falhar():
+    antigo = SimpleNamespace(sucesso=True, dados=pd.DataFrame({"Período": ["1/2026"]}), fonte="cache_local")
+    manager = SimpleNamespace(carregar=Mock(return_value=antigo))
+    manifesto = {"caches": {"dre_individual": {"max_period": "3/2026"}}}
+    result, status = app1._carregar_cache_com_freshness(manager, "dre_individual", manifesto)
+    assert status["stale"] and not result.sucesso and result.dados is None
 
 
 def test_dre_individual_period_catalog_defaults_to_dec_previous_and_mar_latest():

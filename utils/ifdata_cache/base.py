@@ -314,18 +314,7 @@ class BaseCache(ABC):
         runtime_metadata = paths[self.arquivo_metadata_runtime.name]
         bundled = self.bundled_dir / self.config.arquivo_dados
         bundled_metadata = self.bundled_dir / self.config.arquivo_metadata
-        publication = self._publication_metadata()
-        prefer_bundle = False
-        if publication:
-            try:
-                metadata = json.loads(runtime_metadata.read_text(encoding="utf-8"))
-                current = publication["publication_id"] in (
-                    metadata.get("publication_id"), metadata.get("baseline_publication_id"),
-                ) and set(metadata.get("periodos", [])).issuperset(publication.get("periodos", []))
-                prefer_bundle = not (runtime.exists() and current)
-            except (OSError, ValueError):
-                prefer_bundle = True
-        if prefer_bundle or (not runtime.exists() and bundled.exists()):
+        if self._prefer_publication_bundle(runtime, runtime_metadata) or (not runtime.exists() and bundled.exists()):
             return bundled, bundled_metadata, runtime_pickle
         if runtime.exists():
             return runtime, runtime_metadata, runtime_pickle
@@ -587,16 +576,26 @@ class BaseCache(ABC):
         except (OSError, ValueError):
             return {}
 
-    def _prefer_publication_bundle(self) -> bool:
+    def _prefer_publication_bundle(
+        self, data_path: Optional[Path] = None, metadata_path: Optional[Path] = None,
+    ) -> bool:
+        """Mesma precedência para o runtime ativo e o snapshot de uma transação."""
         bundled = self._publication_metadata()
         if not bundled:
             return False
         try:
-            runtime = json.loads(self.arquivo_metadata_runtime.read_text())
+            runtime = json.loads((metadata_path or self.arquivo_metadata_runtime).read_text(encoding="utf-8"))
+            # Uma versão antiga pôde ser salva com a baseline da própria correção.
+            replaced = bundled.get("supersedes_sha256")
+            if replaced and replaced in (
+                runtime.get("sha256"), (runtime.get("integridade") or {}).get("sha256"),
+                (runtime.get("extra") or {}).get("release_asset_sha256"),
+            ):
+                return True
             current = bundled["publication_id"] in (
                 runtime.get("publication_id"), runtime.get("baseline_publication_id"),
             ) and set(runtime.get("periodos", [])).issuperset(bundled.get("periodos", []))
-            return not (self.arquivo_dados_runtime.exists() and current)
+            return not ((data_path or self.arquivo_dados_runtime).exists() and current)
         except (OSError, ValueError):
             return True
 

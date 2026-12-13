@@ -221,10 +221,10 @@ def test_missing_hash_or_wrong_cache_identity_blocks_before_network(cache, monke
     assert_unchanged(cache, original)
 
 
-def test_revisao_embutida_substitui_so_a_assinatura_anterior(cache, monkeypatch):
+@pytest.fixture
+def revisao_individual(cache):
     anterior = released_bytes(frame_for(cache, 1.0))
     revisao = released_bytes(frame_for(cache, 2.0))
-    futura = released_bytes(frame_for(cache, 3.0))
     cache.bundled_dir.mkdir(parents=True, exist_ok=True)
     arquivo = cache.bundled_dir / cache.config.arquivo_dados
     arquivo.write_bytes(revisao)
@@ -233,6 +233,13 @@ def test_revisao_embutida_substitui_so_a_assinatura_anterior(cache, monkeypatch)
         "supersedes_sha256": sha256(anterior).hexdigest(),
         "sha256": sha256(revisao).hexdigest(),
     }))
+    return anterior, arquivo
+
+
+def test_revisao_embutida_substitui_so_a_assinatura_anterior(cache, revisao_individual, monkeypatch):
+    anterior, arquivo = revisao_individual
+    revisao = arquivo.read_bytes()
+    futura = released_bytes(frame_for(cache, 3.0))
     get = mocked_download(monkeypatch, anterior)
     assert ensure_individual_release_cache(cache, manifest(cache, anterior), RELEASE) == arquivo
     get.assert_not_called()
@@ -246,3 +253,41 @@ def test_revisao_embutida_substitui_so_a_assinatura_anterior(cache, monkeypatch)
     get = mocked_download(monkeypatch, futura)
     assert ensure_individual_release_cache(cache, manifest(cache, futura), RELEASE).read_bytes() == futura
     get.assert_called_once()
+    # Um manifesto antigo não pode desfazer a revisão seguinte já verificada.
+    assert ensure_individual_release_cache(cache, manifest(cache, anterior), RELEASE).read_bytes() == futura
+    get.assert_called_once()
+
+
+@pytest.mark.parametrize("origem", ["copia", "recalculo"])
+def test_manifesto_substituido_preserva_runtime_atual(cache, revisao_individual, monkeypatch, origem):
+    anterior, arquivo = revisao_individual
+    if origem == "copia":
+        assert cache.salvar_arquivo_local(arquivo, cache._publication_metadata()).sucesso
+    else:
+        fonte = "ifdata_web" if cache.config.nome == "principal_individual" else "derivado"
+        assert cache.salvar_local(frame_for(cache, 2.5), fonte=fonte).sucesso
+    assert cache.read_data_file == cache.arquivo_dados_runtime
+    original = cache.arquivo_dados_runtime.read_bytes(), cache.arquivo_metadata_runtime.read_bytes()
+    get = mocked_download(monkeypatch, anterior)
+    assert ensure_individual_release_cache(cache, manifest(cache, anterior), RELEASE) == cache.arquivo_dados_runtime
+    get.assert_not_called()
+    assert_unchanged(cache, original)
+
+
+def test_runtime_substituido_com_baseline_atual_perde_precedencia(cache, revisao_individual, monkeypatch):
+    anterior, arquivo = revisao_individual
+    antigo = arquivo.parent / "anterior.parquet"
+    antigo.write_bytes(anterior)
+    assert cache.salvar_arquivo_local(antigo, {
+        "publication_id": "anterior", "baseline_publication_id": "auditoria",
+        "periodos": ["2/2026"], "sha256": sha256(anterior).hexdigest(),
+    }).sucesso
+    get = mocked_download(monkeypatch, anterior)
+    assert cache.read_data_file == arquivo
+    assert cache._read_paths({p.name: p for p in cache._runtime_paths()})[:2] == (
+        arquivo, arquivo.parent / cache.config.arquivo_metadata,
+    )
+    for raw in (anterior, arquivo.read_bytes()):
+        assert ensure_individual_release_cache(cache, manifest(cache, raw), RELEASE) == arquivo
+        pd.testing.assert_frame_equal(cache.carregar_local().dados, frame_for(cache, 2.0))
+    get.assert_not_called()

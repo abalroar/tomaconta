@@ -3391,22 +3391,19 @@ def _manifest_release_base_url_cache(manifest: dict | None) -> str:
     return str(release_info.get("release_base_url") or "").strip().rstrip("/")
 
 
-def _release_base_candidates_cache(manifest: dict | Sequence[dict] | None, cache_name: str) -> list[str]:
-    candidates = []
+def _release_base_candidates_cache(
+    manifest: dict | Sequence[dict] | None, cache_name: str,
+) -> list[tuple[str, dict]]:
+    """Limita a recuperação à competência mais recente, com a assinatura da própria fonte."""
+    latest = _periodo_maximo_manifest_cache(manifest, cache_name)
+    candidates = {}
     for item in _manifest_items_cache(manifest):
         base_url = _manifest_release_base_url_cache(item)
         ref = _periodo_maximo_manifest_cache(item, cache_name)
-        if base_url and ref:
-            candidates.append((ref, base_url))
-    candidates.sort(key=lambda pair: _periodo_sort_key_cache(pair[0]), reverse=True)
-    ordered = []
-    seen = set()
-    for _, base_url in candidates:
-        if base_url in seen:
-            continue
-        seen.add(base_url)
-        ordered.append(base_url)
-    return ordered
+        if base_url and ref and ref == latest:
+            entry = _manifest_cache_entry_cache(item, cache_name)
+            candidates.setdefault((base_url, str(entry.get("sha256") or "")), entry)
+    return [(url, entry) for (url, _), entry in candidates.items()]
 
 
 def _baixar_cache_release_base_cache(
@@ -3522,13 +3519,42 @@ def _cache_period_status_from_result(cache_name: str, result, manifest: dict | N
     }
 
 
-def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | None):
+def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Sequence[dict] | None):
     from utils.ifdata_cache.official_store import get_official_read_snapshot
     if get_official_read_snapshot() is not None:
         result = manager.carregar(cache_name)
         status = _cache_period_status_from_result(cache_name, result, _manifest_official_cache())
         status.update(remote_forced=False, fallback_release_base="", official_revision_id=get_official_read_snapshot().revision_id)
         return result, status
+    candidates = _release_base_candidates_cache(manifest, cache_name)
+    signed = [(url, info) for url, info in candidates if info.get("sha256")]
+    # O carregador genérico pode baixar a tag configurada antes de comparar
+    # os manifestos. A DRE e o Resumo individuais devem usar a mesma referência.
+    if signed and cache_name in {"dre_individual", "principal_individual"}:
+        from utils.individual_release_cache import ensure_individual_release_cache
+
+        cache = manager.get_cache(cache_name)
+        result = cache.carregar_local()
+        status = _cache_period_status_from_result(cache_name, result, manifest)
+        status.update(remote_forced=False, fallback_release_base="")
+        if result.sucesso and not status["stale"]:
+            return result, status
+        error = "cobertura insuficiente"
+        for url, info in signed:
+            status.update(remote_forced=True, fallback_release_base=url)
+            try:
+                ensure_individual_release_cache(cache, info, url)
+            except (ValueError, OSError) as exc:
+                error = str(exc)
+                continue
+            result = cache.carregar_local()
+            status = _cache_period_status_from_result(cache_name, result, manifest)
+            status.update(remote_forced=True, fallback_release_base=url)
+            if result.sucesso and not status["stale"]:
+                return result, status
+        return CacheResult(False, f"{cache_name}: revisão atual indisponível ({error})"), status
+
+    # Compatibilidade com manifestos anteriores à publicação dos hashes.
     result = manager.carregar(cache_name)
     status = _cache_period_status_from_result(cache_name, result, manifest)
     if status["stale"]:
@@ -3537,7 +3563,7 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Non
         status["remote_forced"] = True
         status["fallback_release_base"] = ""
         if status["stale"]:
-            for release_base_url in _release_base_candidates_cache(manifest, cache_name):
+            for release_base_url, _ in candidates:
                 fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url)
                 fallback_status = _cache_period_status_from_result(cache_name, fallback_result, manifest)
                 fallback_status["remote_forced"] = True
@@ -3551,6 +3577,8 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Non
     else:
         status["remote_forced"] = False
         status["fallback_release_base"] = ""
+    if status["stale"]:
+        return CacheResult(False, f"{cache_name}: cobertura inferior à publicada"), status
     return result, status
 
 
@@ -11777,35 +11805,34 @@ def _download_peers_individual_curated_cache(
     expected_period_count: int,
     expected_record_count: int,
 ) -> tuple[Optional[pd.DataFrame], str]:
-    """Baixa o asset imutável usado por Peers sem herdar tag legado do runtime."""
+    """Recupera os filtros da revisão validada, preservando os bytes publicados."""
     from utils.ifdata_cache.official_store import get_official_read_snapshot, OfficialReadOnlyError
+    from utils.individual_release_cache import ensure_individual_release_cache
+
     if get_official_read_snapshot() is not None:
         raise OfficialReadOnlyError("A revisão oficial não admite download de Peers individuais")
-    asset_url = f"{_PEERS_INDIVIDUAL_RELEASE_BASE_URL}/principal_individual_dados.parquet"
-    last_error = "download não iniciado"
+    cache = get_cache_manager().get_cache("principal_individual")
+    manifest = _carregar_manifest_release_cache(f"{_PEERS_INDIVIDUAL_RELEASE_BASE_URL}/manifest.json")
+    if manifest.get("_erro"):
+        return None, str(manifest["_erro"])
     for tentativa in range(3):
         try:
-            response = requests.get(
-                asset_url,
-                params={"cache_bust": f"peers-individual-{time.time_ns()}"},
-                timeout=120,
-                headers={"Cache-Control": "no-cache", "Pragma": "no-cache"},
-            )
-            response.raise_for_status()
-            remote_df = pd.read_parquet(io.BytesIO(response.content))
+            info = (manifest.get("caches") or {}).get("principal_individual") or {}
+            path = ensure_individual_release_cache(cache, info, _PEERS_INDIVIDUAL_RELEASE_BASE_URL)
+            remote_df = pd.read_parquet(path, columns=["CodInst", "Instituição", "Período"])
             if _peers_individual_cache_matches_release(
                 remote_df,
                 expected_period_count=expected_period_count,
                 expected_record_count=expected_record_count,
             ):
                 return remote_df, ""
-            period_count = int(remote_df["Período"].nunique()) if "Período" in remote_df.columns else 0
-            last_error = f"asset reprovado: {len(remote_df)} registros/{period_count} períodos"
-        except Exception as exc:
-            last_error = str(exc)
-        if tentativa < 2:
+            return None, "Cache individual reprovado no controle de identidade/cobertura"
+        except requests.RequestException as exc:
+            if tentativa == 2:
+                return None, str(exc)
             time.sleep(1.0)
-    return None, last_error
+        except Exception as exc:
+            return None, str(exc)
 
 
 @revision_cache_data(ttl=60, show_spinner=False)
@@ -11849,21 +11876,28 @@ def _get_peers_individual_filters_context(
         except Exception:
             df = None
 
-    force_release_refresh = df is not None and not _peers_individual_cache_matches_release(
+    if df is None:
+        resultado = cache.carregar_local()
+        if resultado.sucesso and resultado.dados is not None and not resultado.dados.empty:
+            cols = [col for col in ("CodInst", "Instituição", "Período") if col in resultado.dados.columns]
+            df = resultado.dados.loc[:, cols].copy()
+        elif official is not None:
+            return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
+                    "codinst_para_nome": {}, "erro": f"{resultado.fonte}: {resultado.mensagem}"}
+
+    if not _peers_individual_cache_matches_release(
         df,
         expected_period_count=expected_period_count,
         expected_record_count=expected_record_count,
-    )
-    if force_release_refresh:
+    ):
         if official is not None:
             return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
                     "codinst_para_nome": {}, "erro": "Cache individual oficial reprovado no controle de identidade/cobertura"}
-        df = None
-        remote_df, remote_error = _download_peers_individual_curated_cache(
+        df, remote_error = _download_peers_individual_curated_cache(
             expected_period_count=expected_period_count,
             expected_record_count=expected_record_count,
         )
-        if remote_df is None:
+        if df is None:
             return {
                 "bancos_todos": (),
                 "periodos_disponiveis": (),
@@ -11871,52 +11905,6 @@ def _get_peers_individual_filters_context(
                 "codinst_para_nome": {},
                 "erro": f"{_EXPECTED_CACHE_RELEASE_TAG}: {remote_error}",
             }
-        cache.salvar_local(remote_df, fonte=f"github_releases:{_EXPECTED_CACHE_RELEASE_TAG}")
-        df = remote_df.loc[:, ["CodInst", "Instituição", "Período"]].copy()
-
-    if df is None:
-        resultado = cache.carregar_local()
-        if not resultado.sucesso:
-            resultado = manager.carregar("principal_individual")
-        if not resultado.sucesso or resultado.dados is None or resultado.dados.empty:
-            return {
-                "bancos_todos": (),
-                "periodos_disponiveis": (),
-                "nome_para_codinsts": {},
-                "codinst_para_nome": {},
-                "erro": f"{resultado.fonte}: {resultado.mensagem}",
-            }
-        cols = [col for col in ("CodInst", "Instituição", "Período") if col in resultado.dados.columns]
-        if not cols:
-            return {
-                "bancos_todos": (),
-                "periodos_disponiveis": (),
-                "nome_para_codinsts": {},
-                "codinst_para_nome": {},
-            }
-        df = resultado.dados.loc[:, cols].copy()
-        if not _peers_individual_cache_matches_release(
-            df,
-            expected_period_count=expected_period_count,
-            expected_record_count=expected_record_count,
-        ):
-            if official is not None:
-                return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
-                        "codinst_para_nome": {}, "erro": "Cache individual oficial reprovado no controle de identidade/cobertura"}
-            remote_df, remote_error = _download_peers_individual_curated_cache(
-                expected_period_count=expected_period_count,
-                expected_record_count=expected_record_count,
-            )
-            if remote_df is None:
-                return {
-                    "bancos_todos": (),
-                    "periodos_disponiveis": (),
-                    "nome_para_codinsts": {},
-                    "codinst_para_nome": {},
-                    "erro": f"{_EXPECTED_CACHE_RELEASE_TAG}: {remote_error}",
-                }
-            cache.salvar_local(remote_df, fonte=f"github_releases:{_EXPECTED_CACHE_RELEASE_TAG}")
-            df = remote_df.loc[:, ["CodInst", "Instituição", "Período"]].copy()
 
     df = stabilize_institution_names_by_code(df)
     periodos = tuple(sorted(df["Período"].dropna().astype(str).unique().tolist())) if "Período" in df.columns else ()

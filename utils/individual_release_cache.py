@@ -17,7 +17,7 @@ from .ifdata_cache.release_config import add_release_cache_buster
 from .ifdata_cache.update_state import mutation_lock
 
 
-INDIVIDUAL_CACHES = {"principal_individual", "derived_metrics_individual"}
+INDIVIDUAL_CACHES = {"principal_individual", "derived_metrics_individual", "dre_individual"}
 RELEASE_CHECKED_CACHES = INDIVIDUAL_CACHES | {"bloprudencial"}
 
 
@@ -133,12 +133,16 @@ def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_u
     asset, expected, expected_size = _release_descriptor(cache, info)
     current = Path(cache.read_data_file)
     digest = _file_sha256(current)
-    if cache.config.nome in INDIVIDUAL_CACHES and current == cache.bundled_dir / cache.config.arquivo_dados:
-        # Uma revisão embarcada pode corrigir a mesma competência da release.
-        # A exceção vale só para os bytes substituídos, nunca para a próxima revisão.
+    if cache.config.nome in INDIVIDUAL_CACHES:
         publication = cache._publication_metadata()
         if publication.get("supersedes_sha256") == expected:
-            if not digest or digest != publication.get("sha256"):
+            # read_data_file já conferiu a precedência e a integridade do par.
+            # Um recálculo sobre a base corrigida pode ter bytes próprios.
+            trusted = publication.get("sha256")
+            if current == cache.arquivo_dados_runtime:
+                runtime = json.loads(cache.arquivo_metadata_runtime.read_bytes())
+                trusted = (runtime.get("integridade") or {}).get("sha256") or trusted
+            if not digest or digest == expected or digest != trusted:
                 raise ValueError(f"{cache.config.nome}: SHA-256 da revisão local diverge do publicado.")
             return current
     if digest == expected:
