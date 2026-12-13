@@ -150,3 +150,26 @@ def test_manifest_patch_preserves_other_caches_and_their_periods(tmp_path):
     assert merged['gates'] == old['gates']
     assert merged['caches']['cosif_4010']['max_period_ref'] == '202609'
     assert 'cosif_4010' not in old['caches']
+
+
+def test_verified_4010_reissue_is_preserved_over_publication(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    cache = Cosif4010Cache(tmp_path)
+    assert cache.salvar_local(sample(saldo=500.)).sucesso
+    cache.bundled_dir.mkdir(parents=True)
+    shutil.copy2(cache.arquivo_dados_runtime, cache.bundled_dir / "dados.parquet")
+    metadata = json.loads(cache.arquivo_metadata_runtime.read_bytes())
+    metadata["publication_id"] = "pub-v1"
+    (cache.bundled_dir / "metadata.json").write_text(json.dumps(metadata))
+    raw = sample(saldo=520.).to_parquet(index=False, compression="gzip")
+    digest = hashlib.sha256(raw).hexdigest()
+    response = Mock(content=raw)
+    response.json.return_value = {**metadata, "sha256": digest}
+    monkeypatch.setattr("requests.get", Mock(return_value=response))
+    result = cache.carregar(forcar_remoto=True)
+    assert result.sucesso, result.mensagem
+    assert Cosif4010Cache(tmp_path).carregar_local().dados.SALDO.tolist() == [520.]
+    response.json.return_value = {**metadata, "sha256": "a" * 64}
+    assert not cache.carregar(forcar_remoto=True).sucesso
+    assert cache.carregar_local().dados.SALDO.tolist() == [520.]

@@ -212,7 +212,7 @@ class Cosif4010Cache(BaseCache):
                 result = self.baixar_remoto()
                 if not result.sucesso:
                     return result
-                return self.salvar_local(result.dados, result.fonte, result.metadata.get("extra"))
+                return self._salvar_release_verificada(result)
             self.ensure_available()
             return self.carregar_local()
         except Exception as exc:
@@ -247,15 +247,21 @@ class Cosif4010Cache(BaseCache):
         except Exception as exc:
             return CacheResult(False, f"Extração 4010 falhou: {exc}")
 
+    def _salvar_release_verificada(self, result: CacheResult) -> CacheResult:
+        # baixar_remoto já conferiu os bytes, a competência e o número de registros.
+        digest = result.metadata["sha256"]
+        extra = {**(result.metadata.get("extra") or {}), "release_asset_sha256": digest}
+        return self.salvar_local(result.dados, result.fonte, extra, manifest_sha256=digest)
+
     @locked_cache_update
-    def salvar_local(self, dados, fonte="bcb_cosif", info_extra=None):
+    def salvar_local(self, dados, fonte="bcb_cosif", info_extra=None, *, manifest_sha256=""):
         bundled_meta = self.bundled_dir / "metadata.json"
         baseline = json.loads(bundled_meta.read_text()).get("sha256") if bundled_meta.exists() else None
         return super().salvar_local(dados, fonte, info_extra, metadata_extra={
             "schema_version": LOADER_VERSION, "documento": "4010", "perimetro": "individual",
             "unidade": "R$", "release_tag": self.release_tag, "cobertura": coverage(dados),
             "baseline_sha256": baseline, "sha256": None,
-        })
+        }, manifest_sha256=manifest_sha256)
 
     def baixar_remoto(self) -> CacheResult:
         try:
@@ -304,7 +310,7 @@ class Cosif4010Cache(BaseCache):
             result = self.baixar_remoto()
             if not result.sucesso:
                 raise RuntimeError(result.mensagem)
-            saved = self.salvar_local(result.dados, result.fonte, result.metadata.get("extra"))
+            saved = self._salvar_release_verificada(result)
             if not saved.sucesso:
                 raise RuntimeError(saved.mensagem)
 
