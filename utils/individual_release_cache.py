@@ -33,12 +33,8 @@ def _file_sha256(path: Path) -> str | None:
         return None
 
 
-def _release_descriptor(cache, info: Mapping) -> tuple[str, str, int | None]:
-    name = str(info.get("cache") or cache.config.nome)
-    if name not in RELEASE_CHECKED_CACHES or name != cache.config.nome:
-        raise ValueError("Manifesto não corresponde ao cache individual solicitado.")
-    if info.get("exists") is False:
-        raise ValueError(f"{name}: release sem fonte publicada.")
+def parquet_descriptor(name: str, info: Mapping) -> Mapping:
+    """Resolve a mesma entrada do parquet para a chave de cache e para a validação."""
     asset = f"{name}_dados.parquet"
     descriptor = info
     files = info.get("files")
@@ -51,6 +47,17 @@ def _release_descriptor(cache, info: Mapping) -> tuple[str, str, int | None]:
                    and (item.get("asset_name") or item.get("name")) == asset]
         if len(matches) == 1:
             descriptor = matches[0]
+    return descriptor
+
+
+def _release_descriptor(cache, info: Mapping) -> tuple[str, str, int | None]:
+    name = str(info.get("cache") or cache.config.nome)
+    if name not in RELEASE_CHECKED_CACHES or name != cache.config.nome:
+        raise ValueError("Manifesto não corresponde ao cache individual solicitado.")
+    if info.get("exists") is False:
+        raise ValueError(f"{name}: release sem fonte publicada.")
+    asset = f"{name}_dados.parquet"
+    descriptor = parquet_descriptor(name, info)
     expected = str(descriptor.get("sha256") or "").lower()
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError(f"{name}: SHA-256 do parquet ausente ou inválido no manifesto.")

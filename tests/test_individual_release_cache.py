@@ -295,7 +295,8 @@ def test_runtime_substituido_com_baseline_atual_perde_precedencia(cache, revisao
 
 @pytest.mark.parametrize("name", ["dre_individual", "principal_individual"])
 @pytest.mark.parametrize("changed", [True, False])
-def test_freshness_checks_same_period_sha(tmp_path, monkeypatch, name, changed):
+@pytest.mark.parametrize("nested", [True, False])
+def test_freshness_checks_same_period_sha(tmp_path, monkeypatch, name, changed, nested):
     import app1
     from utils.ifdata_cache.manager import CacheManager
 
@@ -312,6 +313,8 @@ def test_freshness_checks_same_period_sha(tmp_path, monkeypatch, name, changed):
     if not changed:
         get.side_effect = AssertionError("download desnecessário")
     info = manifest(cache, raw, record_count=2, period_count=2)
+    if nested:
+        info["files"] = {"parquet": {"sha256": info.pop("sha256")}}
     bundle = {"release": {"release_base_url": RELEASE}, "caches": {name: info}}
 
     result, status = app1._carregar_cache_com_freshness(manager, name, bundle)
@@ -324,13 +327,18 @@ def test_freshness_checks_same_period_sha(tmp_path, monkeypatch, name, changed):
     assert get.call_count == int(changed)
 
 
-def test_dre_tokens_follow_both_sha_even_with_same_timestamp(monkeypatch):
+@pytest.mark.parametrize("nested", [True, False])
+def test_dre_tokens_follow_both_sha_even_with_same_timestamp(monkeypatch, nested):
     import app1
     from tabs import dre_individual
 
     tokens = []
     manifest_data = {"caches": {name: {"sha256": "1" * 64, "max_period": "2/2026"}
                                for name in ("principal_individual", "dre_individual")}}
+
+    if nested:
+        for item in manifest_data["caches"].values():
+            item["files"] = {"parquet": {"sha256": item.pop("sha256")}}
 
     def decorate(func):
         def capture(token):
@@ -344,7 +352,9 @@ def test_dre_tokens_follow_both_sha_even_with_same_timestamp(monkeypatch):
     monkeypatch.setattr(dre_individual, "st", Mock())
     for name in (None, "principal_individual", "dre_individual"):
         if name:
-            manifest_data["caches"][name]["sha256"] = "2" * 64
+            item = manifest_data["caches"][name]
+            descriptor = item["files"]["parquet"] if nested else item
+            descriptor["sha256"] = "2" * 64
         with pytest.raises(StopIteration):
             dre_individual.st.stop.side_effect = StopIteration
             dre_individual.render(api)
@@ -422,3 +432,24 @@ def test_individual_older_manifest_cannot_downgrade_runtime(tmp_path, monkeypatc
         ensure_individual_release_cache(cache, manifest(cache, raw, max_period="1/2026"), RELEASE)
     get.assert_not_called()
     assert_unchanged(cache, old)
+
+
+@pytest.mark.parametrize("name", ["dre_individual", "principal_individual", "ativo"])
+def test_failed_reissue_cannot_fall_back_to_previous_digest(tmp_path, monkeypatch, name):
+    import app1
+    from utils.ifdata_cache.manager import CacheManager
+
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache(name)
+    frame = pd.DataFrame({"Instituição": ["BANCO A S.A."], "Período": ["2/2026"], "Lucro Líquido": [100]})
+    assert cache.salvar_local(frame).sucesso
+    original = cache.arquivo_dados.read_bytes()
+    revised = released_bytes(frame.assign(**{"Lucro Líquido": [125]}))
+    manifests = [{"release": {"release_base_url": RELEASE}, "caches": {name: manifest(cache, raw)}}
+                 for raw in (revised, original)]
+    get = mocked_download(monkeypatch, original)
+    get.return_value.status_code = 200
+    result, status = app1._carregar_cache_com_freshness(manager, name, manifests)
+    assert not result.sucesso and status["remote_forced"]
+    assert cache.arquivo_dados.read_bytes() == original
+    get.assert_called_once()

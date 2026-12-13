@@ -3557,6 +3557,11 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         return result, status
     candidates = _release_base_candidates_cache(manifest, cache_name)
     signed = [(url, info) for url, info in candidates if info.get("sha256")]
+    if signed:
+        # Em empate de competência o manifesto remoto vem antes do bundled.
+        # Um espelho só pode recuperar a mesma revisão, mesmo após falha de HTTP.
+        expected = str(signed[0][1]["sha256"]).lower()
+        signed = [(url, info) for url, info in signed if str(info["sha256"]).lower() == expected]
     # O carregador genérico pode baixar a tag configurada antes de comparar
     # os manifestos. A DRE e o Resumo individuais devem usar a mesma referência.
     if signed and cache_name in {"dre_individual", "principal_individual"}:
@@ -3621,7 +3626,15 @@ def _manifest_cache_entry_cache(manifest: dict | None, cache_name: str) -> dict:
         return {}
     caches = manifest.get("caches") if isinstance(manifest.get("caches"), dict) else {}
     entry = caches.get(cache_name)
-    return entry if isinstance(entry, dict) else {}
+    if not isinstance(entry, dict):
+        return {}
+    if entry.get("files"):
+        from utils.individual_release_cache import parquet_descriptor
+
+        digest = parquet_descriptor(cache_name, entry).get("sha256")
+        if digest:
+            return {**entry, "sha256": digest}
+    return entry
 
 
 def _carteira_4966_manifest_entry(manifest: dict | None) -> dict:
