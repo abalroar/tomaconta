@@ -449,3 +449,27 @@ def test_roe_uses_average_equity_with_prior_year_end_and_stays_missing_without_i
     assert ROE_LIMITATION in analysis.limitations and not any("Não utiliza PL médio" in item for item in analysis.limitations)
     notes = [cell.value for cell in analysis.sheets["Validações"].cells.values() if str(cell.value).startswith("ROE:")]
     assert notes == [ROE_LIMITATION]
+
+
+def test_individual_render_reloads_only_when_source_revision_changes(monkeypatch):
+    from unittest.mock import MagicMock, Mock
+    from tabs import prudential_analysis as screen
+
+    ui = MagicMock(session_state={})
+    ui.columns.return_value = [MagicMock() for _ in range(3)]
+    ui.selectbox.return_value = "60701190"
+    ui.multiselect.return_value = ["202609"]
+    catalog = pd.DataFrame({"COD_CONGL": ["60701190"], "NOME_CONGL": ["BANCO A"], "DATA_BASE": ["202609"]})
+    load = Mock()
+    monkeypatch.setattr(screen, "st", ui)
+    monkeypatch.setattr(screen, "statement_catalog", lambda *_: catalog)
+    monkeypatch.setattr(screen, "load_analysis", load)
+    monkeypatch.setattr(screen, "export_filename", lambda _: "teste")
+    monkeypatch.setattr(screen, "statement_note", lambda _: "")
+    revisions = {}
+    manager = MagicMock()
+    for name, count in [(None, 1), (None, 1), ("principal_individual", 2), ("dre_individual", 3)]:
+        if name:
+            revisions[name] = "v2"
+        screen.render(manager, revisions.get, individual=True)
+        assert load.call_count == count

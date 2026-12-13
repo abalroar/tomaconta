@@ -19,6 +19,7 @@ from utils.prudential_nim import add_nim_rows, apply_average_roe, credit_balance
 
 MODEL_VERSION = "statement-v7"
 SOURCES = ("bloprudencial", "ativo", "dre", "capital", "principal", "carteira_instrumentos")
+INDIVIDUAL_SOURCES = ("balancete_individual", "bloprudencial", "principal_individual", "dre_individual")
 
 
 def statement_note(analysis):
@@ -111,7 +112,7 @@ def render(manager, cache_token, *, portfolio_model=None, evolution_payload=None
         return
     prefix = "individual_" if individual else ""
 
-    source_token = tuple((kind, cache_token(kind)) for kind in (*SOURCES, "balancete_individual"))
+    source_token = tuple((kind, cache_token(kind)) for kind in (INDIVIDUAL_SOURCES if individual else SOURCES))
     data = statement_catalog(manager, cache_token("balancete_individual" if individual else "bloprudencial"), individual)
     names = data.drop_duplicates("COD_CONGL", keep="last").set_index("COD_CONGL").NOME_CONGL.to_dict()
     codes = sorted(names, key=lambda code: names[code])
