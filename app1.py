@@ -216,7 +216,7 @@ _official_read_snapshot = begin_official_read()
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
-        "dados_periodos", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
+        "dados_periodos", "_dados_periodos_token", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
         "dados_capital", "dados_capital_erro", "_capital_falha", "capital_cache_fonte", "_dados_capital_mesclados",
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
@@ -11511,13 +11511,8 @@ def _preparar_df_capital_base(periodos_filter: Optional[tuple] = None) -> pd.Dat
         if not dados_capital:
             return pd.DataFrame()
 
-    dados_periodos = st.session_state.get('dados_periodos')
-    if not dados_periodos:
-        principal_token = _cache_version_token("principal")
-        alias_sig = _alias_signature_cache_key()
-        dados_periodos = _carregar_dados_periodos_preparados(principal_token, alias_sig)
-        if dados_periodos:
-            st.session_state['dados_periodos'] = dados_periodos
+    carregar_dados_periodos()
+    dados_periodos = st.session_state.get("dados_periodos")
     if dados_periodos and periodos_set:
         dados_periodos = {
             periodo: df_periodo
@@ -11661,10 +11656,7 @@ def _construir_componentes_capital_instituicao_slice(
     if frames_para_resolver:
         df_fallback = pd.concat(frames_para_resolver, ignore_index=True)
         df_fallback = normalizar_colunas_capital(df_fallback)
-        dados_periodos = st.session_state.get("dados_periodos")
-        if not dados_periodos:
-            principal_token = _cache_version_token("principal")
-            dados_periodos = _carregar_dados_periodos_preparados(principal_token, alias_sig)
+        dados_periodos = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), alias_sig)
         if dados_periodos and periodos_set:
             dados_periodos = {
                 periodo: df_periodo
@@ -12846,6 +12838,11 @@ def _cache_version_token(tipo_cache: str) -> str:
     return token
 
 
+def _cache_version_token_principal_preparado() -> str:
+    """O Resumo preparado incorpora a carteira do Ativo e o funding do Passivo."""
+    return "|".join(_cache_version_token(name) for name in ("principal", "ativo", "passivo"))
+
+
 @revision_cache_data(ttl=300, show_spinner=False)
 def _published_artifact_identity_for_ui(
     cache_name: str,
@@ -12968,11 +12965,11 @@ def _carregar_dados_capital_preparados(cache_token: str, alias_sig: tuple):
 
 
 def carregar_dados_periodos():
-    if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
+    cache_token = _cache_version_token_principal_preparado()
+    if st.session_state.get("dados_periodos") and st.session_state.get("_dados_periodos_token") == cache_token:
         return
     _perf_start("init_dados_periodos")
 
-    cache_token = _cache_version_token("principal")
     alias_sig = _alias_signature_cache_key()
 
     _perf_start("principal_preparado_cache")
@@ -12980,12 +12977,15 @@ def carregar_dados_periodos():
     print(_perf_log("principal_preparado_cache"))
 
     if dados_cache:
-        st.session_state['dados_periodos'] = dados_cache
+        st.session_state['_dados_periodos_token'] = cache_token
+        st.session_state['dados_periodos'] = dados_cache.copy()
         if 'cache_fonte' not in st.session_state:
             st.session_state['cache_fonte'] = 'local (cache preparado)'
         if 'dados_periodos_erro' in st.session_state:
             del st.session_state['dados_periodos_erro']
     else:
+        st.session_state.pop("dados_periodos", None)
+        st.session_state.pop("_dados_periodos_token", None)
         st.session_state['dados_periodos_erro'] = "cache principal não disponível ou vazio"
         st.session_state['dados_periodos_fonte'] = 'desconhecida'
     print(_perf_log("init_dados_periodos"))
@@ -13844,7 +13844,8 @@ menu_atual = st.session_state['menu_atual']
 
 def _garantir_dados_principais(menu_nome: str) -> bool:
     """Garante dados principais apenas quando a aba realmente precisar processar."""
-    if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
+    if (st.session_state.get("dados_periodos")
+            and st.session_state.get("_dados_periodos_token") == _cache_version_token_principal_preparado()):
         return True
 
     # O aviso de carregamento some quando termina: "dados carregados" ficava na tela sem dizer nada.
@@ -14549,7 +14550,7 @@ def _evolucao_tabela(df_ano):
 def _instituicao_principal_por_codigo(codigo):
     """Nome da instituição na base principal a partir do código do conglomerado."""
     alvo = normalize_institution_code(codigo)
-    dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
+    dados = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), _alias_signature_cache_key())
     for periodo in sorted(dados or {}, key=_periodo_sort_key_geral, reverse=True):
         df_periodo = dados[periodo]
         if df_periodo is None or df_periodo.empty or "CodInst" not in df_periodo.columns:
@@ -14567,7 +14568,7 @@ def _evolucao_payload_exportacao(codigo):
     instituicao = _instituicao_principal_por_codigo(codigo)
     if not instituicao:
         return None
-    principal_token, alias_sig = _cache_version_token("principal"), _alias_signature_cache_key()
+    principal_token, alias_sig = _cache_version_token_principal_preparado(), _alias_signature_cache_key()
     contexto = _get_evolucao_filters_context(principal_token, alias_sig)
     validos = pd.DataFrame(list(contexto.get("periodos_validos", ())), columns=["Período", "Ano", "Tri"]).drop_duplicates().sort_values(["Ano", "Tri"])
     dezembros = validos[validos["Tri"] == 4]
@@ -14613,7 +14614,7 @@ def _codigo_comite_snapshot(df_bank_all, banco, periodo_atual):
     ref = referencia(periodo_atual)
     if not ref:
         return None
-    dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
+    dados = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), _alias_signature_cache_key())
     frames = [quadro for p, quadro in (dados or {}).items() if referencia(p) == ref]
     if df_bank_all is not None and "Período" in df_bank_all:
         frames.append(df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)])

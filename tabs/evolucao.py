@@ -18,6 +18,7 @@ def render(api):
     _alias_signature_cache_key = api["_alias_signature_cache_key"]
     _build_evolucao_export_status_rows = api["_build_evolucao_export_status_rows"]
     _cache_version_token = api["_cache_version_token"]
+    _cache_version_token_principal_preparado = api["_cache_version_token_principal_preparado"]
     _construir_componentes_capital_instituicao_slice = api["_construir_componentes_capital_instituicao_slice"]
     _decorate_evolucao_visual_table = api["_decorate_evolucao_visual_table"]
     _evolucao_enriquecer = api["_evolucao_enriquecer"]
@@ -57,7 +58,7 @@ def render(api):
         if not st.session_state.get("dados_capital"):
             carregar_dados_capital()
 
-        principal_token = _cache_version_token("principal")
+        principal_token = _cache_version_token_principal_preparado()
         alias_sig = _alias_signature_cache_key()
         contexto_evolucao = _get_evolucao_filters_context(principal_token, alias_sig)
         instituicoes_contexto = list(contexto_evolucao.get("instituicoes", ()))

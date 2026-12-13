@@ -128,6 +128,7 @@ def render(api):
     _build_memoria_calculo_roe_ac_rankings = api["_build_memoria_calculo_roe_ac_rankings"]
     _build_memoria_calculo_roe_rankings = api["_build_memoria_calculo_roe_rankings"]
     _cache_version_token = api["_cache_version_token"]
+    _cache_version_token_principal_preparado = api["_cache_version_token_principal_preparado"]
     _calcular_valores_display = api["_calcular_valores_display"]
     _classificar_par_periodos = api["_classificar_par_periodos"]
     _construir_indices_capital_unificados_slice = api["_construir_indices_capital_unificados_slice"]
@@ -176,8 +177,9 @@ def render(api):
 
     if _rankings_principal_cache_disponivel() or _garantir_dados_principais("Rankings"):
         # PERF: lightweight context for dropdown population (instant)
+        principal_token = _cache_version_token_principal_preparado()
         _rankings_ctx = _get_rankings_filters_context(
-            _cache_version_token("principal"),
+            principal_token,
             _alias_signature_cache_key(),
         )
         _rankings_periodos_raw = list(_rankings_ctx.get("periodos_disponiveis", []))
@@ -295,12 +297,13 @@ def render(api):
 
             # PERF: bank list from a per-period parquet slice; fallback preserves legacy session cache.
             _df_periodo_raw = _get_rankings_pool_period_df(
-                _cache_version_token("principal"),
+                principal_token,
                 _alias_signature_cache_key(),
                 periodo_pool_ref,
             )
             if _df_periodo_raw is None or _df_periodo_raw.empty:
-                _dados_periodos_raw = st.session_state.get('dados_periodos', {})
+                _dados_periodos_raw = (st.session_state.get("dados_periodos", {})
+                                       if st.session_state.get("_dados_periodos_token") == principal_token else {})
                 _df_periodo_raw = _dados_periodos_raw.get(periodo_pool_ref, pd.DataFrame()) if periodo_pool_ref else pd.DataFrame()
             if _df_periodo_raw is not None and not _df_periodo_raw.empty and "Instituição" in _df_periodo_raw.columns:
                 bancos_todos = _df_periodo_raw['Instituição'].dropna().unique().tolist()
@@ -396,7 +399,7 @@ def render(api):
             _periodos_rankings_filter = rankings_source_request["periodos_filter"]
             _perf_start(rankings_source_request["perf_label"])
             df = _get_rankings_source_df(
-                _cache_version_token("principal"),
+                principal_token,
                 _cache_version_token("capital"),
                 _alias_signature_cache_key(),
                 rankings_source_request["source_kind"],
