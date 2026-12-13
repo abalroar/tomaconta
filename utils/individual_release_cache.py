@@ -17,7 +17,7 @@ from .ifdata_cache.release_config import add_release_cache_buster
 from .ifdata_cache.update_state import mutation_lock
 
 
-INDIVIDUAL_CACHES = {"principal_individual", "derived_metrics_individual"}
+INDIVIDUAL_CACHES = {"principal_individual", "derived_metrics_individual", "dre_individual"}
 RELEASE_CHECKED_CACHES = INDIVIDUAL_CACHES | {"bloprudencial"}
 
 

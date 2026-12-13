@@ -497,6 +497,10 @@ class DRECache(RelatorioCompletoCache):
 class DREIndividualCache(RelatorioCompletoCache):
     """Cache de DRE para instituições individuais (Relatório 4)."""
 
+    @property
+    def read_data_file(self) -> Path:
+        return self.coherent_read_paths()[0]
+
     def __init__(self, base_dir: Path):
         super().__init__(
             DRE_INDIVIDUAL_CONFIG,

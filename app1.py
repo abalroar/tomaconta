@@ -3391,22 +3391,19 @@ def _manifest_release_base_url_cache(manifest: dict | None) -> str:
     return str(release_info.get("release_base_url") or "").strip().rstrip("/")
 
 
-def _release_base_candidates_cache(manifest: dict | Sequence[dict] | None, cache_name: str) -> list[str]:
-    candidates = []
+def _release_base_candidates_cache(
+    manifest: dict | Sequence[dict] | None, cache_name: str,
+) -> list[tuple[str, dict]]:
+    """Limita a recuperação à competência mais recente, com a assinatura da própria fonte."""
+    latest = _periodo_maximo_manifest_cache(manifest, cache_name)
+    candidates = {}
     for item in _manifest_items_cache(manifest):
         base_url = _manifest_release_base_url_cache(item)
         ref = _periodo_maximo_manifest_cache(item, cache_name)
-        if base_url and ref:
-            candidates.append((ref, base_url))
-    candidates.sort(key=lambda pair: _periodo_sort_key_cache(pair[0]), reverse=True)
-    ordered = []
-    seen = set()
-    for _, base_url in candidates:
-        if base_url in seen:
-            continue
-        seen.add(base_url)
-        ordered.append(base_url)
-    return ordered
+        if base_url and ref and ref == latest:
+            entry = _manifest_cache_entry_cache(item, cache_name)
+            candidates.setdefault((base_url, str(entry.get("sha256") or "")), entry)
+    return [(url, entry) for (url, _), entry in candidates.items()]
 
 
 def _baixar_cache_release_base_cache(
@@ -3522,13 +3519,42 @@ def _cache_period_status_from_result(cache_name: str, result, manifest: dict | N
     }
 
 
-def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | None):
+def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Sequence[dict] | None):
     from utils.ifdata_cache.official_store import get_official_read_snapshot
     if get_official_read_snapshot() is not None:
         result = manager.carregar(cache_name)
         status = _cache_period_status_from_result(cache_name, result, _manifest_official_cache())
         status.update(remote_forced=False, fallback_release_base="", official_revision_id=get_official_read_snapshot().revision_id)
         return result, status
+    candidates = _release_base_candidates_cache(manifest, cache_name)
+    signed = [(url, info) for url, info in candidates if info.get("sha256")]
+    # O carregador genérico pode baixar a tag configurada antes de comparar
+    # os manifestos. A DRE e o Resumo individuais devem usar a mesma referência.
+    if signed and cache_name in {"dre_individual", "principal_individual"}:
+        from utils.individual_release_cache import ensure_individual_release_cache
+
+        cache = manager.get_cache(cache_name)
+        result = cache.carregar_local()
+        status = _cache_period_status_from_result(cache_name, result, manifest)
+        status.update(remote_forced=False, fallback_release_base="")
+        if result.sucesso and not status["stale"]:
+            return result, status
+        error = "cobertura insuficiente"
+        for url, info in signed:
+            status.update(remote_forced=True, fallback_release_base=url)
+            try:
+                ensure_individual_release_cache(cache, info, url)
+            except (ValueError, OSError) as exc:
+                error = str(exc)
+                continue
+            result = cache.carregar_local()
+            status = _cache_period_status_from_result(cache_name, result, manifest)
+            status.update(remote_forced=True, fallback_release_base=url)
+            if result.sucesso and not status["stale"]:
+                return result, status
+        return CacheResult(False, f"{cache_name}: revisão atual indisponível ({error})"), status
+
+    # Compatibilidade com manifestos anteriores à publicação dos hashes.
     result = manager.carregar(cache_name)
     status = _cache_period_status_from_result(cache_name, result, manifest)
     if status["stale"]:
@@ -3537,7 +3563,7 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Non
         status["remote_forced"] = True
         status["fallback_release_base"] = ""
         if status["stale"]:
-            for release_base_url in _release_base_candidates_cache(manifest, cache_name):
+            for release_base_url, _ in candidates:
                 fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url)
                 fallback_status = _cache_period_status_from_result(cache_name, fallback_result, manifest)
                 fallback_status["remote_forced"] = True
@@ -3551,6 +3577,8 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Non
     else:
         status["remote_forced"] = False
         status["fallback_release_base"] = ""
+    if status["stale"]:
+        return CacheResult(False, f"{cache_name}: cobertura inferior à publicada"), status
     return result, status
 
 
