@@ -291,3 +291,41 @@ def test_individual_release_confere_snapshot_sem_lock_escrita_ou_http(tmp_path, 
         assert {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")} == before
     finally:
         S._READ_CONTEXT.reset(token)
+
+
+@pytest.mark.parametrize("operation", ["checkpoint", "financial_update", "legacy", "statement", "4010"])
+def test_update_entry_points_preserve_official_snapshot(tmp_path, monkeypatch, operation):
+    import pandas as pd
+    from utils.ifdata_cache import CacheManager, financial_analysis_update, update_service
+    from utils.ifdata_cache.balancete_individual import COLUMNS
+
+    store = S.LocalRevisionStore(tmp_path / "official")
+    revision = _stage(store, tmp_path, "first")
+    store.activate(revision.revision_id, expected_parent=None)
+    monkeypatch.setenv("TOMACONTA_OFFICIAL_STORE_DIR", str(store.root))
+    monkeypatch.setattr("requests.get", lambda *a, **kw: pytest.fail("HTTP em modo oficial"))
+    token = S._READ_CONTEXT.set(None)
+    try:
+        root = tmp_path / "app"
+        snapshot = S.begin_official_read(root)
+        manager = CacheManager(root)
+        before = {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")}
+        with pytest.raises(S.OfficialReadOnlyError):
+            if operation == "checkpoint":
+                update_service.prepare_run(manager, "principal", ["202603"], "incremental", {})
+            elif operation == "financial_update":
+                financial_analysis_update.update(snapshot.root, offline=True)
+            elif operation == "legacy":
+                financial_analysis_update.promote_legacy(manager, None, [])
+            elif operation == "statement":
+                row = dict.fromkeys(COLUMNS, "A")
+                row.update(DATA_BASE="202609", SALDO=1.)
+                manager.get_cache("balancete_individual").add_period(pd.DataFrame([row]))
+            else:
+                cache = manager.get_cache("cosif_4010")
+                assert not cache.carregar().sucesso
+                cache.carregar(forcar_remoto=True)
+        assert not list(snapshot.root.rglob(".update.lock"))
+        assert {path: path.stat().st_mtime_ns for path in snapshot.root.rglob("*")} == before
+    finally:
+        S._READ_CONTEXT.reset(token)

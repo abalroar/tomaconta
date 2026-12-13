@@ -85,6 +85,7 @@ class BalanceteIndividualCache(BaseCache):
 
     def add_period(self, frame: pd.DataFrame) -> dict:
         """Substitui a competência e grava a nova geração sem carregar o restante em pandas."""
+        self._assert_writable()
         period = str(frame.DATA_BASE.iloc[0])
         tables = [pa.Table.from_pandas(frame[COLUMNS], preserve_index=False)]
         if self.existe_leitura():

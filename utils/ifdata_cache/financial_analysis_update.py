@@ -276,7 +276,7 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
     ``decisions`` responde à revisão de contas: {id do item: {"row": linha da DRE ou None}}.
     """
     from . import CacheManager
-    from .official_store import store_from_env, writable_cache_context
+    from .official_store import OfficialReadOnlyError, store_from_env, writable_cache_context
     from .release_ops import materialize_for_publication, validate_cache_quality
     from .update_backend import LocalOnlySourcesManager, assert_adapter_complete, collect_official_artifacts
     from .update_state import mutation_lock
@@ -289,6 +289,9 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
         notify(stage)
 
     root = Path(root).resolve()
+    store = store_from_env(root)
+    if store is not None and root.is_relative_to(store.revisions_dir):
+        raise OfficialReadOnlyError("A revisão oficial não pode ser usada como workspace de atualização.")
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid4().hex[:8]
     report_dir = root / "data/cache/financial_analysis_updates"
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -300,7 +303,6 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
         # Pin/copy the complete read generation under the existing mutation lock.
         with mutation_lock(root, owner={"label": "análise financeira"}):
             live = CacheManager(root)
-            store = store_from_env(root)
             parent = store.current() if store else None
             live_cosif = live.get_cache("bloprudencial")
             report["previous_max_period"] = latest_period(live_cosif)
@@ -450,11 +452,11 @@ def publish_update(root, report, token):
     from . import CacheManager
     from .release_config import get_release_config
     from .release_ops import prepare_release_publication, upload_release_assets
-    from .update_state import mutation_lock
+    from .update_service import update_lock
 
     manager = CacheManager(Path(root))
     release = get_release_config()
-    with mutation_lock(manager.base_dir, owner={"label": "publicação de bases"}):
+    with update_lock(manager, owner={"label": "publicação de bases"}):
         activate_installed_sources(manager, report["promoted"])
         _, manifest, published, assets = prepare_release_publication(
             manager, selected_caches=report["promoted"], release_config=release,
@@ -467,9 +469,9 @@ def publish_update(root, report, token):
 
 def promote_legacy(manager, candidate, names):
     """Use each cache's recoverable transaction, restoring earlier writes on error."""
-    from .update_state import mutation_lock
+    from .update_service import update_lock
     backups, promoted = {}, []
-    with mutation_lock(manager.base_dir, owner={"label": "análise financeira"}):
+    with update_lock(manager, owner={"label": "análise financeira"}):
         for name in names:
             cache = manager.get_cache(name)
             if cache.existe_leitura():
