@@ -216,7 +216,7 @@ def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_u
     with TemporaryDirectory(prefix="individual-release-", dir=target.parent) as directory:
         staged = copy(cache)
         staged.cache_dir = Path(directory)
-        result = staged.salvar_local(frame, fonte="github_releases_verified",
+        result = staged.salvar_local(frame, fonte="github_releases_verified", manifest_sha256=expected,
             info_extra={"release_asset_sha256": expected, "release_asset_url": url})
         if not result.sucesso:
             raise ValueError(f"{cache.config.nome}: cache do release inválido: {result.mensagem}")

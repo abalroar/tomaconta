@@ -3452,7 +3452,7 @@ def _baixar_cache_release_base_cache(
             sucesso=True,
             mensagem=f"Baixado de fallback canônico: {len(df)} registros",
             dados=df,
-            metadata={"sha256": content_sha256},
+            metadata={"sha256": content_sha256, "manifest_sha256": expected_sha256},
             fonte=f"github_releases_fallback:{release_base_url}",
         )
     except Exception as exc:
@@ -3472,7 +3472,11 @@ def _salvar_cache_fallback_local(manager, cache_name: str, result: CacheResult) 
     cache = manager.get_cache(cache_name) if manager is not None else None
     if cache is None:
         return result
-    saved = cache.salvar_local(result.dados, fonte=result.fonte)
+    download = result.metadata or {}
+    signature = download.get("manifest_sha256")
+    verification = {"manifest_sha256": signature} if signature else {}
+    extra = {"release_asset_sha256": download["sha256"]} if download.get("sha256") else None
+    saved = cache.salvar_local(result.dados, fonte=result.fonte, info_extra=extra, **verification)
     if not saved.sucesso:
         return saved
     result.metadata = saved.metadata
@@ -3554,13 +3558,15 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
     result = manager.carregar(cache_name)
     status = _cache_period_status_from_result(cache_name, result, manifest)
     if status["stale"]:
-        result = manager.carregar(cache_name, forcar_remoto=True)
-        status = _cache_period_status_from_result(cache_name, result, manifest)
+        if not signed:
+            result = manager.carregar(cache_name, forcar_remoto=True)
+            status = _cache_period_status_from_result(cache_name, result, manifest)
         status["remote_forced"] = True
         status["fallback_release_base"] = ""
         if status["stale"]:
-            for release_base_url, _ in candidates:
-                fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url)
+            for release_base_url, info in signed or candidates:
+                verification = {"expected_sha256": info["sha256"]} if info.get("sha256") else {}
+                fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url, **verification)
                 fallback_status = _cache_period_status_from_result(cache_name, fallback_result, manifest)
                 fallback_status["remote_forced"] = True
                 fallback_status["fallback_release_base"] = release_base_url
@@ -3694,7 +3700,9 @@ def _load_carteira_4966_ativo_periods_impl(
         expected_sha256=expected_sha256,
     )
     if remote_result.sucesso and remote_result.dados is not None:
-        _salvar_cache_fallback_local(manager, "ativo", remote_result)
+        remote_result = _salvar_cache_fallback_local(manager, "ativo", remote_result)
+        if not remote_result.sucesso:
+            return pd.DataFrame(), {"valid": False, "integrity_verified": False, "error": remote_result.mensagem}
         status = {
             "valid": True,
             "integrity_verified": bool(expected_sha256),
@@ -3837,6 +3845,8 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
     remote_status = _carteira_4966_result_status(remote_result, manifest)
     if remote_status["valid"]:
         remote_result = _salvar_cache_fallback_local(manager, "carteira_instrumentos", remote_result)
+        if not remote_result.sucesso:
+            return None, {"valid": False, "integrity_verified": False, "error": remote_result.mensagem}
         prepared = canonicalize_institution_history(remote_result.dados, base_dir=APP_DIR)
         remote_status = _carteira_4966_result_status(remote_result, manifest)
         remote_status["integrity_verified"] = bool(expected_sha256)
