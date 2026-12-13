@@ -27,6 +27,7 @@ def render(api):
     _default_periodos_dre_individual = api["_default_periodos_dre_individual"]
     _find_dre_source_column = api["_find_dre_source_column"]
     _label_desp_captacao_por_denominador = api["_label_desp_captacao_por_denominador"]
+    _manifest_cache_entry_cache = api["_manifest_cache_entry_cache"]
     _manifest_generated_token_cache = api["_manifest_generated_token_cache"]
     _manifest_ref_resumo_cache = api["_manifest_ref_resumo_cache"]
     _normalize_dre_sources = api["_normalize_dre_sources"]
@@ -75,6 +76,9 @@ def render(api):
         [
             _periodo_maximo_manifest_cache(_dre_individual_manifest_bundle, "dre_individual"),
             _periodo_maximo_manifest_cache(_dre_individual_manifest_bundle, "principal_individual"),
+            *(str(_manifest_cache_entry_cache(manifest, name).get("sha256") or "")
+              for manifest in _dre_individual_manifest_bundle
+              for name in ("dre_individual", "principal_individual")),
             _manifest_generated_token_cache(_dre_individual_release_manifest),
             _manifest_generated_token_cache(_dre_individual_bundled_manifest),
         ]

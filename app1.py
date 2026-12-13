@@ -3534,24 +3534,20 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         from utils.individual_release_cache import ensure_individual_release_cache
 
         cache = manager.get_cache(cache_name)
-        result = cache.carregar_local()
-        status = _cache_period_status_from_result(cache_name, result, manifest)
-        status.update(remote_forced=False, fallback_release_base="")
-        if result.sucesso and not status["stale"]:
-            return result, status
+        download = {"remote_forced": False, "fallback_release_base": ""}
+        status = _cache_period_status_from_result(cache_name, None, manifest)
         error = "cobertura insuficiente"
         for url, info in signed:
-            status.update(remote_forced=True, fallback_release_base=url)
             try:
-                ensure_individual_release_cache(cache, info, url)
+                ensure_individual_release_cache(cache, info, url, download_status=download)
             except (ValueError, OSError) as exc:
                 error = str(exc)
                 continue
             result = cache.carregar_local()
             status = _cache_period_status_from_result(cache_name, result, manifest)
-            status.update(remote_forced=True, fallback_release_base=url)
             if result.sucesso and not status["stale"]:
-                return result, status
+                return result, {**status, **download}
+        status.update(download)
         return CacheResult(False, f"{cache_name}: revisão atual indisponível ({error})"), status
 
     # Compatibilidade com manifestos anteriores à publicação dos hashes.

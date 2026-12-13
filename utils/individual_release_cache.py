@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 import requests
 
+from .periodos import referencia
 from .ifdata_cache.release_config import add_release_cache_buster
 from .ifdata_cache.update_state import mutation_lock
 
@@ -66,38 +67,56 @@ def _release_descriptor(cache, info: Mapping) -> tuple[str, str, int | None]:
     return asset, expected, size
 
 
-def ensure_published_bloprudencial(cache, info: Mapping, release_base_url: str) -> bool:
-    """Adota a release quando ela tem competência mais nova que a base instalada.
+def _matches_release(cache, current: Path, expected: str) -> bool:
+    digest = _file_sha256(current)
+    publication = cache._publication_metadata()
+    active = json.loads(cache.arquivo_metadata.read_bytes()) if cache.arquivo_metadata.exists() else {}
+    if expected in (publication.get("supersedes_sha256"), active.get("supersedes_sha256")):
+        # Um recálculo sobre a base corrigida pode ter bytes próprios.
+        trusted = (active.get("integridade") or {}).get("sha256") or active.get("sha256")
+        if not digest or digest == expected or digest != trusted:
+            raise ValueError(f"{cache.config.nome}: SHA-256 da revisão local diverge do publicado.")
+        return True
+    return digest == expected
 
-    A base instalada vem junto com o código, e o disco do servidor não sobrevive ao
-    reinício. Sem isto, um mês publicado pela tela de atualização sumiria no reboot.
-    """
+
+def ensure_published_bloprudencial(cache, info: Mapping, release_base_url: str) -> bool:
+    """Adota mês novo ou retificação do mês atual, preservando as decisões da revisão."""
     published = str(info.get("max_period_ref") or info.get("max_period") or "")
-    if not re.fullmatch(r"\d{6}", published):
+    if getattr(cache, "_official_snapshot", None) is not None or not re.fullmatch(r"\d{6}", published):
         return False
-    local = pd.read_parquet(cache.read_data_file, columns=["DATA_BASE"]).DATA_BASE.astype(str).max() if cache.existe_leitura() else ""
-    if published <= local:
-        return False
-    response = requests.get(add_release_cache_buster(f"{str(release_base_url).rstrip('/')}/bloprudencial_metadata.json", published), timeout=60)
-    response.raise_for_status()
-    decisions = response.json().get("cosif_decisions") or []
     with mutation_lock(cache.base_dir, owner={"cache_type": cache.config.nome}):
         cache._recover_local_transaction()
-        _ensure_individual_release_cache_locked(cache, info, release_base_url, extra_metadata={"cosif_decisions": decisions} if decisions else None)
+        current = cache.read_data_file
+        local = pd.read_parquet(current, columns=["DATA_BASE"]).DATA_BASE.astype(str).max() if cache.existe_leitura() else ""
+        if published < local:
+            return False
+        _, expected, _ = _release_descriptor(cache, info)
+        if _matches_release(cache, current, expected):
+            return False
+        url = f"{str(release_base_url).rstrip('/')}/bloprudencial_metadata.json"
+        response = requests.get(add_release_cache_buster(url, expected), timeout=60)
+        response.raise_for_status()
+        decisions = response.json().get("cosif_decisions") or []
+        _ensure_individual_release_cache_locked(cache, info, release_base_url, extra_metadata={"cosif_decisions": decisions})
     return True
 
 
 def ensure_published_individual_statements(cache, info: Mapping, release_base_url: str) -> bool:
-    """Como a base COSIF, mas por arquivo: o histórico individual não cabe em memória no servidor."""
-    from .ifdata_cache.balancete_individual import adopt_file
+    """O SHA cobre o parquet histórico inteiro. Leia apenas DATA_BASE para conferir os períodos."""
+    from .ifdata_cache.balancete_individual import adopt_file, file_metadata
 
     published = str(info.get("max_period_ref") or info.get("max_period") or "")
+    if getattr(cache, "_official_snapshot", None) is not None or not re.fullmatch(r"\d{6}", published):
+        return False
     available = cache.available_periods()
-    if not re.fullmatch(r"\d{6}", published) or (available and published <= available[-1]):
+    if available and published < available[-1]:
         return False
     expected = str(info.get("sha256") or "").lower()
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError(f"{cache.config.nome}: SHA-256 ausente no manifesto.")
+    if _matches_release(cache, cache.read_data_file, expected):
+        return False
     base = str(release_base_url).rstrip("/")
     with TemporaryDirectory(prefix="balancete-release-") as directory:
         data_path, metadata_path = Path(directory) / "dados.parquet", Path(directory) / "metadata.json"
@@ -109,12 +128,26 @@ def ensure_published_individual_statements(cache, info: Mapping, release_base_ur
                         stream.write(chunk)
         if _file_sha256(data_path) != expected:
             raise ValueError(f"{cache.config.nome}: SHA-256 recebido diverge do manifesto; fonte anterior preservada.")
+        periods = file_metadata(data_path)["periodos"]
+        metadata = json.loads(metadata_path.read_bytes())
+        if not periods or periods[-1] != published or periods != sorted(metadata.get("periodos") or []):
+            raise ValueError(f"{cache.config.nome}: competência do parquet diverge da publicação.")
         with mutation_lock(cache.base_dir, owner={"cache_type": cache.config.nome}):
+            cache._recover_local_transaction()
+            if not set(periods).issuperset(cache.available_periods()):
+                raise ValueError(f"{cache.config.nome}: release não cobre as competências locais.")
+            if _matches_release(cache, cache.read_data_file, expected):
+                return False
+            # A baseline do servidor de origem não identifica o bundle deste leitor.
+            publication = cache._publication_metadata()
+            if publication:
+                metadata["baseline_publication_id"] = publication["publication_id"]
+                metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
             adopt_file(cache, data_path, metadata_path)
     return True
 
 
-def ensure_individual_release_cache(cache, info: Mapping, release_base_url: str) -> Path:
+def ensure_individual_release_cache(cache, info: Mapping, release_base_url: str, *, download_status=None) -> Path:
     """Valida a publicação ou a correção local que substitui aquela assinatura.
 
     Quantidade de linhas e última competência iguais não comprovam que o cache
@@ -124,31 +157,25 @@ def ensure_individual_release_cache(cache, info: Mapping, release_base_url: str)
     """
     with mutation_lock(cache.base_dir, owner={"cache_type": cache.config.nome}):
         cache._recover_local_transaction()
-        return _ensure_individual_release_cache_locked(cache, info, release_base_url)
+        return _ensure_individual_release_cache_locked(cache, info, release_base_url, download_status=download_status)
 
 
-def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_url: str, extra_metadata=None) -> Path:
+def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_url: str, *, extra_metadata=None, download_status=None) -> Path:
     if not isinstance(info, Mapping):
         raise ValueError("Manifesto do cache individual ausente.")
     asset, expected, expected_size = _release_descriptor(cache, info)
     current = Path(cache.read_data_file)
-    digest = _file_sha256(current)
-    if cache.config.nome in INDIVIDUAL_CACHES:
-        publication = cache._publication_metadata()
-        if publication.get("supersedes_sha256") == expected:
-            # read_data_file já conferiu a precedência e a integridade do par.
-            # Um recálculo sobre a base corrigida pode ter bytes próprios.
-            trusted = publication.get("sha256")
-            if current == cache.arquivo_dados_runtime:
-                runtime = json.loads(cache.arquivo_metadata_runtime.read_bytes())
-                trusted = (runtime.get("integridade") or {}).get("sha256") or trusted
-            if not digest or digest == expected or digest != trusted:
-                raise ValueError(f"{cache.config.nome}: SHA-256 da revisão local diverge do publicado.")
-            return current
-    if digest == expected:
+    if _matches_release(cache, current, expected):
         return current
 
+    published = referencia(info.get("max_period_ref") or info.get("max_period"))
+    if current.exists() and cache.arquivo_metadata.exists():
+        periods = json.loads(cache.arquivo_metadata.read_bytes()).get("periodos", [])
+        if published and published < max(map(referencia, periods), default=""):
+            raise ValueError(f"{cache.config.nome}: competência publicada anterior à local.")
     url = add_release_cache_buster(f"{str(release_base_url).rstrip('/')}/{asset}", expected)
+    if download_status is not None:
+        download_status.update(remote_forced=True, fallback_release_base=release_base_url)
     response = requests.get(url, timeout=120)
     response.raise_for_status()
     raw = response.content
@@ -160,6 +187,11 @@ def _ensure_individual_release_cache_locked(cache, info: Mapping, release_base_u
         frame = pd.read_parquet(BytesIO(raw))
     except Exception as exc:
         raise ValueError(f"{cache.config.nome}: parquet do release ilegível; fonte anterior preservada.") from exc
+    period_col = "DATA_BASE" if cache.config.nome == "bloprudencial" else (
+        "Período" if "Período" in frame else "Periodo"
+    )
+    if published and period_col in frame and max(map(referencia, frame[period_col].unique()), default="") != published:
+        raise ValueError(f"{cache.config.nome}: competência do parquet diverge da publicação.")
     if info.get("record_count") is not None and len(frame) != int(info["record_count"]):
         raise ValueError(f"{cache.config.nome}: quantidade de registros diverge do manifesto.")
 
