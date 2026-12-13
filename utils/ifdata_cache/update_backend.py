@@ -200,14 +200,19 @@ def _assert_job_revision(snapshot, job):
         raise ValueError("A identidade da revisão preparada diverge deste job")
 
 
-def inspect_read_generation(cache: CacheReadGeneration, *, read_periods=False):
+def inspect_read_generation(cache: CacheReadGeneration, *, for_display=False, read_periods=False):
     """Confere um pacote sem materializar a base inteira, na importação e no diagnóstico."""
     import pyarrow.parquet as pq
     from .release_ops import _assert_required_native_assets
 
     name = cache.config.nome
     generation_manager = SimpleNamespace(get_cache=lambda _: cache)
-    _assert_required_native_assets(generation_manager, name)
+    if for_display and name == "scr_data" and cache._official_snapshot is None:
+        # O leitor baixa os detalhes anuais sob demanda. A publicação exige todos os anos.
+        if cache._local_assets_result() is None:
+            raise ValueError("Resumo ou dimensões do SCR indisponíveis")
+    else:
+        _assert_required_native_assets(generation_manager, name)
     data, metadata_path = cache.arquivo_dados, cache.arquivo_metadata
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     assert_adapter_complete(SimpleNamespace(sucesso=True, metadata=metadata))
@@ -219,7 +224,10 @@ def inspect_read_generation(cache: CacheReadGeneration, *, read_periods=False):
     with pq.ParquetFile(data) as parquet:
         columns = parquet.schema_arrow.names
         required = set(cache.config.colunas_obrigatorias)
-        if required - set(columns):
+        available = set(columns)
+        if for_display and available.intersection({"Período", "Periodo"}):
+            available.update({"Período", "Periodo"})
+        if required - available:
             raise ValueError(f"{name}: colunas obrigatórias ausentes")
         if "total_registros" in metadata and metadata["total_registros"] != parquet.metadata.num_rows:
             raise ValueError(f"{name}: quantidade de registros diverge da metadata")

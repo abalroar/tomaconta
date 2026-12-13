@@ -204,7 +204,7 @@ def _read_diagnostic(cache, *, check_periods: bool) -> dict[str, Any]:
         return {"exists": False, "message": "Apenas pickle disponível, sem parquet para conferência"}
 
     generation = CacheReadGeneration(cache, paths=(data, metadata_path))
-    metadata, rows, actual = inspect_read_generation(generation, read_periods=check_periods)
+    metadata, rows, actual = inspect_read_generation(generation, for_display=True, read_periods=check_periods)
     if not rows or not metadata:
         raise ValueError("Dados ou metadados vazios")
     if cache.config.nome == "critical_screens" and not _critical_screens_runtime_schema_valid(metadata):
@@ -222,7 +222,7 @@ def _read_diagnostic(cache, *, check_periods: bool) -> dict[str, Any]:
     if metadata.get("sha256") and metadata["sha256"] != digest:
         raise ValueError("SHA-256 diverge dos metadados")
     maximum = max_period_from_metadata(metadata)
-    return {
+    record = {
         "exists": True,
         "origin": "official" if official else "bundled" if data.parent == cache.bundled_dir else "runtime",
         "source": metadata.get("fonte"),
@@ -234,6 +234,9 @@ def _read_diagnostic(cache, *, check_periods: bool) -> dict[str, Any]:
         "record_count": rows,
         "sha256": digest,
     }
+    if cache.config.nome == "scr_data" and not official:
+        record["message"] = "Resumo disponível, detalhes anuais sob demanda"
+    return record
 
 
 def build_read_diagnostics(manager) -> dict[str, Any]:

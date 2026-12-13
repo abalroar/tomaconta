@@ -101,3 +101,15 @@ def test_missing_native_file_is_not_masked_by_primary_parquet(tmp_path):
     result = diagnostics.build_read_diagnostics(manager)
     assert not result["caches"]["spb_meios_pagamento"]["exists"]
     assert "atm.parquet" in result["caches"]["spb_meios_pagamento"]["message"]
+
+
+def test_legacy_period_spelling_is_accepted_only_for_reading(tmp_path):
+    from utils.ifdata_cache.update_backend import CacheReadGeneration, inspect_read_generation
+
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache("principal")
+    _bundle(cache)
+    pd.DataFrame({"Periodo": ["3/2026"]}).to_parquet(cache.bundled_data_file, index=False)
+    assert diagnostics.build_read_diagnostics(manager)["caches"]["principal"]["exists"]
+    with pytest.raises(ValueError, match="colunas obrigatórias"):
+        inspect_read_generation(CacheReadGeneration(cache))

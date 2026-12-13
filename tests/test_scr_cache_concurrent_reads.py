@@ -253,3 +253,22 @@ def test_streamlit_period_reader_does_not_cache_incomplete_empty_generation(monk
         assert reader() == ("2026-06",)
     finally:
         reader.clear()
+
+
+def test_admin_scr_summary_is_available_before_downloading_annual_details(tmp_path):
+    from utils.ifdata_cache.diagnostics import build_read_diagnostics
+    from utils.ifdata_cache.manager import CacheManager
+    from utils.ifdata_cache.release_ops import _assert_required_native_assets
+
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache("scr_data")
+    _seed(cache)
+    metadata = json.loads(cache.arquivo_metadata_runtime.read_text())
+    metadata["anos_materializados"] = ["2025", "2026"]
+    cache.arquivo_metadata_runtime.write_text(json.dumps(metadata))
+    record = build_read_diagnostics(manager)["caches"]["scr_data"]
+    assert record["exists"] and "sob demanda" in record["message"]
+    with pytest.raises(ValueError, match="2025.parquet"):
+        _assert_required_native_assets(manager, "scr_data")
+    cache.dimension_paths()["geo"].unlink()
+    assert not build_read_diagnostics(manager)["caches"]["scr_data"]["exists"]
