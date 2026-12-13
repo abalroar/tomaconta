@@ -60,3 +60,20 @@ def test_rankings_prepared_updates_when_only_passivo_changes(sources):
     frames["passivo"].iloc[0, 2] += 50.
     versions["passivo"] += "-new"
     assert funding() == 155.
+
+
+def test_manual_reload_runs_full_pipeline_and_invalidates_rankings(sources):
+    frames, _, load = sources
+    app1.carregar_dados_periodos()
+    before = app1._cache_version_token_principal_preparado()
+    assert app1._get_rankings_direct_df(before, ())["Core Funding"].item() == 105.
+    frames["passivo"].iloc[0, 2] = 200.
+    assert app1.forcar_recarregar_cache()
+    refreshed = app1.st.session_state["dados_periodos"]["1/2026"]
+    assert refreshed["Carteira de Crédito Bruta"].item() == 40.
+    assert refreshed["Core Funding"].item() == 205.
+    assert refreshed["ROE Ac. Anualizado (%)"].item() != -1.
+    after = app1._cache_version_token_principal_preparado()
+    assert app1._get_rankings_direct_df(after, ())["Core Funding"].item() == 205.
+    app1.carregar_dados_periodos()
+    assert load.call_count == 2

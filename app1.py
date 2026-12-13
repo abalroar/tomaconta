@@ -188,7 +188,6 @@ from utils.ifdata_extractor import (
 from utils.ifdata_cache import (
     CacheResult,
     # Cache principal (compat)
-    carregar_cache,
     CacheManager,
     get_manager as get_cache_manager,
     CRITICAL_EXTRA_METRICS,
@@ -216,7 +215,7 @@ _official_read_snapshot = begin_official_read()
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
-        "dados_periodos", "_dados_periodos_token", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
+        "dados_periodos", "_dados_periodos_token", "_recarga_principal", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
         "dados_capital", "dados_capital_erro", "_capital_falha", "capital_cache_fonte", "_dados_capital_mesclados",
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
@@ -1506,13 +1505,14 @@ def ler_info_cache():
 
 def forcar_recarregar_cache():
     """Força o recarregamento do cache do disco, ignorando session_state."""
-    dados = carregar_cache()
-    if dados:
-        dados = recalcular_metricas_derivadas(dados)
-        st.session_state['dados_periodos'] = dados
-        st.session_state['cache_fonte'] = 'local (recarregado)'
-        return True
-    return False
+    _carregar_dados_periodos_preparados.clear()
+    # Invalida também os recortes derivados desta sessão, mesmo com os mesmos arquivos.
+    st.session_state["_recarga_principal"] = time.monotonic_ns()
+    carregar_dados_periodos()
+    if not st.session_state.get("dados_periodos"):
+        return False
+    st.session_state["cache_fonte"] = "local (recarregado)"
+    return True
 
 
 def _get_sgs_credit_cache(cache_manager=None):
@@ -12840,7 +12840,8 @@ def _cache_version_token(tipo_cache: str) -> str:
 
 def _cache_version_token_principal_preparado() -> str:
     """O Resumo preparado incorpora a carteira do Ativo e o funding do Passivo."""
-    return "|".join(_cache_version_token(name) for name in ("principal", "ativo", "passivo"))
+    fontes = "|".join(_cache_version_token(name) for name in ("principal", "ativo", "passivo"))
+    return f"{fontes}|{st.session_state.get('_recarga_principal', 0)}"
 
 
 @revision_cache_data(ttl=300, show_spinner=False)
