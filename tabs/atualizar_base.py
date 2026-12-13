@@ -42,7 +42,6 @@ def render(api):
     _resumo_publicacao_consistente = api["_resumo_publicacao_consistente"]
     _salvar_status_atualizacao = api["_salvar_status_atualizacao"]
     _senha_admin_configurada = api["_senha_admin_configurada"]
-    _status_cache_atualizacao = api["_status_cache_atualizacao"]
     _validar_token_release_github = api["_validar_token_release_github"]
     _versao_local_cache = api["_versao_local_cache"]
     adapter_update_session = api["adapter_update_session"]
@@ -59,7 +58,7 @@ def render(api):
     run_quarterly_update = api["run_quarterly_update"]
     save_period_window = api["save_period_window"]
     upload_cache_github = api["upload_cache_github"]
-    verificar_caches_github = api["verificar_caches_github"]
+    _carregar_inventario_github = api["_carregar_inventario_github"]
 
     st.markdown("## Atualização Base")
     render_module_help("Atualizar Base")
@@ -68,6 +67,7 @@ def render(api):
     # Importar o gerenciador de cache unificado
     from utils.ifdata_cache import CACHES_INFO, gerar_periodos_trimestrais as gerar_periodos_cache
     from utils.ifdata_cache.diagnostics import build_read_diagnostics
+    from utils.ifdata_cache.publication_diagnostics import cache_status, check_publications
     from utils.ifdata_cache.update_app_bridge import bridge_from_env
 
     try:
@@ -106,34 +106,33 @@ def render(api):
     st.markdown("---")
     st.markdown("### Status dos Caches")
 
-    # Verificar status no GitHub Releases
-    github_status = (verificar_caches_github() if update_bridge is None else
-                     {"caches": {}, "release_existe": True, "repo": "armazenamento oficial", "tag": _official_read_snapshot.revision_id})
-    gh_caches = github_status.get('caches', {})
-    publication_column = "Base oficial" if update_bridge is not None else "GitHub"
+    official = _official_read_snapshot is not None
+    if official:
+        gh_caches = {name: {"exists": record["exists"], "tag": _official_read_snapshot.revision_id}
+                     for name, record in runtime_caches.items()}
+    else:
+        gh_caches = check_publications(cache_manager, release_cfg, _carregar_inventario_github)
+    publication_column = "Base oficial" if official else "GitHub"
     caches_info = CACHES_INFO
     caches_disponiveis = _ordenar_opcoes_cache_atualizacao(cache_manager.listar_caches(), caches_info)
 
     status_data = []
     for tipo_cache in caches_disponiveis:
         cache_info = caches_info.get(tipo_cache, {})
-        gh_info = gh_caches.get(tipo_cache, {})
-        runtime_info = runtime_caches.get(tipo_cache, {})
-        existe_local = runtime_info.get("exists", False)
-        info = {"existe": existe_local, "origin": runtime_info.get("origin"),
-                "periodos": runtime_info.get("periods"), "timestamp_salvamento": runtime_info.get("timestamp")}
-        if update_bridge is not None:
-            gh_info = {"existe": existe_local}
-        existe_github = gh_info.get("existe", False)
+        gh_info = gh_caches[tipo_cache]
+        runtime_info = runtime_caches[tipo_cache]
+        existe_local = runtime_info["exists"]
+        info = {"periodos": runtime_info.get("periods"), "timestamp_salvamento": runtime_info.get("timestamp")}
         periodo_inicial, periodo_final = _intervalo_periodos_cache(info) if existe_local else ("-", "-")
 
         status_data.append({
             "Cache": cache_info.get("nome_exibicao", tipo_cache),
-            "Status": _status_cache_atualizacao(info, gh_info),
+            "Status": cache_status(runtime_info, gh_info),
             "Leitura": "Sim" if existe_local else "Não",
             "Origem": origins.get(runtime_info.get("origin"), "N/D"),
-            "Diagnóstico": runtime_info.get("message", ""),
-            publication_column: "Sim" if existe_github else "Não",
+            publication_column: {True: "Sim", False: "Não", None: "N/D"}[gh_info["exists"]],
+            "Revisão" if official else "Tag": gh_info["tag"],
+            "Diagnóstico": " · ".join(item["message"] for item in (runtime_info, gh_info) if item.get("message")),
             "Versão local": _versao_local_cache(info) if existe_local else "-",
             "Período inicial": periodo_inicial,
             "Período final": periodo_final,
@@ -142,22 +141,24 @@ def render(api):
             "Atualizado em": runtime_info.get("timestamp") or "N/D",
             "Períodos": str(runtime_info.get("period_count") or "N/D"),
             "Registros": str(runtime_info.get("record_count") or "N/D"),
-            ("Tamanho publicado" if update_bridge is not None else "Tamanho GH"): gh_info.get("tamanho_fmt", "-") if existe_github else "-",
+            "Tamanho publicado": gh_info.get("size", "N/D"),
         })
 
     total_local = sum(1 for s in status_data if s["Leitura"] == "Sim")
     total_github = sum(1 for s in status_data if s[publication_column] == "Sim")
-    total_efemero = sum(1 for s in status_data if s["Status"] == "Somente local")
+    caches_efemeros = [s["Cache"] for s in status_data if s["Status"] == "Somente local"]
+    desconhecidos = [name for name, record in gh_caches.items() if record["exists"] is None]
+    total_efemero = "N/D" if desconhecidos else len(caches_efemeros)
 
     col_r1, col_r2, col_r3 = st.columns(3)
     with col_r1:
         st.metric("Disponíveis para leitura", f"{total_local}/{len(status_data)}")
     with col_r2:
-        st.metric("Caches publicados", f"{total_github}/{len(status_data)}")
+        st.metric("Caches publicados", "N/D" if desconhecidos else f"{total_github}/{len(status_data)}")
     with col_r3:
         st.metric("Somente local", total_efemero)
 
-    if update_bridge is not None:
+    if official:
         st.caption(f"Revisão oficial em uso: `{_official_read_snapshot.revision_id}`")
     else:
         st.caption(
@@ -169,25 +170,25 @@ def render(api):
     if indisponiveis:
         st.caption("Sem leitura local confirmada: " + ", ".join(indisponiveis) + ". Veja os detalhes dos caches.")
 
-    if total_efemero > 0 and update_bridge is None:
-        caches_efemeros = [s["Cache"] for s in status_data if s["Status"] == "Somente local"]
-        st.warning(
-            "Caches salvos apenas localmente serão perdidos em restart do Streamlit Cloud. "
-            f"Pendentes de publicação: {', '.join(caches_efemeros)}."
-        )
+    if desconhecidos:
+        st.warning(f"Publicação não verificada para {len(desconhecidos)} caches. "
+                   f"O GitHub confirmou {total_github} de {len(status_data)}. Consulte os detalhes.")
+    if caches_efemeros:
+        st.warning("Cópias no servidor sem pacote completo na release: " + ", ".join(caches_efemeros) + ".")
+    divergentes = [row["Cache"] for row in status_data if row["Status"] == "Dados diferentes da release"]
+    if divergentes:
+        st.warning("Dados em leitura com SHA-256 diferente da release: " + ", ".join(divergentes) + ".")
 
     with st.expander("ver detalhes dos caches", expanded=False):
-        df_status = pd.DataFrame(status_data)
-        st.dataframe(df_status, width='stretch', hide_index=True)
-        st.caption("Status publicado = persistido na base oficial compartilhada." if update_bridge is not None else
-                   "Status publicado = persistido em GitHub Releases. Status somente local = efêmero no Streamlit Cloud.")
-        if not github_status.get('release_existe'):
-            st.error(f"Release não acessível: {github_status.get('erro', 'erro desconhecido')}")
-        elif update_bridge is None:
-            st.caption(
-                f"Repositório: `{github_status.get('repo')}` | Tag: `{github_status.get('tag')}` | "
-                f"Manifesto global: {'Sim' if github_status.get('manifesto', {}).get('existe') else 'Não'}"
-            )
+        st.dataframe(pd.DataFrame(status_data), width='stretch', hide_index=True)
+        if official:
+            st.caption("A publicação corresponde à revisão oficial compartilhada.")
+        else:
+            st.caption("Leitura considera os arquivos do app e do servidor. Publicação exige os arquivos "
+                       "de dados, os metadados e os complementos da tag de cada cache.")
+            manifest = next((r.get("manifest") for r in gh_caches.values()
+                             if r["repo"] == release_cfg.repo and r["tag"] == release_cfg.tag), None)
+            st.caption("Manifesto global da release ativa: " + {True: "Sim", False: "Não", None: "N/D"}[manifest])
 
     with st.expander("diagnóstico operacional de release", expanded=False):
         runtime_rows = []
@@ -211,7 +212,7 @@ def render(api):
             status_txt = "OK" if gate.get("success") else "ERRO"
             st.caption(f"{status_txt} | {gate.get('label')}: {gate.get('message')}")
 
-    if update_bridge is None:
+    if not official:
         _render_runbook_atualizar_base(
             runtime_gates=runtime_gates,
             total_efemero=total_efemero,

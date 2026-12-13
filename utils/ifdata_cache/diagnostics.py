@@ -236,6 +236,12 @@ def _read_diagnostic(cache, *, check_periods: bool) -> dict[str, Any]:
     }
     if cache.config.nome == "scr_data" and not official:
         record["message"] = "Resumo disponível, detalhes anuais sob demanda"
+    if cache.config.nome == "spb_meios_pagamento" and not official:
+        # Uma extração de ATM, por exemplo, pode preservar o núcleo trimestral.
+        record["dataset_hashes"] = {
+            asset: sha256_file(path) for path, asset in generation.extra_release_assets()
+            if path.suffix == ".parquet"
+        }
     return record
 
 

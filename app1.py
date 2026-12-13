@@ -1743,7 +1743,7 @@ def _runbook_atualizacao_crash_rows() -> list[dict[str, str]]:
 def _render_runbook_atualizar_base(
     *,
     runtime_gates: Mapping[str, Mapping[str, Any]],
-    total_efemero: int,
+    total_efemero: int | str,
     release_cfg,
 ) -> None:
     gates_ok = sum(1 for gate in runtime_gates.values() if gate.get("success"))
@@ -2836,91 +2836,14 @@ def render_tab_cdsfn() -> None:
             )
 
 @revision_cache_data(ttl=300, show_spinner=False)
-def verificar_caches_github() -> dict:
-    """Verifica quais caches existem no GitHub Releases.
-
-    Retorna dict com status de cada cache no GitHub (sem autenticação, apenas leitura pública).
-    Verifica todos os 8 tipos de cache disponíveis.
-    """
-    release_cfg = _release_config_app()
-    repo = release_cfg.repo
-    tag = release_cfg.tag
-
-    # Tipos monitorados no release/status (inclui BLOPRUDENCIAL e derivadas para visibilidade operacional)
-    tipos_cache = [
-        'principal', 'capital', 'ativo', 'passivo', 'dre',
-        'dre_individual', 'principal_individual',
-        'carteira_pf', 'carteira_pj', 'carteira_instrumentos',
-        'bloprudencial', 'derived_metrics', 'derived_metrics_individual',
-        'critical_screens'
-    ]
-
-    result = {
-        'release_existe': False,
-        'repo': repo,
-        'tag': tag,
-        'repo_source': release_cfg.repo_source,
-        'tag_source': release_cfg.tag_source,
-        'erro': None,
-        'caches': {},
-        'manifesto': {'existe': False, 'tamanho': 0, 'tamanho_fmt': 'N/A'},
-    }
-
-    # Inicializar todos os caches como não existentes
-    for tipo in tipos_cache:
-        result['caches'][tipo] = {'existe': False, 'tamanho': 0, 'tamanho_fmt': 'N/A'}
-
-    # Manter compatibilidade com código antigo
-    result['cache_principal'] = result['caches']['principal']
-    result['cache_capital'] = result['caches']['capital']
-
-    try:
-        release_url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
-        r = requests.get(release_url, timeout=10)
-
-        if r.status_code == 404:
-            result['erro'] = f"Release '{tag}' não encontrada"
-            return result
-        elif r.status_code != 200:
-            result['erro'] = f"Erro ao acessar release: {r.status_code}"
-            return result
-
-        result['release_existe'] = True
-        release_data = r.json()
-
-        for asset in release_data.get('assets', []):
-            size = asset.get('size', 0)
-            size_fmt = f"{size / 1024 / 1024:.1f} MB" if size > 1024*1024 else f"{size / 1024:.1f} KB"
-            nome_asset = asset.get('name', '')
-
-            # Identificar tipo de cache pelo nome do asset
-            for tipo in tipos_cache:
-                if nome_asset.startswith(f'{tipo}_dados') or nome_asset.startswith(f'{tipo}_cache'):
-                    result['caches'][tipo] = {
-                        'existe': True,
-                        'tamanho': size,
-                        'tamanho_fmt': size_fmt,
-                        'nome_asset': nome_asset
-                    }
-                    break
-            if nome_asset == "manifest.json":
-                result['manifesto'] = {
-                    'existe': True,
-                    'tamanho': size,
-                    'tamanho_fmt': size_fmt,
-                    'nome_asset': nome_asset,
-                }
-
-        # Atualizar referências de compatibilidade
-        result['cache_principal'] = result['caches']['principal']
-        result['cache_capital'] = result['caches']['capital']
-
-    except requests.exceptions.Timeout:
-        result['erro'] = "Timeout ao verificar GitHub"
-    except Exception as e:
-        result['erro'] = str(e)
-
-    return result
+def _carregar_inventario_github(url: str) -> dict:
+    """Consulta pública por URL. Falhas de rede não ficam em cache como ausências."""
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise ValueError("Documento de publicação inválido")
+    return payload
 
 
 def _release_config_app():
@@ -3175,18 +3098,6 @@ def _ordenar_opcoes_cache_atualizacao(cache_keys: list[str], caches_info: dict) 
 
     return sorted(cache_keys, key=_sort_key)
 
-
-def _status_cache_atualizacao(info_local: dict, info_github: dict) -> str:
-    """Resume o status operacional do cache sem depender de emojis."""
-    existe_local = info_local.get("existe", False)
-    existe_github = info_github.get("existe", False)
-    if existe_github:
-        return "Publicado"
-    if info_local.get("origin") == "bundled":
-        return "Incluído no app"
-    if existe_local:
-        return "Somente local"
-    return "Ausente"
 
 def _periodo_exibicao_para_api_local(periodo_exib: str) -> str:
     return referencia(periodo_exib)
