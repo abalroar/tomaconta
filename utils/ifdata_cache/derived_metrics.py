@@ -750,32 +750,8 @@ def _prepare_base_principal(df_principal: pd.DataFrame) -> pd.DataFrame:
     return df_base
 
 
-def build_derived_metrics(
-    df_dre: pd.DataFrame,
-    df_principal: pd.DataFrame,
-    df_ativo: Optional[pd.DataFrame] = None,
-    df_carteira_instrumentos: Optional[pd.DataFrame] = None,
-    *,
-    individual: bool = False,
-) -> Tuple[pd.DataFrame, DerivedMetricsStats]:
-    """Calcula métricas derivadas no formato LONG/TIDY.
-
-    `df_ativo` (Relatório 2) é opcional e serve apenas ao denominador de
-    `Custo de Crédito (%)`. No prudencial a reserva requer carteira explicitamente
-    bruta. A visão individual usa a carteira do seu próprio Resumo.
-
-    `df_carteira_instrumentos` (Relatório 16) é opcional e alimenta apenas
-    `Ativos Problemáticos / Carteira Total`. Sem ele a métrica fica NaN em toda a
-    série — nunca zero, para não confundir ausência de relatório com ausência de
-    ativo problemático.
-    """
-    df_base, colunas_dre = _prepare_base_dre(df_dre)
-    df_principal_base = _prepare_base_principal(df_principal)
-
-    periodo_type = _detect_period_type(df_base["Período"].dropna().unique())
-
-    denominador_counts: Dict[str, int] = {metric: 0 for metric in DERIVED_METRICS}
-
+def _componentes_dre(df_base, colunas_dre, df_principal_base) -> dict[str, pd.Series]:
+    """Componentes comuns ao cálculo canônico e à memória exibida nas duas DREs."""
     def _col(key: str) -> Optional[pd.Series]:
         col = colunas_dre.get(key)
         if col is None:
@@ -783,7 +759,6 @@ def build_derived_metrics(
         return df_base[col]
 
     desp_pdd = _col("desp_pdd")
-    desp_pdd_credito = _col("desp_pdd_credito")
     rec_credito = _col("rec_credito")
     rec_arrendamento = _col("rec_arrendamento")
     rec_outras = _col("rec_outras")
@@ -818,19 +793,64 @@ def build_derived_metrics(
     desp_captacao_ytd = _acumular_dre_ytd_por_periodo(df_base, desp_captacao)
     desp_captacao_anualizada = _anualizar_serie_por_periodo(desp_captacao_ytd, periodos)
 
+    return {
+        "pdd_ytd": desp_pdd_ytd, "pdd_anual": desp_pdd_anualizada,
+        "intermed_ytd": resultado_intermed_bruto_ytd, "intermed_anual": resultado_intermed_bruto_anualizado,
+        "despesa_ytd": desp_captacao_ytd, "despesa_anual": desp_captacao_anualizada,
+        "media_captacoes": _media_captacoes_ytd(df_base, df_principal_base),
+    }
+
+
+def memoria_derivadas_dre(df_dre: pd.DataFrame, df_principal: pd.DataFrame) -> pd.DataFrame:
+    """Usa o histórico inteiro da seleção, inclusive saldos dos trimestres não exibidos."""
+    base, colunas = _prepare_base_dre(df_dre)
+    componentes = _componentes_dre(base, colunas, _prepare_base_principal(df_principal))
+    return base[["Instituição", "Período"]].assign(**componentes)
+
+
+def build_derived_metrics(
+    df_dre: pd.DataFrame,
+    df_principal: pd.DataFrame,
+    df_ativo: Optional[pd.DataFrame] = None,
+    df_carteira_instrumentos: Optional[pd.DataFrame] = None,
+    *,
+    individual: bool = False,
+) -> Tuple[pd.DataFrame, DerivedMetricsStats]:
+    """Calcula métricas derivadas no formato LONG/TIDY.
+
+    `df_ativo` (Relatório 2) é opcional e serve apenas ao denominador de
+    `Custo de Crédito (%)`. No prudencial a reserva requer carteira explicitamente
+    bruta. A visão individual usa a carteira do seu próprio Resumo.
+
+    `df_carteira_instrumentos` (Relatório 16) é opcional e alimenta apenas
+    `Ativos Problemáticos / Carteira Total`. Sem ele a métrica fica NaN em toda a
+    série — nunca zero, para não confundir ausência de relatório com ausência de
+    ativo problemático.
+    """
+    df_base, colunas_dre = _prepare_base_dre(df_dre)
+    df_principal_base = _prepare_base_principal(df_principal)
+
+    periodo_type = _detect_period_type(df_base["Período"].dropna().unique())
+
+    denominador_counts: Dict[str, int] = {metric: 0 for metric in DERIVED_METRICS}
+
+    componentes = _componentes_dre(df_base, colunas_dre, df_principal_base)
+    desp_pdd_credito = df_base.get(colunas_dre.get("desp_pdd_credito"))
+    rec_credito = df_base[colunas_dre["rec_credito"]]
+    periodos = df_base["Período"].astype(str)
     dados_metricas = []
 
     serie_metric_2 = _safe_ratio(
-        desp_pdd_anualizada,
-        resultado_intermed_bruto_anualizado,
+        componentes["pdd_anual"],
+        componentes["intermed_anual"],
         METRIC_PDD_INTERMED,
         denominador_counts,
     )
     dados_metricas.append((METRIC_PDD_INTERMED, serie_metric_2))
 
     serie_metric_3 = _safe_ratio(
-        desp_captacao_anualizada,
-        _media_captacoes_ytd(df_base, df_principal_base),
+        componentes["despesa_anual"],
+        componentes["media_captacoes"],
         METRIC_DESP_CAPT,
         denominador_counts,
     )

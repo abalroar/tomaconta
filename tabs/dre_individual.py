@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Optional
 import html as _html_mod
 import json
-import numpy as np
 import pandas as pd
 import re
 import streamlit as st
 import time
+
+from tabs.dre_metrics import FUNDING_DESCRIPTION, compute_yoy, derived_tooltips
 
 
 def render(api):
@@ -57,7 +58,7 @@ def render(api):
     revision_cache_data = api["revision_cache_data"]
 
     st.markdown("#### Demonstração de resultado individual")
-    st.caption("Por instituição individual, com a soma das partes do grupo.")
+    st.caption("Por instituição individual, com a soma das partes do grupo. As setas comparam o acumulado com o do ano anterior quando a base anterior é positiva.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -249,17 +250,6 @@ def render(api):
         parsed = serie_periodo.apply(parse_periodo)
         return pd.DataFrame(parsed.tolist(), columns=["ano", "mes"], index=serie_periodo.index)
 
-
-    def compute_yoy(df: pd.DataFrame) -> pd.DataFrame:
-        if df.empty:
-            return df.copy()
-        prev = df[["Instituicao", "Label", "ano", "mes", "ytd"]].copy()
-        prev["ano"] = prev["ano"] + 1
-        prev = prev.rename(columns={"ytd": "ytd_prev"})
-        df = df.merge(prev, on=["Instituicao", "Label", "mes", "ano"], how="left")
-        df["yoy"] = (df["ytd"] / df["ytd_prev"]) - 1
-        df.loc[df["ytd_prev"].isna() | (df["ytd_prev"] == 0), "yoy"] = np.nan
-        return df.drop(columns=["ytd_prev"])
 
     def formatar_valor_br(valor, decimais=0):
         if pd.isna(valor) or valor is None:
@@ -654,7 +644,6 @@ def render(api):
 
     periodos_opcoes_cron = periodos_catalogo["Periodo"].astype(str).tolist()
     periodos_opcoes_ui = list(reversed(periodos_opcoes_cron))
-    mapa_periodo_catalogo = periodos_catalogo.set_index("Periodo")[["ano", "mes"]].to_dict("index")
     periodo_mais_recente = periodos_opcoes_cron[-1]
     periodo_default = _default_periodos_dre_individual(periodos_catalogo)
     periodo_selector_ref = _periodo_ref_cache(periodo_mais_recente) or str(len(periodos_opcoes_cron))
@@ -696,13 +685,6 @@ def render(api):
         st.stop()
     periodos_disponiveis = [periodo_para_exibicao(p) for p in periodos_selecionados]
     periodos_selecionados_set = set(periodos_selecionados)
-    periodos_calculo = set(periodos_selecionados)
-    for periodo in periodos_selecionados:
-        info = mapa_periodo_catalogo.get(periodo, {})
-        ano_periodo = int(info.get("ano") or 0)
-        mes_periodo = int(info.get("mes") or 0)
-        if ano_periodo and mes_periodo in (9, 12):
-            periodos_calculo.add(f"2/{ano_periodo}")
 
     dre_individual_signature = (
         "dre_individual",
@@ -748,12 +730,12 @@ def render(api):
         fontes = [fonte_original] if fonte_original else entry.get("sources", [])
         fontes_fmt = ", ".join([f for f in fontes if f])
         tooltip_parts = ["Fonte: BCB IFData Rel. 4 individual · trimestral · resultados acumulados no ano, recompostos com junho no segundo semestre."]
-        shared_help = get_help_text(entry["label"], base="Individual", include_source=False)
+        shared_help = FUNDING_DESCRIPTION if entry["label"] == label_desp_capt_dre else get_help_text(entry["label"], base="Individual", include_source=False)
         if shared_help:
             tooltip_parts.append(shared_help)
         elif entry.get("concept"):
             tooltip_parts.append(entry["concept"])
-        if entry.get("derived_metric"):
+        if entry.get("derived_metric") and entry["label"] != label_desp_capt_dre:
             formula = DERIVED_METRICS_FORMULAS.get(entry["label"])
             if formula:
                 tooltip_parts.append(f"Fórmula: {formula}")
@@ -840,78 +822,10 @@ def render(api):
         )
         df_filtrado = pd.concat([df_filtrado, df_derived_view], ignore_index=True)
 
-        if not df_base.empty:
-            _df_calc_base = df_base[df_base["Periodo"].astype(str).isin(periodos_calculo)].copy()
-            if not _df_calc_base.empty:
-                _df_calc_base["Periodo"] = _df_calc_base["Periodo"].astype(str)
-                _df_calc_base["PeriodoExib"] = _df_calc_base["Periodo"].apply(periodo_para_exibicao)
-                _colunas_calculo = [
-                    "Resultado com Perda Esperada (f)",
-                    "Rendas de Operações de Crédito (c)",
-                    "Rendas de Arrendamento Financeiro (d)",
-                    "Rendas de Outras Operações com Características de Concessão de Crédito (e)",
-                    "Rendas de Aplicações Interfinanceiras de Liquidez (a)",
-                    "Rendas de Títulos e Valores Mobiliários (b)",
-                    "Despesas de Captações (g)",
-                ]
-                for _col in [c for c in _colunas_calculo if c in _df_calc_base.columns]:
-                    _df_calc_base[_col] = pd.to_numeric(_df_calc_base[_col], errors="coerce")
-                df_principal_calc = df_principal_visao.copy()
-                col_den_calc = "Captações" if "Captações" in df_principal_calc.columns else ("Captação" if "Captação" in df_principal_calc.columns else None)
-                if col_den_calc:
-                    df_principal_calc[col_den_calc] = pd.to_numeric(df_principal_calc[col_den_calc], errors="coerce")
-                def _fmt_mm_tip(_v):
-                    if pd.isna(_v):
-                        return "—"
-                    return formatar_valor_br(_v)
-                for _, _r in _df_calc_base.iterrows():
-                    _periodo_exib = _r.get("PeriodoExib")
-                    if not _periodo_exib:
-                        continue
-                    _mes_periodo = _r.get("mes", pd.NA)
-                    _mes_periodo = int(_mes_periodo) if pd.notna(_mes_periodo) and _mes_periodo else None
-                    _fator_anual = (12 / _mes_periodo) if _mes_periodo else None
-                    _desp_pdd = pd.to_numeric(_r.get("Resultado com Perda Esperada (f)"), errors="coerce")
-                    _rec_cred = pd.to_numeric(_r.get("Rendas de Operações de Crédito (c)"), errors="coerce")
-                    _rec_arr = pd.to_numeric(_r.get("Rendas de Arrendamento Financeiro (d)"), errors="coerce")
-                    _rec_out = pd.to_numeric(_r.get("Rendas de Outras Operações com Características de Concessão de Crédito (e)"), errors="coerce")
-                    _rec_liq = pd.to_numeric(_r.get("Rendas de Aplicações Interfinanceiras de Liquidez (a)"), errors="coerce")
-                    _rec_tvm = pd.to_numeric(_r.get("Rendas de Títulos e Valores Mobiliários (b)"), errors="coerce")
-                    _desp_capt_periodo = pd.to_numeric(_r.get("Despesas de Captações (g)"), errors="coerce")
-                    _desp_capt = _desp_capt_periodo
-                    _desp_capt_jun = pd.NA
-                    if _mes_periodo in (9, 12):
-                        _jun_series = pd.to_numeric(_df_calc_base.loc[_df_calc_base["mes"] == 6, "Despesas de Captações (g)"], errors="coerce")
-                        _desp_capt_jun = _jun_series.iloc[-1] if not _jun_series.empty else pd.NA
-                        if pd.notna(_desp_capt_jun) and pd.notna(_desp_capt_periodo):
-                            _desp_capt = _desp_capt_jun + _desp_capt_periodo
-                    _interm = _rec_liq + _rec_tvm + _rec_cred + _rec_arr + _rec_out if all(pd.notna(v) for v in [_rec_liq, _rec_tvm, _rec_cred, _rec_arr, _rec_out]) else pd.NA
-                    _desp_capt_anual = _desp_capt * _fator_anual if pd.notna(_desp_capt) and _fator_anual else pd.NA
-                    _cap = pd.NA
-                    _per = str(_r.get("Periodo") or "").strip()
-                    if _per and not df_principal_calc.empty:
-                        _m_cap = df_principal_calc[df_principal_calc["Período"].astype(str) == _per]
-                        if not _m_cap.empty and col_den_calc in _m_cap.columns:
-                            _cap = _m_cap[col_den_calc].iloc[0]
-                    _ratio_pdd_interm = (_desp_pdd / _interm) if pd.notna(_desp_pdd) and pd.notna(_interm) and _interm != 0 else pd.NA
-                    _ratio_capt = (_desp_capt_anual / _cap) if pd.notna(_desp_capt_anual) and pd.notna(_cap) and _cap != 0 else pd.NA
-                    tooltip_celula[("Desp PDD / Resultado Intermediação Fin. Bruto", _periodo_exib)] = (
-                        f"Memória de cálculo\n"
-                        f"Desp. PDD: {_fmt_mm_tip(_desp_pdd)}\n"
-                        f"Resultado Interm. Fin. Bruto = Rec. AIL ({_fmt_mm_tip(_rec_liq)}) + Rec. TVM ({_fmt_mm_tip(_rec_tvm)}) + Rec. Crédito ({_fmt_mm_tip(_rec_cred)}) + Rec. Arrendamento ({_fmt_mm_tip(_rec_arr)}) + Rec. Outras Op. Crédito ({_fmt_mm_tip(_rec_out)}) = {_fmt_mm_tip(_interm)}\n"
-                        f"Desp PDD / Resultado Interm. Fin. Bruto = {_fmt_mm_tip(_desp_pdd)} ÷ {_fmt_mm_tip(_interm)} = {formatar_percentual(_ratio_pdd_interm, decimais=2)}"
-                    )
-                    _fator_txt = f"12/{_mes_periodo}" if _mes_periodo else "12/mes"
-                    _desp_capt_memoria = _fmt_mm_tip(_desp_capt)
-                    if _mes_periodo in (9, 12):
-                        _desp_capt_memoria = f"{_fmt_mm_tip(_desp_capt_jun)} + {_fmt_mm_tip(_desp_capt_periodo)} = {_fmt_mm_tip(_desp_capt)}"
-                    tooltip_celula[(label_desp_capt_dre, _periodo_exib)] = (
-                        f"Memória de cálculo\n"
-                        f"Desp. Captação (YTD): {_desp_capt_memoria}\n"
-                        f"Desp. Captação anualizada = {_fmt_mm_tip(_desp_capt)} × ({_fator_txt}) = {_fmt_mm_tip(_desp_capt_anual)}\n"
-                        f"Volume captação: {_fmt_mm_tip(_cap)}\n"
-                        f"{label_desp_capt_dre} = {_fmt_mm_tip(_desp_capt_anual)} ÷ {_fmt_mm_tip(_cap)} = {formatar_percentual(_ratio_capt, decimais=2)}"
-                    )
+        tooltip_celula = derived_tooltips(
+            df_dre_visao, df_principal_visao, df_derived_view,
+            formatar_valor_br, formatar_percentual, label_desp_capt_dre,
+        )
 
     render_table_like_carteira_4966(df_filtrado, entradas_com_label, periodos_disponiveis, formato_por_label, tooltip_por_label, tooltip_celula)
 
