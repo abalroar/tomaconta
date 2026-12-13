@@ -11777,35 +11777,34 @@ def _download_peers_individual_curated_cache(
     expected_period_count: int,
     expected_record_count: int,
 ) -> tuple[Optional[pd.DataFrame], str]:
-    """Baixa o asset imutável usado por Peers sem herdar tag legado do runtime."""
+    """Recupera os filtros da revisão validada, preservando os bytes publicados."""
     from utils.ifdata_cache.official_store import get_official_read_snapshot, OfficialReadOnlyError
+    from utils.individual_release_cache import ensure_individual_release_cache
+
     if get_official_read_snapshot() is not None:
         raise OfficialReadOnlyError("A revisão oficial não admite download de Peers individuais")
-    asset_url = f"{_PEERS_INDIVIDUAL_RELEASE_BASE_URL}/principal_individual_dados.parquet"
-    last_error = "download não iniciado"
+    cache = get_cache_manager().get_cache("principal_individual")
+    manifest = _carregar_manifest_release_cache(f"{_PEERS_INDIVIDUAL_RELEASE_BASE_URL}/manifest.json")
+    if manifest.get("_erro"):
+        return None, str(manifest["_erro"])
     for tentativa in range(3):
         try:
-            response = requests.get(
-                asset_url,
-                params={"cache_bust": f"peers-individual-{time.time_ns()}"},
-                timeout=120,
-                headers={"Cache-Control": "no-cache", "Pragma": "no-cache"},
-            )
-            response.raise_for_status()
-            remote_df = pd.read_parquet(io.BytesIO(response.content))
+            info = (manifest.get("caches") or {}).get("principal_individual") or {}
+            path = ensure_individual_release_cache(cache, info, _PEERS_INDIVIDUAL_RELEASE_BASE_URL)
+            remote_df = pd.read_parquet(path, columns=["CodInst", "Instituição", "Período"])
             if _peers_individual_cache_matches_release(
                 remote_df,
                 expected_period_count=expected_period_count,
                 expected_record_count=expected_record_count,
             ):
                 return remote_df, ""
-            period_count = int(remote_df["Período"].nunique()) if "Período" in remote_df.columns else 0
-            last_error = f"asset reprovado: {len(remote_df)} registros/{period_count} períodos"
-        except Exception as exc:
-            last_error = str(exc)
-        if tentativa < 2:
+            return None, "Cache individual reprovado no controle de identidade/cobertura"
+        except requests.RequestException as exc:
+            if tentativa == 2:
+                return None, str(exc)
             time.sleep(1.0)
-    return None, last_error
+        except Exception as exc:
+            return None, str(exc)
 
 
 @revision_cache_data(ttl=60, show_spinner=False)
@@ -11849,21 +11848,28 @@ def _get_peers_individual_filters_context(
         except Exception:
             df = None
 
-    force_release_refresh = df is not None and not _peers_individual_cache_matches_release(
+    if df is None:
+        resultado = cache.carregar_local()
+        if resultado.sucesso and resultado.dados is not None and not resultado.dados.empty:
+            cols = [col for col in ("CodInst", "Instituição", "Período") if col in resultado.dados.columns]
+            df = resultado.dados.loc[:, cols].copy()
+        elif official is not None:
+            return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
+                    "codinst_para_nome": {}, "erro": f"{resultado.fonte}: {resultado.mensagem}"}
+
+    if not _peers_individual_cache_matches_release(
         df,
         expected_period_count=expected_period_count,
         expected_record_count=expected_record_count,
-    )
-    if force_release_refresh:
+    ):
         if official is not None:
             return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
                     "codinst_para_nome": {}, "erro": "Cache individual oficial reprovado no controle de identidade/cobertura"}
-        df = None
-        remote_df, remote_error = _download_peers_individual_curated_cache(
+        df, remote_error = _download_peers_individual_curated_cache(
             expected_period_count=expected_period_count,
             expected_record_count=expected_record_count,
         )
-        if remote_df is None:
+        if df is None:
             return {
                 "bancos_todos": (),
                 "periodos_disponiveis": (),
@@ -11871,52 +11877,6 @@ def _get_peers_individual_filters_context(
                 "codinst_para_nome": {},
                 "erro": f"{_EXPECTED_CACHE_RELEASE_TAG}: {remote_error}",
             }
-        cache.salvar_local(remote_df, fonte=f"github_releases:{_EXPECTED_CACHE_RELEASE_TAG}")
-        df = remote_df.loc[:, ["CodInst", "Instituição", "Período"]].copy()
-
-    if df is None:
-        resultado = cache.carregar_local()
-        if not resultado.sucesso:
-            resultado = manager.carregar("principal_individual")
-        if not resultado.sucesso or resultado.dados is None or resultado.dados.empty:
-            return {
-                "bancos_todos": (),
-                "periodos_disponiveis": (),
-                "nome_para_codinsts": {},
-                "codinst_para_nome": {},
-                "erro": f"{resultado.fonte}: {resultado.mensagem}",
-            }
-        cols = [col for col in ("CodInst", "Instituição", "Período") if col in resultado.dados.columns]
-        if not cols:
-            return {
-                "bancos_todos": (),
-                "periodos_disponiveis": (),
-                "nome_para_codinsts": {},
-                "codinst_para_nome": {},
-            }
-        df = resultado.dados.loc[:, cols].copy()
-        if not _peers_individual_cache_matches_release(
-            df,
-            expected_period_count=expected_period_count,
-            expected_record_count=expected_record_count,
-        ):
-            if official is not None:
-                return {"bancos_todos": (), "periodos_disponiveis": (), "nome_para_codinsts": {},
-                        "codinst_para_nome": {}, "erro": "Cache individual oficial reprovado no controle de identidade/cobertura"}
-            remote_df, remote_error = _download_peers_individual_curated_cache(
-                expected_period_count=expected_period_count,
-                expected_record_count=expected_record_count,
-            )
-            if remote_df is None:
-                return {
-                    "bancos_todos": (),
-                    "periodos_disponiveis": (),
-                    "nome_para_codinsts": {},
-                    "codinst_para_nome": {},
-                    "erro": f"{_EXPECTED_CACHE_RELEASE_TAG}: {remote_error}",
-                }
-            cache.salvar_local(remote_df, fonte=f"github_releases:{_EXPECTED_CACHE_RELEASE_TAG}")
-            df = remote_df.loc[:, ["CodInst", "Instituição", "Período"]].copy()
 
     df = stabilize_institution_names_by_code(df)
     periodos = tuple(sorted(df["Período"].dropna().astype(str).unique().tolist())) if "Período" in df.columns else ()
