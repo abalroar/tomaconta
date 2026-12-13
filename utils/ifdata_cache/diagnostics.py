@@ -12,7 +12,7 @@ from typing import Any, Mapping, Optional, Sequence
 
 import pandas as pd
 
-from utils.periodos import ano_mes
+from utils.periodos import ano_mes, referencia
 
 from .release_config import ReleaseConfig, get_release_config
 
@@ -180,6 +180,86 @@ def collect_cache_diagnostics(
     return diagnostics
 
 
+def _read_diagnostic(cache, *, check_periods: bool) -> dict[str, Any]:
+    """Inspeciona a geração escolhida pelos leitores sem instalar ou baixar caches."""
+    from .critical_screens import _critical_screens_runtime_schema_valid
+    from .update_backend import CacheReadGeneration, inspect_read_generation
+
+    official = cache._official_snapshot is not None
+    if official and cache._official_presence() != "complete":
+        return {"exists": False, "message": cache._official_unavailable().mensagem}
+
+    # Os leitores de fatias também têm uma regra de precedência para bundles legados.
+    if (not official and hasattr(type(cache), "read_metadata_file")
+            and cache.bundled_data_file.is_file() and not cache._publication_metadata()):
+        data, metadata_path = cache.read_data_file, cache.read_metadata_file
+        cache._validate_file_identity(data, metadata_path)
+    else:
+        data, metadata_path = cache.coherent_read_paths()
+    if not data.is_file():
+        return {"exists": False, "message": "Arquivo de dados ausente"}
+    if not metadata_path.is_file() or data.parent != metadata_path.parent:
+        return {"exists": False, "message": "Metadados ausentes na mesma geração"}
+    if data.suffix == ".pkl":
+        return {"exists": False, "message": "Apenas pickle disponível, sem parquet para conferência"}
+
+    generation = CacheReadGeneration(cache, paths=(data, metadata_path))
+    metadata, rows, actual = inspect_read_generation(generation, for_display=True, read_periods=check_periods)
+    if not rows or not metadata:
+        raise ValueError("Dados ou metadados vazios")
+    if cache.config.nome == "critical_screens" and not _critical_screens_runtime_schema_valid(metadata):
+        raise ValueError("Versão incompatível do cache de Snapshot/Peers")
+    periods = metadata.get("periodos") or []
+    if not isinstance(periods, list):
+        raise ValueError("Lista de períodos inválida")
+    if check_periods:
+        declared = {referencia(p) for p in periods}
+        if not declared or "" in declared or declared != {referencia(p) for p in actual}:
+            raise ValueError("Períodos ausentes, inválidos ou divergentes entre dados e metadados")
+
+    integrity = metadata.get("integridade") or {}
+    digest = integrity.get("sha256") or sha256_file(data)
+    if metadata.get("sha256") and metadata["sha256"] != digest:
+        raise ValueError("SHA-256 diverge dos metadados")
+    maximum = max_period_from_metadata(metadata)
+    record = {
+        "exists": True,
+        "origin": "official" if official else "bundled" if data.parent == cache.bundled_dir else "runtime",
+        "source": metadata.get("fonte"),
+        "timestamp": metadata.get("timestamp_salvamento"),
+        "periods": periods,
+        "max_period": maximum,
+        "max_period_ref": referencia(maximum),
+        "period_count": metadata.get("total_periodos", len(periods) or None),
+        "record_count": rows,
+        "sha256": digest,
+    }
+    if cache.config.nome == "scr_data" and not official:
+        record["message"] = "Resumo disponível, detalhes anuais sob demanda"
+    if cache.config.nome == "spb_meios_pagamento" and not official:
+        # Uma extração de ATM, por exemplo, pode preservar o núcleo trimestral.
+        record["dataset_hashes"] = {
+            asset: sha256_file(path) for path, asset in generation.extra_release_assets()
+            if path.suffix == ".parquet"
+        }
+    return record
+
+
+def build_read_diagnostics(manager) -> dict[str, Any]:
+    """Disponibilidade para as telas. A publicação continua usando build_runtime_manifest."""
+    monitored = {name for spec in DEFAULT_GATE_SPECS.values() for name in spec["caches"]}
+    records = {}
+    for name in manager.listar_caches():
+        cache = manager.get_cache(name)
+        try:
+            records[name] = _read_diagnostic(cache, check_periods=name in monitored)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError, RuntimeError) as exc:
+            # Uma geração com defeito não pode interromper a inspeção das demais.
+            detail = str(exc) if isinstance(exc, ValueError) else "Falha ao conferir dados e metadados"
+            records[name] = {"exists": False, "message": detail}
+    return {"caches": records, "gates": evaluate_alignment_gates(records)}
+
+
 def evaluate_alignment_gates(
     cache_records: Mapping[str, Mapping[str, Any]],
     *,
@@ -216,6 +296,10 @@ def evaluate_alignment_gates(
 
         if missing:
             message = f"caches ausentes: {', '.join(missing)}"
+            if any(gate_records[name].get("message") for name in missing):
+                message = "indisponíveis: " + ", ".join(
+                    f"{name} ({gate_records[name].get('message', 'ausente')})" for name in missing
+                )
         elif unknown_periods:
             message = "período máximo indisponível nas metadata locais: " + ", ".join(unknown_periods)
         elif len(actual_values) > 1:
@@ -282,7 +366,11 @@ def load_institution_pairs_for_diagnostic(cache_obj, *, batch_size: int = 65_536
     """
     code_candidates = ("CodInst", "COD_INST", "cod_inst", "CODINST", "COD_CONGL", "cod_congl")
     name_candidates = ("Instituição", "NOME_INSTITUICAO", "NOME_CONGL", "Nome_Congl")
-    parquet_path = getattr(cache_obj, "arquivo_dados", None)
+    try:
+        parquet_path = getattr(cache_obj, "arquivo_dados", None)
+    except (RuntimeError, OSError, ValueError, AttributeError):
+        # A revisão oficial pode não incluir esta fonte.
+        parquet_path = None
     pickle_path = getattr(cache_obj, "arquivo_dados_pickle", None)
     if parquet_path is None or not parquet_path.exists():
         reason = (
