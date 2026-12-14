@@ -115,6 +115,7 @@ class PrincipalCache(BaseCache):
     def salvar_local(
         self, dados: pd.DataFrame, fonte: str = "desconhecida",
         info_extra: Optional[Dict] = None, metadata_extra: Optional[Dict] = None,
+        *, manifest_sha256: str = "",
     ) -> CacheResult:
         # A extração acontece por competência. Somente aqui há contexto para
         # recompor o segundo semestre e obter o PL de abertura do prudencial.
@@ -123,7 +124,7 @@ class PrincipalCache(BaseCache):
         historico = atualizar_resultado_resumo(
             dados, individual=self.tipo_instituicao == TIPO_INSTITUICAO_INDIVIDUAL,
         )
-        return super().salvar_local(historico, fonte, info_extra, metadata_extra)
+        return super().salvar_local(historico, fonte, info_extra, metadata_extra, manifest_sha256=manifest_sha256)
 
     def baixar_remoto(self) -> CacheResult:
         """Baixa dados do GitHub (tenta múltiplas fontes em ordem de prioridade)."""

@@ -1,7 +1,9 @@
+from hashlib import sha256
 import json
 from types import SimpleNamespace
 
 import pandas as pd
+import pytest
 
 import app1
 from utils.ifdata_cache.base import CacheResult
@@ -678,3 +680,79 @@ def test_carteira_route_uses_new_pdd_model_and_ativo_dependency():
     assert "render_carteira_4966_html" in route_source
     assert "carteira_4966_quality_issue_message" in route_source
     assert "Ativos Problemáticos" not in route_source
+
+
+@pytest.mark.parametrize("name", ["carteira_instrumentos", "ativo"])
+@pytest.mark.parametrize("generic", [False, True], ids=["carteira", "generico"])
+def test_same_period_reissue_is_verified_once(tmp_path, monkeypatch, name, generic):
+    manager = CacheManager(tmp_path)
+    monkeypatch.setattr(app1, "get_cache_manager", lambda: manager)
+    cache = manager.get_cache(name)
+    frame = _itau_history()
+    metric = "Inadimplência"
+    if name == "ativo":
+        frame = frame[["Instituição", "Período", "CodInst"]].copy()
+        metric = "Provisão"
+        frame[metric] = 2.4
+    assert cache.salvar_local(frame, fonte="api").sucesso
+    revised = frame.copy()
+    revised[metric] = 3.0
+    # A serialização local pode diferir dos bytes do asset.
+    asset = revised.to_parquet(index=False, compression="gzip")
+    entry = {"sha256": sha256(asset).hexdigest(), "max_period_ref": "202603", "period_count": 5}
+    manifest = {"caches": {name: entry}, "release": {"release_base_url": "https://invalid.local"}}
+    downloads = []
+
+    def get(url, **kwargs):
+        downloads.append(url)
+        return SimpleNamespace(status_code=200, content=asset)
+
+    monkeypatch.setattr(app1.requests, "get", get)
+    for attempt in range(2):
+        if generic:
+            result, status = app1._carregar_cache_com_freshness(manager, name, manifest)
+            assert result.sucesso, result.mensagem
+            assert status["remote_forced"] == (attempt == 0)
+            data = result.dados
+        else:
+            if name == "ativo":
+                data, status = app1._load_carteira_4966_ativo_periods_impl(manifest, ["1/2026"])
+            else:
+                data, status = app1._load_carteira_4966_data_impl(manifest)
+            assert status["valid"] and status["integrity_verified"], status.get("error")
+        assert data[metric].eq(3.0).all()
+        assert len(downloads) == 1
+    assert cache.carregar_local().dados[metric].eq(3.0).all()
+
+
+@pytest.mark.parametrize("generic", [False, True])
+def test_ativo_older_manifest_does_not_replace_local_data(tmp_path, monkeypatch, generic):
+    manager = CacheManager(tmp_path)
+    monkeypatch.setattr(app1, "get_cache_manager", lambda: manager)
+    cache = manager.get_cache("ativo")
+    frame = _itau_history().assign(Provisão=42.0)
+    assert cache.salvar_local(frame, fonte="api").sucesso
+    manifest = {"caches": {"ativo": {"sha256": "a"*64, "max_period_ref": "202512"}},
+                "release": {"release_base_url": "https://invalid.local"}}
+    monkeypatch.setattr(app1.requests, "get", lambda *a, **kw: pytest.fail("recuo"))
+    if generic:
+        result, status = app1._carregar_cache_com_freshness(manager, "ativo", manifest)
+        assert result.sucesso and not status["remote_forced"]
+        data = result.dados
+    else:
+        data, status = app1._load_carteira_4966_ativo_periods_impl(manifest, ["1/2026"])
+        assert status["valid"] and not status["integrity_verified"]
+    assert status["warning"]
+    assert data["Provisão"].eq(42.0).all()
+
+
+def test_generic_signed_manifest_without_url_rejects_wrong_asset(tmp_path, monkeypatch):
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache("ativo")
+    assert cache.salvar_local(_itau_history().assign(Provisão=42.0), fonte="api").sucesso
+    original = cache.arquivo_dados.read_bytes()
+    manifest = {"caches": {"ativo": {"sha256": "a" * 64, "max_period_ref": "202603"}}}
+    monkeypatch.setattr(app1.requests, "get", lambda *a, **kw: SimpleNamespace(status_code=200, content=original))
+    result, status = app1._carregar_cache_com_freshness(manager, "ativo", manifest)
+    assert not result.sucesso and status["stale"] and status["remote_forced"]
+    assert cache.arquivo_dados.read_bytes() == original

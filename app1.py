@@ -188,7 +188,6 @@ from utils.ifdata_extractor import (
 from utils.ifdata_cache import (
     CacheResult,
     # Cache principal (compat)
-    carregar_cache,
     CacheManager,
     get_manager as get_cache_manager,
     CRITICAL_EXTRA_METRICS,
@@ -216,7 +215,7 @@ _official_read_snapshot = begin_official_read()
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
-        "dados_periodos", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
+        "dados_periodos", "_dados_periodos_token", "_recarga_principal", "dados_periodos_erro", "dados_periodos_fonte", "cache_fonte",
         "dados_capital", "dados_capital_erro", "_capital_falha", "capital_cache_fonte", "_dados_capital_mesclados",
         "derived_metrics_last_error", "derived_metrics_individual_last_error",
         "spb_prepared_ppt", "bloprudencial_df", "bloprudencial_dfs",
@@ -1506,13 +1505,14 @@ def ler_info_cache():
 
 def forcar_recarregar_cache():
     """Força o recarregamento do cache do disco, ignorando session_state."""
-    dados = carregar_cache()
-    if dados:
-        dados = recalcular_metricas_derivadas(dados)
-        st.session_state['dados_periodos'] = dados
-        st.session_state['cache_fonte'] = 'local (recarregado)'
-        return True
-    return False
+    _carregar_dados_periodos_preparados.clear()
+    # Invalida também os recortes derivados desta sessão, mesmo com os mesmos arquivos.
+    st.session_state["_recarga_principal"] = time.monotonic_ns()
+    carregar_dados_periodos()
+    if not st.session_state.get("dados_periodos"):
+        return False
+    st.session_state["cache_fonte"] = "local (recarregado)"
+    return True
 
 
 def _get_sgs_credit_cache(cache_manager=None):
@@ -3313,9 +3313,12 @@ def _release_base_candidates_cache(
     for item in _manifest_items_cache(manifest):
         base_url = _manifest_release_base_url_cache(item)
         ref = _periodo_maximo_manifest_cache(item, cache_name)
-        if base_url and ref and ref == latest:
-            entry = _manifest_cache_entry_cache(item, cache_name)
-            candidates.setdefault((base_url, str(entry.get("sha256") or "")), entry)
+        entry = _manifest_cache_entry_cache(item, cache_name)
+        digest = str(entry.get("sha256") or "")
+        if digest and not base_url:
+            base_url = _release_config_app().release_base_url
+        if base_url and (ref or digest) and ref == latest:
+            candidates.setdefault((base_url, digest), entry)
     return [(url, entry) for (url, _), entry in candidates.items()]
 
 
@@ -3365,7 +3368,7 @@ def _baixar_cache_release_base_cache(
             sucesso=True,
             mensagem=f"Baixado de fallback canônico: {len(df)} registros",
             dados=df,
-            metadata={"sha256": content_sha256},
+            metadata={"sha256": content_sha256, "manifest_sha256": expected_sha256},
             fonte=f"github_releases_fallback:{release_base_url}",
         )
     except Exception as exc:
@@ -3385,7 +3388,11 @@ def _salvar_cache_fallback_local(manager, cache_name: str, result: CacheResult) 
     cache = manager.get_cache(cache_name) if manager is not None else None
     if cache is None:
         return result
-    saved = cache.salvar_local(result.dados, fonte=result.fonte)
+    download = result.metadata or {}
+    signature = download.get("manifest_sha256")
+    verification = {"manifest_sha256": signature} if signature else {}
+    extra = {"release_asset_sha256": download["sha256"]} if download.get("sha256") else None
+    saved = cache.salvar_local(result.dados, fonte=result.fonte, info_extra=extra, **verification)
     if not saved.sucesso:
         return saved
     result.metadata = saved.metadata
@@ -3432,6 +3439,28 @@ def _cache_period_status_from_result(cache_name: str, result, manifest: dict | N
     }
 
 
+def _cache_local_confere_sha(cache, result, expected: str) -> bool:
+    """Compara os bytes da leitura validada ou o asset de origem antes da reserialização."""
+    if not expected or not result.sucesso:
+        return False
+    expected = expected.strip().lower()
+    metadata = result.metadata or {}
+    # carregar_local valida a integridade sobre o mesmo descritor de arquivo usado na leitura.
+    integrity = (metadata.get("integridade") or {}).get("sha256")
+    try:
+        actual = integrity or _arquivo_sha256_cache(cache.arquivo_dados)
+    except OSError:
+        return False
+    if actual == expected:
+        return True
+    if integrity and str(metadata.get("fonte", "")).startswith("github_releases_fallback:"):
+        if (metadata.get("extra") or {}).get("release_asset_sha256") == expected:
+            return True
+    if actual == (integrity or metadata.get("sha256")):
+        return expected in (metadata.get("supersedes_sha256"), cache._publication_metadata().get("supersedes_sha256"))
+    return False
+
+
 def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Sequence[dict] | None):
     from utils.ifdata_cache.official_store import get_official_read_snapshot
     if get_official_read_snapshot() is not None:
@@ -3441,43 +3470,52 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         return result, status
     candidates = _release_base_candidates_cache(manifest, cache_name)
     signed = [(url, info) for url, info in candidates if info.get("sha256")]
+    if signed:
+        # Em empate de competência o manifesto remoto vem antes do bundled.
+        # Um espelho só pode recuperar a mesma revisão, mesmo após falha de HTTP.
+        expected = str(signed[0][1]["sha256"]).lower()
+        signed = [(url, info) for url, info in signed if str(info["sha256"]).lower() == expected]
     # O carregador genérico pode baixar a tag configurada antes de comparar
     # os manifestos. A DRE e o Resumo individuais devem usar a mesma referência.
     if signed and cache_name in {"dre_individual", "principal_individual"}:
         from utils.individual_release_cache import ensure_individual_release_cache
 
         cache = manager.get_cache(cache_name)
-        result = cache.carregar_local()
-        status = _cache_period_status_from_result(cache_name, result, manifest)
-        status.update(remote_forced=False, fallback_release_base="")
-        if result.sucesso and not status["stale"]:
-            return result, status
+        download = {"remote_forced": False, "fallback_release_base": ""}
+        status = _cache_period_status_from_result(cache_name, None, manifest)
         error = "cobertura insuficiente"
         for url, info in signed:
-            status.update(remote_forced=True, fallback_release_base=url)
             try:
-                ensure_individual_release_cache(cache, info, url)
+                ensure_individual_release_cache(cache, info, url, download_status=download)
             except (ValueError, OSError) as exc:
                 error = str(exc)
                 continue
             result = cache.carregar_local()
             status = _cache_period_status_from_result(cache_name, result, manifest)
-            status.update(remote_forced=True, fallback_release_base=url)
             if result.sucesso and not status["stale"]:
-                return result, status
+                return result, {**status, **download}
+        status.update(download)
         return CacheResult(False, f"{cache_name}: revisão atual indisponível ({error})"), status
 
-    # Compatibilidade com manifestos anteriores à publicação dos hashes.
-    result = manager.carregar(cache_name)
+    # Com digest, evite download da tag padrão antes de conferir a revisão solicitada.
+    cache = manager.get_cache(cache_name) if signed else None
+    result = cache.carregar_local() if signed else manager.carregar(cache_name)
     status = _cache_period_status_from_result(cache_name, result, manifest)
+    if signed and result.sucesso and status["release_ref"] and status["local_ref"] > status["release_ref"]:
+        status.update(remote_forced=False, fallback_release_base="", warning="Competência local mais recente que a publicada.")
+        return result, status
+    if signed and not _cache_local_confere_sha(cache, result, signed[0][1]["sha256"]):
+        status["stale"] = True
     if status["stale"]:
-        result = manager.carregar(cache_name, forcar_remoto=True)
-        status = _cache_period_status_from_result(cache_name, result, manifest)
+        if not signed:
+            result = manager.carregar(cache_name, forcar_remoto=True)
+            status = _cache_period_status_from_result(cache_name, result, manifest)
         status["remote_forced"] = True
         status["fallback_release_base"] = ""
         if status["stale"]:
-            for release_base_url, _ in candidates:
-                fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url)
+            for release_base_url, info in signed or candidates:
+                verification = {"expected_sha256": info["sha256"]} if info.get("sha256") else {}
+                fallback_result = _baixar_cache_release_base_cache(cache_name, release_base_url, **verification)
                 fallback_status = _cache_period_status_from_result(cache_name, fallback_result, manifest)
                 fallback_status["remote_forced"] = True
                 fallback_status["fallback_release_base"] = release_base_url
@@ -3491,7 +3529,8 @@ def _carregar_cache_com_freshness(manager, cache_name: str, manifest: dict | Seq
         status["remote_forced"] = False
         status["fallback_release_base"] = ""
     if status["stale"]:
-        return CacheResult(False, f"{cache_name}: cobertura inferior à publicada"), status
+        error = "revisão publicada não validada" if signed else "cobertura inferior à publicada"
+        return CacheResult(False, f"{cache_name}: {error}"), status
     return result, status
 
 
@@ -3500,7 +3539,15 @@ def _manifest_cache_entry_cache(manifest: dict | None, cache_name: str) -> dict:
         return {}
     caches = manifest.get("caches") if isinstance(manifest.get("caches"), dict) else {}
     entry = caches.get(cache_name)
-    return entry if isinstance(entry, dict) else {}
+    if not isinstance(entry, dict):
+        return {}
+    if entry.get("files"):
+        from utils.individual_release_cache import parquet_descriptor
+
+        digest = parquet_descriptor(cache_name, entry).get("sha256")
+        if digest:
+            return {**entry, "sha256": digest}
+    return entry
 
 
 def _carteira_4966_manifest_entry(manifest: dict | None) -> dict:
@@ -3581,28 +3628,17 @@ def _load_carteira_4966_ativo_periods_impl(
 
     entry = _manifest_cache_entry_cache(manifest, "ativo")
     expected_sha256 = str(entry.get("sha256") or "").strip().lower()
-    local_integrity_verified = False
-    if cache.arquivo_dados.exists() and expected_sha256:
-        try:
-            local_integrity_verified = (
-                _arquivo_sha256_cache(cache.arquivo_dados).lower() == expected_sha256
-            )
-        except OSError:
-            local_integrity_verified = False
-
-    if local_integrity_verified or not expected_sha256:
-        local_result = cache.carregar_local() if cache.existe() else None
-        if local_result is not None and local_result.sucesso and local_result.dados is not None:
-            status = {
-                "valid": True,
-                "integrity_verified": local_integrity_verified,
-                "source": local_result.fonte,
-            }
-            if not expected_sha256:
-                status["warning"] = (
-                    "manifesto do release sem digest do Relatório 2; "
-                    "usando o cache local disponível"
-                )
+    local_result = cache.carregar_local()
+    if local_result.sucesso and local_result.dados is not None:
+        verified = _cache_local_confere_sha(cache, local_result, expected_sha256)
+        periods = _cache_period_status_from_result("ativo", local_result, manifest)
+        newer = bool(periods["release_ref"] and periods["local_ref"] > periods["release_ref"])
+        if verified or not expected_sha256 or newer:
+            status = {"valid": True, "integrity_verified": verified, "source": local_result.fonte}
+            if newer:
+                status["warning"] = "Competência local do Relatório 2 mais recente que a publicada."
+            elif not expected_sha256:
+                status["warning"] = "Manifesto sem digest do Relatório 2. Usando o cache local disponível."
             return _filtrar_periodos_carteira_4966(local_result.dados, periodos), status
 
     remote_result = _baixar_cache_release_base_cache(
@@ -3611,7 +3647,9 @@ def _load_carteira_4966_ativo_periods_impl(
         expected_sha256=expected_sha256,
     )
     if remote_result.sucesso and remote_result.dados is not None:
-        _salvar_cache_fallback_local(manager, "ativo", remote_result)
+        remote_result = _salvar_cache_fallback_local(manager, "ativo", remote_result)
+        if not remote_result.sucesso:
+            return pd.DataFrame(), {"valid": False, "integrity_verified": False, "error": remote_result.mensagem}
         status = {
             "valid": True,
             "integrity_verified": bool(expected_sha256),
@@ -3704,47 +3742,29 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
 
     entry = _carteira_4966_manifest_entry(manifest)
     expected_sha256 = str(entry.get("sha256") or "").strip().lower()
-    local_integrity_verified = False
-    local_result = None
-
-    if cache.arquivo_dados.exists() and expected_sha256:
-        try:
-            local_integrity_verified = _arquivo_sha256_cache(cache.arquivo_dados).lower() == expected_sha256
-        except OSError:
-            local_integrity_verified = False
-    if not local_integrity_verified and expected_sha256 and cache.existe():
-        local_candidate = cache.carregar_local()
-        candidate_status = _carteira_4966_result_status(local_candidate, manifest)
-        local_is_newer = bool(
-            candidate_status.get("local_ref", "") > candidate_status.get("release_ref", "")
-            or candidate_status.get("local_period_count", 0)
-            > candidate_status.get("release_period_count", 0)
-        )
-        if candidate_status["valid"] and local_is_newer:
-            prepared = canonicalize_institution_history(local_candidate.dados, base_dir=APP_DIR)
-            candidate_status["integrity_verified"] = False
-            candidate_status["warning"] = (
+    local_result = cache.carregar_local()
+    local_integrity_verified = _cache_local_confere_sha(cache, local_result, expected_sha256)
+    local_status = _carteira_4966_result_status(local_result, manifest)
+    local_is_newer = bool(
+        local_status["release_ref"] and local_status["local_ref"] > local_status["release_ref"]
+        or local_status["release_period_count"] and local_status["local_period_count"] > local_status["release_period_count"]
+    )
+    if local_status["valid"] and (local_integrity_verified or not expected_sha256 or local_is_newer):
+        local_status["integrity_verified"] = local_integrity_verified
+        if not expected_sha256:
+            local_status["warning"] = (
+                "manifesto do release curado indisponível ou sem digest; "
+                "usando cache local com cobertura validada"
+            )
+        elif not local_integrity_verified:
+            local_status["warning"] = (
                 "cache local mais recente que o release curado; usando a atualização local validada"
             )
-            candidate_status["identity_collision_count"] = int(
-                prepared.attrs.get("institution_identity_collision_count", 0)
-            )
-            return prepared, candidate_status
-    if local_integrity_verified or not expected_sha256:
-        local_result = cache.carregar_local()
-        local_status = _carteira_4966_result_status(local_result, manifest)
-        if local_status["valid"]:
-            local_status["integrity_verified"] = local_integrity_verified
-            if not expected_sha256:
-                local_status["warning"] = (
-                    "manifesto do release curado indisponível ou sem digest; "
-                    "usando cache local com cobertura validada"
-                )
-            prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
-            local_status["identity_collision_count"] = int(
-                prepared.attrs.get("institution_identity_collision_count", 0)
-            )
-            return prepared, local_status
+        prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
+        local_status["identity_collision_count"] = int(
+            prepared.attrs.get("institution_identity_collision_count", 0)
+        )
+        return prepared, local_status
 
     remote_result = _baixar_cache_release_base_cache(
         "carteira_instrumentos",
@@ -3754,6 +3774,8 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
     remote_status = _carteira_4966_result_status(remote_result, manifest)
     if remote_status["valid"]:
         remote_result = _salvar_cache_fallback_local(manager, "carteira_instrumentos", remote_result)
+        if not remote_result.sucesso:
+            return None, {"valid": False, "integrity_verified": False, "error": remote_result.mensagem}
         prepared = canonicalize_institution_history(remote_result.dados, base_dir=APP_DIR)
         remote_status = _carteira_4966_result_status(remote_result, manifest)
         remote_status["integrity_verified"] = bool(expected_sha256)
@@ -3762,10 +3784,7 @@ def _load_carteira_4966_data_impl(manifest: dict | None):
         )
         return prepared, remote_status
 
-    if local_result is None and cache.existe():
-        local_result = cache.carregar_local()
-    if local_result is not None:
-        local_status = _carteira_4966_result_status(local_result, manifest)
+    if local_result.sucesso:
         if local_status["valid"]:
             prepared = canonicalize_institution_history(local_result.dados, base_dir=APP_DIR)
             local_status["integrity_verified"] = False
@@ -11428,13 +11447,8 @@ def _preparar_df_capital_base(periodos_filter: Optional[tuple] = None) -> pd.Dat
         if not dados_capital:
             return pd.DataFrame()
 
-    dados_periodos = st.session_state.get('dados_periodos')
-    if not dados_periodos:
-        principal_token = _cache_version_token("principal")
-        alias_sig = _alias_signature_cache_key()
-        dados_periodos = _carregar_dados_periodos_preparados(principal_token, alias_sig)
-        if dados_periodos:
-            st.session_state['dados_periodos'] = dados_periodos
+    carregar_dados_periodos()
+    dados_periodos = st.session_state.get("dados_periodos")
     if dados_periodos and periodos_set:
         dados_periodos = {
             periodo: df_periodo
@@ -11578,10 +11592,7 @@ def _construir_componentes_capital_instituicao_slice(
     if frames_para_resolver:
         df_fallback = pd.concat(frames_para_resolver, ignore_index=True)
         df_fallback = normalizar_colunas_capital(df_fallback)
-        dados_periodos = st.session_state.get("dados_periodos")
-        if not dados_periodos:
-            principal_token = _cache_version_token("principal")
-            dados_periodos = _carregar_dados_periodos_preparados(principal_token, alias_sig)
+        dados_periodos = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), alias_sig)
         if dados_periodos and periodos_set:
             dados_periodos = {
                 periodo: df_periodo
@@ -12763,6 +12774,12 @@ def _cache_version_token(tipo_cache: str) -> str:
     return token
 
 
+def _cache_version_token_principal_preparado() -> str:
+    """O Resumo preparado incorpora a carteira do Ativo e o funding do Passivo."""
+    fontes = "|".join(_cache_version_token(name) for name in ("principal", "ativo", "passivo"))
+    return f"{fontes}|{st.session_state.get('_recarga_principal', 0)}"
+
+
 @revision_cache_data(ttl=300, show_spinner=False)
 def _published_artifact_identity_for_ui(
     cache_name: str,
@@ -12885,11 +12902,11 @@ def _carregar_dados_capital_preparados(cache_token: str, alias_sig: tuple):
 
 
 def carregar_dados_periodos():
-    if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
+    cache_token = _cache_version_token_principal_preparado()
+    if st.session_state.get("dados_periodos") and st.session_state.get("_dados_periodos_token") == cache_token:
         return
     _perf_start("init_dados_periodos")
 
-    cache_token = _cache_version_token("principal")
     alias_sig = _alias_signature_cache_key()
 
     _perf_start("principal_preparado_cache")
@@ -12897,12 +12914,15 @@ def carregar_dados_periodos():
     print(_perf_log("principal_preparado_cache"))
 
     if dados_cache:
-        st.session_state['dados_periodos'] = dados_cache
+        st.session_state['_dados_periodos_token'] = cache_token
+        st.session_state['dados_periodos'] = dados_cache.copy()
         if 'cache_fonte' not in st.session_state:
             st.session_state['cache_fonte'] = 'local (cache preparado)'
         if 'dados_periodos_erro' in st.session_state:
             del st.session_state['dados_periodos_erro']
     else:
+        st.session_state.pop("dados_periodos", None)
+        st.session_state.pop("_dados_periodos_token", None)
         st.session_state['dados_periodos_erro'] = "cache principal não disponível ou vazio"
         st.session_state['dados_periodos_fonte'] = 'desconhecida'
     print(_perf_log("init_dados_periodos"))
@@ -13164,11 +13184,15 @@ def _normalizar_indicadores_rankings(df: pd.DataFrame) -> pd.DataFrame:
         df_out["Carteira de Crédito Bruta"] = serie_carteira
         df_out["Carteira de Crédito*"] = serie_carteira
 
-    serie_core = _coalesce_colunas([
-        "Core Funding*",
-        "Core Funding",
-        "Captações",
-    ])
+    serie_core = _coalesce_colunas(["Core Funding*", "Core Funding"])
+    if "Captações" in df_out:
+        # Em 2025+ a falta do componente (h) precisa continuar visível como N/D.
+        if serie_core is None:
+            serie_core = pd.Series(np.nan, index=df_out.index)
+        if "Período" in df_out:
+            anos = df_out["Período"].map(lambda p: _periodo_ano_int(p) if referencia(p) else None)
+            captacoes = pd.to_numeric(df_out["Captações"], errors="coerce")
+            serie_core = serie_core.combine_first(captacoes.where(anos.between(1900, 2024)))
     if serie_core is not None:
         df_out["Core Funding"] = serie_core
         df_out["Core Funding*"] = serie_core
@@ -13757,7 +13781,8 @@ menu_atual = st.session_state['menu_atual']
 
 def _garantir_dados_principais(menu_nome: str) -> bool:
     """Garante dados principais apenas quando a aba realmente precisar processar."""
-    if 'dados_periodos' in st.session_state and st.session_state['dados_periodos']:
+    if (st.session_state.get("dados_periodos")
+            and st.session_state.get("_dados_periodos_token") == _cache_version_token_principal_preparado()):
         return True
 
     # O aviso de carregamento some quando termina: "dados carregados" ficava na tela sem dizer nada.
@@ -14462,7 +14487,7 @@ def _evolucao_tabela(df_ano):
 def _instituicao_principal_por_codigo(codigo):
     """Nome da instituição na base principal a partir do código do conglomerado."""
     alvo = normalize_institution_code(codigo)
-    dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
+    dados = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), _alias_signature_cache_key())
     for periodo in sorted(dados or {}, key=_periodo_sort_key_geral, reverse=True):
         df_periodo = dados[periodo]
         if df_periodo is None or df_periodo.empty or "CodInst" not in df_periodo.columns:
@@ -14480,7 +14505,7 @@ def _evolucao_payload_exportacao(codigo):
     instituicao = _instituicao_principal_por_codigo(codigo)
     if not instituicao:
         return None
-    principal_token, alias_sig = _cache_version_token("principal"), _alias_signature_cache_key()
+    principal_token, alias_sig = _cache_version_token_principal_preparado(), _alias_signature_cache_key()
     contexto = _get_evolucao_filters_context(principal_token, alias_sig)
     validos = pd.DataFrame(list(contexto.get("periodos_validos", ())), columns=["Período", "Ano", "Tri"]).drop_duplicates().sort_values(["Ano", "Tri"])
     dezembros = validos[validos["Tri"] == 4]
@@ -14526,7 +14551,7 @@ def _codigo_comite_snapshot(df_bank_all, banco, periodo_atual):
     ref = referencia(periodo_atual)
     if not ref:
         return None
-    dados = _carregar_dados_periodos_preparados(_cache_version_token("principal"), _alias_signature_cache_key())
+    dados = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), _alias_signature_cache_key())
     frames = [quadro for p, quadro in (dados or {}).items() if referencia(p) == ref]
     if df_bank_all is not None and "Período" in df_bank_all:
         frames.append(df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)])

@@ -173,15 +173,16 @@ def test_newer_published_month_replaces_the_installed_base_with_its_decisions(tm
     assert pd.read_parquet(fresh.arquivo_dados).DATA_BASE.max() == "202607"
 
 
-def test_older_or_equal_release_never_replaces_the_installed_base(tmp_path, monkeypatch):
+def test_older_or_identical_release_never_replaces_the_installed_base(tmp_path, monkeypatch):
+    from hashlib import sha256
     from utils.ifdata_cache import BloprudencialCache
     from utils.individual_release_cache import ensure_published_bloprudencial
     cache = BloprudencialCache(tmp_path)
     assert cache.salvar_local(_cosif("202606"), fonte="teste").sucesso
     before = cache.read_data_file.read_bytes()
     monkeypatch.setattr("utils.individual_release_cache.requests.get", lambda *a, **k: pytest.fail("sem download"))
-    for period in ("202606", "202605"):
-        assert ensure_published_bloprudencial(cache, {"max_period_ref": period, "sha256": "0" * 64}, "https://exemplo/release") is False
+    for period, digest in (("202606", sha256(before).hexdigest()), ("202605", "0" * 64)):
+        assert ensure_published_bloprudencial(cache, {"max_period_ref": period, "sha256": digest}, "https://exemplo/release") is False
     assert cache.read_data_file.read_bytes() == before
 
 

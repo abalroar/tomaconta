@@ -170,6 +170,10 @@ def get_cosif_description_map_cached() -> Dict[str, str]:
         if mapping:
             return mapping
 
+    from utils.ifdata_cache.official_store import get_official_read_snapshot
+    if get_official_read_snapshot() is not None:
+        return {}
+
     # tenta construir (pode falhar por ausência de pypdf/rede)
     try:
         return build_cosif_map_cache(force_refresh_pdf=False)

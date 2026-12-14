@@ -291,3 +291,165 @@ def test_runtime_substituido_com_baseline_atual_perde_precedencia(cache, revisao
         assert ensure_individual_release_cache(cache, manifest(cache, raw), RELEASE) == arquivo
         pd.testing.assert_frame_equal(cache.carregar_local().dados, frame_for(cache, 2.0))
     get.assert_not_called()
+
+
+@pytest.mark.parametrize("name", ["dre_individual", "principal_individual"])
+@pytest.mark.parametrize("changed", [True, False])
+@pytest.mark.parametrize("nested", [True, False])
+def test_freshness_checks_same_period_sha(tmp_path, monkeypatch, name, changed, nested):
+    import app1
+    from utils.ifdata_cache.manager import CacheManager
+
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache(name)
+    frame = pd.DataFrame({"Instituição": ["BANCO A S.A."] * 2, "Período": ["1/2026", "2/2026"],
+                          "Lucro Líquido": [80, 100]})
+    assert cache.salvar_local(frame).sucesso
+    raw = cache.read_data_file.read_bytes()
+    if changed:
+        frame.loc[1, "Lucro Líquido"] = 125
+        raw = released_bytes(frame)
+    get = mocked_download(monkeypatch, raw)
+    if not changed:
+        get.side_effect = AssertionError("download desnecessário")
+    info = manifest(cache, raw, record_count=2, period_count=2)
+    if nested:
+        info["files"] = {"parquet": {"sha256": info.pop("sha256")}}
+    bundle = {"release": {"release_base_url": RELEASE}, "caches": {name: info}}
+
+    result, status = app1._carregar_cache_com_freshness(manager, name, bundle)
+
+    assert result.sucesso and not status["stale"]
+    assert result.dados["Lucro Líquido"].iloc[-1] == (125 if changed else 100)
+    assert cache.read_data_file.read_bytes() == raw
+    assert status["remote_forced"] is changed
+    assert status["fallback_release_base"] == (RELEASE if changed else "")
+    assert get.call_count == int(changed)
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_dre_tokens_follow_both_sha_even_with_same_timestamp(monkeypatch, nested):
+    import app1
+    from tabs import dre_individual
+
+    tokens = []
+    manifest_data = {"caches": {name: {"sha256": "1" * 64, "max_period": "2/2026"}
+                               for name in ("principal_individual", "dre_individual")}}
+
+    if nested:
+        for item in manifest_data["caches"].values():
+            item["files"] = {"parquet": {"sha256": item.pop("sha256")}}
+
+    def decorate(func):
+        def capture(token):
+            tokens.append((func.__name__, token))
+            return None, None, {}
+        return capture
+
+    api = dict(vars(app1), _carregar_manifest_bundled_cache=lambda *_: {},
+               _carregar_manifest_release_cache=lambda *_: manifest_data,
+               revision_cache_data=lambda **_: decorate)
+    monkeypatch.setattr(dre_individual, "st", Mock())
+    for name in (None, "principal_individual", "dre_individual"):
+        if name:
+            item = manifest_data["caches"][name]
+            descriptor = item["files"]["parquet"] if nested else item
+            descriptor["sha256"] = "2" * 64
+        with pytest.raises(StopIteration):
+            dre_individual.st.stop.side_effect = StopIteration
+            dre_individual.render(api)
+    for loader in ("load_dre_individual_data", "load_principal_individual_data"):
+        assert len({token for fn, token in tokens if fn == loader}) == 3
+
+
+@pytest.mark.parametrize("name", ["bloprudencial", "balancete_individual"])
+@pytest.mark.parametrize("case", ["revision", "same", "older", "hotfix", "invalid", "wrong_period"])
+def test_cosif_same_period_revisions(tmp_path, monkeypatch, name, case):
+    from unittest.mock import MagicMock
+    from utils.ifdata_cache.manager import CacheManager
+    from utils.individual_release_cache import ensure_published_bloprudencial, ensure_published_individual_statements
+
+    cache = CacheManager(tmp_path).get_cache(name)
+    ensure = (ensure_published_bloprudencial if name == "bloprudencial"
+              else ensure_published_individual_statements)
+    frame = pd.DataFrame({"DATA_BASE": ["202609"], "Período": ["202609"], "SALDO": [500.]})
+    revised = frame.assign(SALDO=520.)
+    if case == "wrong_period":
+        revised = revised.assign(DATA_BASE="202606", Período="202606")
+    raw = released_bytes(revised)
+    if case in {"hotfix", "revision"}:
+        cache.bundled_dir.mkdir(parents=True)
+        hotfix = released_bytes(frame)
+        (cache.bundled_dir / "dados.parquet").write_bytes(hotfix)
+        (cache.bundled_dir / "metadata.json").write_text(json.dumps({
+            "periodos": ["202609"], "publication_id": "correcao", "sha256": sha256(hotfix).hexdigest(),
+            "supersedes_sha256": sha256(raw).hexdigest() if case == "hotfix" else None}))
+    else:
+        assert cache.salvar_local(frame).sucesso
+    original = cache.read_data_file.read_bytes()
+    if case == "same":
+        raw = original
+    info = manifest(cache, raw, max_period_ref="202606" if case == "older" else "202609")
+    if case == "invalid":
+        info["sha256"] = "sem hash"
+    meta = {"periodos": ["202609"], "baseline_publication_id": "outra-publicacao",
+            "cosif_decisions": [{"account": "123", "row": "provision"}]}
+
+    def response(url, **kwargs):
+        result = MagicMock(content=raw)
+        result.json.return_value = meta
+        result.__enter__.return_value = result
+        result.iter_content.return_value = [json.dumps(meta).encode() if "metadata" in url else raw]
+        return result
+
+    get = Mock(side_effect=response)
+    monkeypatch.setattr(requests, "get", get)
+    if case in {"invalid", "wrong_period"}:
+        with pytest.raises(ValueError, match="SHA-256" if case == "invalid" else "competência"):
+            ensure(cache, info, RELEASE)
+    else:
+        assert ensure(cache, info, RELEASE) is (case == "revision")
+    if case in {"revision", "wrong_period"}:
+        assert get.call_count == 2
+        assert all(info["sha256"] in call.args[0] for call in get.call_args_list)
+    else:
+        get.assert_not_called()
+    if case == "revision":
+        assert cache.read_data_file.read_bytes() == raw
+        assert pd.read_parquet(cache.read_data_file).SALDO.item() == 520.
+        if name == "bloprudencial":
+            assert cache.row_overrides() == {"123": "provision"}
+    else:
+        assert cache.read_data_file.read_bytes() == original
+
+
+def test_individual_older_manifest_cannot_downgrade_runtime(tmp_path, monkeypatch):
+    cache = principal(tmp_path)
+    old = seed(cache)
+    raw = released_bytes(frame_for(cache).assign(Período="1/2026"))
+    get = mocked_download(monkeypatch, raw)
+    with pytest.raises(ValueError, match="competência"):
+        ensure_individual_release_cache(cache, manifest(cache, raw, max_period="1/2026"), RELEASE)
+    get.assert_not_called()
+    assert_unchanged(cache, old)
+
+
+@pytest.mark.parametrize("name", ["dre_individual", "principal_individual", "ativo"])
+def test_failed_reissue_cannot_fall_back_to_previous_digest(tmp_path, monkeypatch, name):
+    import app1
+    from utils.ifdata_cache.manager import CacheManager
+
+    manager = CacheManager(tmp_path)
+    cache = manager.get_cache(name)
+    frame = pd.DataFrame({"Instituição": ["BANCO A S.A."], "Período": ["2/2026"], "Lucro Líquido": [100]})
+    assert cache.salvar_local(frame).sucesso
+    original = cache.arquivo_dados.read_bytes()
+    revised = released_bytes(frame.assign(**{"Lucro Líquido": [125]}))
+    manifests = [{"release": {"release_base_url": RELEASE}, "caches": {name: manifest(cache, raw)}}
+                 for raw in (revised, original)]
+    get = mocked_download(monkeypatch, original)
+    get.return_value.status_code = 200
+    result, status = app1._carregar_cache_com_freshness(manager, name, manifests)
+    assert not result.sucesso and status["remote_forced"]
+    assert cache.arquivo_dados.read_bytes() == original
+    get.assert_called_once()

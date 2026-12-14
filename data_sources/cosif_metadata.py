@@ -220,6 +220,9 @@ def fetch_cosif_metadata(cosif_code: str) -> Dict[str, str]:
 
 def get_cosif_metadata_for_accounts(accounts_ifdata: Iterable[str | int], force_refresh: bool = False) -> Dict[str, Dict[str, str]]:
     """Retorna metadados por conta IFData (10 dígitos), com cache persistido."""
+    from utils.ifdata_cache.official_store import get_official_read_snapshot
+    if get_official_read_snapshot() is not None:
+        return _load_cache()
     cache = {} if force_refresh else _load_cache()
     changed = False
 

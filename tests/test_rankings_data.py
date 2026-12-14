@@ -89,3 +89,34 @@ def test_origem_distingue_bundled_de_runtime(tmp_path):
     bundled.mkdir(parents=True)
     assert rankings_data.origem_do_cache(_cache(runtime, ["1/2026"])) == "runtime"
     assert rankings_data.origem_do_cache(_cache(bundled, ["1/2026"])) == "bundled"
+
+
+def test_core_funding_preserva_ausencia_a_partir_de_2025_inclusive_no_excel():
+    from io import BytesIO
+    from openpyxl import load_workbook
+    import app1
+    from tabs.rankings import excel_tabela
+
+    raw = pd.DataFrame({"Período": ["4/2024", "1/2025", "1/2025", "2/2026"],
+                        "Core Funding": [None, None, 750., 0.],
+                        "Captações": [500., 600., 600., 800.]})
+    out = app1._normalizar_indicadores_rankings(raw)
+    for name in ("Core Funding", "Core Funding*"):
+        assert out[name].iat[0] == 500.
+        assert pd.isna(out[name].iat[1])
+        assert out[name].iloc[2:].tolist() == [750., 0.]
+    sheet = load_workbook(BytesIO(excel_tabela(out.loc[1:2, ["Core Funding"]], "03/2025"))).active
+    assert sheet["B2"].value is None
+    assert sheet["B3"].value == 750.
+
+
+def test_rankings_so_usa_captacoes_com_periodo_antigo_identificavel():
+    import app1
+
+    raw = pd.DataFrame({"Período": ["4/2024", "1/2025", "1/25", "n/d", pd.NA, "x/2020"],
+                        "Captações": [500., 600., 700., 800., 900., 950.]})
+    out = app1._normalizar_indicadores_rankings(raw)
+    assert out["Core Funding*"].iat[0] == 500.
+    assert out["Core Funding*"].iloc[1:].isna().all()
+    missing = app1._normalizar_indicadores_rankings(raw[["Captações"]])
+    assert missing["Core Funding"].isna().all()

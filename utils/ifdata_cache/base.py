@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import pickle
+import re
 import shutil
 import tempfile
 from abc import ABC, abstractmethod
@@ -576,6 +577,34 @@ class BaseCache(ABC):
         except (OSError, ValueError):
             return {}
 
+    def _validate_release_precedence(
+        self, metadata: Dict, checksum: str, *, manifest_sha256: str = "",
+    ) -> None:
+        """Valida uma release antes da troca. A assinatura do asset pode mudar na serialização."""
+        from utils.periodos import referencia
+
+        publication = self._publication_metadata()
+        active = json.loads(self.arquivo_metadata.read_bytes()) if self.arquivo_metadata.is_file() else {}
+        asset = (metadata.get("extra") or {}).get("release_asset_sha256")
+        verified = bool(manifest_sha256 == asset and re.fullmatch(r"[0-9a-f]{64}", manifest_sha256))
+        if manifest_sha256 and not verified:
+            raise ValueError("SHA-256 do asset diverge do manifesto")
+        periods = set(metadata.get("periodos") or [])
+        if not periods.issuperset(publication.get("periodos") or []):
+            raise ValueError("Release não cobre os períodos da base publicada")
+        latest = max(map(referencia, periods), default="")
+        local = max(map(referencia, active.get("periodos") or []), default="")
+        if local and latest < local:
+            raise ValueError("Release com competência anterior à local")
+        for source in (publication, active):
+            replaced = source.get("supersedes_sha256")
+            if replaced and (not verified or replaced in (checksum, asset)):
+                raise ValueError("Release substituída ou sem verificação contra o manifesto")
+        if publication:
+            if not verified and (not local or latest <= local):
+                raise ValueError("Release sem assinatura precisa avançar a competência")
+            metadata["baseline_publication_id"] = publication["publication_id"]
+
     def _prefer_publication_bundle(
         self, data_path: Optional[Path] = None, metadata_path: Optional[Path] = None,
     ) -> bool:
@@ -799,6 +828,7 @@ class BaseCache(ABC):
                         validar_metadata(metadata)
                     extras = {target: source for target, source in candidates.items()
                               if target not in {self.arquivo_dados_runtime, self.arquivo_metadata_runtime}}
+                    self._validate_release_precedence(metadata, self._sha256(candidates[self.arquivo_dados_runtime]))
                     saved = self.salvar_arquivo_local(candidates[self.arquivo_dados_runtime], metadata, extras)
                     if saved.sucesso:
                         saved.fonte = "github_releases"
@@ -850,6 +880,7 @@ class BaseCache(ABC):
         fonte: str = "desconhecida",
         info_extra: Optional[Dict] = None,
         metadata_extra: Optional[Dict] = None,
+        *, manifest_sha256: str = "",
     ) -> CacheResult:
         """Valida e promove dados/metadata juntos, com rollback recuperável.
 
@@ -907,6 +938,10 @@ class BaseCache(ABC):
                     "sha256": self._sha256(staged_data),
                     "tamanho_bytes": staged_data.stat().st_size,
                 }
+                if fonte.startswith(("github_releases", "github_repo")):
+                    self._validate_release_precedence(
+                        metadata, metadata["integridade"]["sha256"], manifest_sha256=manifest_sha256,
+                    )
                 if metadata_extra is not None and "sha256" in metadata_extra:
                     metadata["sha256"] = metadata["integridade"]["sha256"]
                 staged_metadata = transaction / self.arquivo_metadata_runtime.name

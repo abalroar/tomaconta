@@ -20,6 +20,7 @@ def render(api):
     _alias_signature_cache_key = api["_alias_signature_cache_key"]
     _build_scatter_var_options = api["_build_scatter_var_options"]
     _cache_version_token = api["_cache_version_token"]
+    _cache_version_token_principal_preparado = api["_cache_version_token_principal_preparado"]
     _calcular_valores_display = api["_calcular_valores_display"]
     _df_mem_mb = api["_df_mem_mb"]
     _format_scatter_label_value = api["_format_scatter_label_value"]
@@ -49,7 +50,7 @@ def render(api):
     if _garantir_dados_principais("Scatter Plot"):
         t0_scatter_total = time.perf_counter()
         scatter_diag_tempos = {}
-        scatter_principal_token = _cache_version_token("principal")
+        scatter_principal_token = _cache_version_token_principal_preparado()
         scatter_alias_sig = _alias_signature_cache_key()
         _t_scatter_base = time.perf_counter()
         scatter_context = _get_scatter_filters_context(scatter_principal_token, scatter_alias_sig)

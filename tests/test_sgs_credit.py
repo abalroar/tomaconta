@@ -472,3 +472,22 @@ def test_grafico_misto_respeita_unidades_de_taxa_e_spread():
     assert grafico.series[0].values[-1] == 21 and grafico.series[1].values[-1] == 4
     assert [s._ser.xpath(".//c:dLbl/c:numFmt")[0].get("formatCode") for s in grafico.series] == [
         '0.0"%"', '0.0" p.p."']
+
+
+def test_sgs_generic_release_keeps_new_baseline_and_actual_months(tmp_path, monkeypatch):
+    import json
+    from utils.ifdata_cache.base import CacheResult
+
+    cache = SGSCreditCache(tmp_path)
+    frame = _long_frame({"ipca_mensal": [0.5, 0.7]})
+    cache.bundled_dir.mkdir(parents=True)
+    frame.iloc[:1].to_parquet(cache.bundled_dir / "dados.parquet", index=False)
+    (cache.bundled_dir / "metadata.json").write_text(json.dumps({
+        "periodos": ["202401"], "publication_id": "sgs-v1"}))
+    monkeypatch.setattr(cache, "baixar_remoto", lambda: CacheResult(
+        True, "ok", frame, {"series": 1, "baseline_publication_id": "old"}, "github_releases"))
+    assert cache.carregar(forcar_remoto=True).sucesso
+    assert cache.arquivo_dados == cache.arquivo_dados_runtime
+    saved = json.loads(cache.arquivo_metadata.read_bytes())
+    assert saved["periodos"] == ["202401", "202402"]
+    assert saved["baseline_publication_id"] == "sgs-v1"

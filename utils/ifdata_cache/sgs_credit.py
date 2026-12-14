@@ -252,6 +252,13 @@ class SGSCreditCache(BaseCache):
         except Exception as exc:
             return CacheResult(False, f"Falha ao baixar cache SGS remoto: {exc}", fonte="nenhum")
 
+    def _build_local_metadata(self, dados, fonte, formato, info_extra=None):
+        metadata = super()._build_local_metadata(dados, fonte, formato, info_extra)
+        if fonte == "github_releases":
+            periods = sorted(pd.to_datetime(dados["data"]).dt.strftime("%Y%m").dropna().unique())
+            metadata.update(periodos=periods, total_periodos=len(periods))
+        return metadata
+
     def carregar(self, forcar_remoto: bool = False) -> CacheResult:
         result = super().carregar(forcar_remoto=forcar_remoto)
         if result.sucesso and result.fonte == "github_releases" and result.metadata:
@@ -259,7 +266,8 @@ class SGSCreditCache(BaseCache):
                 local = json.loads(self.arquivo_metadata_runtime.read_text(encoding="utf-8"))
                 metadata = {**result.metadata, **{key: local[key] for key in (
                     "integridade", "total_registros", "colunas", "formato",
-                )}}
+                    "periodos", "total_periodos", "baseline_publication_id",
+                ) if key in local}}
                 self._write_json_atomic(self.arquivo_metadata_runtime, metadata)
                 result.metadata = metadata
         return result

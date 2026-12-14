@@ -9,6 +9,14 @@ from .update_state import (
 )
 
 
+def update_lock(target, *, owner):
+    """Rejeita o leitor oficial antes de criar a trava ou o comprovante."""
+    if getattr(target, "_official_snapshot", None) is not None:
+        from .official_store import OfficialReadOnlyError
+        raise OfficialReadOnlyError("A revisão oficial é somente leitura. Atualize em um workspace privado.")
+    return mutation_lock(target.base_dir, owner=owner)
+
+
 def resumable_run(record: Mapping, cache_type: str) -> bool:
     return bool(record.get("run_id") and record.get("cache_type") == cache_type
                 and record.get("status") in {"prepared", "extracting", "partial", "failed"})
@@ -33,7 +41,7 @@ def checkpoint_view(record: Mapping) -> dict:
 
 def prepare_run(manager, cache_type, periods, mode, options, *, resume_id=None):
     store = UpdateRunStore(manager.base_dir)
-    with mutation_lock(manager.base_dir, owner={"cache_type": cache_type}):
+    with update_lock(manager, owner={"cache_type": cache_type}):
         if resume_id:
             record = store.load(resume_id)
             if not resumable_run(record, cache_type):
@@ -54,7 +62,7 @@ def finalize_saved_run(manager, store, record, *, materialize=None, publish=None
     from .base import CacheResult
     from .release_ops import _assert_complete_update
 
-    with mutation_lock(manager.base_dir, owner={"run_id": record["run_id"]}):
+    with update_lock(manager, owner={"run_id": record["run_id"]}):
         current = store.load(record["run_id"])
         if current.get("status") not in {"saved", "validating", "publishing", "publish_failed", "published"}:
             raise UpdateStateError("A extração ainda precisa ser concluída.")
@@ -99,7 +107,7 @@ def run_quarterly_update(
     ficam apenas nas closures do chamador, fora do comprovante da execução.
     """
     current = dict(record)
-    with mutation_lock(manager.base_dir, owner={"run_id": current["run_id"], "cache_type": current["cache_type"]}):
+    with update_lock(manager, owner={"run_id": current["run_id"], "cache_type": current["cache_type"]}):
         current = store.load(current["run_id"])
         if not resumable_run(current, current["cache_type"]):
             raise UpdateStateError("Execução já encerrada; recarregue o status.")
@@ -194,7 +202,7 @@ def adapter_update_session(manager, cache_type: str, *, mode="incremental", opti
     Janelas restantes, truncamento ou falhas impedem a publicação.
     """
     store = UpdateRunStore(manager.base_dir)
-    with mutation_lock(manager.base_dir, owner={"cache_type": cache_type}):
+    with update_lock(manager, owner={"cache_type": cache_type}):
         record = store.create(cache_type, ["materialization"], mode=mode, options=options)
         record["status"] = "extracting"
         record = store.save(record)
@@ -250,7 +258,7 @@ def save_period_window(manager, cache_type, data, periods, *, fonte, info_extra=
     """Grava uma janela mensal preservando as competências fora da seleção."""
     import pandas as pd
     from .base import CacheResult
-    with mutation_lock(manager.base_dir, owner={"cache_type": cache_type}):
+    with update_lock(manager, owner={"cache_type": cache_type}):
         requested = {str(period) for period in periods}
         if not requested or data is None or data.empty or "Período" not in data:
             return CacheResult(sucesso=False, mensagem="Janela vazia ou sem competência; base anterior preservada.")
@@ -282,7 +290,7 @@ def extract_taxas_window(cache, start, end, **callbacks):
     import pandas as pd
     from .base import CacheResult
 
-    with mutation_lock(cache.base_dir, owner={"cache_type": cache.config.nome}):
+    with update_lock(cache, owner={"cache_type": cache.config.nome}):
         result = cache.extrair_completo(data_inicio=start, data_fim=end, **callbacks)
         if not result.sucesso or (result.metadata or {}).get("truncado"):
             result.sucesso = False

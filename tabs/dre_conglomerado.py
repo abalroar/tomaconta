@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Optional
 import html as _html_mod
 import json
-import numpy as np
 import pandas as pd
 import streamlit as st
 import time
+
+from tabs.dre_metrics import FUNDING_DESCRIPTION, compute_yoy, derived_tooltips
+from utils.ifdata_cache.derived_metrics import DRE_REQUIRED_COLUMNS
 
 
 def render(api):
@@ -47,7 +49,7 @@ def render(api):
     revision_cache_data = api["revision_cache_data"]
 
     st.markdown("#### Demonstração de resultado")
-    st.caption("Desde mar/25. ▲ e ▼ comparam com o mesmo período acumulado do ano anterior.")
+    st.caption("Desde mar/25. ▲ e ▼ comparam o mesmo período do ano anterior quando a base anterior é positiva.")
 
     DRE_ANO_EXIBICAO_INICIAL = 2025
     DRE_MES_EXIBICAO_INICIAL = 3
@@ -79,7 +81,6 @@ def render(api):
         )
         df_principal["Instituicao"] = df_principal["Instituicao"].astype(str).str.strip()
         df_principal["Periodo"] = df_principal["Periodo"].astype(str).str.strip()
-        df_principal["Captacoes"] = pd.to_numeric(df_principal["Captacoes"], errors="coerce")
         return df_principal, None
 
     @revision_cache_data(ttl=3600, show_spinner=False)
@@ -220,19 +221,6 @@ def render(api):
                 return ano, mes
         return None, None
 
-    def compute_yoy(df: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-        df["ytd"] = pd.to_numeric(df["ytd"], errors="coerce")
-
-        prev = df[["Instituicao", "Label", "mes", "ano", "ytd"]].copy()
-        prev["ano"] = prev["ano"] + 1
-        prev = prev.rename(columns={"ytd": "ytd_prev"})
-
-        df = df.merge(prev, on=["Instituicao", "Label", "mes", "ano"], how="left")
-        df["yoy"] = (df["ytd"] / df["ytd_prev"]) - 1
-        df.loc[df["ytd_prev"].isna() | (df["ytd_prev"] == 0), "yoy"] = np.nan
-        return df.drop(columns=["ytd_prev"])
-
     @revision_cache_data(ttl=3600, show_spinner=False)
     def _build_dre_base(cache_token: str) -> tuple[pd.DataFrame, str, pd.DataFrame, pd.DataFrame]:
         """Pré-processa a base DRE uma vez por versão de cache para acelerar a aba."""
@@ -249,7 +237,7 @@ def render(api):
         if not mapping_entries:
             return pd.DataFrame(), "Mapeamento DRE não encontrado ou vazio.", pd.DataFrame(), pd.DataFrame()
 
-        colunas_necessarias = {col_periodo}
+        colunas_necessarias = {col_periodo, "CodInst", *DRE_REQUIRED_COLUMNS.values()}
         if col_inst:
             colunas_necessarias.add(col_inst)
 
@@ -436,7 +424,7 @@ def render(api):
             html_tabela += f'<th>{periodo}</th>'
         html_tabela += "</tr><tr>"
         for _ in periodos:
-            html_tabela += "<th>YTD</th>"
+            html_tabela += f"<th>{subcabecalho}</th>"
         html_tabela += "</tr></thead><tbody>"
 
         for entry in entradas:
@@ -631,13 +619,13 @@ def render(api):
             fontes = [fonte_original] if fonte_original else entry.get("sources", [])
             fontes_fmt = ", ".join([f for f in fontes if f])
             tooltip_parts = []
-            shared_help = get_help_text(entry["label"], include_source=False)
+            shared_help = FUNDING_DESCRIPTION if entry["label"] == "Desp Captação / Captação" else get_help_text(entry["label"], include_source=False)
             if shared_help:
                 tooltip_parts.append(shared_help)
             elif entry.get("concept"):
                 tooltip_parts.append(entry["concept"])
             tooltip_parts.append("Fonte: BCB IFData Rel. 4 · trimestral · conglomerado prudencial. Nesta visão, resultados acumulados no ano são recompostos com junho no segundo semestre.")
-            if entry.get("derived_metric"):
+            if entry.get("derived_metric") and entry["label"] != "Desp Captação / Captação":
                 formula = DERIVED_METRICS_FORMULAS.get(entry["label"])
                 if formula:
                     tooltip_parts.append(f"Fórmula: {formula}")
@@ -645,7 +633,7 @@ def render(api):
                 tooltip_parts.append(f"Denominação IFData: {fontes_fmt}")
                 tooltip_parts.append(f"Fontes: {fontes_fmt}")
             if entry.get("ytd_note"):
-                tooltip_parts.append("Nota YTD: no BC o DRE é semestral acumulado; aqui exibimos acumulado do ano (YTD).")
+                tooltip_parts.append("O IF.data acumula os fluxos no semestre. A base selecionada define o período exibido.")
 
             cosif_info = dre_cosif_map.get(entry["label"])
             if cosif_info:
@@ -705,6 +693,17 @@ def render(api):
             ].copy()
         df_filtrado_base = df_filtrado.copy()
         usar_lucro_trimestral = base_comparacao == "Lucro Líquido Trimestral"
+        subcabecalho = "Tri. / índices YTD" if usar_lucro_trimestral else "YTD"
+        if usar_lucro_trimestral:
+            # Somente os fluxos têm valores semestrais brutos. Os dois índices
+            # são anexados abaixo, já calculados sobre o acumulado anual.
+            historico = df_ytd_base[
+                df_ytd_base["InstituicaoRaw"].isin(df_filtrado["InstituicaoRaw"])
+                & df_ytd_base["ano"].isin([_ano_sel - 1, _ano_sel])
+            ]
+            trimestral = compute_yoy(_aplicar_base_trimestral_dre(historico, df_valores))
+            df_filtrado = trimestral[trimestral["ano"] == _ano_sel].copy()
+            st.caption("Valores monetários do trimestre. Os dois índices do rodapé usam o acumulado do ano (YTD).")
 
         diag_info = {}
         if st.session_state.get("modo_diagnostico"):
@@ -750,103 +749,6 @@ def render(api):
             df_derived_slice = compute_yoy(df_derived_slice)
             df_derived_slice["PeriodoExib"] = df_derived_slice["Periodo"].apply(periodo_para_exibicao)
 
-            _colunas_calculo = [
-                "Resultado com Perda Esperada (f)",
-                "Rendas de Operações de Crédito (c)",
-                "Rendas de Arrendamento Financeiro (d)",
-                "Rendas de Outras Operações com Características de Concessão de Crédito (e)",
-                "Rendas de Aplicações Interfinanceiras de Liquidez (a)",
-                "Rendas de Títulos e Valores Mobiliários (b)",
-                "Despesas de Captações (g)",
-            ]
-            _df_calc_base = df_base[
-                (df_base["InstituicaoRaw"] == instituicao_selecionada_raw)
-                & (df_base["ano"] == int(ano_selecionado))
-            ].copy()
-            if not _df_calc_base.empty:
-                _df_calc_base["Periodo"] = _df_calc_base["Periodo"].astype(str)
-                _df_calc_base["PeriodoExib"] = _df_calc_base["Periodo"].apply(periodo_para_exibicao)
-                _cols_existentes = [c for c in _colunas_calculo if c in _df_calc_base.columns]
-                for _col in _cols_existentes:
-                    _df_calc_base[_col] = pd.to_numeric(_df_calc_base[_col], errors="coerce")
-
-                def _fmt_mm_tip(_v):
-                    if pd.isna(_v):
-                        return "—"
-                    return formatar_valor_br(_v)
-
-                for _, _r in _df_calc_base.iterrows():
-                    _periodo_exib = _r.get("PeriodoExib")
-                    if not _periodo_exib:
-                        continue
-                    _mes_periodo = _r.get("mes", pd.NA)
-                    _mes_periodo = int(_mes_periodo) if pd.notna(_mes_periodo) and _mes_periodo else None
-                    _fator_anual = (12 / _mes_periodo) if _mes_periodo else None
-
-                    _desp_pdd = pd.to_numeric(_r.get("Resultado com Perda Esperada (f)"), errors="coerce")
-                    _rec_cred = pd.to_numeric(_r.get("Rendas de Operações de Crédito (c)"), errors="coerce")
-                    _rec_arr = pd.to_numeric(_r.get("Rendas de Arrendamento Financeiro (d)"), errors="coerce")
-                    _rec_out = pd.to_numeric(_r.get("Rendas de Outras Operações com Características de Concessão de Crédito (e)"), errors="coerce")
-                    _rec_liq = pd.to_numeric(_r.get("Rendas de Aplicações Interfinanceiras de Liquidez (a)"), errors="coerce")
-                    _rec_tvm = pd.to_numeric(_r.get("Rendas de Títulos e Valores Mobiliários (b)"), errors="coerce")
-                    _desp_capt_periodo = pd.to_numeric(_r.get("Despesas de Captações (g)"), errors="coerce")
-                    _desp_capt = _desp_capt_periodo
-                    if _mes_periodo in (9, 12):
-                        _jun_mask = _df_calc_base["mes"] == 6
-                        _jun_series = pd.to_numeric(
-                            _df_calc_base.loc[_jun_mask, "Despesas de Captações (g)"],
-                            errors="coerce",
-                        )
-                        _desp_capt_jun = _jun_series.iloc[-1] if not _jun_series.empty else pd.NA
-                        if pd.notna(_desp_capt_jun) and pd.notna(_desp_capt_periodo):
-                            _desp_capt = _desp_capt_jun + _desp_capt_periodo
-
-                    _nim = _rec_cred + _rec_arr + _rec_out if pd.notna(_rec_cred) and pd.notna(_rec_arr) and pd.notna(_rec_out) else pd.NA
-                    _interm = _rec_liq + _rec_tvm + _rec_cred + _rec_arr + _rec_out if all(pd.notna(v) for v in [_rec_liq, _rec_tvm, _rec_cred, _rec_arr, _rec_out]) else pd.NA
-                    _desp_capt_anual = _desp_capt * _fator_anual if pd.notna(_desp_capt) and _fator_anual else pd.NA
-
-                    _cap = pd.NA
-                    _per = str(_r.get("Periodo") or "").strip()
-                    if _per and not df_principal_capt.empty:
-                        _m_cap_raw = df_principal_capt[
-                            (df_principal_capt["Instituicao"] == instituicao_selecionada_raw)
-                            & (df_principal_capt["Periodo"] == _per)
-                        ]
-                        _m_cap = _m_cap_raw
-                        if _m_cap.empty and instituicao_alias_selecionada:
-                            _m_cap = df_principal_capt[
-                                (df_principal_capt["Instituicao"] == instituicao_alias_selecionada)
-                                & (df_principal_capt["Periodo"] == _per)
-                            ]
-                        if _m_cap.empty and _inst_key_sel:
-                            _chaves_cap = df_principal_capt["Instituicao"].astype(str).apply(_chave_instituicao_dre)
-                            _m_cap = df_principal_capt[
-                                (_chaves_cap == _inst_key_sel)
-                                & (df_principal_capt["Periodo"] == _per)
-                            ]
-                        if not _m_cap.empty:
-                            _cap = _m_cap["Captacoes"].iloc[0]
-
-                    _ratio_pdd_interm = (_desp_pdd / _interm) if pd.notna(_desp_pdd) and pd.notna(_interm) and _interm != 0 else pd.NA
-                    _ratio_capt = (_desp_capt_anual / _cap) if pd.notna(_desp_capt_anual) and pd.notna(_cap) and _cap != 0 else pd.NA
-
-                    tooltip_celula[("Desp PDD / Resultado Intermediação Fin. Bruto", _periodo_exib)] = (
-                        f"Memória de cálculo\n"
-                        f"Desp. PDD: {_fmt_mm_tip(_desp_pdd)}\n"
-                        f"Resultado Interm. Fin. Bruto = Rec. AIL ({_fmt_mm_tip(_rec_liq)}) + Rec. TVM ({_fmt_mm_tip(_rec_tvm)}) + Rec. Crédito ({_fmt_mm_tip(_rec_cred)}) + Rec. Arrendamento ({_fmt_mm_tip(_rec_arr)}) + Rec. Outras Op. Crédito ({_fmt_mm_tip(_rec_out)}) = {_fmt_mm_tip(_interm)}\n"
-                        f"Desp PDD / Resultado Interm. Fin. Bruto = {_fmt_mm_tip(_desp_pdd)} ÷ {_fmt_mm_tip(_interm)} = {formatar_percentual(_ratio_pdd_interm, decimais=2)}"
-                    )
-                    _fator_txt = f"12/{_mes_periodo}" if _mes_periodo else "12/mes"
-                    _desp_capt_memoria = _fmt_mm_tip(_desp_capt)
-                    if _mes_periodo in (9, 12):
-                        _desp_capt_memoria = f"{_fmt_mm_tip(_desp_capt_jun)} + {_fmt_mm_tip(_desp_capt_periodo)} = {_fmt_mm_tip(_desp_capt)}"
-                    tooltip_celula[("Desp Captação / Captação", _periodo_exib)] = (
-                        f"Memória de cálculo\n"
-                        f"Desp. Captação (YTD): {_desp_capt_memoria}\n"
-                        f"Desp. Captação anualizada = {_fmt_mm_tip(_desp_capt)} × ({_fator_txt}) = {_fmt_mm_tip(_desp_capt_anual)}\n"
-                        f"Captações: {_fmt_mm_tip(_cap)}\n"
-                        f"Desp Captação / Captação = {_fmt_mm_tip(_desp_capt_anual)} ÷ {_fmt_mm_tip(_cap)} = {formatar_percentual(_ratio_capt, decimais=2)}"
-                    )
             _filtro_ano = df_derived_slice["ano"] == int(ano_selecionado)
             df_derived_filtrado_raw = df_derived_slice[
                 _filtro_ano & (df_derived_slice["InstituicaoRaw"] == instituicao_selecionada_raw)
@@ -867,14 +769,22 @@ def render(api):
                 .drop_duplicates(subset=["Label", "Periodo"], keep="last")
             )
             df_filtrado = pd.concat([df_filtrado, df_derived_filtrado], ignore_index=True)
+            dre_ano = df_base[
+                (df_base["InstituicaoRaw"] == instituicao_selecionada_raw) & (df_base["ano"] == _ano_sel)
+            ]
+            if not df_principal_capt.empty:
+                saldos = df_principal_capt[df_principal_capt["Instituicao"] == instituicao_selecionada_raw]
+                if saldos.empty and _inst_key_sel:
+                    iguais = df_principal_capt["Instituicao"].map(_chave_instituicao_dre).eq(_inst_key_sel)
+                    saldos = df_principal_capt[iguais].assign(Instituicao=instituicao_selecionada_raw)
+                tooltip_celula = derived_tooltips(
+                    dre_ano, saldos, df_derived_filtrado, formatar_valor_br, formatar_percentual,
+                )
 
         if st.session_state.get("modo_diagnostico"):
             diag_info["derived_slice_mb"] = _df_mem_mb(df_derived_slice)
             diag_info["derived_slice_rows"] = len(df_derived_slice)
             diag_info["derived_load_s"] = round(tempo_derived, 3)
-
-        if usar_lucro_trimestral:
-            df_filtrado = _aplicar_base_trimestral_dre(df_filtrado, df_valores)
 
         # Os períodos exibidos/baixados devem refletir apenas publicações da DRE-base,
         # sem ser "forçados" por métricas derivadas que possam existir no trimestre.
@@ -1064,7 +974,7 @@ def render(api):
                 for idx, periodo in enumerate(periodos_disponiveis):
                     col_idx = 1 + idx
                     worksheet.write(0, col_idx, periodo, fmt_head_dark)
-                    worksheet.write(1, col_idx, "YTD", fmt_head_mid)
+                    worksheet.write(1, col_idx, subcabecalho, fmt_head_mid)
 
                 row_idx = 2
                 for entry in entradas_com_label:
@@ -1085,7 +995,7 @@ def render(api):
                     row_idx += 1
 
                 worksheet.set_column(0, 0, 52)
-                worksheet.set_column(1, len(periodos_disponiveis), 16)
+                worksheet.set_column(1, len(periodos_disponiveis), 22 if usar_lucro_trimestral else 16)
                 worksheet.freeze_panes(2, 1)
 
                 ws_gloss = workbook.add_worksheet("Glossário COSIF")
@@ -1148,11 +1058,11 @@ def render(api):
             st.markdown(
                 f"""
                 <div style="font-size: 12px; color: #666; margin-top: 6px;">
-                    <strong>Base BC (Rel. 4):</strong> o Banco Central divulga o DRE de forma semestral acumulada; nesta aba exibimos o acumulado no ano (YTD) por período.<br>
+                    <strong>Base BC (Rel. 4)</strong> O Banco Central divulga a DRE acumulada no semestre. A seleção de base define se os fluxos mostram o trimestre isolado ou o acumulado no ano. Os índices usam o acumulado anual.<br>
                     <strong>Memória de cálculo por conceito:</strong> passe o cursor no ícone ⓘ de cada linha para ver conceito, fórmula e fontes usadas.<br>
                     <strong>Cobertura COSIF atual:</strong> {len(dre_cosif_map)} linha(s) com mapeamento explícito no arquivo versionado.<br>
                     <strong>Contas COSIF:</strong> a ajuda apresenta contas e descrições quando há correspondência documentada com a linha do IFData. Uma linha sem correspondência validada mantém essa lacuna.<br>
-                    <strong>Marcadores ▲/▼:</strong> indicam crescimento ou queda em relação ao mesmo período acumulado do ano imediatamente anterior.<br>
+                    <strong>Marcadores ▲/▼:</strong> comparam o mesmo período do ano anterior quando a base anterior é positiva.<br>
                     <strong>Set/Dez:</strong> quando necessário, o acumulado considera a composição semestral publicada pelo BC para manter comparabilidade anual.<br>
                 </div>
                 """,
