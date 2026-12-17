@@ -1,6 +1,7 @@
 import math
 
 import pandas as pd
+import pytest
 
 import app1
 
@@ -119,6 +120,35 @@ def test_dre_ytd_frame_keeps_banco_gm_mar_2026_unannualized_and_reconciled():
     identity = validation[validation["regra"].eq("resultado_bruto_igual_soma_componentes_ytd")].iloc[0]
     assert identity["valor_esperado"] == 694_729_682.0
     assert identity["diferenca"] == 0.0
+
+
+@pytest.mark.parametrize("periodo", ["1/2026", "2/2026"])
+def test_dre_ytd_skips_only_items_removed_from_the_current_layout(periodo):
+    df = pd.DataFrame([
+        {"Instituicao": "Banco A", "Periodo": periodo, "Label": "Desp. JSCP Cooperativas", "valor": None},
+        {"Instituicao": "Banco A", "Periodo": periodo, "Label": "Desp. Tributárias", "valor": None},
+        {"Instituicao": "Banco A", "Periodo": periodo, "Label": "Rec. Crédito", "valor": 0.0},
+    ])
+    result = app1._build_dre_ytd_ifdata_frame(df)
+    checks = app1._validate_dre_ytd_identities(result)
+
+    assert checks.set_index("Label")["status"].to_dict() == {"Desp. Tributárias": "erro", "Rec. Crédito": "OK"}
+    assert result.loc[result["Label"].eq("Desp. JSCP Cooperativas"), "valor_ytd"].isna().all()
+
+
+@pytest.mark.parametrize("ano, raw, ytd, status", [
+    (2025, None, None, "erro"),
+    (2026, None, 0.0, "erro"),
+    (2026, 0.0, None, "erro"),
+    (2026, 0.0, 0.0, "OK"),
+    (2026, 10.0, 12.0, "erro"),
+])
+def test_dre_ytd_preserves_jscp_checks_for_previous_layout_or_reported_values(ano, raw, ytd, status):
+    df = pd.DataFrame([{
+        "ano": ano, "mes": 6, "Label": "Desp. JSCP Cooperativas",
+        "valor_raw_ifdata": raw, "valor_ytd": ytd,
+    }])
+    assert app1._validate_dre_ytd_identities(df)["status"].tolist() == [status]
 
 
 def test_dre_ytd_frame_accumulates_banco_gm_dec_2025_with_june_once():

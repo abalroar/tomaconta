@@ -7853,6 +7853,10 @@ def _build_dre_ytd_ifdata_frame(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _dre_layout_desde_dez_2025(df: pd.DataFrame) -> pd.Series:
+    return (df["ano"].eq(2025) & df["mes"].eq(12)) | df["ano"].ge(2026)
+
+
 def _validate_dre_ytd_identities(df_ytd: pd.DataFrame, tolerance: float = 1.0) -> pd.DataFrame:
     """Valida regras YTD semestrais e identidade do resultado bruto de intermediação."""
     columns = [
@@ -7882,6 +7886,20 @@ def _validate_dre_ytd_identities(df_ytd: pd.DataFrame, tolerance: float = 1.0) -
     key_cols = [col for col in ["CodInst", "Instituicao", "Periodo", "ano", "mes"] if col in df.columns]
 
     mar_jun = df[df.get("mes").isin([3, 6]) if "mes" in df.columns else pd.Series(False, index=df.index)]
+    if not mar_jun.empty and "ano" in mar_jun:
+        # Uma lista de fontes explicitamente vazia retira a rubrica do leiaute.
+        # Se um dos valores existir, a comparação continua obrigatória.
+        sem_fonte = {
+            entry["label"] for entry in _build_dre_consolidated_mapping_entries()
+            if entry.get("has_sources_new_q4") and not entry["sources_new_q4"]
+        }
+        nao_aplicavel = (
+            _dre_layout_desde_dez_2025(mar_jun).fillna(False)
+            & mar_jun["Label"].isin(sem_fonte)
+            & mar_jun["valor_raw_ifdata"].isna()
+            & mar_jun["valor_ytd"].isna()
+        )
+        mar_jun = mar_jun.loc[~nao_aplicavel]
     for _, row in mar_jun.iterrows():
         raw = row.get("valor_raw_ifdata")
         ytd = row.get("valor_ytd")
@@ -8098,8 +8116,7 @@ def _resolve_dre_entry_values_period_aware(
 
     old_mask = df["ano"].le(2024).fillna(False)
     new_mask = df["ano"].ge(2025).fillna(False)
-    # O layout introduzido em dez/2025 permanece nos arquivos de 2026.
-    q4_2025_mask = (df["ano"].eq(2025) & df["mes"].eq(12)) | df["ano"].ge(2026)
+    q4_2025_mask = _dre_layout_desde_dez_2025(df)
 
     if old_values is not None:
         valores.loc[old_mask] = old_values.loc[old_mask]
