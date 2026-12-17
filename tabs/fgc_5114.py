@@ -25,57 +25,57 @@ PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": Tr
 COR_STATUS = {"N/D": "#939BA5", "A alocar": "#B3261E", "Monitorar": "#A15C00", "MA zero": "#5C6873"}
 COR_VR, COR_PLA, COR_CR = "#1F6FC5", "#EC7000", "#00A383"
 
-LEDE = ("A Res. CMN 5.114 limita quanto um banco pode depender de captação garantida pelo FGC. "
-        "O painel estima o montante em títulos públicos federais. A alocação efetiva depende de comprovação.")
+LEDE = ("O painel estima quanto o banco deve manter em títulos públicos federais com base na captação "
+        "garantida pelo FGC.  \n"
+        "Leonardo Mariano Picca idealizou e desenvolveu o [painel original](https://dashboard-resolucao-5114.vercel.app/ranking).")
 CONCEITOS = (
-    ("VR", "Valor referenciado", "Depósitos e letras que o FGC garante."),
-    ("PLA", "Patrimônio líquido ajustado", "Aproximado pelo PL contábil individual."),
-    ("CR", "Captação relevante", "Tudo o que o banco capta, menos o interbancário."),
-    ("MA TPF", "Montante a alocar", "A parte do excesso que precisa ficar em títulos públicos."),
+    ("VR", "Valor de referência", "Inclui depósitos e letras com garantia do FGC."),
+    ("PLA", "Patrimônio líquido ajustado", "A estimativa usa o PL contábil individual."),
+    ("CR", "Captações de referência", "Excluem os depósitos interfinanceiros."),
+    ("MA TPF", "Montante a alocar", "É a parcela do excedente a manter em títulos públicos."),
 )
-REGRA = ("<b>MA TPF estimado.</b> O gatilho I exige VR acima de 6× o PLA e de 80% do CR. "
-         "Na Res. 5.295, os gatilhos II (VR > 10× o PLA) e III (VR > AR) têm peso positivo desde jul/26. "
-         "Vale o maior dos montantes aplicáveis. PL contábil e dez/23 são aproximações.")
+REGRA = ("O gatilho I exige que o VR supere 6× o PLA e 80% das CR. Na Res. 5.295, os gatilhos II "
+         "(VR > 10× o PLA) e III (VR > AR) têm peso positivo desde jul/26. O <b>MA TPF estimado</b> "
+         "é o maior valor aplicável, com o PL contábil e o excedente de dez/23 como aproximações.")
 
 METODOLOGIA = """
-**Perímetro.** Balancete individual por CNPJ base (Comunicado 36.763). Cada instituição de um
-grupo entra separada. O universo são as 35 instituições do estudo de referência das resoluções;
-cada uma entra na apuração a partir do trimestre em que passou a ser acompanhada.
+**Perímetro.** A apuração usa o balancete individual por CNPJ base (Comunicado 36.763), inclusive
+nos conglomerados. Cada uma das 35 instituições do estudo de referência entra no cálculo no
+primeiro trimestre de acompanhamento.
 
-**Insumos.** IF.data, Passivo das instituições individuais: depósitos interfinanceiros (a3), a prazo
-(a4), LCI (c1), LCA (c2), captações (e) e patrimônio líquido. As contas são lidas pelo código, porque
-o leiaute muda em mar/25 (o PL era a coluna *i* e passa a ser a *j*). A partir de jun/26, o balancete
-4010 traz o VR (9.8.2.25) e o AR (3.8.2.20) reportados.
+**Insumos.** O Passivo individual do IF.data informa os depósitos interfinanceiros (a3) e a prazo
+(a4), LCI (c1), LCA (c2), captações (e) e patrimônio líquido. O painel identifica as contas pelo
+código porque o leiaute mudou em mar/25, quando o PL passou da coluna *i* para a *j*. Desde jun/26,
+o balancete 4010 traz o VR (9.8.2.25) e o AR (3.8.2.20) reportados.
 
-**VR.** Reportado no 4010 quando existe; antes de jun/26, ou quando a instituição não reporta,
-VR estimado = a4 + c1 + c2. A troca de fonte em jun/26 muda o nível do VR de várias instituições.
-Na tela, o VR estimado leva o marcador *e*.
+**VR.** Antes de jun/26 ou quando falta o VR no 4010, o painel soma a4, c1 e c2 e marca a
+estimativa com *e*. A adoção do VR reportado em jun/26 altera a série de várias instituições.
 
-**CR e PLA.** CR aproximado por e − a3. O PL contábil aproxima o PLA. A partir de jun/24 vale o maior entre o trimestre
-e a média dos quatro trimestres **anteriores**. A média do CR exige os quatro; a do PLA usa os que
-houver (um a quatro). A coluna (e) perde os instrumentos elegíveis a capital em mar/25 e o CR
-herda essa quebra. As médias trimestrais aproximam a regra mensal da Res. BCB 102, art. 9º.
+**CR e PLA.** As estimativas usam e − a3 para as CR e o PL contábil para o PLA.
+Desde jun/24, vale o maior valor entre o trimestre e a média dos quatro trimestres **anteriores**.
+A média das CR exige os quatro, enquanto a do PLA usa os disponíveis (um a quatro).
+Em mar/25, a coluna (e) deixou de incluir instrumentos elegíveis a capital, o que afeta a série das CR.
+As médias trimestrais aproximam a regra mensal da Res. BCB 102, art. 9º.
 
-**Gatilhos.** I: VR > 6 × PLA e VR > 80% do CR. II: VR > 10 × PLA. III: VR > AR (só com AR reportado).
-*A alocar* indica MA estimado positivo. *Monitorar* indica gatilho I acionado com MA zero.
-Nenhum status atesta a alocação efetiva. N/D indica insumo necessário ausente.
+**Gatilhos.** O cálculo considera I (VR > 6 × PLA e VR > 80% das CR), II (VR > 10 × PLA) e
+III (VR > AR, se informado). *A alocar* indica MA estimado positivo, sem informar quanto o banco
+já aplicou. Se o gatilho I estiver ativo com MA zero, aparece *Monitorar*. N/D indica falta de dados.
 
-**MA TPF.** Excedente = mín(5 × (VR − 0,8 × CR), VR − 6 × PLA). A base é o excedente de dez/23,
-proxy de 30/11/2023. MA (i) = máx(excedente − f_n × base, 0) a partir de jun/24. No cenário com a
-Res. 5.295 entram também f'_n × (VR − 10 × PLA) e f'_n × (VR − AR); f'_n é zero até jun/26.
-Usa-se o maior montante. O fator dos gatilhos II e III é 5% a partir de julho de 2026.
-As estimativas usam o semestre da data-base, com jun/24 como primeira observação para a regra
-de julho de 2024. O painel não traz aprovações de incorporações e fusões pelo BCB, que podem
-alterar o início do fator e a base da dedução (Res. CMN 4.222, art. 2º-B, § 3º).
+**MA TPF.** No gatilho I, o excedente é mín(5 × (VR − 0,8 × CR), VR − 6 × PLA).
+O excedente de dez/23 aproxima a base de 30/11/2023. Desde jun/24, MA (i) = máx(excedente − f_n × base, 0).
+No cenário da Res. 5.295, o painel compara esse montante com f'_n × (VR − 10 × PLA) e
+f'_n × (VR − AR) e usa o maior dos três. O fator f'_n passou de zero para
+5% em jul/26. Os fatores seguem o semestre da data-base, com jun/24 como primeira observação para
+a regra de julho de 2024. O painel não considera aprovações de incorporações e fusões pelo BCB,
+que podem alterar o início do fator e a base da dedução (Res. CMN 4.222, art. 2º-B, § 3º).
 
-**Conferência.** O cálculo reproduz o painel público de referência sobre as duas resoluções
-(metodologia v1.1.0) em todos os valores de VR, excedente, MA TPF, e gatilhos das 352
-combinações de instituição e data-base. CR e PLA efetivos diferem em seis casos, em que o IF.data
-foi reenviado depois da coleta daquele painel. Esta tela também preenche trimestres que o painel não
-gravou (Pine em jun/25 e Clássico em mar/26), o que pode mudar as médias seguintes dessas duas.
+**Conferência.** O VR, o excedente, o MA TPF e os gatilhos coincidem com os do painel original
+(metodologia v1.1.0) nas 352 combinações de instituição e data-base. Os valores efetivos de CR e PLA
+diferem em seis casos de reenvio ao IF.data após a coleta. Esta série inclui dois trimestres
+ausentes no original (Pine em jun/25 e Clássico em mar/26), o que pode alterar as médias seguintes.
 
-**Fora do escopo.** A contribuição adicional ao FGC (art. 3º) e as deduções de partes ligadas e
-cessões do CR. O PLA é só o patrimônio líquido, sem os demais ajustes da Res. BCB 572.
+**Fora do escopo.** O cálculo não inclui a contribuição adicional ao FGC (art. 3º), as deduções
+por partes ligadas e cessões nas CR nem os demais ajustes do PLA previstos na Res. BCB 572.
 """
 
 
@@ -149,21 +149,25 @@ def _conclusao(posicao: pd.DataFrame, data_base: str, cenario: str) -> str:
     positivas = posicao[posicao[st_col].str.startswith("A alocar")].sort_values(ma_col, ascending=False)
     monitorar = posicao[posicao[st_col].str.startswith("Monitorar")]
     quando = f"Em {F.rotulo(data_base)}"
-    if positivas.empty:
-        frase = f"{quando}, não há MA estimado positivo entre os casos calculáveis."
-    else:
-        nomes = [f"<b>{escape(r.nome)}</b>{_marca(r)}" for _, r in positivas.iterrows()]
-        valores = [f"R$&nbsp;{_bi(r[ma_col])}" for _, r in positivas.iterrows()]
-        verbo = "tem" if len(positivas) == 1 else "têm"
-        frase = f"{quando}, {_lista(nomes)} {verbo} MA TPF estimado em {_lista(valores)}&nbsp;bi"
-        frase += f" (<b>R$&nbsp;{_bi(positivas[ma_col].sum())}&nbsp;bi</b> no total)." if len(positivas) > 1 else "."
     faltantes = int(posicao[ma_col].isna().sum())
-    if faltantes:
-        frase += f" MA TPF N/D em {faltantes} de {len(posicao)} casos."
+    if faltantes == len(posicao):
+        frase = f"{quando}, faltam dados para estimar o MA TPF em todos os casos (N/D)."
+    elif positivas.empty:
+        frase = f"{quando}, nenhuma instituição com dados disponíveis tem MA TPF estimado positivo."
+    else:
+        total = f"R$&nbsp;{_bi(positivas[ma_col].sum())}&nbsp;bi"
+        if len(positivas) == 1:
+            r = positivas.iloc[0]
+            frase = f"{quando}, o MA TPF estimado para <b>{escape(r.nome)}</b>{_marca(r)} é de {total}."
+        else:
+            itens = [f"<b>{escape(r.nome)}</b>{_marca(r)} (R$&nbsp;{_bi(r[ma_col])}&nbsp;bi)"
+                     for _, r in positivas.iterrows()]
+            frase = f"{quando}, o MA TPF estimado soma <b>{total}</b> para {_lista(itens)}."
+    if 0 < faltantes < len(posicao):
+        frase += f" Faltam dados em {faltantes} dos {len(posicao)} casos (N/D)."
     if not monitorar.empty:
         nomes = [escape(n) for n in monitorar.nome]
-        frase += (f" {_lista(nomes)} {'aciona' if len(nomes) == 1 else 'acionam'} o gatilho I, "
-                  "mas ainda sem valor a alocar.")
+        frase += f" {_lista(nomes)} {'aciona' if len(nomes) == 1 else 'acionam'} o gatilho I com MA TPF estimado em zero."
     return f'<p class="fgc-conclusao">{frase}</p>'
 
 
@@ -178,7 +182,7 @@ def _ordenar(posicao: pd.DataFrame, cenario: str) -> pd.DataFrame:
 
 def _tabela(posicao: pd.DataFrame, cenario: str, data_base: str) -> str:
     com_ar = data_base >= F.INICIO_4010
-    cab = [("Instituição", ""), ("VR", "Valor referenciado, R$ bi"), ("VR/PLA", "Limite: 6×"),
+    cab = [("Instituição", ""), ("VR", "Valor de referência, R$ bi"), ("VR/PLA", "Limite: 6×"),
            ("VR/CR", "Limite: 80%")] + ([("VR/AR", "Limite: 100% (gatilho III)")] if com_ar else []) + [
            ("MA TPF", "Montante estimado, R$ bi"), ("Status", "")]
     linhas = []
@@ -231,7 +235,7 @@ def _dispersao(posicao: pd.DataFrame, cenario: str) -> go.Figure:
         fig.add_annotation(x=x, y=teto_y, text=texto, showarrow=False, yanchor="top", xanchor="left",
                            xshift=4, font=dict(size=11, color="#5C6873"))
     fig.add_hline(y=.8, line=dict(color="#9AA5AE", width=1, dash="dot"))
-    fig.add_annotation(x=0, xref="paper", y=.8, text="80% do CR", showarrow=False, yanchor="top",
+    fig.add_annotation(x=0, xref="paper", y=.8, text="80% das CR", showarrow=False, yanchor="top",
                        xanchor="left", font=dict(size=11, color="#5C6873"))
     for grupo in ("MA zero", "Monitorar", "A alocar", "N/D"):
         parte = quadro[quadro["grupo"] == grupo].sort_values("vr_cr", ascending=False)
@@ -259,7 +263,7 @@ def _dispersao(posicao: pd.DataFrame, cenario: str) -> go.Figure:
     fig.update_xaxes(type="log", range=[log10(.5), log10(teto_x)],
                      title_text="VR em vezes o PLA (escala log)", tickvals=[1, 2, 4, 6, 10, 20],
                      ticktext=["1×", "2×", "4×", "6×", "10×", "20×"])
-    fig.update_yaxes(range=[0, teto_y], tickformat=".0%", title_text="VR em % do CR")
+    fig.update_yaxes(range=[0, teto_y], tickformat=".0%", title_text="VR em % das CR")
     fig.update_layout(separators=",.")
     return fig
 
@@ -270,16 +274,15 @@ def _visao_geral(posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
         with st.container(key="fgc_lado_grafico"):
             st.html(titulo_secao(
                 "Posição frente ao gatilho I",
-                ajuda=("Cada ponto é uma instituição. Para a direita, mais VR por real de patrimônio; para cima, "
-                       "mais VR em relação à captação. Quem cai na área sombreada, acima de 6× o PLA e de 80% do CR, "
-                       "aciona o gatilho I."),
+                ajuda=("Cada ponto mostra as razões VR/PLA (eixo horizontal) e VR/CR (vertical) de uma instituição. "
+                       "Na área sombreada, o VR supera os dois limites do gatilho I (6× o PLA e 80% das CR)."),
             ) + _legenda_status(posicao, cenario))
             _mostrar(_dispersao(posicao, cenario), "fgc_dispersao")
         with st.container(key="fgc_lado_tabela"):
             st.html(titulo_secao(
                 "Ranking por montante estimado", unidade="R$ bi",
-                ajuda=("Ordenado pelo MA TPF e, depois, pela razão VR/CR. Em negrito, as razões acima do limite: "
-                       "6× o PLA, 80% do CR e 100% do AR."),
+                ajuda=("O ranking usa o MA TPF e, em caso de empate, a razão VR/CR. "
+                       "O negrito indica valores acima dos limites (6× o PLA, 80% das CR e 100% do AR)."),
             ))
             st.html(_tabela(posicao, cenario, data_base))
 
@@ -290,33 +293,33 @@ def _visao_geral(posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
 
 # (rótulo, campo, formato, destaque, ajuda); campo None abre um grupo.
 TRILHA = (
-    ("Valor referenciado", None, "", False, ""),
-    ("VR estimado", "vr_estimado", "bi", False, "Depósitos a prazo + LCI + LCA do Passivo individual do IF.data (a4 + c1 + c2)."),
-    ("VR reportado", "vr_reportado", "bi", False, "VR informado no balancete 4010 (conta 9.8.2.25), a partir de jun/26."),
-    ("VR usado", "vr", "bi", True, "O reportado quando existe; senão, o estimado."),
-    ("Captação relevante", None, "", False, ""),
-    ("CR do trimestre", "cr", "bi", False, "Captações totais menos depósitos interfinanceiros (e − a3)."),
-    ("Média dos 4 trimestres anteriores", "cr_media", "bi", False, "Só existe com os quatro trimestres anteriores."),
-    ("CR efetivo", "cr_efetivo", "bi", True, "A partir de jun/24, o maior entre o trimestre e a média."),
+    ("Valor de referência", None, "", False, ""),
+    ("VR estimado", "vr_estimado", "bi", False, "O cálculo soma depósitos a prazo, LCI e LCA do IF.data (a4 + c1 + c2)."),
+    ("VR reportado", "vr_reportado", "bi", False, "Desde jun/26, o painel busca o VR na conta 9.8.2.25 do 4010."),
+    ("VR usado", "vr", "bi", True, "Na falta do VR reportado, vale a estimativa."),
+    ("Captações de referência", None, "", False, ""),
+    ("CR do trimestre", "cr", "bi", False, "O cálculo exclui os depósitos interfinanceiros das captações (e − a3)."),
+    ("Média dos 4 trimestres anteriores", "cr_media", "bi", False, "A média exige os quatro trimestres anteriores."),
+    ("CR efetivas", "cr_efetivo", "bi", True, "Desde jun/24, vale o maior valor entre o trimestre e a média."),
     ("Patrimônio", None, "", False, ""),
-    ("PLA do trimestre", "pla", "bi", False, "Patrimônio líquido do Passivo individual do IF.data."),
+    ("PLA do trimestre", "pla", "bi", False, "A estimativa usa o PL do Passivo individual do IF.data."),
     ("Média dos trimestres anteriores", "pla_media", "bi", False, "Usa de um a quatro trimestres anteriores."),
-    ("PLA efetivo", "pla_efetivo", "bi", True, "A partir de jun/24, o maior entre o trimestre e a média."),
-    ("AR reportado", "ar", "bi", False, "Ativos de referência do balancete 4010 (3.8.2.20); entram no gatilho III."),
+    ("PLA efetivo", "pla_efetivo", "bi", True, "Desde jun/24, vale o maior entre o PLA trimestral e a média."),
+    ("AR reportado", "ar", "bi", False, "O gatilho III usa os ativos de referência do balancete 4010 (3.8.2.20)."),
     ("Razões e gatilhos", None, "", False, ""),
-    ("VR / PLA", "vr_pla", "x", False, "Limite de 6× no gatilho I e de 10× no gatilho II."),
-    ("VR / CR", "vr_cr", "pct", False, "Limite de 80% no gatilho I."),
-    ("VR / AR", "vr_ar", "pct", False, "Limite de 100% no gatilho III."),
-    ("Gatilho I", "gatilho_i", "sim", False, "VR acima de 6× o PLA e de 80% do CR."),
-    ("Gatilho II", "gatilho_ii", "sim", False, "VR acima de 10× o PLA (Res. 5.295)."),
-    ("Gatilho III", "gatilho_iii", "sim", False, "VR acima do AR (Res. 5.295); só com AR reportado."),
+    ("VR / PLA", "vr_pla", "x", False, "Os limites são 6× (gatilho I) e 10× (gatilho II)."),
+    ("VR / CR", "vr_cr", "pct", False, "O limite do gatilho I é 80%."),
+    ("VR / AR", "vr_ar", "pct", False, "O limite do gatilho III é 100%."),
+    ("Gatilho I", "gatilho_i", "sim", False, "O VR supera 6× o PLA e 80% das CR."),
+    ("Gatilho II", "gatilho_ii", "sim", False, "O VR supera 10× o PLA (Res. 5.295)."),
+    ("Gatilho III", "gatilho_iii", "sim", False, "O VR supera o AR informado pela instituição (Res. 5.295)."),
     ("Montante a alocar", None, "", False, ""),
-    ("VR excedente", "excedente", "bi", False, "O menor entre 5 × (VR − 80% do CR) e VR − 6× o PLA, quando o gatilho I dispara."),
-    ("Base de dez/23", "base", "bi", False, "Excedente de dez/23, proxy de 30/11/2023. A fração f_n dele é dispensada."),
-    ("f_n", "f_n", "fator", False, "Fator de transição do gatilho I: cai a cada semestre até zerar."),
-    ("f'_n", "f_linha_n", "fator", False, "Fator dos gatilhos II e III: zero até jun/26, sobe a partir de jul/26."),
-    ("MA TPF", "ma", "bi", True, "Excedente menos f_n × base, nunca negativo. No cenário 5.295 vale o maior dos montantes I, II e III."),
-    ("Situação estimada", "status", "status", True, "A alocar indica MA estimado positivo. A alocação efetiva requer comprovação."),
+    ("VR excedente", "excedente", "bi", False, "No gatilho I, vale o menor entre 5 × (VR − 0,8 × CR) e VR − 6 × PLA."),
+    ("Base de dez/23", "base", "bi", False, "O excedente de dez/23 aproxima a base de 30/11/2023 para a dedução."),
+    ("f_n", "f_n", "fator", False, "O fator do gatilho I diminui a cada semestre até zerar."),
+    ("f'_n", "f_linha_n", "fator", False, "O fator dos gatilhos II e III saiu de zero em jul/26."),
+    ("MA TPF", "ma", "bi", True, "Deduz-se f_n × base do excedente, com piso zero. No cenário 5.295, vale o maior dos montantes I, II e III."),
+    ("Situação estimada", "status", "status", True, "“A alocar” indica MA estimado positivo, sem informar quanto o banco já aplicou."),
 )
 
 
@@ -352,7 +355,7 @@ def _grafico_limites(serie: pd.DataFrame) -> go.Figure:
     for rotulo_serie, valores, cor, tracejado in (
         ("VR", serie.vr, COR_VR, None),
         ("6× PLA efetivo", 6 * serie.pla_efetivo, COR_PLA, "dash"),
-        ("80% do CR efetivo", .8 * serie.cr_efetivo, COR_CR, "dash"),
+        ("80% das CR efetivas", .8 * serie.cr_efetivo, COR_CR, "dash"),
     ):
         fig.add_trace(go.Scatter(x=x, y=valores / 1e9, name=rotulo_serie, mode="lines+markers",
                                  line=dict(color=cor, width=2, dash=tracejado), marker=dict(size=6),
@@ -374,20 +377,21 @@ def _resumo_instituicao(serie: pd.DataFrame, cenario: str) -> str:
     ultimo = serie.iloc[-1]
     grupo = _grupo(ultimo[f"status_{cenario}"])
     if grupo == "N/D":
-        return "MA TPF estimado N/D. Faltam insumos para o cenário selecionado."
+        return "Faltam dados para estimar o MA TPF neste cenário (N/D)."
     if grupo == "MA zero":
         limite = max(6 * ultimo.pla_efetivo, .8 * ultimo.cr_efetivo)
         folga = limite - ultimo.vr
-        return (f"MA estimado zero. O VR de R$ {_bi(ultimo.vr)} bi{_marca(ultimo)} teria de passar de "
-                f"R$ {_bi(limite)} bi para acionar o gatilho I, uma folga de <b>R$ {_bi(folga)} bi</b>.")
+        return (f"O MA TPF estimado é zero e o VR de R$ {_bi(ultimo.vr)} bi{_marca(ultimo)} deixa uma folga de "
+                f"<b>R$ {_bi(folga)} bi</b> até o limite de R$ {_bi(limite)} bi do gatilho I.")
     if grupo == "Monitorar":
         # "Desde" conta a sequência contínua do gatilho I, que pode ter começado com MA positivo.
         desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia(serie.gatilho_i.eq(True).tolist())])
-        return (f"Aciona o gatilho I desde {desde}. MA estimado zero na data-base.")
+        return f"A instituição supera os limites do gatilho I desde {desde} e tem MA TPF estimado em zero na data-base."
     grupos = serie[f"status_{cenario}"].map(_grupo).tolist()
     desde = F.rotulo(serie.data_base.iloc[_inicio_sequencia([g == grupo for g in grupos])])
-    return (f"MA estimado positivo desde {desde}. MA TPF de <b>R$ {_bi(ultimo[f'ma_{cenario}'])} bi</b> "
-            f"em {F.rotulo(ultimo.data_base)}.")
+    periodo = F.rotulo(ultimo.data_base)
+    historico = f", positivo desde {desde}," if desde != periodo else ""
+    return f"Em {periodo}, o MA TPF estimado{historico} é de <b>R$ {_bi(ultimo[f'ma_{cenario}'])} bi</b>."
 
 
 def _por_instituicao(quadro: pd.DataFrame, posicao: pd.DataFrame, cenario: str, data_base: str) -> None:
@@ -397,8 +401,8 @@ def _por_instituicao(quadro: pd.DataFrame, posicao: pd.DataFrame, cenario: str, 
     st.html(titulo_secao(f"{nome}: VR frente aos limites do gatilho I", unidade="R$ bi",
                          sub=_resumo_instituicao(serie, cenario)))
     _mostrar(_grafico_limites(serie), "fgc_limites")
-    st.html(titulo_secao("Trilha do cálculo", ajuda=("Do insumo ao status, trimestre a trimestre. Passe o cursor "
-                                                     "no (i) de cada linha para ver a regra. A série completa vai no Excel.")))
+    st.html(titulo_secao("Trilha do cálculo", ajuda=("Passe o cursor sobre o (i) para ver a regra de cada linha. "
+                                                     "O Excel traz a série trimestral completa.")))
     # Oito trimestres cabem na largura; a série inteira vai para o Excel.
     st.html(_trilha_html(serie.tail(8), cenario))
 
@@ -460,7 +464,7 @@ def _exportar(quadro: pd.DataFrame, cenario: str, data_base: str) -> None:
             file_name=f"fgc_res5114_{F.anomes(data_base)}.pptx",
             mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
             icon=":material/slideshow:", on_click="ignore", key="fgc_pptx", width="stretch")
-        st.caption("Slides para executivos, com tabelas e gráficos editáveis.")
+        st.caption("As tabelas e os gráficos dos slides são editáveis.")
 
 
 # =============================================================================

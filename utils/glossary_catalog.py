@@ -105,7 +105,7 @@ SOURCES = (
         "Mensal", "Instituição individual identificada pelo CNPJ-base.",
         "O documento 4010 é mensal. A cobertura efetiva no app depende dos arquivos públicos ingeridos.",
         "Permite consultar contas, comparar instituições e acompanhar valores individuais, incluindo AR e VR do FGC quando publicados.",
-        "O nome do grupo no arquivo serve como identificação. O saldo continua individual. "
+        "O saldo é individual mesmo quando o arquivo identifica o grupo. "
         "Somar contas sintéticas e suas subcontas duplica valores.",
         (("Balancetes publicados pelo BCB", COSIF_URL),
          ("Leiaute dos documentos 4010 e 4016", "https://www.bcb.gov.br/content/estabilidadefinanceira/cosif_leiautes/Leiaute_4010_xmlV0.pdf")),
@@ -114,7 +114,7 @@ SOURCES = (
         "cosif_prudential", "COSIF 4060 e 4066: consolidado prudencial",
         "São os documentos contábeis do conglomerado prudencial: balancete analítico (4060) e balanço analítico (4066).",
         "4060 mensal; 4066 semestral", "Conglomerado prudencial, com eliminações das operações internas ao grupo.",
-        "4060 refere-se aos meses; 4066, a junho e dezembro. Remessa ao regulador e divulgação pública têm calendários próprios.",
+        "O 4060 cobre todos os meses e o 4066 abrange junho e dezembro. A remessa ao regulador e a divulgação pública seguem calendários próprios.",
         "A aba Explorador COSIF oferece a visão prudencial do BLOPRUDENCIAL. "
         "Os indicadores de estágios usam o 4060 quando há conta publicada e vínculo confiável com a instituição.",
         "4060 e 4066 representam documentos diferentes na mesma data-base. Somá-los duplica a exposição. "
@@ -640,17 +640,17 @@ TERMS = (
         "O app verifica a natureza da conta e os meses necessários para calcular a janela escolhida.",
         ("cosif_4010", "cosif_prudential"), (COSIF,), aliases=("valor calculado", "conta sintética", "trimestre isolado", "acumulado semestral")),
     GlossaryTerm("fgc", "FGC: AR, VR e CR", "Balanço e captação",
-        "AR significa Ativos de Referência, VR significa Valor de Referência e CR significa Captação de Referência. "
-        "São conceitos da base de contribuições ao FGC.",
+        "A base de contribuições ao FGC considera os Ativos de Referência (AR), o Valor de Referência (VR) "
+        "e as Captações de Referência (CR).",
         "Em Explorador COSIF, AR e VR vêm do balancete individual quando publicados. "
-        "CR permanece N/D quando a subconta necessária não aparece no arquivo público. "
-        "Esses valores precisam da regra do FGC para interpretar contribuição e elegibilidade.",
+        "As CR ficam N/D quando falta a subconta no arquivo público. "
+        "A contribuição e a elegibilidade seguem as regras do FGC.",
         ("cosif_4010",), (COSIF,), aliases=("FGC", "AR", "VR", "CR", "Fundo Garantidor de Créditos", "contribuição")),
     GlossaryTerm("statements", "BP, DRE, DRA, DFC e DMPL", "Perímetros e contabilidade",
-        "BP mostra a posição patrimonial; DRE, o resultado; DRA, o resultado abrangente; "
-        "DFC, as movimentações de caixa; DMPL, as mudanças do patrimônio líquido.",
-        "Na consulta 9011, o app mostra os blocos presentes no documento. "
-        "Confira sua unidade e as referências internas: A indica acumulado e S indica semestre.",
+        "As demonstrações mostram a posição patrimonial (BP), o resultado (DRE), o resultado abrangente (DRA), "
+        "os fluxos de caixa (DFC) e as mudanças no patrimônio líquido (DMPL).",
+        "A consulta exibe os blocos do documento 9011. Confira a unidade e o período de referência "
+        "(A para acumulado e S para semestre).",
         ("statements",), (STATEMENTS,), aliases=("balanço patrimonial", "fluxo de caixa", "mutações do patrimônio", "9011", "referência A S")),
     GlossaryTerm("governance", "Conselho e diretoria", "Governança",
         "São órgãos de administração com funções próprias de supervisão e gestão. "
@@ -716,11 +716,10 @@ READING_GUIDES = (
         "Uma carteira de 100 com 10 inadimplentes e outra de 900 com 18 inadimplentes somam "
         "28 em 1.000, ou 2,8%. A média simples das duas taxas seria 6%.", ("scr", "ifdata_credit")),
     ReadingGuide("missing", "Como interpretar N/D e indicadores marcados?",
-        "Confira o diagnóstico: pode faltar um relatório, uma rubrica, um mês necessário, "
-        "um vínculo cadastral confiável ou um denominador válido. Uma marca de atenção na "
-        "Carteira 4.966 também pode indicar inconsistência entre componentes.",
-        "Estágio 3 ausente impede a cobertura Provisão/Estágio 3. "
-        "Tratar essa ausência como zero geraria uma interpretação indevida do risco.",
+        "O diagnóstico identifica o que falta para o cálculo (relatório, rubrica, mês, vínculo cadastral "
+        "confiável ou denominador válido). Na Carteira 4.966, a marca também pode indicar divergência entre componentes.",
+        "Sem o saldo do Estágio 3, não é possível calcular a cobertura Provisão/Estágio 3. "
+        "Tratar o dado ausente como zero distorceria a leitura do risco.",
         ("ifdata", "cosif_prudential", "ifdata_credit")),
     ReadingGuide("units", "Como conferir unidades e sinais?",
         "Leia a unidade na tabela, no eixo e no documento. R$, R$ mil, R$ milhão e R$ bilhão "
@@ -757,12 +756,12 @@ MODULE_GUIDES = (
     ModuleGuide("Rankings", "Localizar a posição das instituições em um indicador e comparar sua evolução.",
         ("ifdata", "ifdata_credit"), "A lista reflete os filtros e as instituições com dado disponível, com modelos de negócio possivelmente diferentes."),
     ModuleGuide("Cockpit", "Acompanhar a própria carteira, com uma linha por banco e os mesmos indicadores do Snapshot.",
-        ("ifdata", "ifdata_credit", "cosif_prudential"), "A tendência é um saldo de sinais em 12 meses, não uma avaliação de crédito. Abra o Snapshot para ver os detalhes."),
+        ("ifdata", "ifdata_credit", "cosif_prudential"), "A tendência resume o saldo dos sinais em 12 meses e não substitui a análise de crédito. O Snapshot detalha os indicadores."),
     ModuleGuide("Tabela de Peers", "Comparar um conjunto escolhido de instituições por métricas de capital, carteira, resultado e captação.",
         ("ifdata", "ifdata_credit", "cosif_prudential"), "Escolha pares com porte, atividade, período e perímetro comparáveis. Veja as regras de cada razão."),
     ModuleGuide("Peer Adquirentes", "Comparar Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv em resultado, rentabilidade, funding, capital e crédito.",
-        ("ifdata",), "Critério: credenciadora com conglomerado prudencial próprio (Rede e Getnet estão dentro dos bancos). Só o conglomerado prudencial. A DRE publicada acumula por semestre: 2T e 4T saem por diferença. "
-        "Linhas do leiaute da Res. 4.966 aparecem como \"–\" até dez/24."),
+        ("ifdata",), "A comparação inclui apenas credenciadoras com conglomerado prudencial próprio. Rede e Getnet integram os respectivos bancos. "
+        "Como a DRE acumula valores por semestre, o cálculo do 2T e do 4T é feito por diferença. As linhas do leiaute da Res. 4.966 aparecem como \"–\" até dez/24."),
     ModuleGuide("Conselho e Diretoria", "Consultar cargos e vínculos de administradores disponíveis no BCB.",
         ("registry",), "A consulta cadastral não reconstitui toda a história de mandatos e decisões."),
     ModuleGuide("Evolução", "Acompanhar a trajetória dos indicadores de instituições selecionadas.",
@@ -782,8 +781,8 @@ MODULE_GUIDES = (
         ("ifdata_credit", "ifdata"), "Carteiras C1 a C5 e estágios contábeis são classificações distintas. As células marcadas têm diagnóstico de validação."),
     ModuleGuide(STATISTICS, "Acompanhar o mercado de crédito por séries SGS, detalhar inadimplência por região e perfil no SCR.data e comparar os segmentos prudenciais S1 a S5.",
         ("sgs", "scr", "scr_segmento"), "SGS e SCR.data têm conceitos próprios. Em Por Porte (S1–S5), os segmentos são os da Res. CMN 4.553, e os meses publicados incompletos pelo BCB ficam fora da base."),
-    ModuleGuide("FGC · Res. 5.114", "Verificar o enquadramento das instituições nos limites de valor referenciado das Resoluções CMN 5.114 e 5.295.",
-        ("cosif_4010", "ifdata"), "AR e VR vêm do balancete 4010 individual; captação e patrimônio de referência vêm do Passivo individual do IF.data. Cronogramas e gatilhos seguem o texto das resoluções."),
+    ModuleGuide("FGC · Res. 5.114", "Estimar quanto cada instituição deve manter em títulos públicos federais pelas Resoluções CMN 5.114 e 5.295.",
+        ("cosif_4010", "ifdata"), "O balancete 4010 individual informa o AR e o VR. O Passivo individual do IF.data fornece as captações e o patrimônio líquido e permite estimar o VR quando ele não consta do 4010."),
     ModuleGuide(RATES, "Comparar taxas médias observadas por instituição, produto e janela de contratação.",
         ("rates",), "A visão mensal usa a última observação de cada mês. Verifique a unidade da taxa e as janelas de cada instituição."),
     ModuleGuide(PAYMENTS, "Acompanhar transações, valores, canais, cartões, tarifas e infraestrutura de pagamentos.",
@@ -791,8 +790,7 @@ MODULE_GUIDES = (
     ModuleGuide("Seguros", "Acompanhar prêmios, sinistralidade, grupos econômicos e o balanço das seguradoras.",
         ("susep",), "Os valores excluem VGBL e planos de acumulação, mostrados à parte. Sinistralidade = sinistro ocorrido / prêmio ganho."),
     ModuleGuide("Grandes Bancos", "Comparar os maiores bancos em resultado, rentabilidade, capital, crédito e carteira, pelo que cada um divulga.",
-        ("ri",), "Números gerenciais de cada banco, não comparáveis um a um com o IF.data. Confira a nota de cada tabela e, em Fontes e "
-        "atualização, os números que a conferência automática marcou."),
+        ("ri",), "Os dados gerenciais de cada banco podem seguir critérios diferentes dos do IF.data. Confira as notas das tabelas e os valores sinalizados em Fontes e atualização."),
     ModuleGuide("Atualizar Base", "Consultar o estado das bases, extrair novas competências e publicar dados do app.",
         ("ifdata", "cosif_4010", "cosif_prudential", "scr", "scr_segmento", "sgs", "rates", "payments"),
         "A frequência da fonte, a extração local e a publicação são etapas diferentes. O diagnóstico informa o que cada base efetivamente contém."),

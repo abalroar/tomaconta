@@ -73,7 +73,7 @@ def _render_definitions() -> None:
     if is_browsing and not show_all:
         by_key = {term.key: term for term in terms}
         matches = tuple(by_key[key] for key in ESSENTIAL_KEYS)
-        st.caption("Comece por estes conceitos. Use a busca ou escolha um tema para consultar o restante do glossário.")
+        st.caption("Para consultar outros termos, use a busca ou escolha um tema.")
     else:
         matches = search_terms(query, topic)
         suffix = "termo encontrado" if len(matches) == 1 else "termos encontrados"
@@ -112,8 +112,7 @@ def _render_source_details(source: SourceGuide) -> None:
 
 
 def _render_sources() -> None:
-    st.write("Cada base tem uma unidade de observação e um calendário próprio. "
-             "Consulte a fonte para entender o que entra no número e a defasagem esperada.")
+    st.write("A unidade de observação, a cobertura e o prazo de publicação variam conforme a fonte.")
     key = st.selectbox("Escolha a fonte", tuple(SOURCE_BY_KEY),
                        format_func=lambda value: SOURCE_BY_KEY[value].name, key="glossary_source")
     _render_source_details(SOURCE_BY_KEY[key])
@@ -129,8 +128,7 @@ def _render_sources() -> None:
                        "payments": "Instrumento, canal ou infraestrutura", "registry": "Pessoa jurídica e vínculos",
                        "susep": "Companhia, ramo e mês", "ri": "Banco e trimestre (visão gerencial)",
                    }[source.key]} for source in SOURCES])
-    st.caption("As frequências e os prazos acima descrevem as fontes. "
-               "A competência efetivamente carregada deve ser conferida na aba consultada ou em Atualizar Base.")
+    st.caption("A tabela informa a frequência de cada fonte. Consulte a competência disponível na própria aba ou em Atualizar Base.")
 
 
 def _render_reading_guides() -> None:
@@ -175,8 +173,7 @@ def render() -> None:
     st.markdown(GLOSSARY_CSS, unsafe_allow_html=True)
     with st.container(key="glossary_page"):
         st.markdown("## Glossário")
-        st.write("Definições para entender os indicadores, escolher a fonte "
-                 "e comparar os dados do Toma Conta.")
+        st.write("O glossário explica os indicadores do Toma Conta e as fontes usadas nas comparações.")
         definitions, sources, guides, modules = st.tabs(
             ["Definições", "Fontes e escopo", "Cuidados de leitura", "Onde encontrar no app"])
         with definitions:

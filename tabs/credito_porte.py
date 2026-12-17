@@ -342,9 +342,9 @@ def _frase(resumo: pd.DataFrame, mes: pd.Timestamp, filtros: Dict, grupos: A.Gru
             detalhe.append(f'{_pp(inad["Variação no mês"])} no mês')
         texto = f'A inadimplência foi de <b>{_pct(inad["Valor"])}</b>'
         if detalhe:
-            texto += " (" + "; ".join(detalhe) + ")"
+            texto += " (" + " e ".join(detalhe) + ")"
         if pd.notna(problema["Valor"]):
-            texto += f', e o ativo problemático, de <b>{_pct(problema["Valor"])}</b>'
+            texto += f', enquanto os ativos problemáticos representaram <b>{_pct(problema["Valor"])}</b> da carteira'
         partes.append(texto + ".")
     return f'<p class="porte-frase">{" ".join(partes)}</p>'
 

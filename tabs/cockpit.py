@@ -273,11 +273,11 @@ def render(api):
                 + (f". {behind} instituição(ões) com data anterior, indicada na linha." if behind else ""))
     st.markdown(render_table(rows, latest, api, order if is_metric else None, labels[spark_label]), unsafe_allow_html=True)
     with st.container(horizontal=True, vertical_alignment="center", key="cockpit_leitura"):
-        st.caption("Tendência é uma regra de leitura, não uma avaliação de crédito.", width="content")
+        st.caption("A tendência em 12 meses não substitui a análise de crédito.", width="content")
         with st.popover("Como ler", icon=":material/info:", type="tertiary"):
             st.markdown(
-                "**Evolução.** Últimos 8 trimestres da métrica escolhida em Ordenar por. Variação do trimestre; no lucro e no ROE, "
-                "contra os mesmos meses do ano anterior. Passe o mouse para ver os 12 meses.\n\n"
-                "**Tendência.** Saldo de sinais em 12 meses de CET1, Basileia, PL, ROE, Over 90 e cobertura. Só contam movimentos de "
+                "**Evolução.** O gráfico mostra os últimos 8 trimestres do indicador em Ordenar por. A comparação é trimestral, exceto para "
+                "lucro e ROE, que usam os mesmos meses do ano anterior. Passe o mouse para ver a variação em 12 meses.\n\n"
+                "**Tendência.** O cálculo usa o saldo dos sinais de CET1, Basileia, PL, ROE, Over 90 e cobertura em 12 meses. Contam variações de "
                 "ao menos 0,25 p.p. em capital, ROE ou Over 90, 5 p.p. em cobertura ou 2% no PL. "
-                "Saldo de dois ou mais define melhorando ou piorando.")
+                "Um saldo de +2 ou mais indica melhora e um de −2 ou menos indica piora.")

@@ -180,7 +180,7 @@ def _mercado(dados: dict, fim: int) -> dict[str, pd.DataFrame]:
     grupos = grupos[["premio", "participacao", "variacao", "sinistralidade", "delta_sinistralidade"]]
     st.html(_frase(totais, fim))
     st.html(_tabela_ramos(grupos, fim)
-            + '<p class="seg-nota">Os dez maiores grupos de ramos; o total inclui os demais.</p>')
+            + '<p class="seg-nota">A tabela mostra os dez maiores grupos de ramos e inclui os demais no total.</p>')
 
     # Três maiores grupos: concentram quase três quartos do prêmio e mantêm o gráfico legível.
     principais = grupos.drop(index="Total").head(3).index.tolist()
@@ -211,7 +211,7 @@ def _empresas(dados: dict, fim: int) -> dict[str, pd.DataFrame]:
                _pct(r.sinistralidade)] for nome, r in grupos.iterrows()]
     st.html(_tabela(["Grupo econômico", "Prêmio (R$ bi)", "Part.", "Var. 12M", "Sinistralidade"], linhas,
                     f"Maiores grupos por prêmio de risco · 12 meses até {S.competencia(fim)}")
-            + '<p class="seg-nota">Companhias sem grupo econômico entram com o próprio nome. Sem VGBL.</p>')
+            + '<p class="seg-nota">O ranking exclui o VGBL e identifica pelo nome as companhias sem grupo econômico.</p>')
     balanco = S.ranking_balanco(dados["balanco_cia_mensal"], dados["dim_cias"], fim).drop(columns="cobertura_cmr")
     linhas = [[nome_companhia(r.companhia), _bi(r.ativo), _bi(r.provisoes), _bi(r.pl, 2), _bi(r.lucro_12m, 2)]
               for _, r in balanco.iterrows()]

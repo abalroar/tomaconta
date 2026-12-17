@@ -242,8 +242,8 @@ def render_peer_adquirentes() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
     st.markdown(f"### {rotulo_menu('Peer Adquirentes')}")
     from utils.ui_help import render_module_help
-    render_module_help("Peer Adquirentes", lede=("Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv lado a lado, "
-                                                 "com os números regulatórios do BC, não os gerenciais de RI."))
+    render_module_help("Peer Adquirentes", lede=("A comparação entre Stone, PagBank, Mercado Pago, CloudWalk, SumUp, Cielo e Fiserv "
+                                                 "usa os dados regulatórios do BC."))
     if not C.BASE_CSV.exists():
         st.error("Base do peer ainda não gerada: rode `python -m utils.peer_adquirentes atualizar`.")
         return
@@ -252,7 +252,7 @@ def render_peer_adquirentes() -> None:
     versoes = {"revisada": "Última revisão", "original": "Primeira publicação"}
     modo = c2.segmented_control("Versão dos dados", tuple(versoes), default="revisada", key="peer_visao",
                                 format_func=versoes.get,
-                                help="Última revisão: o valor mais recente que o BCB publicou para cada data-base. "
-                                     "Primeira publicação: o valor como saiu da primeira vez.") or "revisada"
+                                help="Para cada data-base, escolha entre o valor mais recente publicado pelo BCB "
+                                     "e o da primeira publicação.") or "revisada"
     d = _dados(modo)
     {"Comparativo": _comparativo, "Por instituição": _por_instituicao, "Evolução": _evolucao, "Metodologia": _fontes}[secao](d)
