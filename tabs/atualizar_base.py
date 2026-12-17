@@ -11,9 +11,10 @@ import pandas as pd
 import streamlit as st
 import threading
 
+from utils.ifdata_cache.public_reader import public_mode
+
 
 def render(api):
-    from utils.ifdata_cache.public_reader import public_mode
     if public_mode():
         from tabs.public_update import render as render_public_update
         return render_public_update(api)

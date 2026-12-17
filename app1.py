@@ -207,6 +207,22 @@ from utils.ifdata_cache import (
 )
 from utils.ifdata_cache.capital import normalizar_capital
 from utils.periodos import ano_mes, referencia, trimestre_final
+
+
+@st.cache_resource(show_spinner=False)
+def _alinhar_leitura_publica():
+    """Um deploy sem reinício pode manter o leitor anterior e a sua função de cache."""
+    from inspect import signature
+
+    store = importlib.import_module("utils.ifdata_cache.official_store")
+    if "public_snapshot" not in signature(store.begin_official_read).parameters:
+        store = importlib.reload(store)
+    cache = importlib.import_module("utils.ifdata_cache.revision_cache")
+    if cache.get_official_read_snapshot is not store.get_official_read_snapshot:
+        importlib.reload(cache)
+
+
+_alinhar_leitura_publica()
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
@@ -214,7 +230,10 @@ from utils.ifdata_cache.revision_cache import revision_cache_data
 from utils.ifdata_cache.public_reader import public_read
 
 _public_snapshot, _public_read_warning = public_read()
-_official_read_snapshot = begin_official_read(public_snapshot=_public_snapshot)
+_official_read_snapshot = (
+    begin_official_read() if _public_snapshot is None
+    else begin_official_read(public_snapshot=_public_snapshot)
+)
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
@@ -234,7 +253,7 @@ import utils.ifdata_cache.derived_metrics as _ifdata_derived_metrics
 # app1.py ja aponta para uma revisao mais nova do mesmo deploy. Recarregar aqui
 # (registro primeiro, depois o modulo que o consome) evita ImportError no boot e
 # mantem labels, formulas e assinaturas alinhados com a revisao em execucao.
-if not hasattr(_ifdata_derived_metrics, "METRIC_CUSTO_CREDITO_RECEITA"):
+if not all(hasattr(_ifdata_derived_metrics, name) for name in ("METRIC_CUSTO_CREDITO_RECEITA", "memoria_derivadas_dre")):
     _ifdata_metric_registry = importlib.reload(_ifdata_metric_registry)
     _ifdata_derived_metrics = importlib.reload(_ifdata_derived_metrics)
 METRIC_CUSTO_CREDITO = _ifdata_derived_metrics.METRIC_CUSTO_CREDITO
@@ -14874,7 +14893,7 @@ elif menu == "Estatísticas Crédito BC":
     render_mercado_credito(_get_sgs_credit_cache(), get_cache_manager=get_cache_manager)
 
 elif menu == "Atualizar Base":
-    from tabs.atualizar_base import render as render_atualizar_base
+    render_atualizar_base, _ = _importar_atualizado("tabs.atualizar_base", "render", "public_mode")
     render_atualizar_base(globals())
 
 elif menu == "Glossário":
