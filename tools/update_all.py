@@ -83,8 +83,12 @@ def run_plan(root, plan, *, runner=subprocess.run, job_file=None, timeout=4 * 36
         status = "ok" if code == 0 else "failed"
         detail = (error or output).strip().splitlines()[-1][:300] if code and (error or output).strip() else ""
         if result:
-            status = {"needs_review": "needs_review", "failed": "failed"}.get(result.get("status"), "ok")
-            detail = result.get("error") or result.get("status") or ""
+            publication = result.get("publication") or {}
+            if code or publication.get("status") == "failed":
+                status = "failed"
+            else:
+                status = {"needs_review": "needs_review", "failed": "failed"}.get(result.get("status"), "ok")
+            detail = publication.get("error") or result.get("error") or result.get("status") or ""
             report = result.get("report")
             if report and Path(report).is_file():
                 data = json.loads(Path(report).read_text(encoding="utf-8"))

@@ -7,7 +7,8 @@ Manuais em uso:
 - [data_pipeline.md](data_pipeline.md): fluxo de extração, cache e publicação
 - [runbook_cache_release.md](runbook_cache_release.md): publicar e reverter uma base
 - [aws.md](aws.md): execução das atualizações fora do Streamlit
-- [autosservico.md](autosservico.md): atualização pelo próprio app
+- [Como consultar, publicar e restaurar bases no Streamlit público](atualizacao-publica.md)
+- [Serviço de atualização no ambiente interno](autosservico.md)
 - [financial_analysis.md](financial_analysis.md): análise financeira individual e prudencial
 - [garantias_arranjo.md](garantias_arranjo.md): garantias em arranjos de pagamento
 - [mercado_credito_sgs.md](mercado_credito_sgs.md): séries de crédito do SGS

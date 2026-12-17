@@ -23,6 +23,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import pandas as pd
 import requests
 
+from utils.periodos import referencia
 from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
 from .release_config import get_release_config
@@ -315,6 +316,13 @@ DATASETS: Tuple[_DatasetSpec, ...] = (
 _SPECS_BY_KEY: Dict[str, _DatasetSpec] = {spec.key: spec for spec in DATASETS}
 
 
+def _quarter_period(value):
+    text = str(value)
+    if len(text) == 5 and text.isdigit() and text[-1] in "1234":
+        text = f"{text[-1]}/{text[:4]}"
+    return referencia(text)
+
+
 def _spec_by_key(key: str) -> Optional[_DatasetSpec]:
     return _SPECS_BY_KEY.get(key)
 
@@ -498,6 +506,11 @@ class SPBMeiosPagamentoCache(BaseCache):
                             main_metadata = self._build_local_metadata(
                                 data, "api", "parquet", {"dataset": spec.key, "function_name": spec.function_name},
                             )
+                            # O núcleo vem com "trimestre", fora das colunas padrão de BaseCache.
+                            periods = sorted({_quarter_period(value) for value in data["trimestre"]})
+                            if not all(periods):
+                                raise ValueError("Trimestre inválido no núcleo de pagamentos")
+                            main_metadata.update(periodos=periods, total_periodos=len(periods))
                             publication = self._publication_metadata()
                             if publication:
                                 main_metadata["baseline_publication_id"] = publication["publication_id"]

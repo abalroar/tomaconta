@@ -13,6 +13,11 @@ import threading
 
 
 def render(api):
+    from utils.ifdata_cache.public_reader import public_mode
+    if public_mode():
+        from tabs.public_update import render as render_public_update
+        return render_public_update(api)
+
     APP_DIR = api["APP_DIR"]
     CacheManager = api["CacheManager"]
     _carregar_bloprud_conta_por_periodos = api["_carregar_bloprud_conta_por_periodos"]

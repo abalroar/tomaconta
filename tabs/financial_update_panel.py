@@ -14,7 +14,6 @@ import streamlit as st
 from utils.prudential_analysis import dre_row_labels
 
 ACCEPT = "Aceitar na linha indicada"
-MAX_INDIVIDUAL_DECISIONS = 30
 ALL_STATUS = {"ok": "Concluída", "partial": "Parcial", "failed": "Com falha", "needs_review": "Revisão pendente", "skipped": "Não executada"}
 KIND_LABELS = {"nova": "Conta nova", "sumiu": "Conta que sumiu", "renomeada": "Nome alterado", "salto": "Salto na linha", "divergencia": "Divergência contábil"}
 STATUS = {
@@ -122,12 +121,15 @@ def store_upload(root: Path, upload) -> Path:
 
 
 def _money(value) -> str:
-    return f"R$ {abs(float(value)) / 1e9:,.2f} bi".replace(",", "X").replace(".", ",").replace("X", ".")
+    amount = float(value)
+    sign = "−" if amount < 0 else "+" if amount > 0 else ""
+    return f"{sign}R$ {abs(amount) / 1e9:,.2f} bi".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def _review_table(items) -> pd.DataFrame:
     return pd.DataFrame([{
-        "Tipo": KIND_LABELS[item["kind"]], "Documento": item["document"], "Conta": item.get("account") or "–",
+        "Tipo": KIND_LABELS[item["kind"]], "Competência": item.get("period", "–"),
+        "Documento": item["document"], "Conta": item.get("account") or "–",
         "Nome no BCB": item["name"], "Valor no sistema": _money(item["total_brl"]) + (f" (antes {_money(item['previous_brl'])})" if item.get("previous_brl") is not None else ""),
         "Instituições": item.get("institutions") or "–", "Linha indicada": item.get("row_label") or "–",
     } for item in items])
@@ -146,20 +148,20 @@ def _review_form(report) -> dict | None:
         return {}
     st.warning(f"{len(items)} item(ns) precisam de decisão. A linha indicada segue a regra por prefixo; altere só se a conta pertencer a outra linha.")
     st.dataframe(_review_table(items), hide_index=True, width="stretch")
-    accept_all = st.checkbox("Aceitar todos na linha indicada", key="financial_update_accept_all")
-    if len(items) > MAX_INDIVIDUAL_DECISIONS and not accept_all:
-        st.caption(f"Com mais de {MAX_INDIVIDUAL_DECISIONS} itens, a decisão é em bloco. Confira o relatório completo antes de aceitar.")
+    if any(item["kind"] == "divergencia" for item in items):
+        st.error("Corrija a divergência contábil e repita a consulta antes de aplicar.")
         return None
     labels = {label: ident for ident, label in dre_row_labels().items()}
     answers = {}
-    for item in items if not accept_all else ():
+    complete = True
+    for item in items:
         answer = st.selectbox(f"{KIND_LABELS[item['kind']]}: {item.get('account') or item['name']} ({item.get('row_label') or 'fora da DRE'})",
                               _options(item), index=None, placeholder="Escolha uma decisão", key=f"financial_update_{report['run_id']}_{item['id']}")
         if answer is None:
-            st.caption("Responda todos os itens para liberar a aplicação.")
-            return None
+            complete = False
+            continue
         answers[item["id"]] = {"row": labels.get(answer)}
-    return {item["id"]: {"row": None} for item in items} if accept_all else answers
+    return answers if complete else None
 
 
 def _render_report(root, report, path, token) -> None:
@@ -180,14 +182,14 @@ def _render_report(root, report, path, token) -> None:
         st.caption("Os balancetes individuais desta data ainda não estão disponíveis no BCB; a análise individual segue na data anterior.")
     publication = report.get("publication") or {}
     if publication.get("status") == "published":
-        st.success(f"Publicado em {publication['repo']}@{publication['tag']}. O site passa a ler esta versão.")
+        st.success(f"Publicado em {publication['repo']}@{publication['tag']}. Leitura no site ainda não verificada.")
     elif publication.get("status") == "failed":
         st.error(f"A base local foi atualizada, mas a publicação falhou: {publication['error']}. Sem publicação, a atualização se perde no reinício do servidor.")
     review = validation.get("review") or []
     if report.get("status") in {"validated", "needs_review"}:
         answers = _review_form(report)
         if report.get("changed") and answers is not None:
-            publish = st.checkbox("Publicar ao concluir", value=bool(token), disabled=not token, key="financial_update_publish",
+            publish = st.checkbox("Publicar ao concluir", value=False, disabled=not token, key="financial_update_publish",
                                   help=None if token else "Configure GITHUB_PAT nos Secrets para publicar.")
             if not publish:
                 st.caption("Sem publicar, a atualização fica só neste servidor e se perde no próximo reinício.")

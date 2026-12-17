@@ -210,8 +210,11 @@ from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
-# Uma revisão global por render, somente quando o armazenamento portátil é configurado.
-_official_read_snapshot = begin_official_read()
+# Uma revisão global por render, pública ou do armazenamento institucional.
+from utils.ifdata_cache.public_reader import public_read
+
+_public_snapshot, _public_read_warning = public_read()
+_official_read_snapshot = begin_official_read(public_snapshot=_public_snapshot)
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
@@ -745,6 +748,8 @@ else:
         }
 
 st.set_page_config(page_title="🏦 👀 toma.conta!", page_icon="👁️", layout="wide", initial_sidebar_state="collapsed")
+if _public_read_warning:
+    st.warning(_public_read_warning)
 
 # CSS e JS de interface — injetados uma única vez na carga da página.
 # O Streamlit reavalia esta chamada a cada rerun, mas o React difere o HTML

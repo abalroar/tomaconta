@@ -879,6 +879,10 @@ RECENTES_MAX_PAGES = 40
 
 
 def _recentes_dir(cache: "TaxasJurosHistoricoCache") -> Path:
+    snapshot = getattr(cache, "_official_snapshot", None)
+    if snapshot and getattr(snapshot, "manifest", {}).get("metadata", {}).get("public"):
+        # No site, a janela recente faz parte do pacote publicado. Ignorar sobras de outra versão.
+        return snapshot.root / "sem_complemento_local"
     # O snapshot oficial é somente leitura: o complemento fica na pasta local do app.
     if getattr(cache, "_official_snapshot", None) is not None:
         return Path(__file__).resolve().parents[2] / "data" / "cache" / "taxas_juros_historico_recentes"
@@ -1008,6 +1012,10 @@ def atualizar_taxas_juros_recentes(
     import pyarrow as pa
     import pyarrow.parquet as pq
 
+    snapshot = getattr(cache, "_official_snapshot", None)
+    if snapshot and getattr(snapshot, "manifest", {}).get("metadata", {}).get("public"):
+        from .official_store import OfficialReadOnlyError
+        raise OfficialReadOnlyError("Atualize as taxas pelo painel de atualização da base pública.")
     path_datas = cache.dimension_paths().get("datas")
     if not cache.arquivo_dados.exists() or path_datas is None or not path_datas.exists():
         raise RuntimeError("O histórico consolidado de taxas ainda não está disponível.")

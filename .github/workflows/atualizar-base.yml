@@ -1,0 +1,107 @@
+name: Atualizar base
+run-name: ${{ inputs.operacao }} · ${{ inputs.base }}
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Base a conferir"
+        type: choice
+        options: [financeiro, credito, imobiliario, pagamentos, scr, porte, taxas]
+        required: true
+        default: financeiro
+      operacao:
+        description: "Consultar prepara uma cópia. Publicar exige a confirmação dessa cópia."
+        type: choice
+        options: [consultar, publicar, restaurar]
+        required: true
+        default: consultar
+      confirmacao:
+        description: "Copie o código da consulta para publicar ou da última ativação para restaurar."
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  consultar:
+    if: github.repository == 'abalroar/tomaconta' && github.ref == 'refs/heads/main' && inputs.operacao == 'consultar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: tc-consulta-${{ inputs.base }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - name: Consultar fontes e conferir uma cópia isolada
+        id: preparar
+        env:
+          TC_MODE: consultar
+          TC_GROUP: ${{ inputs.base }}
+          TC_TOKEN: ${{ github.token }}
+        run: python -m tools.public_base
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.preparar.outputs.status == 'ready'
+        with:
+          name: pacote-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tc-publicacao/base.zip
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.preparar.outputs.revisoes == 'true'
+        with:
+          name: revisoes-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tc-publicacao/revisoes.xlsx
+          retention-days: 2
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: previa-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tc-publicacao/previa.json
+          retention-days: 30
+          if-no-files-found: error
+      - if: steps.preparar.outputs.status == 'blocked'
+        run: exit 1
+
+  publicar:
+    if: github.repository == 'abalroar/tomaconta' && github.ref == 'refs/heads/main' && (inputs.operacao == 'publicar' || inputs.operacao == 'restaurar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: tc-publicacao
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - name: Conferir o pacote aprovado e ativar a nova versão
+        id: publicar
+        env:
+          TC_MODE: ${{ inputs.operacao }}
+          TC_GROUP: ${{ inputs.base }}
+          TC_APPROVAL: ${{ inputs.confirmacao }}
+          TC_TOKEN: ${{ github.token }}
+        run: python -m tools.public_base
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: previa-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tc-publicacao/previa.json
+          retention-days: 30
+          if-no-files-found: error
+      - if: steps.publicar.outputs.status != 'published' && steps.publicar.outputs.status != 'restored'
+        run: exit 1
