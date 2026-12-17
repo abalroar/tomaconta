@@ -402,6 +402,27 @@ def test_menu_registra_a_aba():
     assert "render_scr_inadimplencia(get_cache_manager)" in mercado
 
 
+def test_atalho_scr_e_sessao_anterior_abrem_a_opcao_atual(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from tabs import mercado_credito, scr_inadimplencia_view
+    app = _app_source()
+    assert 'st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"' not in app
+    assert 'st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"' in app
+    state = {"sgs_npl_subsection": "Inadimplência SCR"}
+
+    def select(label, options, *, key, default):
+        assert default is None and state[key] in options
+        return state[key]
+
+    screen, get_manager = Mock(), Mock()
+    monkeypatch.setattr(mercado_credito, "st", SimpleNamespace(
+        session_state=state, segmented_control=select, info=Mock()))
+    monkeypatch.setattr(scr_inadimplencia_view, "render_scr_inadimplencia", screen)
+    mercado_credito._render_npl(None, get_manager)
+    screen.assert_called_once_with(get_manager)
+
+
 def test_aba_declarada_em_atualizar_base():
     # A aba "Atualizar Base" tem que oferecer o cache novo, senão ele nunca é
     # atualizado pela UI.

@@ -13720,7 +13720,7 @@ def _menu_query_param_inicial() -> Optional[str]:
             st.session_state["sgs_credit_subsection"] = "Por Porte (S1–S5)"
         if str(valor).strip() == "Inadimplência (SCR)":
             st.session_state["sgs_credit_main_section"] = "Inadimplência e Provisionamento"
-            st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"
+            st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"
         menu_query = _normalizar_rotulo_menu(valor) if valor else None
         if menu_query in TODOS_MENUS:
             return menu_query
@@ -13775,7 +13775,7 @@ _legacy_scr_menu = str(st.session_state.get('menu_atual')).strip() == "Inadimpl�
 st.session_state['menu_atual'] = _normalizar_rotulo_menu(st.session_state.get('menu_atual')) or "Sobre"
 if _legacy_scr_menu:
     st.session_state["sgs_credit_main_section"] = "Inadimplência e Provisionamento"
-    st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"
+    st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"
 if st.session_state['menu_atual'] not in TODOS_MENUS:
     st.session_state['menu_atual'] = "Sobre"
 
