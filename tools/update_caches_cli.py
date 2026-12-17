@@ -91,7 +91,7 @@ def _listar_caches(manager: CacheManager) -> None:
         _print(f"- {nome}")
 
 
-def main() -> int:
+def cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Atualiza caches do IFData/BCB via CLI")
     parser.add_argument("--tipo", action="append", help="tipo de cache (pode repetir)")
     parser.add_argument("--all", action="store_true", help="atualizar tipos padrão")
@@ -131,6 +131,11 @@ def main() -> int:
         ),
     )
 
+    return parser
+
+
+def main() -> int:
+    parser = cli_parser()
     args = parser.parse_args()
     try:
         _validate_cli_inputs(args)

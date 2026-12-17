@@ -1683,12 +1683,15 @@ AVISO_QUEBRA_4966 = (
 
 
 def _render_npl(wide: pd.DataFrame, get_cache_manager=None) -> None:
+    # Sessões abertas antes da mudança do nome da visão SCR.
+    if st.session_state.get("sgs_npl_subsection") == "Inadimplência SCR":
+        st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"
     selected = st.segmented_control(
         "Visão de inadimplência",
         NPL_SUBSECTIONS,
-        default=NPL_SUBSECTIONS[0],
+        default=None if "sgs_npl_subsection" in st.session_state else NPL_SUBSECTIONS[0],
         key="sgs_npl_subsection",
-    )
+    ) or NPL_SUBSECTIONS[0]
     st.info(AVISO_QUEBRA_4966, icon=":material/timeline:")
     if selected == "Inad por Faixa de Renda":
         if get_cache_manager is None:

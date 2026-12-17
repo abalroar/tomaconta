@@ -210,8 +210,11 @@ from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.ifdata_cache.official_store import begin_official_read
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
-# Uma revisão global por render, somente quando o armazenamento portátil é configurado.
-_official_read_snapshot = begin_official_read()
+# Uma revisão global por render, pública ou do armazenamento institucional.
+from utils.ifdata_cache.public_reader import public_read
+
+_public_snapshot, _public_read_warning = public_read()
+_official_read_snapshot = begin_official_read(public_snapshot=_public_snapshot)
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (
@@ -745,6 +748,8 @@ else:
         }
 
 st.set_page_config(page_title="🏦 👀 toma.conta!", page_icon="👁️", layout="wide", initial_sidebar_state="collapsed")
+if _public_read_warning:
+    st.warning(_public_read_warning)
 
 # CSS e JS de interface — injetados uma única vez na carga da página.
 # O Streamlit reavalia esta chamada a cada rerun, mas o React difere o HTML
@@ -13715,7 +13720,7 @@ def _menu_query_param_inicial() -> Optional[str]:
             st.session_state["sgs_credit_subsection"] = "Por Porte (S1–S5)"
         if str(valor).strip() == "Inadimplência (SCR)":
             st.session_state["sgs_credit_main_section"] = "Inadimplência e Provisionamento"
-            st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"
+            st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"
         menu_query = _normalizar_rotulo_menu(valor) if valor else None
         if menu_query in TODOS_MENUS:
             return menu_query
@@ -13770,7 +13775,7 @@ _legacy_scr_menu = str(st.session_state.get('menu_atual')).strip() == "Inadimpl�
 st.session_state['menu_atual'] = _normalizar_rotulo_menu(st.session_state.get('menu_atual')) or "Sobre"
 if _legacy_scr_menu:
     st.session_state["sgs_credit_main_section"] = "Inadimplência e Provisionamento"
-    st.session_state["sgs_npl_subsection"] = "Inadimplência SCR"
+    st.session_state["sgs_npl_subsection"] = "Inad por Faixa de Renda"
 if st.session_state['menu_atual'] not in TODOS_MENUS:
     st.session_state['menu_atual'] = "Sobre"
 

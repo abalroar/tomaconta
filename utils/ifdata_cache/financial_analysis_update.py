@@ -270,7 +270,8 @@ def latest_period(cache):
     return str(pd.read_parquet(cache.arquivo_dados, columns=["DATA_BASE"]).DATA_BASE.astype(str).max())
 
 
-def update(root, *, period=None, csv=None, offline=False, check_only=False, rules=None, decisions=None, progress=None):
+def update(root, *, period=None, csv=None, offline=False, check_only=False, rules=None, decisions=None, progress=None,
+           complete=False):
     """Baixa, confere e, sem pendência de revisão, promove a nova geração como um todo.
 
     ``decisions`` responde à revisão de contas: {id do item: {"row": linha da DRE ou None}}.
@@ -281,6 +282,10 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
     from .update_backend import LocalOnlySourcesManager, assert_adapter_complete, collect_official_artifacts
     from .update_state import mutation_lock
 
+    source_names = SOURCES
+    if complete:
+        from .public_data import QUARTERLY
+        source_names = ("bloprudencial", *QUARTERLY)
     notify = progress or (lambda stage: None)
     memory = {}
 
@@ -350,7 +355,7 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
                         os.environ["TOMACONTA_IFDATA_REGISTRY_DIR"] = str(workspace / "data/cache/institution_registry")
                         from .ifdata_web import get_web_source
                         get_web_source.cache_clear()
-                        for kind in SOURCES[1:]:
+                        for kind in source_names[1:]:
                             result = candidate.extrair_periodos_com_salvamento(kind, [quarter], modo="overwrite", force_refresh=True)
                             assert_adapter_complete(result)
                     else:
@@ -359,22 +364,35 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
                 progress("Conferindo as contas e os totais")
                 known_accounts, data = validation_slice(candidate.get_cache("bloprudencial"), [period, report.get("ifdata_period")])
                 sources = {kind: pd.read_parquet(candidate.get_cache(kind).arquivo_dados)
-                           for kind in SOURCES[1:] if candidate.get_cache(kind).existe_leitura()}
+                           for kind in source_names[1:] if candidate.get_cache(kind).existe_leitura()}
                 report["source_quality"] = validate_cache_quality(candidate, list(sources))
                 if any(not item["success"] for item in report["source_quality"].values()):
                     raise ValueError("Qualidade das fontes reprovada; geração anterior preservada")
                 report["validation"] = validate_candidate(data, sources, period, rules=rules, overrides=overrides, known_accounts=known_accounts)
                 if not offline:
                     progress("Conferindo os balancetes individuais")
-                    report["individual"] = refresh_individual(candidate, live, period, workspace, overrides)
+                    individual_period = period
+                    if complete and period[4:] not in QUARTER_ENDS and report.get("ifdata_period"):
+                        individual_period = report["ifdata_period"]
+                    report["individual"] = refresh_individual(candidate, live, individual_period,
+                                                               root if complete else workspace, overrides)
+                    report["individual"]["period"] = individual_period
                     report["validation"]["review"] += report["individual"].pop("review", [])
                 # A newly published IF.data quarter may precede the COSIF month.
                 quarter = report.get("ifdata_period")
                 if quarter and quarter != period and data.DATA_BASE.astype(str).eq(quarter).any():
                     report["ifdata_validation"] = validate_candidate(data, sources, quarter, rules=rules, overrides=overrides, known_accounts=known_accounts)
+                    # O mês seguinte pode já conhecer uma conta ainda pendente no trimestre.
+                    for item in report["ifdata_validation"]["review"]:
+                        report["validation"]["review"].append({
+                            **item, "period": quarter, "id": f"{item['id']}:{quarter}"
+                            if not item["id"].endswith(f":{quarter}") else item["id"],
+                        })
+                for item in report["validation"]["review"]:
+                    item.setdefault("period", report["individual"]["period"] if item.get("document") == "4010" and "individual" in report else period)
                 if any(report[key]["errors"] for key in ("validation", "ifdata_validation") if key in report):
                     raise ValueError("Conferência contábil reprovada; geração anterior preservada")
-                for kind in SOURCES:
+                for kind in source_names:
                     source = candidate.get_cache(kind)
                     if not source.existe_leitura():
                         continue
@@ -414,6 +432,12 @@ def update(root, *, period=None, csv=None, offline=False, check_only=False, rule
                                 source = candidate.get_cache(name)
                                 adopt_file(live.get_cache(name), source.arquivo_dados, source.arquivo_metadata)
                         promote_legacy(live, candidate, [name for name in names if name not in (INDIVIDUAL, "bloprudencial")])
+                        if complete and quarter:
+                            registry = workspace / "data/cache/institution_registry" / f"{quarter}.json"
+                            if registry.is_file():
+                                destination = root / registry.relative_to(workspace)
+                                destination.parent.mkdir(parents=True, exist_ok=True)
+                                shutil.copyfile(registry, destination)
                     report["promoted"] = list(dict.fromkeys(names))
                     report["status"] = "updated"
     except Exception as exc:

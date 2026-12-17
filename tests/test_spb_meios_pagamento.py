@@ -106,6 +106,7 @@ def test_materialize_history_downloads_only_selected_datasets(monkeypatch, tmp_p
     assert (cache.cache_dir / "intercambio.parquet").exists() is True
     assert (cache.cache_dir / "desconto.parquet").exists() is False
     assert resultado.metadata["datasets"] == {"nucleo_trimestral": 1, "intercambio": 1}
+    assert json.loads(cache.arquivo_metadata.read_bytes())["periodos"] == ["202403"]
 
 
 def test_materialize_history_skips_already_materialized_dataset_unless_overwrite(monkeypatch, tmp_path):

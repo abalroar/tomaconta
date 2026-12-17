@@ -1,6 +1,6 @@
 # Atualização portátil das bases (autosserviço)
 
-A aplicação passa a ter uma opção de armazenamento oficial versionado e um serviço de atualização independente do Streamlit. O modo atual continua sendo o padrão, com GitHub Releases e os controles existentes. Nenhuma variável de configuração nova é necessária para manter o site atual.
+Este guia descreve o serviço de atualização com armazenamento versionado em servidor próprio. Para a instalação pública, consulte [Atualizar base no Streamlit público](atualizacao-publica.md).
 
 No modo portátil, o analista seleciona a base, o período e o modo na tela Atualizar Base. O servidor registra o pedido em uma fila persistente. Outro processo executa os extratores existentes, salva o progresso, recalcula os consumidores e valida o pacote. A promoção troca um único ponteiro para a revisão completa. Fechar o navegador não cancela o trabalho. Uma falha conserva a revisão anterior e permite retomar o job.
 

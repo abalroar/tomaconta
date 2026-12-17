@@ -1,4 +1,11 @@
 .git
+.env
+.env.*
+**/.env
+**/.env.*
+**/secrets.toml
+.streamlit/secrets.toml
+output
 .claude
 .pytest_cache
 __pycache__

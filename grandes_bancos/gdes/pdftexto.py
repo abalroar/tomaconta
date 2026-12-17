@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import tempfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -28,22 +29,35 @@ def _chars(pag) -> list[dict]:
 def texto(pdf: Path) -> list[tuple[int, str]]:
     """Linhas do PDF como (página, texto). O .txt fica em cache ao lado do PDF."""
     cache = pdf.with_suffix(".txt")
-    if not cache.exists() or cache.stat().st_mtime < pdf.stat().st_mtime:
+    source = pdf.stat()
+    if not cache.exists() or cache.stat().st_mtime_ns < source.st_mtime_ns:
         import pdfplumber
         from pdfplumber.utils import chars_to_textmap
 
-        logging.disable(logging.CRITICAL)
-        with pdfplumber.open(pdf) as doc, cache.open("w") as out:
-            for i, pag in enumerate(doc.pages, 1):
-                try:
-                    t = chars_to_textmap(_chars(pag), layout_bbox=pag.bbox, layout_width=pag.width, layout_height=pag.height,
-                                         x_tolerance=1.5, y_tolerance=3).as_string or ""
-                except Exception:  # página com fonte quebrada não derruba o resto
-                    t = ""
-                out.write(f"\n=== p{i} ===\n{t}\n")
-        logging.disable(logging.NOTSET)
+        # Uma segunda execução pode começar enquanto o PDF é lido. Apenas o
+        # texto concluído ganha o nome definitivo, no mesmo sistema de arquivos.
+        with tempfile.TemporaryDirectory(dir=cache.parent, prefix=".leitura-") as folder:
+            candidate = Path(folder) / cache.name
+            previous = logging.root.manager.disable
+            logging.disable(logging.CRITICAL)
+            try:
+                with pdfplumber.open(pdf) as doc, candidate.open("w", encoding="utf-8") as out:
+                    for i, pag in enumerate(doc.pages, 1):
+                        try:
+                            t = chars_to_textmap(_chars(pag), layout_bbox=pag.bbox, layout_width=pag.width, layout_height=pag.height,
+                                                 x_tolerance=1.5, y_tolerance=3).as_string or ""
+                        except Exception:  # página com fonte quebrada não derruba o resto
+                            t = ""
+                        out.write(f"\n=== p{i} ===\n{t}\n")
+            finally:
+                logging.disable(previous)
+            current = pdf.stat()
+            if (source.st_dev, source.st_ino, source.st_mtime_ns, source.st_size) != (
+                    current.st_dev, current.st_ino, current.st_mtime_ns, current.st_size):
+                raise RuntimeError("O PDF de RI mudou durante a extração. Repita a leitura.")
+            candidate.replace(cache)
     linhas, pag = [], 0
-    for l in cache.read_text().splitlines():
+    for l in cache.read_text(encoding="utf-8").splitlines():
         if m := re.match(r"^=== p(\d+) ===$", l):
             pag = int(m[1])
         elif l.strip():

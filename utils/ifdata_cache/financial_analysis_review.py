@@ -112,6 +112,7 @@ def new_decisions(decisions, period, run_id):
         row = (answer or {}).get("row")
         if row and row not in labels:
             raise ValueError(f"Linha da DRE desconhecida: {row}")
-        recorded.append({"id": item_id, "account": item_id.split(":")[2] if item_id.count(":") == 2 and not item_id.startswith("salto") else None,
-                         "row": row, "period": period, "run_id": run_id, "decided_at": now})
+        parts = item_id.split(":")
+        recorded.append({"id": item_id, "account": parts[2] if len(parts) >= 3 and parts[0] in {"nova", "sumiu", "renomeada"} else None,
+                         "row": row, "period": parts[3] if len(parts) == 4 else period, "run_id": run_id, "decided_at": now})
     return recorded

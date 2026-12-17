@@ -106,6 +106,7 @@ def test_scr_annual_and_spb_dataset_missing_from_inventory(tmp_path):
 
 
 def test_admin_screen_preserves_real_gaps_and_distinguishes_network_failure(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOMACONTA_LOCAL_MAINTENANCE", "1")
     import app1
     from streamlit.testing.v1 import AppTest
 

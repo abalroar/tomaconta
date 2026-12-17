@@ -42,6 +42,7 @@ já materializados e só fazem consultas ao vivo em poucos casos (seção 7).
 | `data/cache_versions/` | Snapshots locais para rollback, criados por `refresh_cache_backend.py`. Não versionado. |
 | `data/*.json` | Configurações editáveis: mapeamentos da DRE, grupos de peers, comentários de crédito, cadastro de reserva. |
 | `tests/` | Cerca de 150 arquivos e 2.100 testes `pytest`. |
+| `.github/workflows/atualizar-base.yml` | Consulta o BCB, prepara a prévia, publica e restaura o pacote do site público. |
 | `.github/workflows/tests.yml` | CI: roda os testes em Python 3.11 e faz `docker build` a cada pull request. |
 | `.github/workflows/grandes_bancos.yml` | Robô de grandes bancos: agenda própria, lê os RIs e publica `data/bundled/grandes_bancos/`. |
 | `Dockerfile`, `docker-compose.yml` | Execução fora do Streamlit Cloud: o app e o processo de atualização no mesmo volume (ver `docs/aws.md`). |
@@ -233,7 +234,9 @@ anterior das bases (`tools/refresh_cache_backend.py --restore-snapshot`).
 
 ## 9. Processos de atualização independentes
 
-Cada base se atualiza sozinha; a falha de uma não bloqueia as outras. `tools/update_all.py`
+No [site público](atualizacao-publica.md), a aba envia um pedido de cada vez ao GitHub Actions. A consulta e a publicação são etapas separadas. O GitHub guarda o pacote e a referência ativa em uma branch dedicada.
+
+Para a manutenção local, `tools/update_all.py`
 roda as etapas abaixo em sequência, **cada uma em um processo separado** (a memória volta ao
 sistema entre elas), com duas tentativas por etapa:
 
@@ -266,8 +269,7 @@ Uma base atualizada precisa chegar ao servidor. Há três caminhos:
 
 1. **Bundle no Git**: o Parquet vai para `data/bundled/`, entra por pull request e o Streamlit
    Cloud o lê depois do merge.
-2. **GitHub Release**: a tela Atualizar Base sobe os arquivos como assets da release; o site
-   baixa quando não tem a base em disco.
+2. **GitHub Release**. Após a primeira publicação, o site usa a versão conferida indicada por `dados-tomaconta/ativa.json`. Consulte o [guia de operação](atualizacao-publica.md).
 3. **Armazenamento oficial + serviço de atualização** (`docs/autosservico.md`): uma fila
    persistente, um worker separado do navegador, revisões imutáveis com hash e troca atômica de
    um ponteiro. Pensado para rodar num servidor próprio (`docs/aws.md`).
@@ -281,14 +283,16 @@ os dois lugares; a ordem de preferência varia de variável para variável.
 
 | Nome | Para quê | Sem ele |
 | --- | --- | --- |
-| `TOMACONTA_ADMIN_PASSWORD` | Senha da extração na tela Atualizar Base | a extração fica bloqueada |
-| `GITHUB_PAT` (ou `GH_TOKEN`, `GITHUB_TOKEN`) | Publicar assets na GitHub Release; salvar carteiras do Cockpit | o app só lê |
+| `TOMACONTA_ADMIN_PASSWORD` | Acesso à tela de atualização | consulta de datas |
+| `TOMACONTA_ACTIONS_TOKEN` | Disparo e leitura da automação pública do BCB | só pelo GitHub |
+| `TOMACONTA_PUBLIC_UPDATES` | `0` pausa a integração do site e usa as fontes de referência | integração pública ativa |
+| `GITHUB_PAT` (ou `GH_TOKEN`, `GITHUB_TOKEN`) | Publicar pela manutenção local ou salvar carteiras do Cockpit | o app só lê |
 | `PEERS_GROUPS_ADMIN_KEY` | Publicar no GitHub um grupo de peers compartilhado (exige também o token do GitHub) | grupos valem só na sessão |
 | `debug_mode` (só em `st.secrets`) | Liga o modo diagnóstico (também liga com `?debug=1` na URL) | diagnóstico oculto |
 | `TOMACONTA_RELEASE_REPO`, `TOMACONTA_RELEASE_TAG`, `TOMACONTA_RAW_REPO` | De onde baixar e para onde publicar as bases (padrão `abalroar/tomaconta`, `v1.1-cache`) | usa o padrão |
 | `TOMACONTA_SCR_RELEASE_TAG`, `TOMACONTA_COSIF_4010_RELEASE_TAG` | Tag própria para bases grandes | usa o padrão |
 | `TOMACONTA_OFFICIAL_STORE_DIR` | Liga o armazenamento oficial versionado | modo atual (bundle + release) |
-| `TOMACONTA_UPDATE_API_URL`, `TOMACONTA_UPDATE_API_TOKEN` | Faz a tela Atualizar Base enviar pedidos ao serviço de atualização | atualização local |
+| `TOMACONTA_UPDATE_API_URL`, `TOMACONTA_UPDATE_API_TOKEN` | Faz a tela Atualizar Base enviar pedidos ao serviço de atualização | segue o modo do armazenamento configurado |
 | `TOMACONTA_UPDATE_IDENTITIES_JSON` | No serviço: tokens aceitos e permissões de cada um (`read`, `update`, `publish`, `restore`) | o serviço não sobe |
 | `TOMACONTA_IFDATA_SOURCE=web`, `TOMACONTA_IFDATA_WEB_DIR`, `TOMACONTA_IFDATA_REGISTRY_DIR` | Lê o IF.data pelos arquivos do site em vez do Olinda | usa o Olinda |
 | `TOMACONTA_CARTEIRAS_REPO` | Repositório do JSON das carteiras do Cockpit | repositório padrão |

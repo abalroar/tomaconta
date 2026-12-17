@@ -499,13 +499,15 @@ def resolve_official_path(logical_relative: str, *, snapshot: RevisionSnapshot |
     return pinned.resolve(logical_relative)
 
 
-def begin_official_read(base_dir: Path | None = None) -> RevisionSnapshot | None:
+def begin_official_read(base_dir: Path | None = None, *, public_snapshot: RevisionSnapshot | None = None) -> RevisionSnapshot | None:
     """Pina uma revisão para o render atual; chamar uma vez no início do rerun."""
     origin = Path(base_dir or Path(__file__).resolve().parents[2]).resolve()
     _READ_CONTEXT.set(None)
     configured = store_from_env(origin)
     if configured is None:
-        return None
+        if public_snapshot is not None:
+            _READ_CONTEXT.set((origin, public_snapshot))
+        return public_snapshot
     snapshot = configured.current()
     if snapshot is None:
         raise StoreNotInitialized("Armazenamento oficial configurado sem revisão ativa")
@@ -517,7 +519,13 @@ def get_official_read_snapshot(base_dir: Path | None = None) -> RevisionSnapshot
     if _WRITABLE_CONTEXT.get():
         return None
     if not os.getenv("TOMACONTA_OFFICIAL_STORE_DIR", "").strip():
-        _READ_CONTEXT.set(None)
+        pinned = _READ_CONTEXT.get()
+        if pinned and pinned[1].manifest.get("metadata", {}).get("public"):
+            origin, snapshot = pinned
+            if base_dir is None or Path(base_dir).resolve() in {origin, snapshot.root.resolve()}:
+                return snapshot
+        else:
+            _READ_CONTEXT.set(None)
         return None
     explicit_root = Path(base_dir).resolve() if base_dir is not None else None
     if explicit_root is not None:

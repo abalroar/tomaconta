@@ -984,6 +984,9 @@ def render(api):
 
     def _render_atualizar_taxas_bc() -> None:
         """Um botão só quando o BC tem janelas que o app ainda não tem."""
+        from utils.ifdata_cache.public_reader import public_mode
+        if public_mode() and getattr(_cache_taxas_tela, "_official_snapshot", None) is not None:
+            return
         aviso = st.session_state.pop("tj_atualizacao_aviso", None)
         if aviso:
             st.toast(aviso, icon=":material/check_circle:")
