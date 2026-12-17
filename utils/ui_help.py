@@ -9,25 +9,25 @@ from utils.glossary_catalog import MODULE_GUIDES, SOURCE_BY_KEY, all_terms, norm
 from utils.ifdata_cache.metric_registry import get_metric_definition_by_label
 
 
-PERIOD_HELP = ("Data-base dos valores, que pode ser anterior à atualização do app. "
-               "Saldos representam a posição nessa data; resultados dependem da janela indicada.")
-PERIMETER_HELP = ("Individual: pessoa jurídica identificada pelo CNPJ. Prudencial: grupo consolidado "
-                  "para acompanhar risco e capital, com eliminação das operações internas. "
-                  "Mantenha o mesmo recorte ao comparar instituições e períodos.")
-COMPARISON_HELP = ("YoY compara com o mesmo trimestre do ano anterior; QoQ, com o trimestre anterior. "
-                   "A diferença entre taxas é expressa em pontos percentuais (p.p.). Resultados acumulados precisam de janelas "
-                   "de duração igual; mudanças contábeis em 2025 podem afetar a comparação.")
-PEERS_COMPARISON_HELP = ("YoY compara com o mesmo trimestre do ano anterior; QoQ, com o trimestre anterior. "
-                         "Indicadores percentuais variam em pontos percentuais (p.p.). "
-                         "De 2,18% para 2,25%, a variação é de +0,07 p.p. "
-                         "Valores monetários variam em % com base positiva; múltiplos, em x. "
-                         "Cada coluna identifica a referência usada. O delta usa valores sem arredondamento. Lucro YTD requer janelas de igual duração.")
-COSIF_BASE_HELP = ("4010: balancete individual mensal. 4060: balancete prudencial mensal. "
-                   "4066: balanço prudencial semestral, em junho e dezembro. "
-                   "Os documentos 4060 e 4066 representam o mesmo grupo e não devem ser somados.")
-COSIF_CALCULATION_HELP = ("Saldo usa o valor publicado na data-base. Nas contas de resultado, "
-                          "o semestre reinicia em julho; o acumulado no ano recompõe os dois semestres. "
-                          "Trimestre isola três meses, quando os componentes estão disponíveis.")
+PERIOD_HELP = ("Os saldos refletem a posição na data-base, que pode ser anterior à atualização do app. "
+               "Os resultados correspondem ao período indicado.")
+PERIMETER_HELP = ("A base individual identifica a pessoa jurídica pelo CNPJ. Para acompanhar risco e capital, "
+                  "a base prudencial consolida o grupo e elimina as operações internas. "
+                  "Use o mesmo recorte ao comparar instituições e períodos.")
+_PERIODOS_COMPARACAO = "A comparação usa o mesmo trimestre do ano anterior (YoY) ou o trimestre anterior (QoQ). "
+COMPARISON_HELP = (_PERIODOS_COMPARACAO +
+                   "As taxas variam em pontos percentuais (p.p.). Ao comparar acumulados, use períodos de igual "
+                   "duração e considere as mudanças contábeis de 2025.")
+PEERS_COMPARISON_HELP = (_PERIODOS_COMPARACAO +
+                         "A tabela expressa as variações em pontos percentuais para taxas (de 2,18% para 2,25%, +0,07 p.p.), "
+                         "em % para valores monetários com base positiva e em x para múltiplos. Cada coluna indica a referência "
+                         "do cálculo, feito sem arredondamento. Compare o lucro YTD em períodos de igual duração.")
+COSIF_BASE_HELP = ("Os balancetes mensais têm base individual (4010) ou prudencial (4060). "
+                   "O balanço prudencial 4066 é semestral (junho e dezembro). "
+                   "Como 4060 e 4066 cobrem o mesmo grupo, os valores não devem ser somados.")
+COSIF_CALCULATION_HELP = ("Saldo mostra o valor publicado na data-base. Como as contas de resultado reiniciam "
+                          "em julho, o acumulado no ano recompõe os dois semestres. A opção Trimestre isola três "
+                          "meses quando há dados suficientes.")
 RATE_HELP = ("Mensal (%) e anual (%) indicam a unidade da taxa. A frequência dos pontos é escolhida "
              "separadamente. As taxas são médias das operações na janela oficial; as condições "
              "de uma proposta dependem do cliente, das garantias e dos encargos.")
@@ -38,26 +38,26 @@ PAYMENT_FREQUENCY_HELP = ("A base mensal inclui Pix, TED, boletos, DOC, TEC e ch
 # Frase de contexto em linguagem simples: o que a tela responde. Fonte, periodicidade e
 # perímetro ficam atrás do (i) "Fontes" (MODULE_SOURCES), para não abrir cada tela com códigos.
 MODULE_CAPTIONS = {
-    "Snapshot": "O retrato de uma instituição na data-base, com a variação no trimestre e em 12 meses.",
-    "Cockpit": "Sua carteira de bancos, uma linha por instituição, com o que mudou em 12 meses.",
-    "Rankings": "Quem lidera em cada indicador, entre as instituições com dado no período.",
-    "Tabela de Peers": "Um grupo de instituições lado a lado, nas mesmas métricas de capital, crédito, resultado e captação.",
-    "Peer Adquirentes": "As grandes credenciadoras lado a lado: resultado, rentabilidade, funding, capital e crédito.",
-    "Conselho e Diretoria": "Quem compõe o conselho e a diretoria de cada instituição, segundo o cadastro do BC.",
-    "Evolução": "A trajetória de balanço, resultado e capital de uma instituição ao longo dos anos.",
-    "Scatter Plot": "Dois indicadores no mesmo plano, para ver quem se afasta do grupo.",
-    "DRE (Ind. e Congl.)": "Resultado e balanço por instituição, no perímetro individual ou do conglomerado.",
-    "Balanço, DRE e DMPL (Ind.)": "As demonstrações financeiras que cada instituição envia ao BC, como foram publicadas.",
-    "Explorador COSIF": "Qualquer conta do plano contábil dos bancos, comparada entre instituições e meses.",
-    "Garantias de Arranjo": "Quanto das obrigações com arranjos de pagamento cada instituição cobre com títulos dados em garantia.",
-    "Carteira 4.966": "Como a carteira de crédito se divide por tipo de risco (C1 a C5) e quanto dela está vencida ou provisionada.",
-    "Estatísticas Crédito BC": "Concessões, saldos, juros e inadimplência do crédito no Brasil, mês a mês.",
-    "Taxas de Juros por Produto": "Juros médios cobrados por instituição em cada produto de crédito.",
-    "FGC · Res. 5.114": "Quem capta demais com garantia do FGC e quanto precisa reservar em títulos públicos.",
-    "Seguros": "Prêmios, sinistros e grupos seguradores do mercado brasileiro.",
-    "Pagamentos": "Quanto o país movimenta por Pix, cartões, boletos e outros meios, e por quais canais.",
-    "Grandes Bancos": "Os números trimestrais dos maiores bancos, lidos dos próprios sites de relações com investidores.",
-    "Atualizar Base": "Estado das bases, extração de novas competências e publicação.",
+    "Snapshot": "Consulte a posição da instituição na data-base e as variações no trimestre e em 12 meses.",
+    "Cockpit": "Cada linha mostra os indicadores de um banco da carteira e a variação em 12 meses.",
+    "Rankings": "O ranking inclui instituições com dados para o indicador no período escolhido.",
+    "Tabela de Peers": "Compare as instituições pelos mesmos indicadores de capital, crédito, resultado e captação.",
+    "Peer Adquirentes": "O comparativo reúne dados de resultado, rentabilidade, captação, capital e crédito das credenciadoras.",
+    "Conselho e Diretoria": "O cadastro do BC informa quem integra o conselho e a diretoria de cada instituição.",
+    "Evolução": "Acompanhe as variações no balanço, no resultado e no capital da instituição ao longo dos anos.",
+    "Scatter Plot": "O gráfico compara as instituições do grupo em dois indicadores.",
+    "DRE (Ind. e Congl.)": "Consulte o resultado e o balanço da instituição ou do conglomerado.",
+    "Balanço, DRE e DMPL (Ind.)": "As demonstrações financeiras aparecem como a instituição as enviou ao BC.",
+    "Explorador COSIF": "Compare uma conta do plano contábil entre instituições e meses.",
+    "Garantias de Arranjo": "A tabela mostra a parcela das obrigações de cada instituição coberta por títulos em garantia.",
+    "Carteira 4.966": "A carteira de crédito é detalhada por risco (C1 a C5), com os valores vencidos e provisionados.",
+    "Estatísticas Crédito BC": "As séries mensais mostram concessões, saldos, juros e inadimplência do crédito no Brasil.",
+    "Taxas de Juros por Produto": "Compare os juros médios que cada instituição cobra por produto de crédito.",
+    "FGC · Res. 5.114": "O painel estima quanto cada banco deve manter em títulos públicos federais.",
+    "Seguros": "Os dados cobrem prêmios, sinistros e grupos seguradores no Brasil.",
+    "Pagamentos": "Consulte os valores por meio de pagamento (Pix, cartões, boletos e outros) e canal.",
+    "Grandes Bancos": "Os dados trimestrais vêm dos sites de relações com investidores dos maiores bancos.",
+    "Atualizar Base": "Consulte a situação das bases, extraia novas competências e publique os dados.",
 }
 
 # Fonte, periodicidade e perímetro de cada tela; aparecem no (i) "Fontes".
@@ -216,7 +216,7 @@ def render_module_help(module: str, *, base: str | None = None, caption: bool = 
                 st.write(f"{source.frequency}. {source.scope}")
                 st.caption(source.caution)
                 st.markdown(" · ".join(f"[{title}]({url})" for title, url in source.links))
-            st.caption("Confira a competência carregada na tela. A data-base, a consulta ao BCB e a publicação do app podem ocorrer em datas diferentes.")
+            st.caption("Confira a competência na tela, pois a data-base pode ser anterior à consulta ao BCB e à publicação no app.")
 
     if not caption:
         _popover()

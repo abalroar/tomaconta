@@ -193,7 +193,7 @@ def render(api):
     st.markdown(f"**{escape(period_label(latest))}**, comparado com {escape(period_label(model.shift_period(latest, 1)))}"
                 + (f". {behind} instituição(ões) com data anterior, indicada na linha." if behind else ""))
     st.markdown(render_table(rows, latest, api["_snap_sparkline_svg"], order), unsafe_allow_html=True)
-    st.caption("Evolução dos últimos 12 meses. Somam-se as contas publicadas em cada grupo. Sem garantia informada ou com obrigações abaixo de R$ 1 milhão, a razão fica N/D.")
+    st.caption("A série de 12 meses soma as contas publicadas por grupo. A razão fica N/D quando falta o valor da garantia ou as obrigações são inferiores a R$ 1 milhão.")
 
     st.markdown("#### Ao longo do tempo")
     with_ratio = [row["code"] for row in sort_rows(rows, model.OBLIGATIONS) if any(v is not None for v in row["spark"])]

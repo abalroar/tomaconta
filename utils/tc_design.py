@@ -91,7 +91,7 @@ def info(texto: str, *, esquerda: bool = False) -> str:
     return f'<span class="{classe}" tabindex="0" role="note" aria-label="{t}" data-tip="{t}">i</span>'
 
 
-def estimado(dica: str = "Estimativa do app; sem marcador, dado publicado pelo BC") -> str:
+def estimado(dica: str = "O app marca as estimativas com “e”. Os dados publicados pelo BC aparecem sem marcador.") -> str:
     return f'<sup class="tc-est" title="{escape(dica, quote=True)}">e</sup>'
 
 
@@ -120,7 +120,7 @@ def kpis(itens: list[tuple[str, str, bool]]) -> str:
 
 def rodape_global(atualizacao: str = "") -> str:
     partes = ["Uso interno, não oficial", "Dados públicos do Banco Central e das fontes indicadas no (i) de cada tela",
-              f'{estimado()} estimativa do app; sem marcador, dado publicado']
+              f'O {estimado()} distingue as estimativas do app dos dados publicados']
     if atualizacao:
         partes.append(escape(atualizacao))
     return '<footer class="tc-rodape">' + "".join(f"<span>{p}</span>" for p in partes) + "</footer>"

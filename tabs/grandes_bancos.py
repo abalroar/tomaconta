@@ -30,8 +30,8 @@ from grandes_bancos.gdes.periodo import deslocar, ordem
 
 CHAVE = "Grandes Bancos"                  # chave do menu, dos links ?menu= e da ajuda
 TITULO = "Comparativo Trimestral Grandes Bancos"
-LEDE = ("Os números trimestrais dos maiores bancos, lidos dos próprios sites de relações com investidores "
-        "e conferidos antes de entrar na base.")
+LEDE = ("Os dados trimestrais vêm dos sites de relações com investidores dos bancos "
+        "e passam por conferência antes de entrar na base.")
 REPO = os.environ.get("TOMACONTA_GDES_REPO", "abalroar/tomaconta")
 RAMO = os.environ.get("TOMACONTA_GDES_RAMO", "main")
 WORKFLOW = "grandes_bancos.yml"
@@ -477,7 +477,7 @@ def _situacao_bancos(D: V.Dados, mtime: float) -> None:
             detalhes.append(f"{quadros.NOMES[b]}, {conferir.rotulo(x['item']) + ': ' if x['item'] else ''}{x['motivo']}")
         for x in saltos:
             detalhes.append(f"{quadros.NOMES[b]}, {conferir.rotulo(x['item'])}: {x['motivo']}. "
-                            "Variação real não é erro; fica aqui só para olhar.")
+                            "O alerta pode refletir uma variação real.")
         if s.get("agenda") and "atrasado" in s["agenda"]:
             detalhes.append(f"{quadros.NOMES[b]}: {s['agenda']}")
         if s.get("falha"):
@@ -738,9 +738,9 @@ def painel_credito(D: V.Dados, mtime: float) -> None:
                              label_visibility="collapsed", on_change=_guardar, args=("gb_pc_n",), width="content")
         st.segmented_control("Números", ["Revisada", "Como divulgado"], key="gb_pc_modo", label_visibility="collapsed",
                              on_change=_guardar, args=("gb_pc_modo",), width="content")
-        html(H.info("<b>Revisada:</b> cada trimestre pelo arquivo mais recente que o traz.<br><b>Como divulgado:</b> cada "
-                    "trimestre como estava nos arquivos até o trimestre final (o que se sabia naquela data).<br>Até 4T24, os "
-                    "números são do critério anterior à Res. CMN 4.966; a partir de 1T25, do critério novo.",
+        html(H.info("A série <b>Revisada</b> usa o arquivo mais recente de cada trimestre.<br>A opção <b>Como divulgado</b> "
+                    "considera apenas os arquivos disponíveis até o trimestre final.<br>A série segue o critério anterior "
+                    "até o 4T24 e adota o da Res. CMN 4.966 a partir do 1T25.",
                     "O que muda entre as opções"))
     st.write("")
     cores, tinta = _tema()
@@ -779,8 +779,8 @@ VISTAS = {
         "Custo operacional e produto bancário (PB) pelos critérios da máscara de resultado."),
     "Capital e alavancagem": lambda D, m: pagina_indicadores(
         D, m, "capital", "Capital e alavancagem", V.CAPITAL, ["cet1", "basileia"],
-        "Fonte: séries históricas e relatórios de resultado. Bradesco e Itaú: CET1 do relatório de análise; Caixa: tabela de "
-        "principais números."),
+        "As fontes são as séries históricas e os relatórios de resultado. O CET1 vem dos relatórios de análise do Bradesco "
+        "e do Itaú e da tabela de principais números da Caixa."),
     "Inadimplência": lambda D, m: pagina_indicadores(
         D, m, "inadimplencia", "Inadimplência acima de 90 dias (% da carteira)", V.INADIMPLENCIA,
         ["npl90_total", "npl90_pf"], V.NOTA_CREDITO),
@@ -790,8 +790,8 @@ VISTAS = {
     "Painel de crédito": painel_credito,
     "Custo de crédito": lambda D, m: pagina_indicadores(
         D, m, "custo", "Custo de crédito", V.CUSTO, ["cc_pb", "cc_carteira"],
-        "Fonte: séries históricas e relatórios de resultado. Custo de crédito com sinal positivo; sobre a carteira, "
-        "anualizado (trimestre × 4)."),
+        "As fontes são as séries históricas e os relatórios de resultado. O custo de crédito aparece com sinal positivo "
+        "e é anualizado na razão sobre a carteira (trimestre × 4)."),
     "Comparativo entre bancos": carteira_comparativo,
     "Por banco": carteira_banco,
     "Evolução": lambda D, m: pagina_indicadores(

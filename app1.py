@@ -2484,9 +2484,9 @@ def render_tab_cdsfn() -> None:
             "**Como ler.** O BC devolve o documento 9011 da instituição na data-base escolhida, sem cache local. "
             "Aparecem os blocos que a instituição publicou: BP (balanço), DRE (resultado), DRA (resultado abrangente), "
             "DFC (fluxo de caixa) e DMPL (mutações do patrimônio).\n\n"
-            "**Referências.** A = acumulado; S = semestre. Na DRE, S06 cobre janeiro a junho e S12, julho a dezembro; "
-            "confira a janela antes de comparar.\n\n"
-            "**Comparação.** Até duas datas-base lado a lado; bloco ou referência ausente fica em branco. "
+            "**Referências.** Antes de comparar, confira o período (A para acumulado e S para semestre). "
+            "Na DRE, S06 cobre o primeiro semestre e S12 corresponde ao segundo.\n\n"
+            "**Comparação.** É possível comparar até duas datas-base. Blocos ou referências ausentes ficam em branco. "
             "O Excel traz as demonstrações em planilhas editáveis, na unidade informada pela instituição."
         ),
     )
@@ -5667,8 +5667,8 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
             )
             st.caption(f"[Fonte BCB]({SOURCE_PAGE}) • Caderno 4010 • R$ • perímetro individual.")
             st.caption(
-                "O enquadramento nos limites das Res. CMN 5.114 e 5.295 fica na tela "
-                "[FGC · Res. 5.114](?menu=FGC%20%C2%B7%20Res.%205.114), com o ranking e a memória de cálculo."
+                "A tela [FGC · Res. 5.114](?menu=FGC%20%C2%B7%20Res.%205.114) traz o ranking e a memória de cálculo "
+                "dos montantes estimados pelas Res. CMN 5.114 e 5.295."
             )
 
     def _excel_cosif() -> bytes:
@@ -10114,7 +10114,9 @@ def pagina_snapshot():
     with col_base:
         base = st.segmented_control("Base das demonstrações", options=["Consolidada / Prudencial", "Individual"], default="Consolidada / Prudencial", key="snapshot_base", label_visibility="collapsed") or "Consolidada / Prudencial"
     with col_fontes:
-        render_module_help("Snapshot", caption=False, label="Fontes", note="Individual: pessoa jurídica selecionada. Consolidada / Prudencial: conglomerado ou instituição independente. Fontes sem cobertura individual permanecem N/D.")
+        render_module_help("Snapshot", caption=False, label="Fontes", note=(
+            "A base individual considera a pessoa jurídica selecionada. A base consolidada ou prudencial abrange o conglomerado "
+            "ou a instituição independente. O indicador fica N/D quando a fonte não cobre a instituição individual."))
     if base == "Individual":
         from tabs.peers_table import _load_context
         snapshot_ctx, identities = _load_context(globals(), True)

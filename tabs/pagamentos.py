@@ -221,8 +221,8 @@ def cards_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Ca
     mensal = op.frequencia == "Mensal"
     por = "por mês" if mensal else "por trimestre"
     grupos = op.abertura == "Por grupo" and not mensal
-    detalhe = (" Cartões somam crédito, débito e pré-pago; TED, DOC e TEC são as transferências entre "
-               "bancos; cobranças reúnem boleto, convênios e débito direto." if grupos else "")
+    detalhe = (" Os grupos reúnem cartões (crédito, débito e pré-pago), transferências entre bancos "
+               "(TED, DOC e TEC) e cobranças (boleto, convênios e débito direto)." if grupos else "")
     cards = []
     for medida, titulo, eixo, unidade in (
         ("quantidade", "Quantidade de transações", "bi", f"bi {por}"),
@@ -232,16 +232,15 @@ def cards_visao_geral(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Ca
         if wide.empty:
             continue
         cards.append(Card(f"visao_{medida}", titulo, unidade,
-                          f"Total {por} de cada instrumento.{detalhe} O BC publica zero antes da "
-                          "criação do Pix e depois do fim de DOC e TEC; aqui a linha começa e termina "
-                          "onde a série existe.",
+                          f"O gráfico mostra o total {por} de cada instrumento.{detalhe} As linhas omitem os zeros "
+                          "que o BC publica antes da criação do Pix e após o fim de DOC e TEC.",
                           _figura(wide, titulo, eixo, trimestral=not mensal), not mensal))
     for medida, titulo in (("quantidade", "Participação na quantidade"), ("valor", "Participação no valor")):
         wide = _janela(_nucleo(series, op, medida), op, mensal)
         if wide.empty:
             continue
         cards.append(Card(f"visao_part_{medida}", titulo, "% do total",
-                          "Cada instrumento sobre a soma dos instrumentos do gráfico, período a período.",
+                          "A participação de cada instrumento é calculada sobre o total do gráfico em cada período.",
                           _figura(P.participacao(wide), titulo, "% do total", trimestral=not mensal,
                                   sufixo="%"), not mensal))
     return cards

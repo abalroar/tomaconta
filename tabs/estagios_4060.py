@@ -24,8 +24,8 @@ LINHAS_RANKING = 25
 NOTAS = """
 **Escopo.** As contas de estágio (3.3.1 do Cosif) classificam todos os instrumentos sujeitos à perda
 esperada da Res. CMN 4.966: crédito, aplicações interfinanceiras, títulos de dívida, outros ativos
-financeiros, garantias prestadas e compromissos não canceláveis. Não é só a carteira de crédito. Por
-isso o índice divide os problemáticos pelo total classificado em estágios, e não pela carteira.
+financeiros, garantias prestadas e compromissos não canceláveis. Por isso, o índice divide o saldo
+dos instrumentos problemáticos pelo total classificado em estágios.
 
 **Metodologia simplificada.** S4 e S5 não abrem Estágio 1, 2 e 3. Eles classificam em não
 problemáticos (3.3.1.40) e problemáticos (3.3.1.50), como prevê o art. 50 da Res. 4.966. Os
@@ -33,13 +33,13 @@ problemáticos da simplificada entram no índice junto com o Estágio 3. O Está
 metodologia completa, então a sua participação usa como base a parcela completa. Alguns
 conglomerados usam as duas metodologias ao mesmo tempo (marcados como mista).
 
-**Limitação.** O 4060 público vai até o 4º nível do Cosif. Não dá para separar crédito de títulos
-dentro de cada estágio. Quem tem títulos ou garantias problemáticas fica com o Estágio 3 acima do
-Estágio 3 de crédito, e quem tem muita aplicação interfinanceira e título público fica com o índice
-abaixo do índice de crédito.
+**Limitação.** Como o 4060 público vai até o 4º nível do Cosif, não é possível separar crédito de
+títulos em cada estágio. Títulos ou garantias problemáticas elevam o saldo do Estágio 3 em relação
+ao de crédito. Aplicações interfinanceiras e títulos públicos podem reduzir o índice em relação
+ao calculado apenas sobre a carteira de crédito.
 
 **Conferência.** Em jun/26, o Estágio 3 do 4060 ficou entre 0,94× e 1,14× dos ativos problemáticos
-da tabela CR1 do Pilar 3 (mesmo conglomerado prudencial) em 10 dos 11 bancos da tabela abaixo. A Toyota é a exceção.
+da tabela CR1 do Pilar 3 (mesmo conglomerado prudencial) em 10 dos 11 bancos da tabela abaixo, com exceção da Toyota.
 """
 
 
