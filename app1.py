@@ -1,4 +1,5 @@
 import importlib
+import inspect
 import math
 import hashlib
 import hmac
@@ -207,14 +208,20 @@ from utils.ifdata_cache import (
 )
 from utils.ifdata_cache.capital import normalizar_capital
 from utils.periodos import ano_mes, referencia, trimestre_final
-from utils.ifdata_cache.official_store import begin_official_read
-from utils.ifdata_cache.revision_cache import revision_cache_data
+from utils.ifdata_cache import official_store as _official_store, revision_cache as _revision_cache
+
+# O Streamlit Cloud pode manter a função anterior ao deploy, sem public_snapshot.
+# O cache também importa o leitor por nome e precisa enxergar a mesma revisão.
+if "public_snapshot" not in inspect.signature(_official_store.begin_official_read).parameters:
+    importlib.reload(_official_store)
+    importlib.reload(_revision_cache)
+revision_cache_data = _revision_cache.revision_cache_data
 
 # Uma revisão global por render, pública ou do armazenamento institucional.
 from utils.ifdata_cache.public_reader import public_read
 
 _public_snapshot, _public_read_warning = public_read()
-_official_read_snapshot = begin_official_read(public_snapshot=_public_snapshot)
+_official_read_snapshot = _official_store.begin_official_read(public_snapshot=_public_snapshot)
 _official_revision_id = _official_read_snapshot.revision_id if _official_read_snapshot else None
 if st.session_state.get("_official_revision_id") != _official_revision_id:
     for _revision_state_key in (

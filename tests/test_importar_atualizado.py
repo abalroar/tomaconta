@@ -1,6 +1,7 @@
 """O app recarrega um módulo em memória que ficou para trás de um deploy (Streamlit Cloud)."""
 import ast
 import importlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -35,3 +36,28 @@ def test_modulo_em_dia_nao_e_recarregado():
     antes = modulo.rotulo_menu
     (rotulo,) = importar("utils.header_navigation", "rotulo_menu")
     assert rotulo is antes
+
+
+def test_app_recupera_leitor_anterior_ao_snapshot_publico():
+    # Isola o reload para preservar as classes e os contextos dos demais testes.
+    script = """
+import os
+from streamlit.testing.v1 import AppTest
+from utils.ifdata_cache import official_store, revision_cache
+
+os.environ.pop("TOMACONTA_OFFICIAL_STORE_DIR", None)
+os.environ["TOMACONTA_PUBLIC_UPDATES"] = "0"
+official_store.begin_official_read = lambda base_dir=None: None
+revision_cache.get_official_read_snapshot = lambda: None
+
+app = AppTest.from_file("app1.py", default_timeout=30)
+app.query_params["menu"] = "Sobre"
+app.run()
+assert not app.exception, [e.message for e in app.exception]
+assert revision_cache.get_official_read_snapshot is official_store.get_official_read_snapshot
+leitor = official_store.begin_official_read
+app.run()
+assert not app.exception, [e.message for e in app.exception]
+assert official_store.begin_official_read is leitor
+"""
+    subprocess.run([sys.executable, "-c", script], cwd=APP.parent, check=True, timeout=90)
