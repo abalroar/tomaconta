@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-10T17:11",
+ "gerado_em": "2026-12-21T20:06",
  "bancos": {
   "santander": {
    "trimestre": "3T26",
@@ -56,7 +56,8 @@
      "republicado": false
     }
    ],
-   "lidos": 45
+   "lidos": 45,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "bradesco": {
    "trimestre": "3T26",
@@ -119,7 +120,8 @@
      "republicado": false
     }
    ],
-   "lidos": 41
+   "lidos": 41,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "itau": {
    "trimestre": "3T26",
@@ -176,7 +178,8 @@
      "republicado": false
     }
    ],
-   "lidos": 37
+   "lidos": 37,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "bb": {
    "trimestre": "3T26",
@@ -237,7 +240,8 @@
      "republicado": false
     }
    ],
-   "lidos": 75
+   "lidos": 75,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "cef": {
    "trimestre": "3T26",
@@ -274,7 +278,8 @@
      "republicado": false
     }
    ],
-   "lidos": 27
+   "lidos": 27,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "nubank": {
    "trimestre": "3T26",
@@ -335,7 +340,8 @@
      "republicado": false
     }
    ],
-   "lidos": 26
+   "lidos": 26,
+   "agenda": "varredura semanal (arquivo republicado)"
   },
   "btg": {
    "trimestre": "3T26",
@@ -394,7 +400,8 @@
      "republicado": false
     }
    ],
-   "lidos": 23
+   "lidos": 23,
+   "agenda": "varredura semanal (arquivo republicado)"
   }
  }
 }
