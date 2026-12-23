@@ -15,6 +15,8 @@ from .public_data import GROUPS, REPO, WORKFLOW, check_version
 API = f"https://api.github.com/repos/{REPO}"
 LINK = f"https://github.com/{REPO}/actions/workflows/{WORKFLOW}"
 PATH = ".github/workflows/" + WORKFLOW
+WORKFLOW_SUSEP = "atualizar_susep.yml"
+LINK_SUSEP = f"https://github.com/{REPO}/actions/workflows/{WORKFLOW_SUSEP}"
 
 
 class PublicError(Exception):
@@ -70,6 +72,31 @@ class GitHub:
             raise PublicError("O pedido não pertence à atualização de bases na main.")
         return data
 
+    def susep_start(self, accept=False):
+        """Aciona o robô de seguros na main. Devolve o número da execução, ou None se o GitHub não informar."""
+        payload = {"ref": "main", "inputs": {"motivo": "tela Atualizar Base", "aceitar_revisao": "true" if accept else "false"}}
+        result = self.request("POST", f"/actions/workflows/{WORKFLOW_SUSEP}/dispatches", json=payload, ok=(200, 204))
+        return int(result.json()["workflow_run_id"]) if result.status_code == 200 else None
+
+    def susep_run(self, number=None):
+        """Execução pedida ou, sem número, a última do robô de seguros na main (agendada ou manual)."""
+        if number:
+            rows = [self.get(f"/actions/runs/{int(number)}")]
+        else:
+            rows = self.get(f"/actions/workflows/{WORKFLOW_SUSEP}/runs", params={"branch": "main", "per_page": 5})["workflow_runs"]
+        path = ".github/workflows/" + WORKFLOW_SUSEP
+        return next((row for row in rows if valid_run(row, path, ("workflow_dispatch", "schedule"))), None)
+
+    def motivo(self, run):
+        """Mensagem de erro que o robô registrou; vazio se o GitHub não a entregar."""
+        try:
+            jobs = self.get(f"/actions/runs/{int(run['id'])}/jobs")["jobs"]
+            notes = [note for item in jobs for note in self.get(f"/check-runs/{int(item['id'])}/annotations")]
+        except (PublicError, KeyError, ValueError):
+            return ""
+        texts = [n["message"] for n in notes if n.get("annotation_level") == "failure" and "exit code" not in n.get("message", "")]
+        return texts[0][:600] if texts else ""
+
     def artifact(self, run, name, *, target: Path | None = None):
         """Só lê artefatos de execução autorizada. Não envia o token à URL assinada."""
         if not valid_run(run) or (run["conclusion"] != "success" and not (
@@ -115,9 +142,9 @@ class GitHub:
             return json.loads(package.read(expected))
 
 
-def valid_run(run: dict) -> bool:
-    return (run.get("event") == "workflow_dispatch" and run.get("head_branch") == "main"
-            and run.get("path") == PATH and (run.get("head_repository") or {}).get("full_name") == REPO
+def valid_run(run: dict, path: str = PATH, events: tuple = ("workflow_dispatch",)) -> bool:
+    return (run.get("event") in events and run.get("head_branch") == "main"
+            and run.get("path") == path and (run.get("head_repository") or {}).get("full_name") == REPO
             and (run.get("repository") or {}).get("full_name") == REPO)
 
 

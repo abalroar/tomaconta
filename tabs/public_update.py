@@ -17,11 +17,13 @@ from utils.ifdata_cache.diagnostics import max_period_from_metadata, normalize_p
 from utils.ifdata_cache.public_actions import GitHub, LINK, PublicError, confirmation
 from utils.ifdata_cache.public_data import GROUPS, REPO, SOURCES
 from utils.ifdata_cache.public_reader import actions_token, enabled, sync_public
+from tabs import susep_update
 
 OPERATIONS = {"publicar": "Publicação", "consultar": "Consulta", "restaurar": "Restauração"}
 ZONE = ZoneInfo("America/Sao_Paulo")
 LOGIN = "tc_public_auth"
 RUN = "tc_public_run"
+SEGUROS = "seguros"
 LABELS = {
     "principal": "IF.data · Resumo", "capital": "Capital", "ativo": "Ativo", "passivo": "Passivo",
     "principal_individual": "Resumo individual", "dre": "DRE consolidada", "dre_individual": "DRE individual",
@@ -122,13 +124,22 @@ def _login(password):
 
 
 def _logout():
-    st.session_state.pop(LOGIN, None)
-    st.session_state.pop(RUN, None)
+    for key in (LOGIN, RUN, susep_update.PEDIDO):
+        st.session_state.pop(key, None)
 
 
 def _send(gh, group, approval=""):
     st.session_state[RUN] = gh.dispatch(group, approval)
     st.rerun()
+
+
+def _others(manager, visible, label):
+    with st.expander(label):
+        rows = [{"Base": LABELS[k], "Em uso": _current(manager, k)} for k in LABELS if k not in visible]
+        if SEGUROS not in visible:
+            rows.append({"Base": susep_update.NOME, "Em uso": susep_update.em_uso()})
+        st.dataframe(rows, hide_index=True, width="stretch")
+        st.caption("As datas indicam a última competência em cada base. Grandes Bancos segue rotina própria.")
 
 
 def _tables(manager, group, active):
@@ -139,11 +150,7 @@ def _tables(manager, group, active):
             for k, effect in zip(FINANCE, EFFECTS)] if group == "financeiro" else [
         {"Fonte": GROUPS[group][0], "Em uso": _current(manager, SOURCES[group]), "Onde aparece": GROUPS[group][1]}]
     st.dataframe(rows, hide_index=True, width="stretch")
-    with st.expander("Consultar as demais bases do Banco Central"):
-        visible = FINANCE if group == "financeiro" else (SOURCES[group],)
-        st.dataframe([{"Base": LABELS[k], "Em uso": _current(manager, k)} for k in LABELS if k not in visible],
-                     hide_index=True, width="stretch")
-        st.caption("As datas indicam a última competência em cada base. RI e seguros seguem rotinas próprias.")
+    _others(manager, FINANCE if group == "financeiro" else (SOURCES[group],), "Consultar as demais bases")
 
 
 def _review(report):
@@ -363,7 +370,7 @@ def render(api):
         st.info("Atualizações pausadas. Você está consultando a base de referência do site.")
         _tables(manager, "financeiro", None)
         return
-    st.write("Consulte o Banco Central e confira o que muda antes de publicar.")
+    st.write("Escolha a base, consulte a fonte e confira o que muda.")
     password, token = api["_senha_admin_configurada"](), actions_token()
     opened = _login(password)
     group = "financeiro"
@@ -380,10 +387,14 @@ def render(api):
                         st.rerun()
             else:
                 left, right = st.columns([3, 1], vertical_alignment="bottom")
-                group = left.selectbox("Base", list(GROUPS), format_func=lambda code: GROUPS[code][0], key="tc_base_group")
-                if right.button("Consultar BCB", icon=":material/sync:", type="primary", width="stretch"):
+                group = left.selectbox("Base", [*GROUPS, SEGUROS], key="tc_base_group",
+                                       format_func=lambda code: susep_update.NOME if code == SEGUROS else GROUPS[code][0])
+                if group == SEGUROS:
+                    susep_update.publico(client, right, lambda: not _valid(password))
+                elif right.button("Consultar BCB", icon=":material/sync:", type="primary", width="stretch"):
                     _send(client, group)
-            _history(client)
+            if group != SEGUROS:
+                _history(client)
         except PublicError as exc:
             st.warning(str(exc))
             st.link_button("Abrir a automação no GitHub", LINK)
@@ -395,4 +406,7 @@ def render(api):
         st.caption("Alternativa para quem tem acesso de escrita ao repositório. Selecione consultar na automação Atualizar base.")
     if opened:
         st.button("Encerrar acesso", type="tertiary", on_click=_logout)
-    _tables(manager, group, active)
+    if group == SEGUROS:
+        _others(manager, (SEGUROS,), "Consultar as bases do Banco Central")
+    else:
+        _tables(manager, group, active)

@@ -35,6 +35,7 @@ def build_plan(*, publish=False, today=None) -> list[dict]:
         {"name": "SCR.data", "command": cli + ["--tipo", "scr_data", "--scr-ano-inicial", str(today.year - 1)]},
         {"name": "Crédito por porte (S1–S5)", "command": cli + ["--tipo", "scr_segmento", "--scr-ano-inicial", str(today.year - 1)]},
         {"name": "Taxas de juros", "command": cli + ["--tipo", "taxas_juros_historico", "--taxas-inicio", start, "--taxas-fim", today.isoformat()]},
+        {"name": "Seguros (Susep)", "command": ["scripts/build_susep.py"]},
     ]
 
 

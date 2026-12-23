@@ -58,7 +58,20 @@ Quem já tem [acesso de escrita no GitHub](https://docs.github.com/en/actions/ho
 
 Cada consulta é independente. Os comparativos cobrem os períodos de fato reconsultados. Uma revisão fora da janela exige manutenção. O Excel cobre períodos revistos e sinaliza amostras quando há mais de 10 mil registros de uma tabela. O comprovante registra as contagens. Mudanças cadastrais também contam. No SCR, os números do resumo regional e do detalhe por UF são apresentados separadamente. O cálculo das fórmulas continua com os módulos atuais.
 
-O robô de [Grandes Bancos](grandes_bancos.md) segue com os arquivos de RI. Susep, atualizações de insumos específicos do FGC e outras rotinas manuais continuam separadas. Não há conector geral de CVM neste fluxo.
+O robô de [Grandes Bancos](grandes_bancos.md) segue com os arquivos de RI. As atualizações de insumos específicos do FGC e outras rotinas manuais continuam separadas. Não há conector geral de CVM neste fluxo.
+
+## Seguros (Susep)
+
+**Seguros (Susep)** fica na mesma lista de bases, com um caminho mais curto, sem prévia para aprovar. A tela compara a base em uso com o site da Susep e diz se há mês novo. **Atualizar seguros** aciona o robô [atualizar_susep.yml](../.github/workflows/atualizar_susep.yml), que lê a base completa (sem baixar os 580 MB inteiros), confere e publica. Ele também confere o site sozinho, em dias úteis às 9h.
+
+A conferência faz o papel da revisão. A base nova só entra se todos os meses vierem, se o balanço do mercado fechar, se ao menos 80% das companhias do mês anterior tiverem entregado o último balanço e se nenhum ano encerrado mudar mais de 2%. Se algo falhar, a base em uso é mantida e a tela mostra o motivo. Uma revisão grande da própria Susep entra com a opção **Aceitar a revisão dos anos encerrados**. Revisões menores entram direto e ficam listadas na tela.
+
+| Situação | Detalhe |
+| --- | --- |
+| Onde fica a base | `data/bundled/susep`, na `main`, fora do pacote `base.zip`. Voltar uma versão é reverter o commit do robô. |
+| Como o robô publica | Abre e mescla um pull request do ramo `robo/susep`, que só altera essa pasta. Funciona como o robô de Grandes Bancos: usa o segredo `GDES_ACTIONS_TOKEN`, se existir, ou a credencial do próprio GitHub Actions. |
+| Botão da tela | Usa o `TOMACONTA_ACTIONS_TOKEN` dos Secrets do Streamlit, o mesmo das demais bases. |
+| Instalação local | A tela de manutenção tem o mesmo botão, e a leitura roda na própria máquina. Na linha de comando: `python scripts/build_susep.py`. |
 
 ## Onde ficam os dados
 

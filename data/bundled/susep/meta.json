@@ -1,16 +1,21 @@
 {
   "fonte": "https://www2.susep.gov.br/download/estatisticas/BaseCompleta.zip",
-  "competencia_final": 202609,
-  "desde_cia": 201401,
+  "competencia_final": 202610,
+  "desde": 201401,
+  "etag": "1fc87620fd90dd1:0",
+  "publicado": "Mon, 21 Dec 2026 03:41:13 GMT",
+  "gerado_em": "2026-12-23T19:25:17+00:00",
+  "competencia_anterior": null,
+  "revisoes": [],
+  "companhias_ultimo_mes": 205,
   "linhas": {
-    "mercado": 34784,
-    "cia": 87716,
-    "balanco": 26877,
-    "cias": 771,
+    "seguros_cia": 90343,
+    "seguros_ramo": 17800,
+    "balanco_cia": 27084,
+    "previdencia_cia": 12523,
+    "capitalizacao_cia": 2495,
+    "cessoes_cia": 38054,
+    "companhias": 772,
     "ramos": 161
-  },
-  "periodo_mercado": [
-    200009,
-    202609
-  ]
+  }
 }

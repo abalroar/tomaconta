@@ -56,6 +56,7 @@ BASES = (
     ("COSIF 4010", "cosif_4010", "mes"),
     ("SCR por porte", "scr_segmento", "mes"),
     ("Pagamentos", "spb_meios_pagamento", "trimestre_aaaamm"),
+    ("Seguros", "susep", "mes"),
 )
 _MESES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
 
@@ -78,7 +79,10 @@ def ultimas_bases(raiz: Path = ROOT) -> list[tuple[str, str]]:
     linhas = []
     for rotulo, pasta, formato in BASES:
         try:
-            periodos = json.loads((raiz / "data/bundled" / pasta / "metadata.json").read_text())["periodos"]
+            if pasta == "susep":
+                periodos = [json.loads((raiz / "data/bundled/susep/meta.json").read_text())["competencia_final"]]
+            else:
+                periodos = json.loads((raiz / "data/bundled" / pasta / "metadata.json").read_text())["periodos"]
         except (OSError, ValueError, KeyError, TypeError):
             continue
         datas = [d for d in (_competencia(p, formato) for p in periodos) if d]

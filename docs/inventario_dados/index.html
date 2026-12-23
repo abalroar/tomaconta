@@ -192,7 +192,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 
 <article class="ficha">
 <h3>Susep</h3>
-<p><code>www2.susep.gov.br/download/estatisticas/BaseCompleta.zip</code> (cerca de 580 MB), processada fora do app por <code>scripts/build_susep.py</code>. A base publicada traz prêmios, sinistros e balanço por companhia, ramo e grupo, mensal desde 2014. Tela Estat. Seguros (SUSEP).</p>
+<p><code>www2.susep.gov.br/download/estatisticas/BaseCompleta.zip</code> (cerca de 580 MB), lida por trechos, conferida e publicada por <code>scripts/build_susep.py</code>, no robô <code>atualizar_susep.yml</code> ou pelo botão da tela Atualizar Base. A base traz prêmios, sinistros e balanço por companhia, ramo e grupo, mensal desde 2014. Tela Estat. Seguros (SUSEP).</p>
 </article>
 
 <article class="ficha" style="grid-column:1/-1">
@@ -255,7 +255,7 @@ const C=[
  ["BCB, SGS","api.bcb.gov.br/dados/serie",["446 séries de crédito, juros, inadimplência, famílias, macro e prudencial"]],
  ["BCB, arquivos","www.bcb.gov.br/pda · …/estabilidadefinanceira/cosif",["SCR.data (arquivo anual) e SCR por segmento","COSIF 4060 prudencial e 4010 individual","Planilha de estatísticas de crédito (concessões ajustadas)"]],
  ["BCB, Informes","www3.bcb.gov.br/informes/rest",["Pessoas jurídicas e conglomerados","Balancetes 4060 e 4066","Documento 9011 (ao vivo)"]],
- ["Susep, SES","www2.susep.gov.br/download/estatisticas",["Base completa de seguros (580 MB), recortada fora do app"]],
+ ["Susep, SES","www2.susep.gov.br/download/estatisticas",["Base completa de seguros (580 MB), lida por trechos"]],
  ["Sites de RI","apicatalog.mziq.com · api.solutions-ir.com",["Itaú, Bradesco, Santander, BB, Caixa, Nubank e BTG","Planilhas de séries, relatórios e apresentações"]],
  ["IBGE","malha estática, API de malhas v3",["27 UFs, um arquivo no repositório"]]];
 $('cards').innerHTML=C.map(c=>`<div class="card"><h3>${esc(c[0])}</h3><p class="u">${esc(c[1])}</p><ul>${c[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
@@ -345,7 +345,7 @@ const M=[
  ["Peer Adquirentes","IF.data e base revisada à mão","Arquivos","trimestral","python -m utils.peer_adquirentes","conglomerado prudencial","data/peer_adquirentes","Comparativo de Adquirentes"],
  ["Pessoas jurídicas","www3.bcb.gov.br/informes/rest/pessoasJuridicas e /conglomerados","REST","contínua","ao vivo, com reserva em CSV","pessoa jurídica","conglomerados_reserva","Conselho e Diretoria"],
  ["Documento 9011","www3.bcb.gov.br/informes/rest","REST","semestral e anual","ao vivo","individual, como publicado","nenhuma","Balanço, DRE e DMPL (Ind.)"],
- ["Susep","www2.susep.gov.br/download/estatisticas/BaseCompleta.zip","Arquivos","mensal","scripts/build_susep.py, fora do app","companhia, ramo e grupo","susep","Estat. Seguros (SUSEP)"],
+ ["Susep","www2.susep.gov.br/download/estatisticas/BaseCompleta.zip","Arquivos","mensal","scripts/build_susep.py, robô atualizar_susep.yml","companhia, ramo e grupo","susep","Estat. Seguros (SUSEP)"],
  ["Malha de UFs","IBGE, API de malhas v3, salva no repositório","Estático","fixa","nenhuma","27 UFs","geo/uf_brasil.geojson","Estat. Mensais de Crédito (mapa)"],
  ["Grandes bancos","apicatalog.mziq.com (6 bancos); api.solutions-ir.com (BTG)","Arquivos","trimestral","workflow grandes_bancos.yml; disparo pela tela; botão Atualizar agora","gerencial de cada banco; revisada e original","grandes_bancos (brutos em data/cache)","Comparativo Trimestral Grandes Bancos"]];
 const F=["Todas","OData","REST","Arquivos","Estático"];

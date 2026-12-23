@@ -1,181 +1,540 @@
-"""Seguros (SES/Susep): recortes de mercado, grupos econômicos e balanço por companhia.
+"""Seguros (SES/Susep): contas do setorial, sem Streamlit.
 
-Os parquets em ``data/bundled/susep`` saem de ``scripts/build_susep.py``, que lê a
-BaseCompleta.zip da Susep (580 MB) fora do app. Conceitos:
+Os parquets de ``data/bundled/susep`` saem de ``scripts/build_susep.py``. Definições:
 
-- prêmio emitido e sinistro ocorrido seguem o conceito vigente desde dez/13, sem VGBL
-  e demais planos de acumulação (que ficam em ``premio_emitido_cap``);
-- sinistralidade = sinistro ocorrido / prêmio ganho;
-- a DRE do balanço vem acumulada no ano; o lucro em 12 meses é desacumulado;
-- cobertura de capital = PL ajustado / capital mínimo requerido (CMR).
+- prêmio emitido (PE) = prêmio emitido de risco + prêmio em regime de capitalização, sem VGBL;
+- receitas do mercado = PE de seguros + contribuições de previdência (VGBL, PGBL e tradicional) + capitalização;
+- índices por ramo sobre o prêmio ganho (PG); a margem é PG − sinistros + resseguro − comissões;
+- "seguradoras" nos agregados de balanço são as companhias de código iniciado em 0 (seguros e previdência aberta);
+- a DRE da Susep é acumulada no ano. Índices de um período são sempre soma ÷ soma, nunca média de índices;
+- grupos econômicos: a composição mais recente publicada pela Susep, aplicada a todos os períodos;
+- ausência é NaN até a borda (N/D na tela, vazio no arquivo).
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+from functools import lru_cache
 import json
 from pathlib import Path
+import re
 
+import numpy as np
 import pandas as pd
 
 PASTA = Path(__file__).resolve().parents[1] / "data" / "bundled" / "susep"
-INICIO_CONCEITO = 201401  # primeiro ano inteiro com prêmio emitido e sinistro ocorrido
-GRUPOS_FORA = {"20", "21", "22"}  # aceitações do exterior, sucursal no exterior e EFPC
+TABELAS = ("seguros_cia", "seguros_ramo", "balanco_cia", "previdencia_cia", "capitalizacao_cia", "cessoes_cia",
+           "companhias", "ramos")
+MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+VGBL = "VG"
+
+# Grupos oficiais de ramos (dois primeiros dígitos do código), na ordem do setorial.
+RAMOS = {"05": "Automóvel", "09": "Pessoas Coletivo", "01": "Patrimonial", "13": "Pessoas Individual",
+         "11": "Rural", "10": "Habitacional", "07": "Riscos Financeiros", "06": "Transportes",
+         "03": "Responsabilidades"}
+PRINCIPAIS = ("Automóvel", "Pessoas Coletivo", "Patrimonial", "Pessoas Individual")
+OUTROS_RAMOS = ("Rural", "Habitacional", "Riscos Financeiros", "Transportes", "Responsabilidades")
+DEMAIS = "Demais 2"
+DESCRICAO = {
+    "Automóvel": "Casco, Responsabilidade Civil e Assistência",
+    "Pessoas Coletivo": "Prestamista (ex Habitacional e Rural), Vida em Grupo, Acidentes Pessoais, Funeral e "
+                        "Doenças Graves (Contratação pelas Empresas)",
+    "Patrimonial": "Riscos Operacionais, Residencial, Garantia Estendida, Empresarial e Riscos Diversos",
+    "Pessoas Individual": "Vida, Acidentes Pessoais, Prestamista (ex Habitacional e Rural), Funeral",
+    "Rural": "Seguro Agrícola (c/ e s/ cob. do FESR), Penhor Rural e Seguro de Vida do Produtor Rural",
+    "Habitacional": "Prestamista e Demais Coberturas",
+    "Riscos Financeiros": "Seguro Garantia (Setor Público e Privado), Crédito e Fiança Locatícia",
+    "Transportes": "Transporte Rodoviário Carga, Desvio Carga, Transporte Nacional e Internacional",
+    "Responsabilidades": "Responsabilidades de Administradores, Profissionais e Geral",
+}
+NOTA_ROE = ("* ROE = lucro líquido do período ÷ média do PL no início (dezembro do ano anterior) e no fim do período. "
+            "No acumulado do ano, o lucro é anualizado.")
+FLUXOS = ["premios_emitidos", "contribuicoes_risco", "variacao_provisoes", "premios_ganhos", "sinistros", "resseguro",
+          "aquisicao", "administrativas", "tributos", "outras_operacionais", "previdencia", "capitalizacao",
+          "financeiro", "patrimonial", "operacional", "ativos_nao_correntes", "antes_impostos", "imposto_renda",
+          "contribuicao_social", "participacoes", "lucro_liquido"]
+
+
+# =============================================================================
+# DADOS E PERÍODOS
+# =============================================================================
 
 
 def carregar(pasta: Path | None = None) -> dict:
     pasta = pasta or PASTA
-    dados = {nome: pd.read_parquet(pasta / f"{nome}.parquet") for nome in
-             ("seg_mercado_ramo_mensal", "seg_cia_grupo_mensal", "balanco_cia_mensal", "dim_cias", "dim_ramos")}
+    dados = {nome: pd.read_parquet(pasta / f"{nome}.parquet") for nome in TABELAS}
     dados["meta"] = json.loads((pasta / "meta.json").read_text(encoding="utf-8"))
+    seguros = dados["seguros_cia"]
+    seguros["pe"] = seguros.premio_emitido + seguros.premio_capitalizado
+    seguros["resseguro"] = seguros.receita_resseguro - seguros.despesa_resseguro
+    seguros["ramo"] = seguros.grupo_ramo.map(RAMOS).fillna(DEMAIS)
+    # O VGBL entra como previdência; aqui fica fora de prêmio, sinistro e comissão.
+    dados["seguros"] = seguros[seguros.grupo_ramo != VGBL]
+    dados["fim"] = int(dados["meta"]["competencia_final"])
     return dados
 
 
-def nome_grupo(rotulo: str) -> str:
-    """'05 - Automóvel' → 'Automóvel'."""
-    if not isinstance(rotulo, str):
-        return rotulo
-    nome = rotulo.split("-", 1)[-1].strip()
-    return nome.capitalize() if nome.isupper() else nome
+@dataclass(frozen=True)
+class Periodo:
+    rotulo: str
+    ini: int
+    fim: int
+
+    @property
+    def meses(self) -> int:
+        return (self.fim // 100 - self.ini // 100) * 12 + self.fim % 100 - self.ini % 100 + 1
+
+    @property
+    def fechado(self) -> bool:
+        return self.meses == 12
+
+    @property
+    def ano_antes(self) -> "Periodo":
+        rotulo = str(int(self.rotulo) - 1) if self.rotulo.isdigit() else \
+            re.sub(r"\d\d$", lambda m: f"{int(m.group()) - 1:02d}", self.rotulo)
+        return Periodo(rotulo, self.ini - 100, self.fim - 100)
 
 
-def nomes_grupos_ramo(ramos: pd.DataFrame) -> dict[str, str]:
-    return {g: nome_grupo(n) for g, n in ramos.drop_duplicates("grupo_ramo")[["grupo_ramo", "nome_grupo_ramo"]].values}
+def mes_curto(aaaamm: int, separador: str = "/") -> str:
+    return f"{MESES[aaaamm % 100 - 1]}{separador}{str(aaaamm // 100)[2:]}"
 
 
-def mes_anterior_ano(aaaamm: int) -> int:
-    return aaaamm - 100
+def soma_meses(aaaamm: int, n: int) -> int:
+    total = aaaamm // 100 * 12 + aaaamm % 100 - 1 + n
+    return total // 12 * 100 + total % 12 + 1
 
 
-def janela_12m(aaaamm: int) -> tuple[int, int]:
-    """Primeiro e último AAAAMM dos 12 meses que terminam em ``aaaamm``."""
-    ano, mes = divmod(aaaamm, 100)
-    mes_ini = mes + 1
-    if mes_ini > 12:
-        return ano * 100 + 1, aaaamm
-    return (ano - 1) * 100 + mes_ini, aaaamm
+def ano(a: int) -> Periodo:
+    return Periodo(str(a), a * 100 + 1, a * 100 + 12)
 
 
-def _soma_12m(quadro: pd.DataFrame, fim: int, chaves: list[str], colunas: list[str]) -> pd.DataFrame:
-    ini, fim = janela_12m(fim)
-    recorte = quadro[quadro.damesano.between(ini, fim)]
-    return recorte.groupby(chaves)[colunas].sum().astype("float64")
+def acumulado(fim: int) -> Periodo:
+    """Janeiro até ``fim``: '10M26'. Em dezembro é o próprio ano."""
+    a, m = divmod(fim, 100)
+    return ano(a) if m == 12 else Periodo(f"{m}M{a % 100:02d}", a * 100 + 1, fim)
 
 
-def _sinistralidade(quadro: pd.DataFrame) -> pd.Series:
-    return quadro["sinistro_ocorrido"] / quadro["premio_ganho"].where(quadro["premio_ganho"] > 0)
+def ultimo_ano(fim: int) -> int:
+    return fim // 100 if fim % 100 == 12 else fim // 100 - 1
 
 
-def mercado_por_grupo(mercado: pd.DataFrame, ramos: pd.DataFrame, fim: int) -> pd.DataFrame:
-    """Prêmio e sinistralidade em 12 meses por grupo de ramo, com a comparação anual."""
-    base = mercado[~mercado.grupo_ramo.isin(GRUPOS_FORA)]
-    colunas = ["premio_emitido", "premio_ganho", "sinistro_ocorrido", "premio_emitido_cap"]
-    atual = _soma_12m(base, fim, ["grupo_ramo"], colunas)
-    anterior = _soma_12m(base, mes_anterior_ano(fim), ["grupo_ramo"], colunas)
-    saida = pd.DataFrame({
-        "premio": atual["premio_emitido"],
-        "variacao": atual["premio_emitido"] / anterior["premio_emitido"].where(anterior["premio_emitido"] > 0) - 1,
-        "sinistralidade": _sinistralidade(atual),
-        "sinistralidade_anterior": _sinistralidade(anterior),
+def periodos_anuais(fim: int, desde: int = 2016) -> list[Periodo]:
+    """Anos fechados e, fora de dezembro, o acumulado do ano corrente na última posição."""
+    anos = [ano(a) for a in range(desde, ultimo_ano(fim) + 1)]
+    return anos if fim % 100 == 12 else [*anos, acumulado(fim)]
+
+
+def trimestres(fim: int, n: int = 9) -> list[Periodo]:
+    """Últimos ``n`` trimestres completos, rotulados pelo mês final como no setorial (jun/25)."""
+    ultimo = soma_meses(fim, -(fim % 100 % 3))
+    fins = [soma_meses(ultimo, -3 * i) for i in range(n)][::-1]
+    return [Periodo(mes_curto(f), soma_meses(f, -2), f) for f in fins]
+
+
+def nome_trimestre(p: Periodo) -> str:
+    return f"{p.fim % 100 // 3}T{p.fim // 100 % 100:02d}"
+
+
+def _divide(a, b):
+    """Razão que vira ausência quando o denominador falta ou não é positivo."""
+    if isinstance(b, (pd.Series, pd.DataFrame)):
+        return a / b.where(b > 0)
+    return a / b if b is not None and pd.notna(b) and b > 0 else np.nan
+
+
+def variacao(atual, anterior):
+    r = _divide(atual, anterior)
+    return r - 1
+
+
+# =============================================================================
+# PRÊMIOS, RAMOS E RECEITAS
+# =============================================================================
+
+
+def _somar(quadro: pd.DataFrame, periodo: Periodo, chaves, colunas):
+    recorte = quadro[quadro.damesano.between(periodo.ini, periodo.fim)]
+    return recorte[colunas].sum() if chaves is None else recorte.groupby(chaves)[colunas].sum()
+
+
+def premios_por_ramo(dados: dict, periodos: list[Periodo]) -> pd.DataFrame:
+    """PE por ramo (linhas) e período (colunas), em R$."""
+    ordem = [*RAMOS.values(), DEMAIS]
+    return pd.DataFrame({p.rotulo: _somar(dados["seguros"], p, "ramo", "pe") for p in periodos}).reindex(ordem)
+
+
+def indices_por_ramo(dados: dict, periodos: list[Periodo]) -> dict[str, pd.DataFrame]:
+    """Por ramo: PG (R$), sinistralidade, comissionamento, resseguro e margem sobre o PG. Inclui 'Total'."""
+    campos = ["pe", "premio_ganho", "sinistro", "comissao", "resseguro"]
+    saida = {}
+    somas = {p.rotulo: _somar(dados["seguros"], p, "ramo", campos) for p in periodos}
+    for ramo in [*RAMOS.values(), DEMAIS, "Total"]:
+        linhas = {r: (s.sum() if ramo == "Total" else s.loc[ramo] if ramo in s.index else pd.Series(np.nan, campos))
+                  for r, s in somas.items()}
+        q = pd.DataFrame(linhas).T
+        saida[ramo] = pd.DataFrame({
+            "pe": q.pe, "pg": q.premio_ganho, "sinistralidade": _divide(q.sinistro, q.premio_ganho),
+            "comissionamento": _divide(q.comissao, q.premio_ganho), "resseguro": _divide(q.resseguro, q.premio_ganho),
+            "margem": _divide(q.premio_ganho - q.sinistro - q.comissao + q.resseguro, q.premio_ganho)})
+    return saida
+
+
+def previdencia(dados: dict, periodos: list[Periodo]) -> pd.DataFrame:
+    """Contribuições por produto (VGBL, PGBL, PrevTrad) e período, em R$."""
+    return pd.DataFrame({p.rotulo: _somar(dados["previdencia_cia"], p, "produto", "contribuicao")
+                         for p in periodos}).reindex(["VGBL", "PGBL", "PrevTrad"])
+
+
+def receitas_totais(dados: dict, periodos: list[Periodo]) -> pd.DataFrame:
+    """Seguros, previdência e capitalização por período, em R$."""
+    return pd.DataFrame({p.rotulo: pd.Series({
+        "Seguros": _somar(dados["seguros"], p, None, "pe"),
+        "Previdência": _somar(dados["previdencia_cia"], p, None, "contribuicao"),
+        "Capitalização": _somar(dados["capitalizacao_cia"], p, None, "receita"),
+    }) for p in periodos})
+
+
+def crescimento(funcao, dados: dict, periodos: list[Periodo]) -> pd.Series:
+    """Variação do total contra o mesmo período do ano anterior. O acumulado do ano também compara iguais."""
+    atual = funcao(dados, periodos).sum()
+    antes = funcao(dados, [p.ano_antes for p in periodos]).sum()
+    return pd.Series(variacao(atual.to_numpy(), pd.Series(antes.to_numpy())).to_numpy(), index=atual.index)
+
+
+# =============================================================================
+# BALANÇO E DRE
+# =============================================================================
+
+
+def indicadores_dre(q: pd.DataFrame) -> pd.DataFrame:
+    """Margens e índices de uma tabela com os fluxos nas colunas. Funciona para uma companhia ou para a soma."""
+    pg = q.premios_ganhos
+    despesas = q.sinistros + q.resseguro + q.aquisicao + q.administrativas + q.tributos + q.outras_operacionais
+    return pd.DataFrame({
+        "resultado_seguros": pg + despesas,
+        "margem_seguros": _divide(pg + q.sinistros + q.resseguro + q.aquisicao, pg),
+        "sinistralidade": _divide(-q.sinistros, pg), "resseguro_pg": _divide(-q.resseguro, pg),
+        "comissionamento": _divide(-q.aquisicao, pg), "margem_operacional": _divide(pg + despesas, pg),
+        "combinado": _divide(-despesas, pg),
+        "combinado_ampliado": _divide(-despesas, (pg + q.financeiro).where(pg > 0)),
     })
-    saida["participacao"] = saida["premio"] / saida["premio"].sum()
-    saida.index = saida.index.map(nomes_grupos_ramo(ramos))
-    return saida[saida["premio"] > 0].sort_values("premio", ascending=False)
 
 
-def totais_12m(mercado: pd.DataFrame, fim: int) -> dict[str, float]:
-    base = mercado[~mercado.grupo_ramo.isin(GRUPOS_FORA)]
-    colunas = ["premio_emitido", "premio_ganho", "sinistro_ocorrido", "premio_emitido_cap"]
-    atual = _soma_12m(base.assign(t=0), fim, ["t"], colunas).iloc[0]
-    anterior = _soma_12m(base.assign(t=0), mes_anterior_ano(fim), ["t"], colunas).iloc[0]
-    return {
-        "premio": atual.premio_emitido, "variacao": atual.premio_emitido / anterior.premio_emitido - 1,
-        "sinistralidade": atual.sinistro_ocorrido / atual.premio_ganho,
-        "sinistralidade_anterior": anterior.sinistro_ocorrido / anterior.premio_ganho,
-        "acumulacao": atual.premio_emitido_cap,
-        "acumulacao_variacao": atual.premio_emitido_cap / anterior.premio_emitido_cap - 1,
-    }
+def roe(lucro, pl_inicial, pl_final, meses: int):
+    """Lucro anualizado sobre a média do PL no início e no fim do período. Exige PL médio positivo."""
+    return _divide(lucro * 12 / meses, (pl_inicial + pl_final) / 2)
 
 
-def serie_12m(mercado: pd.DataFrame, ramos: pd.DataFrame, grupos: list[str], desde: int = 201512) -> dict[str, pd.DataFrame]:
-    """Soma móvel de 12 meses do prêmio e sinistralidade em 12 meses, por grupo de ramo (colunas)."""
-    base = mercado[(mercado.damesano >= INICIO_CONCEITO) & ~mercado.grupo_ramo.isin(GRUPOS_FORA)].copy()
-    nomes = nomes_grupos_ramo(ramos)
-    base["grupo"] = base.grupo_ramo.map(nomes)
-    mensal = base.groupby(["damesano", "grupo"])[["premio_emitido", "premio_ganho", "sinistro_ocorrido"]].sum()
-    mensal = mensal.astype("float64").unstack("grupo").fillna(0.0)
-    movel = mensal.rolling(12, min_periods=12).sum()
-    total_premio = movel["premio_emitido"].sum(axis=1)
-    total_sin = movel["sinistro_ocorrido"].sum(axis=1) / movel["premio_ganho"].sum(axis=1)
-    premio = movel["premio_emitido"][grupos].assign(Total=total_premio)
-    sinistro = (movel["sinistro_ocorrido"][grupos] / movel["premio_ganho"][grupos].where(movel["premio_ganho"][grupos] > 0))
-    sinistro = sinistro.assign(Total=total_sin)
-    indice = pd.to_datetime(premio.index.astype(str), format="%Y%m")
-    premio.index = sinistro.index = indice
-    corte = pd.Timestamp(str(desde)[:4] + "-" + str(desde)[4:] + "-01")
-    return {"premio": premio[premio.index >= corte], "sinistralidade": sinistro[sinistro.index >= corte]}
+def balanco_mercado(dados: dict, periodos: list[Periodo]) -> pd.DataFrame:
+    """Seguradoras (código 0): saldos no fim e fluxos acumulados de cada período, com os índices e o ROE."""
+    contas = dados["balanco_cia"]
+    base = contas[contas.coenti.str.startswith("0")].set_index("damesano")
+    campos = ["ativo_total", "pl", *FLUXOS]
+    linhas = {}
+    for p in periodos:
+        if p.ini % 100 != 1:
+            raise ValueError("A DRE da Susep é acumulada desde janeiro")
+        soma = base.loc[[p.fim], campos].sum(min_count=1) if p.fim in base.index else pd.Series(np.nan, campos)
+        dez = p.ini // 100 * 100 - 100 + 12
+        soma["pl_inicial"] = base.loc[[dez], "pl"].sum(min_count=1) if dez in base.index else np.nan
+        soma["roe"] = roe(soma.lucro_liquido, soma.pl_inicial, soma.pl, p.meses)
+        linhas[p.rotulo] = soma
+    q = pd.DataFrame(linhas).T
+    q["fin_patrimonial"] = q.financeiro + q.patrimonial
+    q["alavancagem"] = _divide(q.ativo_total, q.pl)
+    q = q.join(indicadores_dre(q))
+    # Diferença entre o resultado operacional publicado e as três parcelas do gráfico (basicamente capitalização).
+    q["outros_operacionais"] = q.operacional - q.resultado_seguros - q.previdencia - q.fin_patrimonial
+    return q
 
 
-def anual_por_grupo(mercado: pd.DataFrame, ramos: pd.DataFrame, fim: int, anos: int = 5) -> pd.DataFrame:
-    """Prêmio emitido por grupo de ramo: anos fechados e os 12 meses até ``fim`` nas colunas."""
-    base = mercado[(mercado.damesano >= INICIO_CONCEITO) & ~mercado.grupo_ramo.isin(GRUPOS_FORA)].copy()
-    base["ano"] = base.damesano // 100
-    ultimo_fechado = fim // 100 - (0 if fim % 100 == 12 else 1)
-    escopo = base[base.ano.between(ultimo_fechado - anos + 1, ultimo_fechado)]
-    tabela = escopo.pivot_table(index="grupo_ramo", columns="ano", values="premio_emitido", aggfunc="sum")
-    tabela.columns = [str(c) for c in tabela.columns]
-    if fim % 100 != 12:
-        tabela[f"12M até {fim}"] = _soma_12m(base, fim, ["grupo_ramo"], ["premio_emitido"])["premio_emitido"]
-    tabela.index = tabela.index.map(nomes_grupos_ramo(ramos))
-    tabela = tabela.astype("float64")
-    tabela = tabela[tabela.iloc[:, -1] > 0].sort_values(tabela.columns[-1], ascending=False)
-    tabela.loc["Total"] = tabela.sum()
-    return tabela
+def pla_cmr(dados: dict, desde: int = 201612, mensal: bool = False) -> pd.Series:
+    """PLA ÷ CMR do mercado supervisionado no fim de cada trimestre e no último mês (ou em todos os meses)."""
+    q = dados["balanco_cia"]
+    q = q[(q.damesano >= desde) & q.coenti.str[0].isin(list("0123")) & (q.cmr > 0) & q.pla.notna()]
+    soma = q.groupby("damesano")[["pla", "cmr"]].sum()
+    razao = soma.pla / soma.cmr
+    return razao if mensal else razao[(razao.index % 100 % 3 == 0) | (razao.index == razao.index.max())]
 
 
-def ranking_grupos(cia: pd.DataFrame, cias: pd.DataFrame, fim: int, n: int = 15) -> pd.DataFrame:
-    """Grupos econômicos por prêmio emitido em 12 meses."""
-    mapa = cias.set_index("coenti")["grupo_ranking"]
-    base = cia[~cia.grupo_ramo.isin(GRUPOS_FORA)].assign(grupo=lambda q: q.coenti.map(mapa).fillna(q.coenti))
-    colunas = ["premio_emitido", "premio_ganho", "sinistro_ocorrido"]
-    atual = _soma_12m(base, fim, ["grupo"], colunas)
-    anterior = _soma_12m(base, mes_anterior_ano(fim), ["grupo"], colunas)
+# =============================================================================
+# PARTICIPAÇÃO POR GRUPO ECONÔMICO
+# =============================================================================
+
+
+def _grupos(dados: dict) -> pd.Series:
+    return dados["companhias"].set_index("coenti")["grupo"]
+
+
+def _com_grupo(dados: dict, quadro: pd.DataFrame) -> pd.DataFrame:
+    return quadro.assign(grupo=quadro.coenti.map(_grupos(dados)).fillna(quadro.coenti))
+
+
+BALDES = {"Automóvel": "Auto", "Pessoas Coletivo": "Pessoas Coletivo", "Patrimonial": "Patrimonial",
+          "Pessoas Individual": "Pessoas Individual"}
+
+
+def _pe_grupo(dados: dict, p: Periodo) -> pd.DataFrame:
+    base = _com_grupo(dados, dados["seguros"][dados["seguros"].damesano.between(p.ini, p.fim)])
+    q = base.assign(balde=base.ramo.map(BALDES).fillna("Outros")).pivot_table(
+        index="grupo", columns="balde", values="pe", aggfunc="sum", fill_value=0.0)
+    return q.reindex(columns=[*BALDES.values(), "Outros"], fill_value=0.0)
+
+
+def participacao(dados: dict, p: Periodo, n: int = 25) -> pd.DataFrame:
+    """Ranking por PE: prêmio, participação total, variação contra o mesmo período do ano anterior e por ramo."""
+    atual, antes = _pe_grupo(dados, p), _pe_grupo(dados, p.ano_antes)
+    ordem = atual.sum(axis=1).sort_values(ascending=False).index
+    topo = ordem[:n]
+
+    def fechar(q):
+        corpo = q.reindex(topo).fillna(0.0)
+        corpo.loc["Demais"] = q.drop(index=[g for g in topo if g in q.index]).sum()
+        corpo.loc["Total"] = q.sum()
+        return corpo
+
+    a, b = fechar(atual), fechar(antes)
+    saida = pd.DataFrame({"pe": a.sum(axis=1), "variacao": variacao(a.sum(axis=1), b.sum(axis=1))})
+    saida["share"] = saida.pe / saida.pe["Total"]
+    saida["delta_share"] = saida.share - b.sum(axis=1) / b.sum(axis=1)["Total"]
+    for coluna in a:
+        saida[f"share_{coluna}"] = _divide(a[coluna], a.loc["Total", coluna])
+        saida[f"mix_{coluna}"] = _divide(a[coluna], saida.pe)
+    saida["mix_Pessoas"] = saida["mix_Pessoas Coletivo"] + saida["mix_Pessoas Individual"]
+    saida["mix_Danos"] = 1 - saida.mix_Pessoas
+    return saida
+
+
+def participacao_ramo(dados: dict, ramo: str, p: Periodo) -> pd.DataFrame:
+    """Participação de cada grupo num ramo e a mudança em um ano."""
+    def soma(x):
+        base = dados["seguros"][(dados["seguros"].ramo == ramo) & dados["seguros"].damesano.between(x.ini, x.fim)]
+        return _com_grupo(dados, base).groupby("grupo").pe.sum()
+
+    a, b = soma(p), soma(p.ano_antes)
+    share, antes = a / a.sum(), b / b.sum()
+    return pd.DataFrame({"pe": a, "share": share, "delta": share - antes.reindex(share.index).fillna(0.0)}
+                        ).sort_values("pe", ascending=False)
+
+
+def participacao_previdencia(dados: dict, p: Periodo, n: int = 10) -> pd.DataFrame:
+    """Contribuições de VGBL e PGBL e provisões (VGBL + previdência complementar) por grupo econômico."""
+    q = dados["previdencia_cia"]
+    q = q[q.damesano.between(p.ini, p.fim) & q.produto.isin(["VGBL", "PGBL"])]
+    contrib = _com_grupo(dados, q).pivot_table(index="grupo", columns="produto", values="contribuicao",
+                                                aggfunc="sum", fill_value=0.0)
+    saldo = dados["balanco_cia"][dados["balanco_cia"].damesano == p.fim]
+    saldo = _com_grupo(dados, saldo[saldo.coenti.str[0].isin(["0", "1"])])
+    provisoes = (saldo.prov_vgbl.fillna(0) + saldo.prov_previdencia.fillna(0)).groupby(saldo.grupo).sum()
+    q = contrib.join(provisoes.rename("provisoes"), how="outer").fillna(0.0)
+    q["contribuicao"] = q.VGBL + q.PGBL
+    topo = q.sort_values("contribuicao", ascending=False).index[:n]
+    corpo = q.loc[topo]
+    corpo = pd.concat([corpo, q.drop(index=topo).sum().rename("Demais").to_frame().T,
+                       q.sum().rename("Total").to_frame().T])
+    for coluna in ("contribuicao", "VGBL", "PGBL", "provisoes"):
+        corpo[f"share_{coluna}"] = corpo[coluna] / corpo.loc["Total", coluna]
+    return corpo
+
+
+def composicao_grupo(dados: dict, grupo: str) -> list[str]:
+    """Companhias com movimento nos últimos 12 meses que formam o grupo econômico."""
+    recentes = set(dados["balanco_cia"].query("damesano > @dados['fim'] - 100").coenti)
+    q = dados["companhias"]
+    return sorted(nome_companhia(n) for n in q[(q.grupo == grupo) & q.coenti.isin(recentes)].noenti)
+
+
+# =============================================================================
+# COMPANHIA
+# =============================================================================
+
+
+def companhias_ativas(dados: dict) -> pd.DataFrame:
+    """Companhias com balanço nos últimos seis meses, das maiores para as menores em ativo."""
+    q = dados["balanco_cia"].dropna(subset=["ativo_total"])
+    q = q[q.damesano > soma_meses(dados["fim"], -6)].sort_values("damesano").drop_duplicates("coenti", keep="last")
+    q = q[["coenti", "damesano", "ativo_total", "premios_ganhos"]].merge(dados["companhias"][["coenti", "noenti", "grupo"]], on="coenti")
+    return q.sort_values("ativo_total", ascending=False).reset_index(drop=True)
+
+
+BALANCO_LINHAS = (  # (rótulo, conta ou soma, estilo)
+    ("Caixa & Aplicações", ("disponivel", "aplicacoes"), "negrito"),
+    ("Disponível", ("disponivel",), "sub"), ("Aplicações", ("aplicacoes",), "sub"),
+    ("Prêmios a Receber", ("creditos_operacoes",), "negrito"),
+    ("Ativos de Resseguro", ("ativos_resseguro",), "negrito"),
+    ("Títulos e Créditos a Receber", ("titulos_creditos",), "negrito"),
+    ("Custos de Aquisição Diferidos", ("custos_aquisicao_diferidos",), "negrito"),
+    ("Despesas Antecipadas", ("despesas_antecipadas",), "negrito"),
+    ("Outros Valores e Bens", ("outros_valores_bens",), "negrito"),
+    ("Emp. e Depósitos Compulsórios", ("emprestimos_compulsorios",), "negrito"),
+    ("Permanente", ("investimentos", "imobilizado", "intangivel"), "negrito"),
+    ("Investimento", ("investimentos",), "sub"), ("Imobilizado", ("imobilizado",), "sub"),
+    ("Intangível", ("intangivel",), "sub"),
+    ("Total do Ativo", ("ativo_total",), "faixa"),
+    ("Contas a Pagar", ("contas_pagar",), "negrito"),
+    ("Provisões Técnicas", ("prov_seguros", "prov_previdencia", "prov_capitalizacao", "prov_resseguro", "prov_sspe"), "negrito"),
+    ("Débitos Operacionais", ("debitos_operacionais",), "negrito"),
+    ("Depósitos de Terceiros", ("depositos_terceiros",), "negrito"),
+    ("Outros Débitos", ("outros_debitos",), "negrito"),
+    ("Patrimônio Líquido", ("pl",), "faixa"),
+)
+DRE_LINHAS = (
+    ("Prêmios Emitidos de Seguros", ("premios_emitidos",), ""),
+    ("Contribuições para Cobertura de Riscos", ("contribuicoes_risco",), ""),
+    ("Variação de Provisões Técnicas", ("variacao_provisoes",), ""),
+    ("Prêmios Ganhos", ("premios_ganhos",), "negrito"),
+    ("Sinistros Ocorridos", ("sinistros",), "negrito"),
+    ("Resultado Líquido de Seguridade", ("premios_ganhos", "sinistros"), "faixa"),
+    ("Resultado de Resseguro", ("resseguro",), ""),
+    ("Resultado de Seguros Líquido de Resseguro", ("premios_ganhos", "sinistros", "resseguro"), "faixa"),
+    ("Desp. Operacionais", ("aquisicao", "administrativas", "tributos", "outras_operacionais"), "negrito"),
+    ("Custos de Aquisição", ("aquisicao",), ""), ("Despesas Administrativas", ("administrativas",), ""),
+    ("Despesas com Tributos", ("tributos",), ""),
+    ("Outras Receitas e Despesas Operacionais", ("outras_operacionais",), ""),
+    ("Resultado Operacional de Seguros", ("premios_ganhos", "sinistros", "resseguro", "aquisicao", "administrativas",
+                                          "tributos", "outras_operacionais"), "faixa"),
+    ("Resultado Financeiro", ("financeiro",), ""), ("Resultado Patrimonial", ("patrimonial",), ""),
+    ("Resultado de Seguros", ("premios_ganhos", "sinistros", "resseguro", "aquisicao", "administrativas", "tributos",
+                              "outras_operacionais", "financeiro", "patrimonial"), "faixa"),
+    ("Resultado de Previdência", ("previdencia",), "negrito"),
+    ("Resultado de Capitalização", ("capitalizacao",), "negrito"),
+    ("Ganhos ou Perdas com Ativos não Correntes", ("ativos_nao_correntes",), ""),
+    ("Resultado Antes de IR / CS / Participações", ("antes_impostos",), "faixa"),
+    ("Imposto de Renda", ("imposto_renda",), ""), ("Contribuição Social", ("contribuicao_social",), ""),
+    ("Participações Sobre o Lucro", ("participacoes",), ""),
+    ("Resultado Líquido", ("lucro_liquido",), "faixa"),
+)
+
+
+@dataclass
+class Ficha:
+    codigo: str
+    nome: str
+    grupo: str
+    periodos: list[Periodo]
+    balanco: pd.DataFrame  # linhas do balanço × período, R$
+    dre: pd.DataFrame
+    indicadores: pd.DataFrame  # indicador × período
+
+    @property
+    def rotulos(self) -> list[str]:
+        return [mes_extenso(p.fim) for p in self.periodos]
+
+
+def mes_extenso(aaaamm: int) -> str:
+    """'Dez-2024', como na ficha do setorial."""
+    return f"{MESES[aaaamm % 100 - 1].capitalize()}-{aaaamm // 100}"
+
+
+def ficha(dados: dict, coenti: str, anos: int = 4) -> Ficha:
+    """Balanço, DRE e indicadores de uma companhia nos últimos anos fechados e no acumulado do ano."""
+    q = dados["balanco_cia"]
+    q = q[(q.coenti == coenti) & q.ativo_total.notna()].set_index("damesano")
+    if q.empty:
+        raise KeyError(coenti)
+    fim = int(q.index.max())
+    periodos = [p for p in periodos_anuais(fim, ultimo_ano(fim) - anos + 1) if p.fim in q.index]
+    base = q.loc[[p.fim for p in periodos]].drop(columns="coenti")
+    base.index = [p.rotulo for p in periodos]
+
+    def linhas(definicao):
+        return pd.DataFrame({rotulo: base[list(contas)].sum(axis=1, min_count=1) for rotulo, contas, _ in definicao}).T
+
+    ind = indicadores_dre(base)
+    inicial = pd.Series([q.pl.get(p.ini // 100 * 100 - 100 + 12, np.nan) for p in periodos], index=base.index)
+    meses = pd.Series([p.meses for p in periodos], index=base.index)
+    ind["roe"] = _divide(base.lucro_liquido * 12 / meses, (inicial + base.pl) / 2)
+    provisoes = base[list(BALANCO_LINHAS[16][1])].sum(axis=1, min_count=1)
+    ind["liquidez"] = _divide(base.disponivel + base.aplicacoes, provisoes - base.ativos_resseguro)
+    ind["pla"], ind["cmr"] = base.pla, base.cmr
+    ind["pla_cmr"], ind["suficiencia"] = _divide(base.pla, base.cmr), base.pla - base.cmr
+    ind["pl"], ind["premios_ganhos"], ind["lucro_liquido"], ind["ativo_total"] = (
+        base.pl, base.premios_ganhos, base.lucro_liquido, base.ativo_total)
+    cadastro = dados["companhias"].set_index("coenti").loc[coenti]
+    return Ficha(coenti, limpar_razao(cadastro.noenti), nome_grupo(cadastro.grupo), periodos,
+                 linhas(BALANCO_LINHAS), linhas(DRE_LINHAS), ind.T)
+
+
+# =============================================================================
+# RESSEGURADORAS
+# =============================================================================
+
+
+def fim_resseguradoras(dados: dict) -> int:
+    """Último mês em que pelo menos 90% das resseguradoras locais entregaram o balanço."""
+    q = dados["balanco_cia"]
+    q = q[q.coenti.str.startswith("3") & q.ativo_total.notna() & (q.damesano > soma_meses(dados["fim"], -12))]
+    por_mes = q.groupby("damesano").size()
+    return int(por_mes[por_mes >= .9 * por_mes.max()].index.max())
+
+
+def resseguradoras_locais(dados: dict, p: Periodo) -> pd.DataFrame:
+    """Resseguradoras locais: prêmio, índices, lucro, PL, ROE e PLA/CMR no período, por companhia e no total."""
+    q = dados["balanco_cia"]
+    q = q[q.coenti.str.startswith("3") & q.ativo_total.notna()]
+    base = q[q.damesano == p.fim].set_index("coenti")
+    antes = q[q.damesano == p.fim - 100].set_index("coenti").reindex(base.index)
+    inicial = q[q.damesano == p.ini // 100 * 100 - 100 + 12].set_index("coenti").pl.reindex(base.index)
+    campos = [*FLUXOS, "pl", "ativo_total", "pla", "cmr"]
+    base = base[campos].assign(pl_inicial=inicial, premios_antes=antes.premios_emitidos)
+    base = base[base.premios_emitidos.abs() > 0].sort_values("premios_emitidos", ascending=False)
+    base.loc["Total"] = base.sum(min_count=1)
     saida = pd.DataFrame({
-        "premio": atual.premio_emitido,
-        "participacao": atual.premio_emitido / atual.premio_emitido.sum(),
-        "variacao": atual.premio_emitido / anterior.premio_emitido.reindex(atual.index).where(lambda s: s > 0) - 1,
-        "sinistralidade": _sinistralidade(atual),
-    })
-    return saida.sort_values("premio", ascending=False).head(n)
+        "premios_emitidos": base.premios_emitidos, "share": base.premios_emitidos / base.premios_emitidos["Total"],
+        "variacao": variacao(base.premios_emitidos, base.premios_antes), "premios_ganhos": base.premios_ganhos})
+    ind = indicadores_dre(base)
+    saida = saida.join(ind[["sinistralidade", "combinado"]])
+    saida["lucro_liquido"], saida["pl"] = base.lucro_liquido, base.pl
+    saida["roe"] = roe(base.lucro_liquido, base.pl_inicial, base.pl, p.meses)
+    saida["pla_cmr"] = _divide(base.pla, base.cmr)
+    return saida
 
 
-def lucro_12m(balanco: pd.DataFrame, fim: int) -> pd.Series:
-    """Desacumula a DRE: 12M = acumulado no mês + dezembro anterior − mesmo mês do ano anterior."""
-    # Bases antigas podem repetir o mesmo balanço após o cruzamento com a margem.
-    por_mes = balanco.groupby(["coenti", "damesano"])["lucro_liquido"]
-    lucro = por_mes.first().where(por_mes.nunique() == 1).unstack("damesano")
-    if fim % 100 == 12:
-        return lucro.get(fim, pd.Series(dtype=float))
-    dez = (fim // 100 - 1) * 100 + 12
-    partes = [lucro.get(p) for p in (fim, dez, mes_anterior_ano(fim))]
-    if any(p is None for p in partes):
-        return pd.Series(dtype=float)
-    return partes[0] + partes[1] - partes[2]
+TIPOS_RESSEGURADORA = {"3": "Local", "4": "Admitida", "5": "Eventual"}
 
 
-def ranking_balanco(balanco: pd.DataFrame, cias: pd.DataFrame, fim: int, n: int = 15) -> pd.DataFrame:
-    """Companhias por ativo total no mês, com provisões, PL, lucro em 12 meses e cobertura do CMR."""
-    mes = balanco[balanco.damesano == fim].set_index("coenti").astype({"ativo_total": "float64"})
-    nomes = cias.set_index("coenti")["noenti"]
-    saida = pd.DataFrame({
-        "companhia": [nomes.get(c, c) for c in mes.index],
-        "ativo": mes.ativo_total.values,
-        "provisoes": mes.pt_total.astype("float64").values,
-        "pl": mes.pl.astype("float64").values,
-        "lucro_12m": lucro_12m(balanco, fim).reindex(mes.index).astype("float64").values,
-        "cobertura_cmr": (mes.pl_ajustado.astype("float64") / mes.cmr.astype("float64").where(mes.cmr > 0)).values,
-    }, index=mes.index)
-    return saida.sort_values("ativo", ascending=False).head(n)
+def cessoes(dados: dict, periodos: list[Periodo], n: int = 15) -> pd.DataFrame:
+    """Prêmio de resseguro cedido pelo mercado a cada resseguradora (locais, admitidas e eventuais)."""
+    q = dados["cessoes_cia"]
+    q = q[(q.tipo == "Resseguro") & q.coenti.str[0].isin(list(TIPOS_RESSEGURADORA))]
+    tabela = pd.DataFrame({p.rotulo: _somar(q, p, "coenti", "cessao") for p in periodos}).fillna(0.0)
+    tabela = tabela.sort_values(periodos[-1].rotulo, ascending=False)
+    topo, resto = tabela.iloc[:n], tabela.iloc[n:]
+    saida = pd.concat([topo, resto.sum().rename("Demais").to_frame().T, tabela.sum().rename("Total").to_frame().T])
+    saida.insert(0, "tipo", [TIPOS_RESSEGURADORA.get(str(i)[0], "") if i not in ("Demais", "Total") else "" for i in saida.index])
+    return saida
 
 
-def competencia(aaaamm: int) -> str:
-    meses = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
-    return f"{meses[aaaamm % 100 - 1]}/{str(aaaamm // 100)[2:]}"
+# =============================================================================
+# NOMES
+# =============================================================================
+
+_GRAFIAS = {"BBMAPFRE": "BB Mapfre", "AXA": "AXA", "MAG": "MAG", "ITAÚ": "Itaú", "ITAU": "Itaú"}
+
+
+def limpar_razao(nome: str) -> str:
+    return re.sub(r"\s*\(.*?\)", "", str(nome)).strip()
+
+
+@lru_cache(maxsize=None)
+def nome_companhia(nome: str) -> str:
+    """'BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)' → 'Brasilprev Seguros e Previdência'."""
+    texto = limpar_razao(nome)
+    texto = re.sub(r"[\s,-]*\b(S\.?\s?/?A\.?|SA)\s*$", "", texto, flags=re.IGNORECASE).strip()
+    palavras = []
+    for palavra in texto.split():
+        if palavra.upper() in {"DE", "DO", "DA", "E", "DOS", "DAS"} and palavras:
+            palavras.append(palavra.lower())
+        elif palavra.isupper() and len(palavra) <= 3 and palavra not in {"VIDA", "CIA", "SUL"}:
+            palavras.append(palavra)  # siglas como BTG, XP, BB
+        else:
+            palavras.append(palavra.capitalize())
+    return " ".join(palavras)
+
+
+@lru_cache(maxsize=None)
+def nome_grupo(nome: str) -> str:
+    """Nome curto para tabelas: 'ALLIANZ SEGUROS S.A.' → 'Allianz'; 'PORTO SEGURO' e 'TALANX AG' → 'Porto Seguro', 'Talanx'."""
+    texto = re.sub(r"\b(S\.?\s?/?\s?A\.?|AG)\s*$", "", limpar_razao(nome), flags=re.IGNORECASE).strip()
+    curto = re.sub(r"[\s,-]+((companhia|cia\.?)\s+de\s+)?(seguros|seguradora|(companhia de )?resseguros|resseguradora|"
+                   r"vida e previd[êe]ncia)\b.*$", "", texto, flags=re.IGNORECASE).strip() or texto
+    return _GRAFIAS.get(curto.upper(), nome_companhia(curto))

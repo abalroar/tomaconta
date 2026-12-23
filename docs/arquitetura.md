@@ -36,7 +36,7 @@ já materializados e só fazem consultas ao vivo em poucos casos (seção 7).
 | `grandes_bancos/` | Módulo separável da tela Grandes Bancos: motor que lê os sites de RI dos bancos (`gdes/`) e suas regras (`config/`). Não importa nada do resto do app; só `tabs/grandes_bancos.py` o importa. Ver `docs/grandes_bancos.md`. |
 | `data_sources/` | Metadados do plano de contas COSIF. |
 | `tools/` | Programas de linha de comando para operar as bases: `update_all.py` (atualiza tudo), `update_caches_cli.py` (uma base), `update_financial_analysis.py`, `refresh_cache_backend.py` (snapshot e rollback), `update_service_cli.py` (serviço de atualização), auditorias e `prune_caches.py`. |
-| `scripts/` | Ingestões pontuais que não cabem no fluxo padrão: Susep, FGC, COSIF 4010, concessões do BC e o check de unicidade do menu. |
+| `scripts/` | Ingestões que não cabem no fluxo padrão: Susep (com robô próprio), FGC, COSIF 4010, concessões do BC e o check de unicidade do menu. |
 | `data/bundled/` | Bases publicadas **dentro do Git**, uma pasta por base (`dados.parquet` + `metadata.json`). É o que o site usa sem precisar de rede. |
 | `data/cache/` | Bases geradas na máquina (runtime). Ignorado pelo Git, com exceção do histórico de taxas de juros. |
 | `data/cache_versions/` | Snapshots locais para rollback, criados por `refresh_cache_backend.py`. Não versionado. |
@@ -92,7 +92,7 @@ com tempo limite e novas tentativas em erros temporários (408, 429, 5xx).
 | `mercado_imobiliario` | Mercado imobiliário | Olinda `MercadoImobiliario` | mensal | Estatísticas de crédito |
 | `mercado_credito_sgs` | Séries de crédito, juros, inadimplência | SGS | mensal | Estatísticas de crédito |
 | `scr_data`, `scr_segmento` | SCR.data | ZIP anual | mensal | Inadimplência, crédito por porte S1–S5 |
-| `susep` | SES/Susep | ZIP (580 MB), fora do app | mensal | Seguros |
+| `susep` | SES/Susep | ZIP (580 MB) lido por trechos, robô no GitHub Actions | mensal | Seguros |
 | `fgc_5114` | IF.data + COSIF 4010 | script próprio | trimestral | FGC · Res. 5.114 |
 | `grandes_bancos` | Sites de RI de 7 bancos (planilhas e PDFs) | APIs JSON da MZ Group e da Solutions IR, robô no GitHub Actions | trimestral | Grandes Bancos |
 
@@ -162,7 +162,7 @@ integridade, ler o CSV de dentro sem extrair em disco, recortar as colunas usada
 | COSIF 4060 (BLOPRUDENCIAL) | `bcb.gov.br/content/estabilidadefinanceira/cosif/Conglomerados-prudenciais/{AAAAMM}BLOPRUDENCIAL.csv.zip` | Balancete dos conglomerados prudenciais, um arquivo por mês. A ingestão substitui o mês inteiro e não descarta linha malformada sem avisar (`bloprudencial_ingest.py`). |
 | COSIF 4010 | `bcb.gov.br/content/estabilidadefinanceira/cosif/{grupo}/{AAAAMM}{SUFIXO}.csv.zip` | Balancetes individuais, um arquivo por mês e por grupo (bancos, cooperativas, consórcios…). Guarda o SHA-256 de cada ZIP (`cosif_4010.py`). |
 | SCR.data | `bcb.gov.br/pda/desig/scrdata_{ANO}.zip` e `planilha_{ANO}.zip` | Um CSV por data-base dentro de cada ZIP anual. O segundo leiaute ainda traz o segmento prudencial S1–S5 (`scr_data.py`, `scr_segmento.py`). |
-| Susep (SES) | `www2.susep.gov.br/download/estatisticas/BaseCompleta.zip` | 580 MB. Processado fora do app por `scripts/build_susep.py`, que lê em partes para limitar a memória; o app só lê o Parquet resultante. |
+| Susep (SES) | `www2.susep.gov.br/download/estatisticas/BaseCompleta.zip` | 580 MB. `scripts/build_susep.py` busca só os trechos usados, sem baixar o arquivo inteiro, confere e grava o Parquet que o app lê. Cálculos em `utils/susep_seguros.py`; gráficos, tabelas e comentários descritos uma vez em `utils/seguros_setorial.py` e desenhados na tela, no PowerPoint (`utils/seguros_pptx.py`) e no Excel. |
 
 ## 6. O que imita chamadas dos sites do BC
 
@@ -250,11 +250,12 @@ sistema entre elas), com duas tentativas por etapa:
 | SCR.data | `--tipo scr_data` | ZIPs anuais |
 | Crédito por porte | `--tipo scr_segmento` | ZIPs anuais |
 | Taxas de juros | `--tipo taxas_juros_historico` (últimos 90 dias) | Olinda |
+| Seguros | `scripts/build_susep.py` | ZIP da Susep |
 
 Fora dessa sequência, com gatilho próprio:
 
 - **COSIF 4060 e 4010**: tela Atualizar Base ou `scripts/ingest_cosif_4010.py`.
-- **Susep**: `scripts/build_susep.py`, com o ZIP baixado à mão.
+- **Susep no site público**: robô `atualizar_susep.yml`, em dias úteis ou pelo botão da tela Atualizar Base ([detalhes](atualizacao-publica.md#seguros-susep)).
 - **FGC**: `scripts/atualizar_fgc_5114.py`, que relê o passivo individual do IF.data e o 4010.
 - **Concessões do BC**: `scripts/extrair_concessoes_bc.py`.
 - **Comentários de crédito, grupos de peers, base de adquirentes**: arquivos editados à mão em
