@@ -176,7 +176,7 @@ def attention_line(cards, yoy_label, limit=3):
     return "Pontos de atenção: " + "; ".join(parts) + "." if parts else ""
 
 
-def _snapshot_panel(slide, group, title, x, width, labels):
+def _snapshot_panel(slide, group, title, x, width, labels, titles=("QoQ", "YoY")):
     from pptx.util import Inches
     current, qoq_label, yoy_label = labels
     widths = [*PANEL_WIDTHS, width - sum(PANEL_WIDTHS)]
@@ -186,7 +186,7 @@ def _snapshot_panel(slide, group, title, x, width, labels):
         column.width = Inches(column_width)
     for index, row in enumerate(table.rows):
         row.height = Inches(PANEL_HEADER if index == 0 else row_height)
-    for column, header in enumerate((title, current, f"QoQ\n{qoq_label}", f"YoY\n{yoy_label}", "Evolução")):
+    for column, header in enumerate((title, current, f"{titles[0]}\n{qoq_label}", f"{titles[1]}\n{yoy_label}", "Evolução")):
         _cell(table.cell(0, column), header, size=10, header=True, centered=column > 0)
     for row, card in enumerate(group, 1):
         label_cell = table.cell(row, 0)
@@ -233,7 +233,8 @@ def _snapshot_slides(prs, snapshot):
         _text(slide, _MARGIN, 1.08, _CONTENT, .24, attention, 11, bold=True, color=VARIATION_COLORS["attention"])
     width = (_CONTENT - PANEL_GAP) / 2
     for index, group in enumerate(grouped):
-        _snapshot_panel(slide, group, PANEL_TITLES[index], _MARGIN + index * (width + PANEL_GAP), width, (current, qoq_label, yoy_label))
+        _snapshot_panel(slide, group, PANEL_TITLES[index], _MARGIN + index * (width + PANEL_GAP), width, (current, qoq_label, yoy_label),
+                        (snapshot.get("qoq_title") or "QoQ", snapshot.get("yoy_title") or "YoY"))
     source_footer = "BCB IFData individual: trimestral; relatório e escopo de cada linha nas notas do slide." if base == "Individual" else "BCB IFData: trimestral; Cadoc 4060: mensal, alinhado ao fechamento trimestral."
     footer = [source_footer + " Verde: favorável; vermelho: atenção; cinza: contextual. N/D: dado ou comparação indisponível."]
     notes = snapshot.get("source_notes") or snapshot.get("notes") or ()

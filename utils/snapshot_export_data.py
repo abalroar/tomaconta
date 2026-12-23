@@ -11,6 +11,7 @@ import pandas as pd
 from tabs.carteira_4966 import build_carteira_4966_model, comparison_source_periods
 from .peers_table_model import DEFAULT_METRICS, INDIVIDUAL_METRICS, build_query, period_sort, required_periods
 from .snapshot_data import INDIVIDUAL, individual_snapshot_frame
+from .snapshot_periods import mesma_janela, nome_comparacao
 
 BASE = "Consolidada / Prudencial"
 log = logging.getLogger(__name__)
@@ -22,8 +23,17 @@ def latest_periods(periods, cutoff, count=3):
     return sorted(available, key=period_sort)[-count:]
 
 
-def snapshot_payload(bank, period, qoq_period, yoy_period, groups, histories, api, *, base=BASE):
-    """Reutiliza exatamente a formatação, os deltas e as cores dos cards."""
+def table_window(periods, cutoff, chosen=None):
+    """Períodos escolhidos na tela que a fonte publicou; sem escolha, a janela até a data-base."""
+    published = {str(p) for p in periods if pd.notna(p)}
+    return sorted(published & set(chosen or ()), key=period_sort) or latest_periods(periods, cutoff)
+
+
+def snapshot_payload(bank, period, qoq_period, yoy_period, groups, histories, api, *, base=BASE, table_periods=None):
+    """Reutiliza exatamente a formatação, os deltas e as cores dos cards.
+
+    ``table_periods`` leva às demais tabelas as comparações que a pessoa escolheu.
+    """
     cards = []
     for group, configs in groups:
         for cfg in configs:
@@ -32,7 +42,7 @@ def snapshot_payload(bank, period, qoq_period, yoy_period, groups, histories, ap
             qlabel, ylabel = api["_snapshot_comparison_labels"](cfg)
             qoq = api["_snapshot_card_delta"](cfg, period, qoq_period, qlabel)
             yoy = api["_snapshot_card_delta"](cfg, period, yoy_period, ylabel)
-            if cfg.get("comparison") == "yoy":
+            if cfg.get("comparison") == "yoy" and not mesma_janela(period, qoq_period):
                 qoq = {"display": "—", "tone": "neutral", "reason": "Acumulado no ano: comparar com os mesmos meses do ano anterior."}
             qoq["reference_period"] = qoq_period
             yoy["reference_period"] = yoy_period
@@ -59,6 +69,8 @@ def snapshot_payload(bank, period, qoq_period, yoy_period, groups, histories, ap
         "bank": bank, "base": base, "period": period, "period_label": api["periodo_para_exibicao"](period),
         "qoq_period_label": api["periodo_para_exibicao"](qoq_period) if qoq_period else "N/D",
         "yoy_period_label": api["periodo_para_exibicao"](yoy_period) if yoy_period else "N/D",
+        "qoq_title": nome_comparacao(period, qoq_period, "QoQ"), "yoy_title": nome_comparacao(period, yoy_period, "YoY"),
+        "table_periods": list(table_periods or ()),
         "queried_at": datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M %Z"),
         "cards": cards,
         "notes": ("IFData trimestral. Perímetro Individual: entidade jurídica selecionada, sem consolidação do grupo. " if individual else
@@ -78,12 +90,12 @@ def snapshot_payload(bank, period, qoq_period, yoy_period, groups, histories, ap
     }
 
 
-def peers_history(df, bank, cutoff, api, queried_at, *, base=BASE):
+def peers_history(df, bank, cutoff, api, queried_at, *, base=BASE, chosen=None):
     df = df[df["Instituição"].astype(str).str.strip().eq(str(bank).strip())].copy()
     individual = base == INDIVIDUAL
     if individual:
         df = individual_snapshot_frame(df, bank)
-    periods = latest_periods(df["Período"].dropna().unique(), cutoff)
+    periods = table_window(df["Período"].dropna().unique(), cutoff, chosen)
     extended = required_periods(periods, "quarter")
     selected = df[df["Período"].astype(str).isin(extended)].copy()
     prepare_key = "_preparar_metricas_extra_peers_individual_from_slice" if individual else "_preparar_metricas_extra_peers_from_slice"
@@ -107,7 +119,7 @@ def institution_slice(df, bank, codes, normalize):
     return df.loc[mask].copy()
 
 
-def carteira_history(bank, cutoff, api, *, base=BASE):
+def carteira_history(bank, cutoff, api, *, base=BASE, chosen=None):
     if base == INDIVIDUAL:
         return None, "Carteira 4.966 permanece N/D na base Individual: Rel. 16 e PDD do Rel. 2 não estão disponíveis nos caches no mesmo perímetro da entidade jurídica selecionada.", []
     manifest = api["_carregar_manifest_release_cache"](api["_CARTEIRA_4966_RELEASE_MANIFEST_URL"], api["_EXPECTED_CACHE_RELEASE_TAG"])
@@ -120,7 +132,7 @@ def carteira_history(bank, cutoff, api, *, base=BASE):
     if source.empty:
         return None, "Sem publicação de Carteira 4.966 para a instituição e o perímetro do Snapshot. Dados disponíveis desde mar/2025.", []
     pcol = "Período" if "Período" in source else "Periodo"
-    periods = latest_periods(source[pcol].dropna().unique(), cutoff)
+    periods = table_window(source[pcol].dropna().unique(), cutoff, chosen)
     if not periods:
         return None, "Sem competências da Carteira 4.966 até a data-base do Snapshot. Dados disponíveis desde mar/2025.", []
     codes = {normalized for value in source.get("CodInst", pd.Series(dtype=object)).dropna()
@@ -142,7 +154,8 @@ def carteira_history(bank, cutoff, api, *, base=BASE):
         log.exception("Falha na fonte de provisão para Snapshot PPT")
         warnings.append("Fonte de provisão do Rel. 2 indisponível; indicadores de PDD permanecem N/D.")
     if len(periods) < 3:
-        warnings.append(f"A instituição possui somente {len(periods)} competência(s) de Carteira 4.966 até a data-base.")
+        warnings.append(f"Entre os períodos escolhidos, {len(periods)} têm Carteira 4.966 publicada." if chosen else
+                        f"A instituição possui somente {len(periods)} competência(s) de Carteira 4.966 até a data-base.")
     return build_carteira_4966_model(source, ativo, periods), "", warnings
 
 
@@ -152,14 +165,14 @@ def export_snapshot_package(snapshot, df_bank_all, api, *, committee_slides=None
     peer_reason = carteira_reason = ""
     peers = carteira = None
     warnings = []
-    base = snapshot.get("base", BASE)
+    base, chosen = snapshot.get("base", BASE), snapshot.get("table_periods")
     try:
-        peers = peers_history(df_bank_all, snapshot["bank"], snapshot["period"], api, snapshot["queried_at"], base=base)
+        peers = peers_history(df_bank_all, snapshot["bank"], snapshot["period"], api, snapshot["queried_at"], base=base, chosen=chosen)
     except Exception:
         log.exception("Falha no histórico de Peers para Snapshot PPT")
         peer_reason = "Histórico trimestral indisponível para este recorte."
     try:
-        carteira, carteira_reason, warnings = carteira_history(snapshot["bank"], snapshot["period"], api, base=base)
+        carteira, carteira_reason, warnings = carteira_history(snapshot["bank"], snapshot["period"], api, base=base, chosen=chosen)
     except Exception:
         log.exception("Falha na Carteira 4.966 para Snapshot PPT")
         carteira_reason = "Fonte da Carteira 4.966 indisponível para este recorte."

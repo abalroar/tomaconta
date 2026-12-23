@@ -486,7 +486,26 @@ def test_individual_package_routes_both_sources_with_selected_base(monkeypatch):
         export_snapshot_powerpoint=lambda snap, peers, carteira, **kwargs: (snap, peers, carteira, kwargs)))
     snapshot = {"base": "Individual", "bank": "BANCO A S.A.", "period": "2/2026", "queried_at": "10/10/2026"}
     snap, query, portfolio, reasons = subject.export_snapshot_package(snapshot, pd.DataFrame(), {})
-    assert calls == [("peers", {"base": "Individual"})]
+    assert calls == [("peers", {"base": "Individual", "chosen": None})]
     assert query["base"] == "Individual"
     assert portfolio is None
     assert "N/D na base Individual" in reasons["carteira_unavailable_reason"]
+
+
+def test_chosen_periods_replace_the_window_only_where_the_source_published_them():
+    available = ["1/2025", "4/2025", "1/2026", "2/2026", "3/2026"]
+    assert subject.table_window(available, "2/2026") == ["4/2025", "1/2026", "2/2026"]
+    assert subject.table_window(available, "2/2026", ["2/2026", "1/2025", "4/2023"]) == ["1/2025", "2/2026"]
+    assert subject.table_window(available, "2/2026", ["4/2019"]) == ["4/2025", "1/2026", "2/2026"]
+
+
+def test_payload_names_free_comparisons_and_keeps_ytd_between_equal_windows():
+    ytd = {"label": "Lucro acumulado", "comparison": "yoy", "serie": {"3/2026": 30, "3/2025": 20, "3/2024": 10}}
+    payload = subject.snapshot_payload(BANK, "3/2026", "3/2025", "3/2024", [("Resumo", [ytd])], {}, payload_api([]),
+                                       table_periods=["3/2024", "3/2025", "3/2026"])
+    assert (payload["qoq_title"], payload["yoy_title"]) == ("YoY", "vs")
+    assert payload["table_periods"] == ["3/2024", "3/2025", "3/2026"]
+    assert payload["cards"][0]["qoq"]["display"] == "delta from card"
+    default = subject.snapshot_payload(BANK, "3/2026", "2/2026", "3/2025", [("Resumo", [ytd])], {}, payload_api([]))
+    assert (default["qoq_title"], default["yoy_title"], default["table_periods"]) == ("QoQ", "YoY", [])
+    assert default["cards"][0]["qoq"]["display"] == "—"

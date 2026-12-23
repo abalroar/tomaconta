@@ -208,6 +208,7 @@ from utils.ifdata_cache import (
 )
 from utils.ifdata_cache.capital import normalizar_capital
 from utils.periodos import ano_mes, referencia, trimestre_final
+from utils.snapshot_periods import PeriodosSnapshot, mesma_janela, periodos_cosif, registrar_escolha, resolver_periodos, rotulos_comparacao
 from utils.ifdata_cache import official_store as _official_store, revision_cache as _revision_cache
 
 # O Streamlit Cloud pode manter a função anterior ao deploy, sem public_snapshot.
@@ -4089,6 +4090,39 @@ def _snapshot_select_institution(instituicao: str) -> None:
 
 def _snapshot_clear_institution_search() -> None:
     st.session_state["snapshot_banco_search"] = ""
+
+
+def _snapshot_escolher_periodo(campo: str, sugestao: Optional[str]) -> None:
+    st.session_state["snapshot_periodos"] = registrar_escolha(
+        st.session_state.get("snapshot_periodos"), campo, st.session_state.get(f"snapshot_periodo_{campo}"), sugestao)
+
+
+def _render_snapshot_period_selectors(disponiveis: list[str]) -> PeriodosSnapshot:
+    """Período atual e duas comparações, já sugeridas, na mesma linha da barra."""
+    periodos = resolver_periodos(disponiveis, st.session_state.get("snapshot_periodos"))
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key="snapshot_periodos_barra"):
+        for campo, rotulo, ligacao in (("atual", "Período atual", ""), ("ref1", "Primeira comparação", "vs"), ("ref2", "Segunda comparação", "e")):
+            if ligacao:
+                st.markdown(f'<span class="snap-period-link">{ligacao}</span>', unsafe_allow_html=True, width="content")
+            chave = f"snapshot_periodo_{campo}"
+            st.session_state[chave] = getattr(periodos, campo)
+            st.selectbox(
+                rotulo, periodos.opcoes(campo), key=chave, label_visibility="collapsed",
+                format_func=lambda p: periodo_para_exibicao(p) if p else "—",
+                on_change=_snapshot_escolher_periodo, args=(campo, periodos.sugestoes[campo]),
+            )
+    return periodos
+
+
+def _snapshot_aplicar_periodos(cfg: dict, periodos: PeriodosSnapshot) -> dict:
+    """Fecha rótulos das comparações e a cor do último ponto do histórico de um card."""
+    out = dict(cfg)
+    out["comparison_label_qoq"], out["comparison_label_yoy"] = rotulos_comparacao(
+        periodos, periodo_para_exibicao, acumulado=cfg.get("comparison_basis") == "ytd")
+    # O histórico liga trimestres seguidos: sua cor não depende das comparações escolhidas.
+    trecho = {} if cfg.get("comparison") == "yoy" else _snapshot_card_delta(out, periodos.atual, periodos.trimestre_anterior, "")
+    out["history_tone"], out["history_direction"] = trecho.get("tone", "neutral"), trecho.get("direction")
+    return out
 
 
 def _render_snapshot_institution_selector(bancos: list[str]) -> Optional[str]:
@@ -9555,26 +9589,21 @@ def _render_snap_card(
     periodo_base_qoq = periodo_qoq
     periodo_base_yoy = periodo_yoy
 
-    # Para métricas YTD, QoQ não faz sentido; comparação principal é YoY
+    comparacoes = [(periodo_base_qoq, qoq_label), (periodo_base_yoy, yoy_label)]
+    # Acumulados no ano mostram só referências com os mesmos meses; sem nenhuma, a segunda explica o motivo.
     if comparison == "yoy":
-        delta_1 = _snap_delta_payload_html(
-            _snapshot_card_delta(metric_cfg, periodo_atual, periodo_base_yoy, yoy_label)
-        )
-        delta_2 = ""
-    else:
-        delta_1 = _snap_delta_payload_html(
-            _snapshot_card_delta(metric_cfg, periodo_atual, periodo_base_qoq, qoq_label)
-        )
-        delta_2 = _snap_delta_payload_html(
-            _snapshot_card_delta(metric_cfg, periodo_atual, periodo_base_yoy, yoy_label)
-        )
+        comparacoes = [c for c in comparacoes if mesma_janela(periodo_atual, c[0])] or comparacoes[1:]
+    deltas_html = "".join(
+        _snap_delta_payload_html(_snapshot_card_delta(metric_cfg, periodo_atual, periodo_base, rotulo))
+        for periodo_base, rotulo in comparacoes
+    )
 
     hero_cls = "snap-card--hero" if is_hero else ""
 
     # Sparkline
     spark_html = ""
-    spark_delta = _snapshot_card_delta(metric_cfg, periodo_atual, periodo_base_qoq, qoq_label)
-    spark_accent = {"favorable": "#16713B", "attention": "#B32624"}.get(spark_delta["tone"])
+    spark_tone = metric_cfg.get("history_tone") or _snapshot_card_delta(metric_cfg, periodo_atual, periodo_base_qoq, qoq_label)["tone"]
+    spark_accent = {"favorable": "#16713B", "attention": "#B32624"}.get(spark_tone)
     if sparkline_values:
         if sparkline_type == "bars":
             spark_html = _snap_sparkbars_svg(sparkline_values, width=80, height=24, accent=spark_accent)
@@ -9612,7 +9641,7 @@ def _render_snap_card(
         f'<span class="snap-card__label">{_html_mod.escape(label)}</span>{info_html}</div>'
         f'{meta_html}<div class="snap-card__spark-row">'
         f'<span class="snap-card__value">{valor_fmt}{value_marker_html}</span>{spark_html}</div>'
-        f'<div class="snap-card__comparisons">{delta_1}{delta_2}</div></div>'
+        f'<div class="snap-card__comparisons">{deltas_html}</div></div>'
     )
 
 
@@ -9883,25 +9912,67 @@ _SNAPSHOT_V2_CSS = """
     font-family: 'IBM Plex Sans', sans-serif;
 }
 
-.snap-period-bar {
-    display: flex;
+/* Uma linha só: os controles têm largura fixa e a busca ocupa o que sobra. */
+@media (min-width: 641px) {
+    .st-key-snapshot_barra [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]) {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+    }
+    .st-key-snapshot_barra [data-testid="stColumn"] { min-width: 0; }
+    .st-key-snapshot_barra [data-testid="stColumn"]:nth-child(1) { flex: 1 1 9rem; }
+    .st-key-snapshot_barra [data-testid="stColumn"]:nth-child(2) { flex: 0 0 18.1rem; }
+    .st-key-snapshot_barra [data-testid="stColumn"]:nth-child(3) { flex: 0 0 18.6rem; }
+    .st-key-snapshot_barra [data-testid="stColumn"]:nth-child(4) { flex: 0 0 6.2rem; }
+    .st-key-snapshot_barra [data-testid="stColumn"]:nth-child(5) { flex: 0 0 7.4rem; }
+}
+
+.st-key-snapshot_periodos_barra {
+    flex-wrap: nowrap;
     gap: 6px;
-    flex-wrap: wrap;
-    font-family: 'IBM Plex Sans', sans-serif;
-    font-size: 0.8rem;
-    color: #666666;
-    padding-top: 0.55rem;
 }
 
-.snap-period-bar span {
-    display: inline-flex;
+.st-key-snapshot_periodos_barra > [class*="st-key-snapshot_periodo_"] {
+    flex: 0 1 5.4rem;
+    width: auto;
+    min-width: 0;
+}
+
+.st-key-snapshot_periodos_barra [data-baseweb="select"] > div {
+    min-height: 32px;
+    height: 32px;
+}
+
+.st-key-snapshot_periodos_barra [data-baseweb="select"] > div > div {
+    align-self: center;
     align-items: center;
-    gap: 4px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.82rem;
 }
 
-.snap-period-bar strong {
-    color: #212529;
-    font-weight: 500;
+.st-key-snapshot_periodos_barra [data-baseweb="select"] > div > div:first-child {
+    padding-left: 9px;
+    padding-right: 0;
+}
+
+.st-key-snapshot_periodos_barra [data-baseweb="select"] > div > div:last-child {
+    padding-left: 0;
+    padding-right: 4px;
+}
+
+.st-key-snapshot_periodos_barra [data-baseweb="select"] svg {
+    width: 18px;
+    height: 18px;
+}
+
+.snap-period-link {
+    color: #666666;
+    font-size: 0.8rem;
+}
+
+.st-key-snapshot_periodos_barra .stMarkdown [data-testid="stMarkdownContainer"],
+.st-key-snapshot_periodos_barra .stMarkdown p {
+    margin-bottom: 0;
 }
 
 div[class*="st-key-snapshot_bank_match_"] button {
@@ -9942,9 +10013,12 @@ div[class*="st-key-snapshot_bank_match_"] button {
     .snap-card__comparisons {
         gap: 8px 14px;
     }
-    .snap-period-bar {
-        font-size: 0.78rem;
-        gap: 8px 14px;
+    .st-key-snapshot_periodos_barra > [class*="st-key-snapshot_periodo_"] {
+        flex: 1 1 0;
+    }
+    .st-key-snapshot_periodos_barra [data-baseweb="select"] > div {
+        min-height: 44px;
+        height: 44px;
     }
     .snap-card__info {
         flex-basis: 44px;
@@ -10139,7 +10213,7 @@ def pagina_snapshot():
 
     t0 = time.perf_counter()
     titulo_box = st.empty()
-    col_busca, col_base, col_periodo, col_fontes, col_exportar = st.columns([3.3, 2.6, 2.2, .95, 1.15], vertical_alignment="top")
+    col_busca, col_base, col_periodo, col_fontes, col_exportar = st.container(key="snapshot_barra").columns([3.0, 2.55, 2.65, .95, 1.15], vertical_alignment="top")
     with col_base:
         base = st.segmented_control("Base das demonstrações", options=["Consolidada / Prudencial", "Individual"], default="Consolidada / Prudencial", key="snapshot_base", label_visibility="collapsed") or "Consolidada / Prudencial"
     with col_fontes:
@@ -10208,24 +10282,13 @@ def pagina_snapshot():
         st.warning("sem períodos disponíveis para a instituição selecionada.")
         return
 
-    periodo_atual = periodos_banco[0]
-    periodo_anterior_qoq = _periodo_trimestre_anterior(periodo_atual, periodos_banco)
-    periodo_anterior_yoy = _periodo_ano_anterior(periodo_atual)
-    periodo_yoy_existente = next((p for p in periodos_banco if periodo_anterior_yoy and _periodos_equivalentes(p, periodo_anterior_yoy)), None)
-
-    # Barra de contexto de períodos
-    _lbl_atual = periodo_para_exibicao(periodo_atual)
-    _lbl_qoq = periodo_para_exibicao(periodo_anterior_qoq) if periodo_anterior_qoq else "—"
-    _lbl_yoy = periodo_para_exibicao(periodo_yoy_existente) if periodo_yoy_existente else "—"
-    col_periodo.markdown(
-        f'<div class="snap-period-bar">'
-        f'<strong>{_lbl_atual}</strong><span>vs {_lbl_qoq} e {_lbl_yoy}</span>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    with col_periodo:
+        periodos_tela = _render_snapshot_period_selectors(periodos_banco)
+    periodo_atual, periodo_anterior_qoq, periodo_yoy_existente = periodos_tela.atual, periodos_tela.ref1, periodos_tela.ref2
+    periodos_banco = periodos_tela.disponiveis_ate_atual  # históricos terminam no período atual
     snapshot_export_container = col_exportar.popover("Exportar", width="stretch")
 
-    periodos_snapshot = [p for p in [periodo_atual, periodo_anterior_qoq, periodo_yoy_existente] if p]
+    periodos_snapshot = [p for p in [periodo_atual, periodo_anterior_qoq, periodo_yoy_existente, periodos_tela.trimestre_anterior] if p]
     periodos_status_snapshot = list(dict.fromkeys(periodos_snapshot))
     # Os históricos e o PPTX usam os mesmos oito pontos, inclusive lacunas.
     periodos_snapshot = list(dict.fromkeys(periodos_snapshot + periodos_banco[:8]))
@@ -10286,8 +10349,8 @@ def pagina_snapshot():
     dependencias_snapshot_incompletas = set()
 
     def _add_diagnostico_snapshot(dependencia: str, mensagem: str) -> None:
-        if base == "Individual":
-            return  # Ausência de fonte prudencial é esperada neste perímetro.
+        if base == "Individual" or periodos_tela.atual_escolhido or periodos_tela.comparacoes_escolhidas:
+            return  # Neste perímetro ou em período antigo, a fonte pode não existir; o (i) do card explica.
         dependencias_snapshot_incompletas.add(dependencia)
         diagnostico_snapshot.append(mensagem)
 
@@ -10385,6 +10448,9 @@ def pagina_snapshot():
         cfg_out["quality_by_period"] = quality
         return cfg_out
 
+    def _snapshot_card_config(cfg: dict) -> dict:
+        return _snapshot_aplicar_periodos(_snapshot_apply_status(cfg), periodos_tela)
+
     # --- Sparkline data (last 8 quarters) ---
     periodos_sparkline = periodos_banco[:8]
     df_spark = df_bank_all[df_bank_all["Período"].isin(periodos_sparkline)].copy()
@@ -10442,7 +10508,7 @@ def pagina_snapshot():
          "serie": bas_map, "is_pct": True, "show_bps": True, "comparison_basis": "trimestral",
          "source": "BCB IFData Rel. 5 — (CP+CC+N2) ÷ RWA Total"},
     ]
-    hero_metrics = [_snapshot_apply_status(cfg) for cfg in hero_metrics]
+    hero_metrics = [_snapshot_card_config(cfg) for cfg in hero_metrics]
     hero_sparklines = [spark_ativo, spark_carteira, spark_pl, spark_basileia]
 
     hero_cards = [
@@ -10469,7 +10535,7 @@ def pagina_snapshot():
          "comparison": "yoy", "comparison_basis": "ytd", "serie": roe_ac_map, "is_pct": True, "coluna_origem": "ROE Ac. Anualizado (%)",
          "source": "(LL YTD × Fator Anualização) ÷ PL Médio × 100"},
     ]
-    profit_metrics = [_snapshot_apply_status(cfg) for cfg in profit_metrics]
+    profit_metrics = [_snapshot_card_config(cfg) for cfg in profit_metrics]
 
     profit_sparklines = [spark_lucro_tri, spark_lucro_ytd, spark_roe_tri, spark_roe_ac]
     profit_cards = [
@@ -10534,7 +10600,7 @@ def pagina_snapshot():
     supporting_sections = [
         {
             **sec,
-            "rows": [_snapshot_apply_status(cfg) for cfg in sec["rows"]],
+            "rows": [_snapshot_card_config(cfg) for cfg in sec["rows"]],
         }
         for sec in supporting_sections
     ]
@@ -10589,29 +10655,35 @@ def pagina_snapshot():
         [("hero", hero_metrics), ("profit", profit_metrics),
          ("support", [row for sec in supporting_sections for row in sec["rows"]])],
         export_histories, globals(), base=base,
+        table_periods=periodos_tela.selecionados if periodos_tela.comparacoes_escolhidas else None,
     )
     with snapshot_export_container:
         bank_filename = re.sub(r"[^\w\-.]+", "_", str(banco), flags=re.UNICODE).strip("_")
+        evolucao_ate = periodo_atual if periodos_tela.atual_escolhido else None
+        sufixo_comparacoes = "_vs_" + "_".join(
+            p.replace("/", "-") for p in reversed(periodos_tela.selecionados[:-1])) if periodos_tela.comparacoes_escolhidas else ""
         st.download_button(
             "Exportar Snapshot",
             data=lambda: export_snapshot_package(snapshot_for_export, df_bank_all, globals()),
-            file_name=f"Resumo_{bank_filename}_{'Individual_' if base == 'Individual' else ''}{periodo_atual.replace('/', '-')}.pptx",
+            file_name=f"Resumo_{bank_filename}_{'Individual_' if base == 'Individual' else ''}{periodo_atual.replace('/', '-')}{sufixo_comparacoes}.pptx",
             mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
             key="snapshot_download_powerpoint", on_click="ignore",
             width="stretch",
         )
-        st.caption("Snapshot, histórico trimestral e Carteira 4.966.")
+        st.caption("Snapshot, histórico trimestral e Carteira 4.966" + (
+            f", com {', '.join(map(periodo_para_exibicao, periodos_tela.selecionados))}." if periodos_tela.comparacoes_escolhidas else
+            f", até {periodo_para_exibicao(periodo_atual)}." if periodos_tela.atual_escolhido else "."))
         individual_comite = base == "Individual"
         codigo_comite = identities.get(banco) if individual_comite else _codigo_comite_snapshot(df_bank_all, banco, periodo_atual)
-        periodos_comite = _periodos_comite_snapshot(codigo_comite, individual_comite) if codigo_comite else []
+        periodos_comite = _periodos_comite_snapshot(codigo_comite, individual_comite, periodos_tela) if codigo_comite else []
         if periodos_comite:
             from utils.prudential_presentation import period_label
             referencia_cosif = periodos_comite[-1]
-            st.caption(f"Snapshot IF.data · {periodo_para_exibicao(periodo_atual)}. Balanço e DRE COSIF · {period_label(referencia_cosif)}.")
+            st.caption(f"Snapshot IF.data · {periodo_para_exibicao(periodo_atual)}. Balanço e DRE COSIF · {', '.join(map(period_label, periodos_comite[-3:]))}.")
             st.download_button(
                 "Exportar material de comitê",
-                data=lambda: _material_comite_snapshot(snapshot_for_export, df_bank_all, codigo_comite, periodos_comite, individual_comite),
-                file_name=f"Comite_{bank_filename}_IFdata_{periodo_atual.replace('/', '-')}_COSIF_{referencia_cosif}.pptx",
+                data=lambda: _material_comite_snapshot(snapshot_for_export, df_bank_all, codigo_comite, periodos_comite, individual_comite, evolucao_ate),
+                file_name=f"Comite_{bank_filename}_IFdata_{periodo_atual.replace('/', '-')}_COSIF_{referencia_cosif}{sufixo_comparacoes}.pptx",
                 mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 key="snapshot_download_comite", on_click="ignore", width="stretch",
             )
@@ -10619,14 +10691,15 @@ def pagina_snapshot():
                        "5 slides, com Balanço, DRE e Evolução. Sem comparação com pares e liquidez regulatória.")
             st.download_button(
                 "Excel",
-                data=lambda: _excel_comite_snapshot(codigo_comite, periodos_comite, individual_comite),
-                file_name=f"Dados_{bank_filename}_COSIF_{referencia_cosif}.xlsx",
+                data=lambda: _excel_comite_snapshot(codigo_comite, periodos_comite, individual_comite, evolucao_ate),
+                file_name=f"Dados_{bank_filename}_COSIF_{referencia_cosif}{sufixo_comparacoes}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key="snapshot_download_excel", on_click="ignore", width="stretch",
             )
-            st.caption("Demonstrações completas, com fórmulas.")
+            st.caption(f"Demonstrações completas, com fórmulas: {', '.join(map(period_label, periodos_comite))}.")
         else:
-            st.caption("Sem balancete trimestral COSIF neste perímetro para o material de comitê e o Excel.")
+            st.caption("Sem balancete trimestral COSIF neste perímetro" + (" e nos períodos escolhidos" if periodos_tela.atual_escolhido or periodos_tela.comparacoes_escolhidas else "") +
+                       " para o material de comitê e o Excel.")
     anomalias_delta_snapshot = _audit_deltas_snapshot(
         todas_metricas_snapshot,
         periodo_atual,
@@ -14529,8 +14602,8 @@ def _instituicao_principal_por_codigo(codigo):
     return None
 
 
-def _evolucao_payload_exportacao(codigo):
-    """Janela padrão da aba Evolução para uma instituição, ou None sem dados."""
+def _evolucao_payload_exportacao(codigo, ate=None):
+    """Janela padrão da aba Evolução para uma instituição, até ``ate`` quando informado, ou None sem dados."""
     if not st.session_state.get("dados_capital"):
         carregar_dados_capital()
     instituicao = _instituicao_principal_por_codigo(codigo)
@@ -14539,6 +14612,8 @@ def _evolucao_payload_exportacao(codigo):
     principal_token, alias_sig = _cache_version_token_principal_preparado(), _alias_signature_cache_key()
     contexto = _get_evolucao_filters_context(principal_token, alias_sig)
     validos = pd.DataFrame(list(contexto.get("periodos_validos", ())), columns=["Período", "Ano", "Tri"]).drop_duplicates().sort_values(["Ano", "Tri"])
+    if ate:
+        validos = validos[validos["Período"].map(referencia) <= referencia(ate)]
     dezembros = validos[validos["Tri"] == 4]
     if dezembros.empty:
         return None
@@ -14583,22 +14658,24 @@ def _codigo_comite_snapshot(df_bank_all, banco, periodo_atual):
     if not ref:
         return None
     dados = _carregar_dados_periodos_preparados(_cache_version_token_principal_preparado(), _alias_signature_cache_key())
-    frames = [quadro for p, quadro in (dados or {}).items() if referencia(p) == ref]
+    frames = [(referencia(p), quadro) for p, quadro in (dados or {}).items()]
     if df_bank_all is not None and "Período" in df_bank_all:
-        frames.append(df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)])
-    codigos = set()
-    for quadro in frames:
-        if quadro is None or not {"CodInst", "Instituição"}.issubset(quadro):
-            continue
-        valores = quadro.loc[quadro["Instituição"].eq(banco), "CodInst"].dropna()
-        codigos.update(filter(None, valores.map(normalize_institution_code)))
-    if len(codigos) == 1:
-        return codigos.pop()
-    return None
+        frames.append((ref, df_bank_all.loc[df_bank_all["Período"].map(referencia).eq(ref)]))
+
+    def codigos(quadros):
+        achados = set()
+        for quadro in quadros:
+            if quadro is not None and {"CodInst", "Instituição"}.issubset(quadro):
+                achados.update(filter(None, quadro.loc[quadro["Instituição"].eq(banco), "CodInst"].dropna().map(normalize_institution_code)))
+        return achados
+
+    # A base só traz código desde dez/25. Antes disso, vale o código do mesmo nome, se for único.
+    encontrados = codigos(q for r, q in frames if r == ref) or codigos(q for _, q in frames)
+    return encontrados.pop() if len(encontrados) == 1 else None
 
 
-def _periodos_comite_snapshot(codigo, individual):
-    """Usa os últimos trimestres COSIF da própria instituição para as páginas contábeis."""
+def _periodos_comite_snapshot(codigo, individual, periodos_tela=None):
+    """Trimestres COSIF da própria instituição para as páginas contábeis: os últimos, ou os da tela."""
     from tabs.prudential_analysis import statement_catalog
     from utils.prudential_presentation import default_periods
     manager = get_cache_manager()
@@ -14609,7 +14686,10 @@ def _periodos_comite_snapshot(codigo, individual):
     data = statement_catalog(manager, _cache_version_token(cache_name), individual)
     available = data.loc[data.COD_CONGL.eq(codigo), "DATA_BASE"]
     quarters = available[available.str.endswith(("03", "06", "09", "12"))].unique().tolist()
-    return sorted(default_periods(quarters, datetime.now(ZoneInfo("America/Sao_Paulo")).date()))
+    hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    if periodos_tela is None:
+        return sorted(default_periods(quarters, hoje))
+    return periodos_cosif(periodos_tela, quarters, referencia, lambda trimestres: default_periods(trimestres, hoje))
 
 
 def _sincronizar_bloprudencial_publicado(manager):
@@ -14644,22 +14724,22 @@ def _analise_comite_snapshot(codigo, periodos, individual=False):
     return load_analysis(get_cache_manager(), codigo, periodos, individual=individual)
 
 
-def _material_comite_snapshot(snapshot, df_bank_all, codigo, periodos, individual=False):
+def _material_comite_snapshot(snapshot, df_bank_all, codigo, periodos, individual=False, evolucao_ate=None):
     from utils.prudential_pptx import committee_slides
     from utils.snapshot_export_data import export_snapshot_package
     analise = _analise_comite_snapshot(codigo, periodos, individual)
-    evolucao = None if individual else _evolucao_payload_exportacao(codigo)
+    evolucao = None if individual else _evolucao_payload_exportacao(codigo, evolucao_ate)
     return export_snapshot_package(snapshot, df_bank_all, globals(),
                                    committee_slides=lambda prs: committee_slides(prs, analise, evolucao))
 
 
-def _excel_comite_snapshot(codigo, periodos, individual=False):
+def _excel_comite_snapshot(codigo, periodos, individual=False, evolucao_ate=None):
     from utils.prudential_workbook import render_xlsx
     analise = _analise_comite_snapshot(codigo, periodos, individual)
     if individual:
         return render_xlsx(analise)
     return render_xlsx(analise, portfolio=_modelo_4966_por_codigo(codigo, analise.periods),
-                       evolution=_evolucao_payload_exportacao(codigo))
+                       evolution=_evolucao_payload_exportacao(codigo, evolucao_ate))
 
 
 def _modelo_4966_por_codigo(codigo, periodos_aaaamm):
