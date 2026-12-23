@@ -1,0 +1,87 @@
+name: Seguros (Susep)
+# Robô que mantém data/bundled/susep, a base da tela Seguros.
+# Em dia útil, às 9h de Brasília, compara o site da Susep com a base publicada (segundos, sem instalar nada). Só com
+# arquivo novo ele lê os dados, confere e publica. A Susep regrava o arquivo toda semana e costuma liberar cada mês com
+# cerca de dois meses de atraso.
+# Sob demanda: botão "Atualizar seguros" da tela Atualizar Base, ou Actions > Run workflow.
+# A base nova só sobe se passar na conferência de scripts/build_susep.py; se não passar, a atual fica no ar.
+# O main só aceita mudança por pull request: a base sobe pelo ramo robo/susep, num PR que o próprio robô abre e mescla,
+# como em grandes_bancos.yml e com os mesmos segredos.
+# Em pull request que mexe nesta rotina, roda tudo menos a publicação.
+on:
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Por que rodar (aparece no log)"
+        required: false
+        default: "manual"
+      aceitar_revisao:
+        description: "Aceitar revisão da Susep acima de 2% em ano já fechado"
+        type: boolean
+        required: false
+        default: false
+  schedule:
+    - cron: "0 12 * * 1-5"
+  pull_request:
+    paths:
+      - scripts/build_susep.py
+      - .github/workflows/atualizar_susep.yml
+permissions:
+  contents: read
+concurrency:
+  group: susep-${{ github.event_name == 'pull_request' && github.ref || 'publicar' }}
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - id: site
+        name: Comparar com o site da Susep (sem dependências)
+        run: python3 scripts/build_susep.py --verificar
+      - id: decidir
+        env:
+          EVENTO: ${{ github.event_name }}
+          NOVO: ${{ steps.site.outputs.rodar }}
+        run: |
+          if [ "$EVENTO" != "schedule" ] || [ "$NOVO" = "true" ]; then echo "rodar=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.decidir.outputs.rodar == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - if: steps.decidir.outputs.rodar == 'true'
+        name: Instalar pandas e pyarrow nas versões do app
+        run: grep -iE '^(pandas|pyarrow|numpy)[=<>~]' requirements.txt > /tmp/susep.txt && pip install -r /tmp/susep.txt
+      - if: steps.decidir.outputs.rodar == 'true'
+        name: Ler, conferir e gravar
+        env:
+          ACEITAR: ${{ github.event.inputs.aceitar_revisao }}
+        run: |
+          if [ "$ACEITAR" = "true" ]; then set -- --aceitar-revisao; fi
+          python scripts/build_susep.py "$@"
+      - if: steps.decidir.outputs.rodar == 'true' && github.event_name != 'pull_request'
+        name: Publicar a base (pull request)
+        env:
+          GH_TOKEN: ${{ secrets.GDES_ACTIONS_TOKEN || github.token }}
+          RAMO: robo/susep
+        run: |
+          git add data/bundled/susep
+          if git diff --cached --quiet; then echo "Nenhum número mudou. Nada a publicar."; exit 0; fi
+          MES=$(python -c "import json; print(json.load(open('data/bundled/susep/meta.json'))['competencia_final'])")
+          git config user.name "tomaconta-susep"
+          git config user.email "actions@users.noreply.github.com"
+          git switch -c "$RAMO"
+          git commit -m "Seguros: base da Susep até $MES"
+          git push --force origin "$RAMO"
+          if [ -z "$(gh pr list --head "$RAMO" --base "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then
+            if ! gh pr create --base "$GITHUB_REF_NAME" --head "$RAMO" --title "Seguros: base da Susep até $MES" \
+                 --body "Base lida e conferida pelo workflow [Seguros (Susep)](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Só altera data/bundled/susep."; then
+              echo "::error::O robô não conseguiu abrir o pull request. Cadastre o secret GDES_ACTIONS_TOKEN (Contents e Pull requests: read and write) ou ative Settings > Actions > General > Allow GitHub Actions to create and approve pull requests."
+              exit 1
+            fi
+          fi
+          gh pr merge "$RAMO" --squash --delete-branch || gh pr merge "$RAMO" --squash --auto

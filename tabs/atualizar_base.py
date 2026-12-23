@@ -293,6 +293,9 @@ def render(api):
         from tabs.financial_update_panel import render as render_financial_update
         render_financial_update(Path(cache_manager.base_dir), _obter_token_github()[0])
         st.markdown("---")
+        from tabs.susep_update import local as render_seguros_local
+        render_seguros_local()
+        st.markdown("---")
         st.markdown("### Fontes individuais (avançado)")
         st.caption("Para atualizar a análise financeira, use os botões acima: a extração avulsa de COSIF não passa pelas conferências de contas.")
 

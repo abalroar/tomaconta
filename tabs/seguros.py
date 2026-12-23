@@ -1,251 +1,282 @@
-"""Seguros: prêmios, sinistralidade e balanço das seguradoras (SES/Susep).
+"""Seguros: o setorial da Susep na tela, com o mesmo conteúdo do PowerPoint e do Excel.
 
-Os recortes vêm de ``utils/susep_seguros.py``; os parquets em ``data/bundled/susep`` são
-gerados fora do app por ``scripts/build_susep.py`` a partir da BaseCompleta.zip da Susep.
+``utils/susep_seguros.py`` calcula, ``utils/seguros_setorial.py`` descreve gráficos, tabelas e comentários, e aqui
+eles são desenhados. A base em ``data/bundled/susep`` vem de ``scripts/build_susep.py`` e é atualizada pela tela de
+atualização ou pela rotina automática.
 """
 from __future__ import annotations
 
-import re
 from html import escape
-from io import BytesIO
 from pathlib import Path
 
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from utils.header_navigation import rotulo_menu
 
+from utils import seguros_setorial as Q
 from utils import susep_seguros as S
-from utils.sgs_credit_analytics import aplicar_estilo, formatar_numero
+from utils.header_navigation import rotulo_menu
 from utils.ui_help import render_module_help
 
-VISOES = ("Mercado", "Grupos e companhias")
+VISOES = ("Destaques", "Mercado", "Participação", "Ramos", "Companhia", "Resseguradoras")
+RECORTES = {"Por ramo": Q.tabela_participacao, "Variação em um ano": Q.tabela_variacao,
+            "Composição da carteira": Q.tabela_composicao, "Previdência": Q.tabela_previdencia}
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
-# Mesma paleta categórica de Crédito por porte (validada para daltonismo); a ordem segue o tamanho.
-CORES = ("#1F6FC5", "#EC7000", "#00A383", "#6A4CE2", "#C99000")
-COR_TOTAL = "#26313B"
+MIME_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 URL_FONTE = "https://www2.susep.gov.br/menuestatistica/ses/principal.aspx"
-FONTE = (
-    "Sistema de Estatísticas da Susep (SES), base completa. Prêmio emitido e sinistro ocorrido seguem o "
-    "conceito em vigor desde dez/13 e excluem VGBL e demais planos de acumulação, mostrados à parte. "
-    "Sinistralidade = sinistro ocorrido / prêmio ganho. Ficam fora aceitações e sucursais no exterior e EFPC. "
-    "O lucro em 12 meses desacumula a DRE, publicada acumulada no ano. Valores em reais correntes. "
-    "A Susep revisa meses anteriores; a base é reconstruída inteira a cada atualização."
-)
+FONTE = f"""
+**Fonte.** Sistema de Estatísticas da Susep (SES), base completa. A Susep revisa meses anteriores, por isso a base é refeita
+inteira a cada atualização. Valores em reais correntes.
+
+**Prêmios emitidos (PE).** Prêmio emitido de risco mais prêmio em regime de capitalização. O VGBL entra em previdência.
+
+**Índices por ramo.** Σ sinistros, comissões ou resseguro ÷ Σ prêmios ganhos (PG) do período.
+Mg Seguros = PG − sinistros ± resseguro − comissões.
+
+**Índices das seguradoras.** Vêm da DRE das companhias de seguros e previdência aberta. Combinado = despesas ÷ PG; combinado
+ampliado = despesas ÷ (PG + resultado financeiro). Por usarem a DRE, diferem um pouco da soma dos ramos.
+
+**ROE\\*.** {S.NOTA_ROE.removeprefix("* ")}
+
+**Acumulado do ano.** Compara-se sempre com o mesmo período do ano anterior. Só o ROE é anualizado.
+
+**Grupos econômicos.** Seguem o cadastro mais recente da Susep, aplicado a toda a série. Companhia sem grupo aparece com o
+próprio nome.
+
+**Destaques.** São regras fixas sobre os números da base, sem texto escrito por inteligência artificial.
+"""
 
 
 # =============================================================================
-# DADOS E FORMATAÇÃO
+# DADOS
 # =============================================================================
 
 
-@st.cache_data(show_spinner=False)
-def _dados(versao: float) -> dict:
+@st.cache_resource(show_spinner=False, max_entries=2)
+def _dados(versao: str) -> dict:
     return S.carregar()
 
 
-def _carregar() -> dict | None:
-    meta = S.PASTA / "meta.json"
-    if not meta.exists():
-        return None
-    return _dados(meta.stat().st_mtime)
+@st.cache_resource(show_spinner=False, max_entries=80)
+def _montar(funcao: str, versao: str, *argumentos):
+    """Gráfico, tabela ou quadro já descrito. Só leitura: a mesma cópia serve a todas as sessões."""
+    dados = _dados(versao)
+    if funcao == "ficha":
+        return S.ficha(dados, *argumentos)
+    return getattr(Q, funcao)(dados, *argumentos)
 
 
-def _bi(valor, casas: int = 1) -> str:
-    return "N/D" if valor is None or pd.isna(valor) else formatar_numero(valor / 1e9, casas)
-
-
-def _pct(valor, casas: int = 1, sinal: bool = False) -> str:
-    if valor is None or pd.isna(valor):
-        return "N/D"
-    texto = formatar_numero(abs(valor) * 100 if sinal else valor * 100, casas, "%")
-    if sinal:
-        texto = ("+" if valor > 0 else "−" if valor < 0 else "") + texto
-    return texto
-
-
-def _pp(valor) -> str:
-    if valor is None or pd.isna(valor):
-        return "N/D"
-    return ("+" if valor > 0 else "−" if valor < 0 else "") + formatar_numero(abs(valor) * 100, 1, " p.p.")
-
-
-_GRAFIAS = {"BBMAPFRE": "BB Mapfre", "TALANX": "Talanx (Yelum e HDI)"}
-
-
-def nome_companhia(nome: str) -> str:
-    """'BRASILPREV SEGUROS E PREVIDÊNCIA S/A(dados a partir de Junho/2002)' → 'Brasilprev Seguros e Previdência'."""
-    texto = re.sub(r"\(.*?\)", "", str(nome)).strip()
-    texto = re.sub(r"[\s,-]*\b(S\.?\s?/?A\.?|SA)\s*$", "", texto, flags=re.IGNORECASE).strip()
-    palavras = []
-    for palavra in texto.split():
-        if palavra.upper() in {"DE", "DO", "DA", "E", "DOS", "DAS"} and palavras:
-            palavras.append(palavra.lower())
-        elif palavra.isupper() and len(palavra) <= 3 and palavra not in {"VIDA", "CIA"}:
-            palavras.append(palavra)  # siglas como BTG, XP, BB
-        else:
-            palavras.append(palavra.capitalize())
-    return " ".join(palavras)
-
-
-def nome_grupo_economico(nome: str) -> str:
-    texto = re.sub(r"\b(S\.?\s?/?A\.?|AG)\s*$", "", str(nome).strip(), flags=re.IGNORECASE).strip()
-    return _GRAFIAS.get(texto.upper(), nome_companhia(texto))
+@st.cache_data(show_spinner=False, max_entries=6)
+def _arquivo(tipo: str, versao: str, coenti: str = "") -> bytes:
+    dados = _dados(versao)
+    if tipo == "pptx":
+        from utils import seguros_pptx
+        return seguros_pptx.gerar_companhia(dados, coenti) if coenti else seguros_pptx.gerar(dados)
+    itens = Q.conteudo_companhia(S.ficha(dados, coenti)) if coenti else Q.conteudo(dados)
+    return Q.planilha(itens, Q.fonte(dados))
 
 
 # =============================================================================
-# BLOCOS
+# DESENHO
 # =============================================================================
 
-
-def _frase(totais: dict, fim: int) -> str:
-    variacao = totais["variacao"]
-    sentido = "a mais" if variacao >= 0 else "a menos"
-    sin, sin_ant = totais["sinistralidade"], totais["sinistralidade_anterior"]
-    acc = totais["acumulacao_variacao"]
-    return (
-        f'<p class="seg-frase">Nos 12 meses até <b>{S.competencia(fim)}</b>, as seguradoras emitiram '
-        f"<b>R$ {_bi(totais['premio'])} bi</b> em prêmios de risco, {_pct(abs(variacao))} {sentido} que um ano antes. "
-        f"A sinistralidade ficou em <b>{_pct(sin)}</b> ({_pct(sin_ant)} nos 12 meses anteriores). "
-        f"Os planos de acumulação, como o VGBL, somaram R$ {_bi(totais['acumulacao'])} bi, "
-        f"{'alta' if acc >= 0 else 'queda'} de {_pct(abs(acc))}.</p>"
-    )
+# Distância do rótulo ao ponto, em pixels.
+_DESLOCA = {"t": (0, 11), "b": (0, -11), "l": (-22, 0), "r": (22, 0), "ctr": (0, 0), "outEnd": (0, 9), "inEnd": (0, -9)}
 
 
-def _tabela(cabecalho: list[str], linhas: list[list[str]], legenda: str, *, total: list[str] | None = None,
-            primeira_coluna_larga: bool = False) -> str:
-    cab = "".join(f'<th scope="col">{escape(c)}</th>' for c in cabecalho)
-    corpo = "".join(f'<tr><th scope="row">{escape(l[0])}</th>{"".join(f"<td>{v}</td>" for v in l[1:])}</tr>'
-                    for l in linhas)
-    if total:
-        corpo += f'<tr class="seg-total"><th scope="row">{escape(total[0])}</th>{"".join(f"<td>{v}</td>" for v in total[1:])}</tr>'
-    classe = "seg-tabela seg-larga" if primeira_coluna_larga else "seg-tabela"
-    return (f'<div class="seg-rolagem"><table class="{classe}"><caption>{escape(legenda)}</caption>'
-            f"<thead><tr>{cab}</tr></thead><tbody>{corpo}</tbody></table></div>")
-
-
-def _classe_sinistro(delta) -> str:
-    if delta is None or pd.isna(delta) or abs(delta) < .01:
-        return ""
-    return "seg-piora" if delta > 0 else "seg-melhora"
-
-
-def _tabela_ramos(grupos: pd.DataFrame, fim: int) -> str:
-    linhas = []
-    for nome, r in grupos.iterrows():
-        delta = r.delta_sinistralidade
-        linhas.append([nome, _bi(r.premio), _pct(r.participacao), _pct(r.variacao, sinal=True), _pct(r.sinistralidade),
-                       f'<span class="{_classe_sinistro(delta)}">{_pp(delta)}</span>'])
-    total = linhas.pop()
-    return _tabela(["Grupo de ramos", "Prêmio (R$ bi)", "Part.", "Var. 12M", "Sinistralidade", "Var. sinistr."],
-                   linhas, f"Por grupo de ramos · 12 meses até {S.competencia(fim)}", total=total)
-
-
-def _linhas(quadro: pd.DataFrame, titulo: str, *, escala: float = 1.0, formato: str, sufixo: str = "") -> go.Figure:
+def figura(g: Q.Grafico, altura: int = 330) -> go.Figure:
+    """O gráfico descrito em Q, com a mesma posição de linhas, rótulos e caixas do PowerPoint."""
     fig = go.Figure()
-    for i, coluna in enumerate(quadro.columns):
-        total = coluna == "Total"
-        fig.add_trace(go.Scatter(
-            x=quadro.index, y=quadro[coluna] * escala, name=coluna, mode="lines",
-            line=dict(color=COR_TOTAL if total else CORES[i % len(CORES)], width=2.4 if total else 2,
-                      dash="dot" if total else None),
-            hovertemplate=f"{coluna}: %{{y:{formato}}}{sufixo}<extra></extra>",
-        ))
-    aplicar_estilo(fig, title=titulo, y_title="", height=320, legenda=False)
-    fig.update_layout(title_text=None, separators=",.", hovermode="x unified",
-                      margin={"t": 8, "l": 44, "r": 12, "b": 30, "autoexpand": True})
-    fig.update_xaxes(tickformat="%Y", dtick="M12", showgrid=False)
+    n = len(g.categorias)
+    colunas = [s for s in g.series if s.tipo == "coluna"]
+    largura = .62 if g.empilhado or len(colunas) == 1 else .8 / max(len(colunas), 1)
+    for s in g.series:
+        visiveis = [v is not None and (s.rotular is None or i in s.rotular) for i, v in enumerate(s.valores)]
+        rotulos = [Q.texto(v, s.fmt) for v in s.valores]
+        eixo = "y" if s.eixo == 1 else "y2"
+        dica = [f"<b>{c}</b><br>{escape(s.nome)}: {r}" for c, r in zip(g.categorias, rotulos)]
+        comum = dict(name=s.nome, showlegend=s.legenda and len(g.series) > 1, yaxis=eixo, customdata=dica,
+                     hovertemplate="%{customdata}<extra></extra>")
+        cores = [f"#{s.cor_negativo if s.cor_negativo and v is not None and v < 0 else s.cor_rotulo}" for v in s.valores]
+        texto = [(f"<b>{r}</b>" if s.negrito else r) if ok else "" for r, ok in zip(rotulos, visiveis)]
+        if s.tipo == "coluna":
+            desvio = 0 if g.empilhado or len(colunas) == 1 else (colunas.index(s) - (len(colunas) - 1) / 2) * largura
+            x = [i + desvio for i in range(n)]
+            fora = s.posicao(0) == "outEnd"
+            fig.add_bar(x=x, y=s.valores, width=largura, marker_color=f"#{s.cor}", text=None if s.caixa else texto, textangle=0,
+                        textposition="outside" if fora else "inside", insidetextanchor="middle", constraintext="none",
+                        cliponaxis=False, textfont=dict(color=cores, size=11), **comum)
+        else:
+            x = list(range(n))
+            modo = "+".join(m for m, usar in (("lines", s.traco != "nenhum"), ("markers", s.marcador)) if usar) or "none"
+            fig.add_scatter(x=x, y=s.valores, mode=modo, cliponaxis=False,
+                            line=dict(color=f"#{s.cor}", width=s.espessura, dash="4px,3px" if s.traco == "tracejado" else None),
+                            marker=dict(color=f"#{s.cor}", size=6), **comum)
+        if s.caixa or s.tipo != "coluna":  # rótulo de linha vai como anotação: o texto do Plotly encosta no traço
+            for i, v in enumerate(s.valores):
+                if visiveis[i]:
+                    dx, dy = _DESLOCA[s.posicao(i)]
+                    base = v / 2 if s.tipo == "coluna" and s.posicao(i) == "ctr" else v
+                    fig.add_annotation(x=x[i], y=base, yref=eixo, text=texto[i], showarrow=False, xshift=dx,
+                                       yshift=dy * (1.2 if s.caixa else 1), bgcolor=f"#{s.caixa}" if s.caixa else None,
+                                       borderpad=2 if s.caixa else 0, font=dict(color=cores[i], size=11))
+    minimo, maximo, passo, ultimo = g.eixo
+    marcas = []
+    while g.mostrar_eixo and minimo + passo * len(marcas) <= ultimo * 1.0001:
+        marcas.append(minimo + passo * len(marcas))
+    salto = 2 if g.inclinar else 1
+    base = dict(showgrid=False, zeroline=False, fixedrange=True, tickfont=dict(size=11, color=f"#{Q.GRAFITE}"))
+    fig.update_layout(
+        height=altura, barmode="stack" if g.empilhado else "overlay", bargap=.3, hovermode="closest", hoverdistance=30,
+        font=dict(family="Arial, sans-serif", size=11, color=f"#{Q.PRETO}"), plot_bgcolor="white", paper_bgcolor="white",
+        margin=dict(l=8, r=8, t=10, b=8),
+        legend=dict(orientation="h", x=.5, xanchor="center", y=-.13 if not g.inclinar else -.26, yanchor="top",
+                    font=dict(size=11, color=f"#{Q.GRAFITE}"), itemclick=False, itemdoubleclick=False, traceorder="normal"),
+        hoverlabel=dict(bgcolor="white", font=dict(family="Arial, sans-serif", size=12, color=f"#{Q.PRETO}")),
+        xaxis=dict(**base, range=[-.6, n - .4], tickvals=list(range(0, n, salto)), ticktext=g.categorias[::salto],
+                   tickangle=-45 if g.inclinar else 0, showline=True, linecolor=f"#{Q.NEVOA}"),
+        yaxis=dict(**base, range=[minimo, maximo], visible=g.mostrar_eixo, tickvals=marcas,
+                   ticktext=[Q.texto(m, g.fmt_eixo) for m in marcas], automargin=True),
+        yaxis2=dict(range=list(g.eixo2 or (0, 1)), overlaying="y", visible=False, fixedrange=True))
     return fig
 
 
-def _mostrar(fig: go.Figure, titulo: str, unidade: str, chave: str) -> None:
-    st.html(f'<h4 class="seg-grafico-titulo">{escape(titulo)}<span class="seg-unidade">{escape(unidade)}</span></h4>')
-    st.plotly_chart(fig, config=PLOTLY_CONFIG, theme=None, key=chave, width="stretch")
+def _marcado(texto: str) -> str:
+    saida = ""
+    for t, negrito, sublinhado in Q.pedacos(texto):
+        t = escape(t)
+        saida += f"<b>{t}</b>" if negrito else f"<u>{t}</u>" if sublinhado else t
+    return saida
 
 
-def _legenda(nomes: list[str], com_total: bool) -> str:
-    itens = [f'<li><span class="seg-amostra" style="background:{CORES[i % len(CORES)]}"></span>{escape(n)}</li>'
-             for i, n in enumerate(nomes)]
-    if com_total:
-        itens.append(f'<li><span class="seg-amostra seg-amostra-total" style="border-color:{COR_TOTAL}"></span>Mercado (sinistralidade)</li>')
-    return f'<ul class="seg-legenda">{"".join(itens)}</ul>'
+def html_quadro(q: Q.Quadro) -> str:
+    itens = "".join(f'<li class="seg-n{i.nivel}{" seg-ok" if i.marca else ""}">{_marcado(i.texto)}</li>' for i in q.itens)
+    return f'<fieldset class="seg-quadro"><legend>{escape(q.titulo)}</legend><ul>{itens}</ul></fieldset>'
 
 
-def _mercado(dados: dict, fim: int) -> dict[str, pd.DataFrame]:
-    mercado, ramos = dados["seg_mercado_ramo_mensal"], dados["dim_ramos"]
-    totais = S.totais_12m(mercado, fim)
-    grupos = S.mercado_por_grupo(mercado, ramos, fim).head(10).copy()
-    grupos.loc["Total"] = {**totais, "participacao": 1.0}
-    grupos["delta_sinistralidade"] = grupos.sinistralidade - grupos.pop("sinistralidade_anterior")
-    grupos = grupos[["premio", "participacao", "variacao", "sinistralidade", "delta_sinistralidade"]]
-    st.html(_frase(totais, fim))
-    st.html(_tabela_ramos(grupos, fim)
-            + '<p class="seg-nota">A tabela mostra os dez maiores grupos de ramos e inclui os demais no total.</p>')
-
-    # Três maiores grupos: concentram quase três quartos do prêmio e mantêm o gráfico legível.
-    principais = grupos.drop(index="Total").head(3).index.tolist()
-    serie = S.serie_12m(mercado, ramos, principais)
-    serie["premio"] = serie["premio"][principais]
-    st.html(_legenda(principais, com_total=True))
-    with st.container(horizontal=True, key="seg_graficos"):
-        with st.container():
-            _mostrar(_linhas(serie["premio"], "Prêmio emitido em 12 meses", escala=1e-9, formato=",.1f",
-                             sufixo=" bi"), "Prêmio emitido em 12 meses", "R$ bi", "seg_premio")
-        with st.container():
-            _mostrar(_linhas(serie["sinistralidade"], "Sinistralidade em 12 meses", escala=100, formato=",.1f",
-                             sufixo="%"), "Sinistralidade em 12 meses", "%", "seg_sinistro")
-
-    anual = S.anual_por_grupo(mercado, ramos, fim)
-    anual = pd.concat([anual.drop(index="Total").head(10), anual.loc[["Total"]]])
-    anual.columns = [c if not c.startswith("12M") else f"12M até {S.competencia(fim)}" for c in anual.columns]
-    corpo = [[nome, *[_bi(v) for v in linha]] for nome, linha in anual.drop(index="Total").iterrows()]
-    total = ["Total", *[_bi(v) for v in anual.loc["Total"]]]
-    st.html(_tabela(["Grupo de ramos", *anual.columns], corpo, "Prêmio emitido por ano · R$ bi", total=total))
-    return {"Grupos de ramos 12M": grupos, "Prêmio anual": anual,
-            "Prêmio 12M mensal": serie["premio"], "Sinistralidade 12M": serie["sinistralidade"]}
-
-
-def _empresas(dados: dict, fim: int) -> dict[str, pd.DataFrame]:
-    grupos = S.ranking_grupos(dados["seg_cia_grupo_mensal"], dados["dim_cias"], fim)
-    linhas = [[nome_grupo_economico(nome), _bi(r.premio), _pct(r.participacao), _pct(r.variacao, sinal=True),
-               _pct(r.sinistralidade)] for nome, r in grupos.iterrows()]
-    st.html(_tabela(["Grupo econômico", "Prêmio (R$ bi)", "Part.", "Var. 12M", "Sinistralidade"], linhas,
-                    f"Maiores grupos por prêmio de risco · 12 meses até {S.competencia(fim)}")
-            + '<p class="seg-nota">O ranking exclui o VGBL e identifica pelo nome as companhias sem grupo econômico.</p>')
-    balanco = S.ranking_balanco(dados["balanco_cia_mensal"], dados["dim_cias"], fim).drop(columns="cobertura_cmr")
-    linhas = [[nome_companhia(r.companhia), _bi(r.ativo), _bi(r.provisoes), _bi(r.pl, 2), _bi(r.lucro_12m, 2)]
-              for _, r in balanco.iterrows()]
-    st.html(_tabela(["Companhia", "Ativo", "Provisões técnicas", "PL", "Lucro 12M"], linhas,
-                    f"Maiores companhias por ativo · {S.competencia(fim)} · R$ bi", primeira_coluna_larga=True)
-            + '<p class="seg-nota">As provisões técnicas incluem as de previdência e capitalização, '
-              "o que explica o peso das empresas de previdência aberta.</p>")
-    return {"Grupos econômicos 12M": grupos, "Companhias por ativo": balanco}
+def html_tabela(t: Q.Tabela, *, titulo: bool = True) -> str:
+    """A tabela descrita em Q: cabeçalho e total escuros, mapa de calor e negativos na mesma regra do PowerPoint."""
+    grupos = any(c.grupo for c in t.colunas)
+    cima, baixo, j = "", "", 0
+    while j < len(t.colunas):
+        c = t.colunas[j]
+        divisa = ' class="seg-divisa"' if c.divisa else ""
+        if grupos and c.grupo:
+            fim = j
+            while fim + 1 < len(t.colunas) and t.colunas[fim + 1].grupo == c.grupo and not t.colunas[fim + 1].divisa:
+                fim += 1
+            cima += f'<th scope="colgroup" colspan="{fim - j + 1}"{divisa}>{escape(c.grupo)}</th>'
+            for k in range(j, fim + 1):
+                baixo += f'<th scope="col"{divisa if k == j else ""}>{escape(t.colunas[k].rotulo)}</th>'
+            j = fim + 1
+            continue
+        esquerda = " seg-esq" if c.esquerda else ""
+        cima += f'<th scope="col"{" rowspan=2" if grupos else ""} class="{"seg-divisa" if c.divisa else ""}{esquerda}">{escape(c.rotulo)}</th>'
+        j += 1
+    maximos = {j: Q.maximo_calor(t, j) for j, c in enumerate(t.colunas) if c.calor}
+    corpo = ""
+    for linha in t.linhas:
+        celulas = ""
+        for j, (c, v) in enumerate(zip(t.colunas, linha.valores)):
+            texto, cor, forte = Q.celula_formatada(t, linha, c, v)
+            fundo = Q.calor(v, maximos[j]) if c.calor and linha.estilo != "total" else None
+            estilo = (f"background:#{fundo};" if fundo else "") + (f"color:#{cor};" if cor != Q.PRETO else "")
+            classes = " ".join(filter(None, ("seg-esq" if c.esquerda else "", "seg-divisa" if c.divisa else "", "seg-forte" if forte else "")))
+            dica = f' title="{escape(linha.dica, quote=True)}"' if linha.dica and c.esquerda and c.fmt == "texto" and t.colunas[0].rotulo == "#" else ""
+            celulas += f'<td class="{classes}"{f" style={chr(34)}{estilo}{chr(34)}" if estilo else ""}{dica}>{escape(texto)}</td>'
+        corpo += f'<tr class="{" ".join(f"seg-{e}" for e in linha.estilo.split())}">{celulas}</tr>'
+    notas = "".join(f'<p class="seg-nota">{escape(n)}</p>' for n in t.notas)
+    legenda = f"<caption>{escape(t.titulo)}</caption>" if titulo else f'<caption class="seg-oculto">{escape(t.titulo)}</caption>'
+    return (f'<div class="seg-rolagem"><table class="seg-tabela">{legenda}<thead><tr>{cima}</tr>'
+            f'{f"<tr>{baixo}</tr>" if grupos else ""}</thead><tbody>{corpo}</tbody></table></div>{notas}')
 
 
-def _planilha(abas: dict[str, pd.DataFrame], fim: int) -> bytes:
-    buffer = BytesIO()
-    with pd.ExcelWriter(buffer, engine="openpyxl") as escritor:
-        for nome, quadro in abas.items():
-            if "delta_sinistralidade" in quadro:
-                quadro = quadro.rename(columns={"delta_sinistralidade": "Variação sinistralidade (p.p.)"})
-                quadro["Variação sinistralidade (p.p.)"] *= 100
-            quadro.to_excel(escritor, sheet_name=nome[:31])
-            aba = escritor.sheets[nome[:31]]
-            aba.freeze_panes = "B2"
-            for coluna in aba.columns:
-                aba.column_dimensions[coluna[0].column_letter].width = 20
-                campo = coluna[0].value
-                percentual = campo in {"participacao", "variacao", "sinistralidade"} or nome == "Sinistralidade 12M"
-                formato = "0.0%" if percentual else "#,##0"
-                if campo == "Variação sinistralidade (p.p.)":
-                    formato = '0.0" p.p."'
-                for celula in coluna[1:]:
-                    if celula.data_type == "n":
-                        celula.number_format = formato
-        pd.DataFrame({"Fonte e critérios": [FONTE, URL_FONTE, f"Última competência: {S.competencia(fim)}"]}).to_excel(
-            escritor, sheet_name="Metodologia", index=False)
-        escritor.sheets["Metodologia"].column_dimensions["A"].width = 120
-    return buffer.getvalue()
+def _grafico(g: Q.Grafico, altura: int = 330) -> None:
+    if g.titulo:
+        st.html(f'<h4 class="seg-grafico-titulo">{escape(g.titulo)}</h4>')
+    st.plotly_chart(figura(g, altura), config=PLOTLY_CONFIG, theme=None, key=f"seg_fig_{g.chave}", width="stretch")
+    if g.nota:
+        st.html(f'<p class="seg-nota">{escape(g.nota)}</p>')
+
+
+def _escolher(rotulo: str, opcoes: list[str], padrao: str, chave: str) -> str:
+    """Botões de escolha única; desmarcar volta ao padrão."""
+    return st.segmented_control(rotulo, opcoes, default=padrao, key=chave) or padrao
+
+
+def _lado_a_lado(chave: str, *graficos: Q.Grafico) -> None:
+    with st.container(horizontal=True, key=f"seg_par_{chave}"):
+        for g in graficos:
+            with st.container():
+                _grafico(g)
+
+
+# =============================================================================
+# VISÕES
+# =============================================================================
+
+
+def _destaques(v: str, dados: dict) -> None:
+    st.html(f'<div class="seg-quadros">{html_quadro(_montar("destaques_setor", v))}{html_quadro(_montar("destaques_ramos", v))}</div>'
+            f'<p class="seg-nota">{escape(S.NOTA_ROE)}</p>')
+
+
+def _mercado(v: str, dados: dict) -> None:
+    _lado_a_lado("receitas", _montar("grafico_receitas", v), _montar("grafico_previdencia", v))
+    _lado_a_lado("premios", _montar("grafico_premios", v), _montar("grafico_demais", v))
+    st.html('<div class="seg-definicoes">' + "".join(f"<p><b>{escape(a)}:</b> {escape(b)}</p>" for a, b in Q.NOTAS_RAMOS) + "</div>")
+    _lado_a_lado("indices", _montar("grafico_indices", v), _montar("grafico_resultado", v))
+    _lado_a_lado("balanco", _montar("grafico_ativos", v), _montar("grafico_pla_cmr", v))
+
+
+def _participacao(v: str, dados: dict) -> None:
+    periodos = {p.rotulo: p for p in Q.periodos_participacao(dados)}
+    with st.container(horizontal=True, key="seg_filtros_part"):
+        recorte = _escolher("Tabela", list(RECORTES), "Por ramo", "seg_recorte")
+        periodo = _escolher("Período", list(periodos), list(periodos)[-1], "seg_periodo")
+    st.html(html_tabela(_montar(RECORTES[recorte].__name__, v, periodos[periodo])))
+
+
+def _ramos(v: str, dados: dict) -> None:
+    modo = _escolher("Período", ["Anual", "Trimestral", "Resumo do trimestre"], "Trimestral", "seg_modo_ramos")
+    if modo == "Resumo do trimestre":
+        st.html(html_tabela(_montar("tabela_resumo_trimestral", v)))
+        return
+    st.html('<div class="seg-definicoes">' + "".join(f"<p><b>{escape(a)}</b> = {escape(b)}</p>" for a, b in Q.DEFINICOES) + "</div>")
+    for i, trio in enumerate(Q.TRIOS):
+        with st.container(horizontal=True, key=f"seg_ramos_{i}"):
+            for ramo in trio:
+                with st.container(border=True):
+                    cima, baixo = _montar("graficos_ramo", v, ramo, modo == "Trimestral")
+                    _grafico(cima, 230)
+                    _grafico(baixo, 230)
+                    st.html(f'<p class="seg-descricao">{escape(S.DESCRICAO[ramo])}</p>')
+
+
+def _companhia(v: str, dados: dict) -> str:
+    ativas = S.companhias_ativas(dados)
+    nomes = {r.coenti: f"{S.nome_companhia(r.noenti)} ({r.coenti})" for r in ativas.itertuples()}
+    # Abre na maior em prêmios ganhos; a lista segue por ativo e aceita busca por nome ou código.
+    maior = ativas.premios_ganhos.fillna(0).argmax()
+    coenti = st.selectbox("Companhia", list(nomes), index=int(maior), format_func=nomes.get, key="seg_companhia", width=460)
+    ficha = _montar("ficha", v, coenti)
+    fim = ficha.periodos[-1].fim
+    atraso = f" O último balanço entregue é de {S.mes_curto(fim)}." if fim < dados["fim"] else ""
+    st.caption(f"Grupo econômico: {ficha.grupo}.{atraso}")
+    quadro = _escolher("Quadro", ["Desempenho", "Balanço", "Demonstração de resultado"], "Desempenho", "seg_quadro")
+    if quadro == "Desempenho":
+        _grafico(Q.grafico_companhia(ficha), 340)
+        tabelas = [Q.tabela_desempenho(ficha)]
+    elif quadro == "Balanço":
+        tabelas = [Q.tabela_balanco(ficha), Q.tabela_indicadores_balanco(ficha)]
+    else:
+        tabelas = [Q.tabela_dre(ficha), Q.tabela_indicadores_dre(ficha)]
+    st.html("".join(html_tabela(x, titulo=False) for x in tabelas))
+    return coenti
+
+
+def _resseguradoras(v: str, dados: dict) -> None:
+    st.html(html_tabela(_montar("tabela_resseguradoras", v)) + html_tabela(_montar("tabela_cessoes", v)))
 
 
 # =============================================================================
@@ -257,22 +288,29 @@ def render() -> None:
     st.html(Path(__file__).with_suffix(".css"))
     st.markdown(f"### {rotulo_menu('Seguros')}")
     render_module_help("Seguros")
-    dados = _carregar()
-    if dados is None:
+    meta = S.PASTA / "meta.json"
+    if not meta.exists():
         st.warning("A base da Susep está indisponível.")
         return
-    fim = int(dados["meta"]["competencia_final"])
+    versao = meta.read_text(encoding="utf-8")
+    dados = _dados(versao)
+    fim = dados["fim"]
+    desenhar = {"Destaques": _destaques, "Mercado": _mercado, "Participação": _participacao, "Ramos": _ramos,
+                "Companhia": _companhia, "Resseguradoras": _resseguradoras}
     with st.container(key="seg_pagina"):
         with st.container(horizontal=True, vertical_alignment="center", key="seg_navegar"):
-            visao = st.radio("Visão", VISOES, horizontal=True, key="seg_aba", label_visibility="collapsed",
-                             width="content")
-            st.caption(f"Dados até {S.competencia(fim)}", width="content")
-        abas = _mercado(dados, fim) if visao == "Mercado" else _empresas(dados, fim)
-        st.download_button(
-            "Seguros em Excel", data=lambda: _planilha(abas, fim),
-            file_name=f"seguros_susep_{fim}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            icon=":material/download:", on_click="ignore", key=f"seg_excel_{visao}")
+            visao = st.radio("Visão", VISOES, horizontal=True, key="seg_aba", label_visibility="collapsed", width="content")
+            with st.container(horizontal=True, vertical_alignment="center", width="content", key="seg_baixar"):
+                st.caption(f"Dados até {S.mes_curto(fim)}", width="content")
+                topo = st.empty()
+        coenti = desenhar[visao](versao, dados) or ""
+        nome = f"ficha_{coenti}_{fim}" if coenti else f"setorial_seguros_{fim}"
+        with topo.container(horizontal=True, width="content"):
+            st.download_button("Ficha em PowerPoint" if coenti else "Setorial em PowerPoint",
+                               data=lambda: _arquivo("pptx", versao, coenti), file_name=f"{nome}.pptx", mime=MIME_PPTX,
+                               icon=":material/download:", on_click="ignore", key=f"seg_pptx_{coenti or 'setor'}")
+            st.download_button("Excel", data=lambda: _arquivo("xlsx", versao, coenti), file_name=f"{nome}.xlsx", mime=MIME_XLSX,
+                               icon=":material/download:", on_click="ignore", key=f"seg_xlsx_{coenti or 'setor'}")
         with st.expander("Metodologia", icon=":material/menu_book:"):
             st.markdown(FONTE)
             st.markdown(f"[Abrir o SES na Susep]({URL_FONTE})")

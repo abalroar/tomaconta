@@ -102,7 +102,7 @@ def test_pause_disables_public_reads_and_writes(ui, monkeypatch):
 
 def test_explicit_publication_and_receipt_do_not_claim_the_site_is_ready_before_read(ui):
     app = ui.login()
-    assert len(app.selectbox[0].options) == 7
+    assert len(app.selectbox[0].options) == 8
     button(app, "Consultar BCB").click().run()
     assert ui.sent == [("financeiro", "")]
     button(app, "Publicar 3T26 no site").click().run()

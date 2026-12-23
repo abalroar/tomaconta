@@ -199,10 +199,10 @@ SOURCES = (
         "Mensal", "Seguradoras, previdência aberta, capitalização e resseguradoras supervisionadas pela Susep.",
         "A Susep atualiza a base toda semana; a competência mais recente costuma ficar cerca de dois meses atrás "
         "e meses anteriores podem ser revistos.",
-        "A tela Seguros usa um recorte compacto gerado a partir da base completa (BaseCompleta.zip), "
-        "reconstruído por inteiro a cada atualização.",
+        "A tela Seguros usa um recorte da base completa (BaseCompleta.zip), refeito por inteiro a cada atualização. "
+        "Uma rotina confere o site da Susep em dias úteis.",
         "Prêmio emitido e sinistro ocorrido seguem o conceito vigente desde dez/13 e excluem VGBL. "
-        "A DRE do balanço é acumulada no ano; o lucro em 12 meses é desacumulado pelo app.",
+        "A DRE é acumulada no ano. O ROE divide o lucro pela média do PL no início e no fim do período e anualiza o acumulado.",
         (("Sistema de Estatísticas da Susep (SES)", "https://www2.susep.gov.br/menuestatistica/ses/principal.aspx"),),
     ),
     SourceGuide(
@@ -787,7 +787,7 @@ MODULE_GUIDES = (
         ("rates",), "A visão mensal usa a última observação de cada mês. Verifique a unidade da taxa e as janelas de cada instituição."),
     ModuleGuide(PAYMENTS, "Acompanhar transações, valores, canais, cartões, tarifas e infraestrutura de pagamentos.",
         ("payments",), "Os instrumentos cobertos e os denominadores de participação mudam entre as bases mensal e trimestral."),
-    ModuleGuide("Seguros", "Acompanhar prêmios, sinistralidade, grupos econômicos e o balanço das seguradoras.",
+    ModuleGuide("Seguros", "Acompanhar receitas, ramos, participação de mercado e a ficha de cada seguradora, com o setorial em PowerPoint e Excel.",
         ("susep",), "Os valores excluem VGBL e planos de acumulação, mostrados à parte. Sinistralidade = sinistro ocorrido / prêmio ganho."),
     ModuleGuide("Grandes Bancos", "Comparar os maiores bancos em resultado, rentabilidade, capital, crédito e carteira, pelo que cada um divulga.",
         ("ri",), "Os dados gerenciais de cada banco podem seguir critérios diferentes dos do IF.data. Confira as notas das tabelas e os valores sinalizados em Fontes e atualização."),

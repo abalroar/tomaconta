@@ -14,30 +14,51 @@
 .st-key-seg_aba label:has(input:focus-visible) { outline: 2px solid #1f77b4; outline-offset: 2px; }
 @media (hover: hover) { .stMain .st-key-seg_aba label:hover { color: var(--seg-tinta); } }
 
-.seg-frase { max-width: 62rem; margin: .35rem 0 0; font-size: 1.02rem; line-height: 1.6; color: #3A4651; font-variant-numeric: tabular-nums; text-wrap: pretty; }
-.seg-frase b { font-weight: 600; color: var(--seg-tinta); }
+/* Destaques: o título interrompe a borda, como no setorial. */
+.seg-quadros { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.4rem; align-items: start; }
+.seg-quadro { border: 1px solid #BFBFBF; border-radius: 18px; padding: .5rem 1.2rem 1rem; margin: 0; min-width: 0; }
+.seg-quadro legend { font-size: 1.05rem; font-weight: 700; color: #1A1A1A; padding: 0 .6rem; margin-left: .4rem; width: auto; }
+.seg-quadro ul { list-style: none; margin: 0; padding: 0; font-size: .92rem; line-height: 1.5; color: #1A1A1A; font-variant-numeric: tabular-nums; }
+.seg-quadro li { position: relative; margin: 0; padding: 0 0 0 1rem; }
+.seg-quadro li::before { content: ""; position: absolute; left: 0; top: .56em; width: 6px; height: 6px; background: #EC7000; }
+.seg-quadro li.seg-ok::before { content: "✓"; background: none; top: -.05em; width: auto; height: auto; color: #EC7000; font-weight: 700; }
+.seg-quadro li.seg-n0 { margin-top: .75rem; }
+.seg-quadro li.seg-n0:first-child { margin-top: .1rem; }
+.seg-quadro li.seg-n1 { margin-left: 1.1rem; }
+.seg-quadro li.seg-n2 { margin-left: 2.3rem; }
 
-.seg-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.seg-tabela { width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--seg-tinta); }
-.seg-tabela caption { caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .95rem; font-weight: 600; color: var(--seg-tinta); }
-.seg-tabela thead th { font-size: .76rem; font-weight: 500; color: var(--seg-suave); text-align: right; padding: .3rem .9rem; border: 0; border-bottom: 1px solid #C9D1D8; vertical-align: bottom; }
-.seg-tabela thead th:first-child, .seg-tabela tbody th { text-align: left; padding-left: 0; }
-.seg-tabela tbody th { font-weight: 500; white-space: nowrap; }
-.seg-tabela.seg-larga tbody th { white-space: normal; min-width: 14rem; }
-.seg-tabela td, .seg-tabela tbody th { padding: .45rem .9rem; border: 0; border-bottom: 1px solid #EEF1F4; }
-.seg-tabela td { text-align: right; white-space: nowrap; }
-.seg-tabela tr.seg-total th, .seg-tabela tr.seg-total td { font-weight: 600; border-top: 1px solid #C9D1D8; border-bottom: 0; }
-.seg-piora { color: #B3261E; }
-.seg-melhora { color: #1E7A4F; }
+.seg-definicoes { font: .78rem/1.5 Arial, sans-serif; color: #595959; }
+.seg-definicoes p { margin: 0; font-size: .78rem; line-height: 1.5; }
+.seg-descricao { font: .8rem/1.4 Arial, sans-serif; color: #595959; text-align: center; margin: 0; min-height: 3.4em; }
+.stMain h4.seg-grafico-titulo { font: 700 .92rem/1.35 Arial, sans-serif; margin: 0; padding: 0; color: #1A1A1A; }
 .seg-nota { font-size: .8rem; color: var(--seg-suave); margin: .35rem 0 0; }
 
-.seg-legenda { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; list-style: none; margin: .4rem 0 -.3rem; padding: 0; font-size: .84rem; color: #3A4651; }
-.seg-legenda li { margin: 0; padding: 0; display: flex; align-items: center; }
-.seg-amostra { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: .45rem; }
-.seg-amostra-total { height: 0; border-top: 2px dotted; background: none; }
-.stMain h4.seg-grafico-titulo { font-size: .92rem; font-weight: 600; line-height: 1.35; margin: 0; padding: 0; color: var(--seg-tinta); }
-.seg-unidade { font-weight: 400; color: var(--seg-suave); margin-left: .35rem; }
-.seg-unidade::before { content: "· "; }
-.st-key-seg_graficos { gap: 2rem; flex-wrap: wrap; }
-.st-key-seg_graficos > div { flex: 1 1 22rem; min-width: 0; }
-@container seg (max-width: 720px) { .seg-frase { font-size: .96rem; } }
+[class*="st-key-seg_par_"], [class*="st-key-seg_ramos_"] { gap: 1.6rem; flex-wrap: wrap; }
+[class*="st-key-seg_par_"] > div { flex: 1 1 26rem; min-width: 0; }
+[class*="st-key-seg_ramos_"] > div { flex: 1 1 19rem; min-width: 0; border-radius: 14px; }
+.st-key-seg_filtros_part { gap: 2rem; flex-wrap: wrap; }
+
+/* Tabelas do setorial: cabeçalho e total escuros, sem grade. */
+.seg-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: .4rem; }
+.seg-rolagem ~ .seg-rolagem { margin-top: 1.4rem; }
+.seg-tabela { width: 100%; border-collapse: collapse; font: .8rem/1.3 Arial, sans-serif; font-variant-numeric: tabular-nums; color: #1A1A1A; }
+.seg-tabela caption { caption-side: top; text-align: left; padding: 0 0 .5rem; font-size: .92rem; font-weight: 700; color: #1A1A1A; }
+.seg-tabela caption.seg-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.seg-tabela thead th { background: #1A1A1A; color: #fff; font-weight: 700; text-align: center; vertical-align: middle; padding: .35rem .5rem; border: 0; }
+.seg-tabela td { text-align: center; padding: .22rem .5rem; border: 0; white-space: nowrap; }
+.seg-tabela td.seg-esq { text-align: left; }
+.seg-tabela thead th.seg-esq { text-align: left; }
+.seg-tabela .seg-divisa { border-left: 4px solid #fff; }
+.seg-tabela .seg-forte, .seg-tabela tr.seg-negrito td { font-weight: 700; }
+.seg-tabela tr.seg-sub td:first-child { padding-left: 1.4rem; }
+.seg-tabela tr.seg-total td, .seg-tabela tr.seg-faixa td { background: #1A1A1A !important; color: #fff !important; font-weight: 700; }
+.seg-tabela tr.seg-corte td { border-bottom: 2px solid #EC7000; }
+.seg-tabela tr.seg-corte-preto td { border-bottom: 1.5px solid #1A1A1A; }
+.seg-tabela tr.seg-pontilhado td { border-bottom: 1px dotted #8C8C8C; }
+.seg-tabela tbody tr:not(.seg-total):not(.seg-faixa):hover td { box-shadow: inset 0 0 0 99px rgba(26, 26, 26, .04); }
+@container seg (max-width: 860px) { .seg-quadros { grid-template-columns: 1fr; } }
+/* Celular: o gráfico mantém o tamanho legível e rola para o lado. */
+@media (max-width: 640px) {
+  [class*="st-key-seg_par_"] > div, [class*="st-key-seg_ramos_"] > div { flex-basis: 100%; overflow-x: auto; }
+  [class*="st-key-seg_fig_"] { min-width: 34rem; }
+}
