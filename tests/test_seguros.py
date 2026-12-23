@@ -72,6 +72,26 @@ def test_acumulado_compara_com_o_mesmo_periodo_e_ano_fechado_nao_vira_parcial():
     assert [t.fim for t in S.trimestres(202610, 2)] == [202606, 202609]
 
 
+@pytest.mark.parametrize("fim, ultimo, nome", [
+    (202609, 202609, "3T26"), (202610, 202609, "3T26"), (202611, 202609, "3T26"), (202612, 202612, "4T26"),
+    (202701, 202612, "4T26"), (202702, 202612, "4T26"), (202703, 202703, "1T27"), (202704, 202703, "1T27")])
+def test_trimestre_so_conta_quando_fecha(fim, ultimo, nome):
+    t = S.trimestres(fim, 1)[0]
+    assert (t.ini, t.fim, S.nome_trimestre(t)) == (S.soma_meses(ultimo, -2), ultimo, nome)
+
+
+@pytest.mark.parametrize("fim", [202501, 202502, 202511, 202512])
+def test_setorial_sai_com_a_base_terminando_em_qualquer_mes(dados, fim):
+    recorte = {k: v[v.damesano <= fim] if isinstance(v, pd.DataFrame) and "damesano" in v else v for k, v in dados.items()}
+    recorte = {**recorte, "fim": fim, "meta": {**dados["meta"], "competencia_final": fim}}
+    resumo = Q.tabela_resumo_trimestral(recorte)
+    assert S.nome_trimestre(S.trimestres(fim, 1)[0]) in resumo.titulo
+    destaques = " ".join(i.texto for q in (Q.destaques_setor(recorte), Q.destaques_ramos(recorte)) for i in q.itens)
+    assert not re.search(r"\bno 20\d\d|\bnan\b|N/D", destaques)
+    assert len(Presentation(BytesIO(seguros_pptx.gerar(recorte))).slides) >= 15
+    assert openpyxl.load_workbook(BytesIO(Q.planilha(Q.conteudo(recorte), Q.fonte(recorte)))).sheetnames
+
+
 def test_participacoes_fecham_em_100_e_no_total_do_mercado(dados):
     p = Q.periodos_participacao(dados)[0]
     tabela = Q.tabela_participacao(dados, p)

@@ -449,4 +449,3 @@ def gerar_companhia(dados: dict, coenti: str) -> bytes:
     grafico(s, Q.grafico_companhia(ficha), .6, .85, 12.1, 2.95, fonte=9)
     tabela(s, Q.tabela_desempenho(ficha), .6, 3.9, 12.1, 3.0, fonte=9, cabecalho=.22)
     return deck.bytes()
-

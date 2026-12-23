@@ -125,7 +125,7 @@ def periodos_anuais(fim: int, desde: int = 2016) -> list[Periodo]:
 
 def trimestres(fim: int, n: int = 9) -> list[Periodo]:
     """Últimos ``n`` trimestres completos, rotulados pelo mês final como no setorial (jun/25)."""
-    ultimo = fim if fim % 3 == 0 else soma_meses(fim, -(fim % 100 % 3))
+    ultimo = soma_meses(fim, -(fim % 100 % 3))
     fins = [soma_meses(ultimo, -3 * i) for i in range(n)][::-1]
     return [Periodo(mes_curto(f), soma_meses(f, -2), f) for f in fins]
 

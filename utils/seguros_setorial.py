@@ -681,6 +681,10 @@ def _periodo_pct(serie: pd.Series, funcao: str) -> tuple[str, float]:
     return i, serie[i]
 
 
+def _em(p: S.Periodo) -> str:
+    return f"{'em' if p.fechado else 'no'} {p.rotulo}"
+
+
 def destaques_setor(dados: dict) -> Quadro:
     fim = dados["fim"]
     p = S.acumulado(fim)
@@ -692,7 +696,7 @@ def destaques_setor(dados: dict) -> Quadro:
     var_ramo = S.variacao(ramos[p.rotulo], ramos[ant.rotulo])
     outros = ramos.drop(index=list(S.PRINCIPAIS)).sum()
     itens = [Destaque("**Receitas do mercado:**"),
-             Destaque(f"**R$ {texto(b.sum() / 1e9)} bi no {p.rotulo} (Seg. + Prev. + Cap.)**", 1, "ok"),
+             Destaque(f"**R$ {texto(b.sum() / 1e9)} bi {_em(p)} (Seg. + Prev. + Cap.)**", 1, "ok"),
              Destaque(f"Crescimento: {_cresc(S.variacao(b.sum(), a.sum()))} vs {ant.rotulo}", 1, "ok")]
     pior = delta.idxmin()
     if delta[pior] < 0:
@@ -710,7 +714,7 @@ def destaques_setor(dados: dict) -> Quadro:
     pico, valor_pico = _periodo_pct(anos.sinistralidade, "idxmax")
     pre = anos.at["2019", "sinistralidade"]
     itens += [Destaque("**Sinistralidade**"), Destaque(
-        f"**{texto(atual.sinistralidade, '1%')} no {p.rotulo}, {texto(atual.sinistralidade - um_ano.sinistralidade, 'pp')} vs {ant.rotulo}**; "
+        f"**{texto(atual.sinistralidade, '1%')} {_em(p)}, {texto(atual.sinistralidade - um_ano.sinistralidade, 'pp')} vs {ant.rotulo}**; "
         f"{_nivel(atual.sinistralidade, pre)} 2019, pré-pandemia ({texto(pre, '1%')}); pico da série em {pico} ({texto(valor_pico, '1%')})", 1)]
     ind = S.indices_por_ramo(dados, [ant, p])
     relevantes = {r: t for r, t in ind.items() if r not in ("Total", S.DEMAIS)}
@@ -724,7 +728,7 @@ def destaques_setor(dados: dict) -> Quadro:
     anterior = anos.iloc[-1] if anos.index[-1] != p.rotulo else anos.iloc[-2]
     menor, maior = _periodo_pct(anos.roe, "idxmin"), _periodo_pct(anos.roe, "idxmax")
     anualizado = "" if p.fechado else " a.a."
-    itens += [Destaque(f"**ROE* de {texto(atual.roe, '1%')}{anualizado} no {p.rotulo}** ({texto(anterior.roe, '1%')} em {anterior.name})"),
+    itens += [Destaque(f"**ROE* de {texto(atual.roe, '1%')}{anualizado} {_em(p)}** ({texto(anterior.roe, '1%')} em {anterior.name})"),
               Destaque(f"Faixa desde 2017: {texto(menor[1], '1%')} ({menor[0]}) a {texto(maior[1], '1%')} ({maior[0]})", 1),
               Destaque(f"Combinado ampliado: {texto(atual.combinado_ampliado, '1%')} do PG "
                        f"({texto(atual.combinado_ampliado - um_ano.combinado_ampliado, 'pp')} vs {ant.rotulo}); "
@@ -786,7 +790,7 @@ def destaques_ramos(dados: dict) -> Quadro:
             itens += bloco
             continue
         r = ind[ramo].resseguro
-        bloco.append(Destaque(f"Resseguros: {texto(r.iloc[1], '0%')} do PG ({texto(r.iloc[0], '0%')} no {ant.rotulo})", 1))
+        bloco.append(Destaque(f"Resseguros: {texto(r.iloc[1], '0%')} do PG ({texto(r.iloc[0], '0%')} {_em(ant)})", 1))
         patrimonial = bloco
     itens.append(Destaque(f"**Pessoas: Coletivo ({texto(share.at['Pessoas Coletivo', p.rotulo], '0%')} dos PE de Seguros) e "
                           f"Individual ({texto(share.at['Pessoas Individual', p.rotulo], '0%')})**"))
