@@ -263,6 +263,8 @@ def setor_a_setor(S: Setores, bs: list[str], freq: str) -> Pagina:
                   nota=f"{FONTE} A escala da exposição muda de setor para setor, enquanto a dos problemáticos é a mesma em todos os quadros.",
                   avisos=["Problemáticos até dez/21: a tabela trazia operações com atraso acima de 90 dias, outro conceito, e por isso o índice só aparece a partir de 2022."
                           if ordem(tris[0]) < ordem("1T22") else "",
+                          "Res. CMN 4.966: desde mar/25, os ativos problemáticos seguem essa norma."
+                          if ordem(tris[0]) < ordem(crb.cfg()["corte_4966"]) <= ordem(tri) else "",
                           de, _marca(S, usados, tris), *_alertas(usados, tris[0], tri, S.setores), _sem_setor(S, usados)],
                   linhas_por_slide=18, quadros=qs, por_slide=8)
 

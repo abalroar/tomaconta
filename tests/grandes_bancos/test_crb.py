@@ -203,9 +203,11 @@ def test_exportacao_leva_os_mesmos_numeros_da_tela(S):
         assert nums == pytest.approx([c.v for l in p.tabela.linhas for c in l.cels if c is not None and isinstance(c.v, (int, float))]), p.chave
         graf = [f.chart for s in Presentation(io.BytesIO(slides_setor.pptx(p))).slides for f in s.shapes if f.has_chart]
         assert len(graf) == len(p.quadros), p.chave
-        for g, q in zip(graf, p.quadros):
+        for g, q in zip(graf, p.quadros):                                     # cada número sob a data dele, inclusive com datas vazias
+            datas = [str(c).split("\n")[0].rstrip("*") for c in g.plots[0].categories]
             for s, dado in zip(g.plots[0].series, q.series):
-                assert list(s.values) == pytest.approx(dado.vals, nan_ok=True) if None not in dado.vals else [v is None for v in s.values] == [v is None for v in dado.vals]
+                tela = {c: v for c, v in zip(q.cats, dado.vals) if v is not None}
+                assert {c: v for c, v in zip(datas, s.values) if v is not None} == pytest.approx(tela), (p.chave, q.titulo)
 
 
 def test_tabelas_extras_saem_nos_dois_formatos(S):

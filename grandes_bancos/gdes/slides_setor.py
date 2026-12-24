@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import math
+from dataclasses import replace
 
 from . import mascara
 from .exportar import paginar, tom_hex
@@ -270,6 +271,15 @@ def _slide_grande(slide, p: Pagina, qs: list[Quadro]) -> None:
         grafico(slide, q, x + .08, y + .16, w - .16, base - y - .22)
 
 
+def _sem_inicio_vazio(q: Quadro) -> tuple[Quadro, int]:
+    """O gráfico a partir da primeira data com dado e quantas datas saíram. A prévia do macOS e do iPhone ignora ponto vazio e
+    desenharia as barras sob as datas erradas."""
+    n = next((i for i in range(len(q.cats)) if any(s.vals[i] is not None for s in q.series)), 0)
+    if not n:
+        return q, 0
+    return replace(q, cats=q.cats[n:], series=[replace(s, vals=s.vals[n:]) for s in q.series], quebras=[(i - n, t) for i, t in q.quebras if i > n]), n
+
+
 def _slide_pequenos(slide, qs: list[Quadro], colunas: int) -> None:
     """Um quadro por setor, com a exposição em cima e os problemáticos embaixo."""
     vao, alt = .2, (_rodape(slide, qs) - Y0 - .05 - .3) / 2
@@ -281,7 +291,9 @@ def _slide_pequenos(slide, qs: list[Quadro], colunas: int) -> None:
         meio = alt * .53
         for q, y0, h, legenda in ((exp, y + .14, meio - .14, "Exposição (R$ bi)"), (prob, y + meio, alt - meio - .04, "Problemáticos (% da exposição)")):
             _caixa(slide, x + .12, y0, w - .24, .17, [[(legenda, REGULAR, 9, SECUNDARIO)]])
-            grafico(slide, q, x + .05, y0 + .14, w - .1, h - .14)
+            q, vazias = _sem_inicio_vazio(q)
+            passo = (w - .1) / (len(q.cats) + vazias)                         # as barras ficam sob as mesmas datas do gráfico de cima
+            grafico(slide, q, x + .05 + vazias * passo, y0 + .14, w - .1 - vazias * passo, h - .14)
 
 
 def _linhas_texto(l: Linha, larguras: list[float]) -> int:
