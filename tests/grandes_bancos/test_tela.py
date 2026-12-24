@@ -19,7 +19,8 @@ VISTAS = [("Visão geral", None), ("Resultado", "Máscara de resultado"), ("Resu
           ("Resultado", "Capital e alavancagem"), ("Crédito", "Inadimplência"), ("Crédito", "Cobertura e estágio 3"),
           ("Crédito", "Custo de crédito"), ("Crédito", "Painel de crédito"), ("Carteira", "Comparativo entre bancos"),
           ("Carteira", "Por banco"),
-          ("Carteira", "Evolução"), ("Guidance", None), ("Fontes e atualização", None)]
+          ("Carteira", "Evolução"), ("Carteira", "Setor econômico"), ("Carteira", "Setor por banco"),
+          ("Resultado", "Números revisados"), ("Guidance", None), ("Fontes e atualização", None)]
 
 
 @pytest.mark.parametrize("secao,vista", VISTAS)

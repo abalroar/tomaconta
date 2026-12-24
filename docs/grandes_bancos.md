@@ -136,6 +136,24 @@ relatório no BB) e a frase de MPME do BB. O acervo vem da base publicada. O PR 
 o painel passa a terminar no 4T26, com a janela de 12 trimestres andando um trimestre. Nada é manual,
 a menos que um banco mude o leiaute: aí a âncora tenta achar o número e o aviso chega como issue.
 
+## Carteira por setor econômico
+
+As vistas Setor econômico e Setor por banco usam o Relatório 12 do IF.data (crédito a pessoas jurídicas por atividade econômica).
+Os setores são os mesmos para todos os bancos. A base é `data/bundled/grandes_bancos/setor_pj.csv`, em R$ milhões, desde o 4T14.
+
+- `python -m grandes_bancos.gdes.setorial` busca o que falta e relê os quatro últimos trimestres; `--todos` refaz a série (cerca de
+  20 segundos). O robô roda esse passo em toda execução agendada, porque o IF.data sai depois dos resultados.
+- Nada é gravado se a soma dos setores não fechar com o total publicado (tolerância de 0,5%).
+- Até o 4T24 o relatório é por conglomerado financeiro; desde o 1T25, por conglomerado prudencial. A tela mostra um perímetro por vez.
+- O 4T24 traz saldo alto sem setor em vários bancos (R$ 272 bi no Itaú). Não use esse trimestre como base de comparação.
+- O relatório não separa saúde, telecomunicações nem instituições financeiras: ficam em Outros setores. Para esses, a fonte é a tabela
+  CRB do Pilar 3, anual e com setores próprios de cada banco.
+
+## Números revisados
+
+A vista compara a primeira versão de cada número com a atual e mostra o crescimento em um ano com cada uma. O crescimento exibido
+nas demais telas usa sempre a versão revisada nas duas pontas.
+
 ## Como a base chega ao main
 
 O `main` só aceita mudança por pull request (regra `padrao` do repositório). O robô grava a base,
