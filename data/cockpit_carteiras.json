@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "carteiras": [
+    {
+      "nome": "Leonardo Picca",
+      "membros": [
+        {
+          "id": "C0080738",
+          "label": "CAIXA ECONÔMICA FEDERAL - PRUDENCIAL"
+        },
+        {
+          "id": "C0080484",
+          "label": "VOTORANTIM - PRUDENCIAL"
+        },
+        {
+          "id": "C0080329",
+          "label": "BB - PRUDENCIAL"
+        },
+        {
+          "id": "C0080233",
+          "label": "PARANÁ BANCO - PRUDENCIAL"
+        },
+        {
+          "id": "C0080893",
+          "label": "BANCO BARI DE INVESTIMENTO E FINANCI. - PRUDENCIAL"
+        },
+        {
+          "id": "C0080271",
+          "label": "SOFISA - PRUDENCIAL"
+        },
+        {
+          "id": "C0082970",
+          "label": "CSILATINA A.M. S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0082994",
+          "label": "CHG-MERIDIAN DO BRASIL AM S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0080477",
+          "label": "INDUSTRIAL DO BRASIL - PRUDENCIAL"
+        },
+        {
+          "id": "C0081706",
+          "label": "BCO LUSO BRASILEIRO S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0080941",
+          "label": "GENIAL - PRUDENCIAL"
+        },
+        {
+          "id": "C0080903",
+          "label": "ORIGINAL - PRUDENCIAL"
+        },
+        {
+          "id": "C0088022",
+          "label": "PICPAY - PRUDENCIAL"
+        },
+        {
+          "id": "C0085702",
+          "label": "NEON PAGAMENTOS IP - PRUDENCIAL"
+        },
+        {
+          "id": "C0084693",
+          "label": "NU PAGAMENTOS - PRUDENCIAL"
+        },
+        {
+          "id": "C0080154",
+          "label": "BANRISUL - PRUDENCIAL"
+        },
+        {
+          "id": "C0081593",
+          "label": "BCO DO NORDESTE DO BRASIL S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0081249",
+          "label": "BCO DA AMAZONIA S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0081847",
+          "label": "BNDES - PRUDENCIAL"
+        },
+        {
+          "id": "C0081517",
+          "label": "BANCO TOPÁZIO S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0080147",
+          "label": "BANESTES - PRUDENCIAL"
+        }
+      ],
+      "atualizado_em": "2026-11-27T17:46:20+00:00"
+    },
+    {
+      "nome": "Matheus Prates",
+      "membros": [
+        {
+          "id": "C0080099",
+          "label": "ITAU - PRUDENCIAL"
+        },
+        {
+          "id": "C0080075",
+          "label": "BRADESCO - PRUDENCIAL"
+        },
+        {
+          "id": "C0080185",
+          "label": "SANTANDER - PRUDENCIAL"
+        },
+        {
+          "id": "C0080329",
+          "label": "BB - PRUDENCIAL"
+        },
+        {
+          "id": "C0086581",
+          "label": "CLOUDWALK IP - PRUDENCIAL"
+        },
+        {
+          "id": "C0084820",
+          "label": "MERCADO PAGO IP - PRUDENCIAL"
+        },
+        {
+          "id": "C0084686",
+          "label": "STONE IP - PRUDENCIAL"
+        },
+        {
+          "id": "C0084813",
+          "label": "PAGSEGURO - PRUDENCIAL"
+        },
+        {
+          "id": "C0086440",
+          "label": "SOLFÁCIL SCFI - PRUDENCIAL"
+        }
+      ],
+      "atualizado_em": "2026-11-01T03:34:25+00:00"
+    },
+    {
+      "nome": "Victor Lucena",
+      "membros": [
+        {
+          "id": "81723108",
+          "label": "CREDICOAMO CREDITO RURAL COOPERATIVA"
+        },
+        {
+          "id": "C0081483",
+          "label": "BCO FIBRA S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0080934",
+          "label": "BR PARTNERS - PRUDENCIAL"
+        },
+        {
+          "id": "C0083553",
+          "label": "MIDWAY S.A. - SCFI - PRUDENCIAL"
+        },
+        {
+          "id": "C0084703",
+          "label": "REALIZE SCFI - PRUDENCIAL"
+        },
+        {
+          "id": "C0080305",
+          "label": "PEFISA S.A. - PRUDENCIAL"
+        },
+        {
+          "id": "C0081555",
+          "label": "BCO RABOBANK INTL BRASIL S.A. - PRUDENCIAL"
+        }
+      ],
+      "atualizado_em": "2026-11-03T14:39:55+00:00"
+    }
+  ]
+}
