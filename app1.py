@@ -9965,6 +9965,13 @@ _SNAPSHOT_V2_CSS = """
     height: 18px;
 }
 
+/* A lista aberta é desenhada fora da barra; sem isto, "Jun/26" vira "Jun/...". */
+body:has(.st-key-snapshot_periodos_barra input[aria-expanded="true"]) [data-testid="stSelectboxVirtualDropdown"] li {
+    padding-left: 10px;
+    padding-right: 6px;
+    font-size: 0.82rem;
+}
+
 .snap-period-link {
     color: #666666;
     font-size: 0.8rem;
