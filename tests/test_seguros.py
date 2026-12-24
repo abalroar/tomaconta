@@ -126,6 +126,47 @@ def test_destaques_saem_dos_mesmos_numeros_das_tabelas(dados):
     assert not re.search(r"\bnan\b", ramos) and "Auto" in ramos
 
 
+def test_concentracao_e_a_soma_das_participacoes(dados):
+    p = S.acumulado(dados["fim"])
+    q, ranking = S.concentracao(dados, [p]), S.participacao(dados, p, 10)
+    assert q["Total"].top5.item() == pytest.approx(ranking.share.iloc[:5].sum())
+    assert q["Total"].top10.item() == pytest.approx(ranking.share.iloc[:10].sum())
+    for t in q.values():
+        assert 0 < t.top5.item() <= t.top10.item() <= 1.0001 and 0 < t.hhi.item() <= 10_000
+
+
+def test_modelos_somam_o_mercado_e_seguem_o_corte(dados):
+    p = S.acumulado(dados["fim"])
+    q = S.modelos_negocio(dados, p)
+    assert set(q.modelo) <= set(S.MODELOS)
+    assert ((q.peso > S.CORTE_MODELO) == (q.modelo != "Diversificado")).all()
+    ramos = S.indices_por_ramo(dados, [p])["Total"].iloc[0]
+    total = Q.tabela_modelos(dados).linhas[-1].valores
+    assert total[2] == pytest.approx(ramos.pe / 1e9, rel=1e-3)
+    assert total[6:] == pytest.approx([ramos[c] for c in ("sinistralidade", "comissionamento", "resseguro", "margem")], abs=1e-3)
+
+
+def test_retrocessao_fecha_com_quem_recebeu(dados):
+    periodos = [S.ano(2024), S.ano(2025)]
+    q = S.retrocessao(dados, periodos)
+    recebida = S.cessoes(dados, periodos, 10, "Retrocessao").loc["Total"]
+    for p in periodos:
+        r = q.loc[p.rotulo]
+        assert r.retrocessao == pytest.approx(recebida[p.rotulo])
+        assert r[list(S.TIPOS_RETROCESSAO.values())].sum() == pytest.approx(r.retrocessao)
+        assert 0 < r.indice < 1
+    # Antes de 2015 a Susep não publica cessões: ausência, não zero.
+    assert pd.isna(S.retrocessao(dados, [S.ano(2014)]).retrocessao.item())
+
+
+def test_destaques_explicam_as_duas_sinistralidades(dados):
+    p = S.acumulado(dados["fim"])
+    ramos = S.indices_por_ramo(dados, [p])["Total"].sinistralidade.item()
+    dre = S.balanco_mercado(dados, [p]).sinistralidade.item()
+    textos = " ".join(i.texto for i in Q.destaques_setor(dados).itens)
+    assert f"Pela soma dos ramos: {Q.texto(ramos, '1%')}" in textos and Q.texto(dre, "1%") in textos
+
+
 # ---------------------------------------------------------------- carga da Susep
 
 
@@ -220,7 +261,7 @@ def test_verificar_compara_mes_e_arquivo(tmp_path, monkeypatch):
 def test_powerpoint_traz_graficos_nativos_com_os_numeros_da_tela(dados):
     deck = Presentation(BytesIO(seguros_pptx.gerar(dados)))
     slides = list(deck.slides)
-    assert len(slides) == 19
+    assert len(slides) == 22
     graficos = [f.chart for s in slides for f in s.shapes if f.has_chart]
     assert len(graficos) >= 40
     receitas = Q.grafico_receitas(dados)
@@ -253,7 +294,8 @@ def test_companhia_so_de_previdencia_tambem_tem_ficha(dados):
 # Cada visão abre numa sessão nova: o simulador do Streamlit não refaz a tela depois de um segmented_control.
 @pytest.mark.parametrize("estado", [
     {"seg_aba": "Destaques"}, {"seg_aba": "Mercado"}, {"seg_aba": "Participação"}, {"seg_aba": "Resseguradoras"},
-    *({"seg_aba": "Participação", "seg_recorte": r} for r in ("Variação em um ano", "Composição da carteira", "Previdência")),
+    *({"seg_aba": "Participação", "seg_recorte": r} for r in ("Variação em um ano", "Composição da carteira", "Previdência",
+                                                                     "Concentração", "Modelos de negócio")),
     *({"seg_aba": "Ramos", "seg_modo_ramos": m} for m in ("Anual", "Trimestral", "Resumo do trimestre")),
     *({"seg_aba": "Companhia", "seg_companhia": ICATU, "seg_quadro": q}
       for q in ("Desempenho", "Balanço", "Demonstração de resultado"))], ids=lambda e: " · ".join(e.values()))

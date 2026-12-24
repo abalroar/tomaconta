@@ -420,6 +420,15 @@ def gerar(dados: dict) -> bytes:
         s = deck.slide(f"{base} | Consolidado", t.notas)
         _tabela_com_titulo(s, t, .9, .9, 10.5, 5.75, fonte=8.5, cabecalho=.62)
 
+    t = Q.tabela_concentracao(dados)
+    s = deck.slide(f"{base} | Concentração", t.notas)
+    _com_titulo(s, Q.grafico_concentracao(dados), .45, .9, 12.4, 2.6)
+    _tabela_com_titulo(s, t, .45, 3.6, 12.4, 3.05, fonte=9, cabecalho=.45)
+
+    t = Q.tabela_modelos(dados)
+    s = deck.slide(f"{base} | Modelos de Negócio", t.notas)
+    _tabela_com_titulo(s, t, .45, .85, 12.4, 5.6, fonte=8.5, cabecalho=.5)
+
     for trimestral in (False, True):
         for trio in Q.TRIOS:
             _slide_ramos(deck, dados, trio, trimestral)
@@ -431,6 +440,11 @@ def gerar(dados: dict) -> bytes:
     for t in (Q.tabela_resseguradoras(dados), Q.tabela_cessoes(dados)):
         s = deck.slide("Overview do Setor | Dados Susep | Resseguradoras", t.notas)
         _tabela_com_titulo(s, t, .45, .95, 12.4, 5.4, fonte=9, cabecalho=.55)
+
+    cima, baixo = Q.tabela_retrocessao(dados), Q.tabela_retrocessionarias(dados)
+    s = deck.slide("Overview do Setor | Dados Susep | Retrocessão", cima.notas)
+    _tabela_com_titulo(s, cima, .45, .85, 12.4, 2.65, fonte=9, cabecalho=.25)
+    _tabela_com_titulo(s, baixo, .45, 3.6, 12.4, 3.1, fonte=8.5, cabecalho=.25)
     return deck.bytes()
 
 

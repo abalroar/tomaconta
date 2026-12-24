@@ -304,6 +304,52 @@ def participacao(dados: dict, p: Periodo, n: int = 25) -> pd.DataFrame:
     return saida
 
 
+def concentracao(dados: dict, periodos: list[Periodo]) -> dict[str, pd.DataFrame]:
+    """Por ramo e no total: share dos 5 e dos 10 maiores grupos em PE e HHI (0 a 10.000) em cada período."""
+    base = _com_grupo(dados, dados["seguros"])
+    saida = {}
+    for ramo in ["Total", *RAMOS.values()]:
+        q = base if ramo == "Total" else base[base.ramo == ramo]
+        linhas = {}
+        for p in periodos:
+            pe = _somar(q, p, "grupo", "pe").sort_values(ascending=False)
+            share = pe / pe.sum() if pe.sum() > 0 else pe * np.nan
+            linhas[p.rotulo] = {"top5": share.head(5).sum(min_count=1), "top10": share.head(10).sum(min_count=1),
+                                "hhi": (share ** 2).sum(min_count=1) * 1e4, "grupos": int((pe > 0).sum())}
+        saida[ramo] = pd.DataFrame(linhas).T
+    return saida
+
+
+# Régua dos modelos de negócio: o bloco de ramos que passa deste corte dá nome ao modelo.
+CORTE_MODELO = .5
+MODELOS = ("Automóvel", "Pessoas", "Danos exceto auto", "Diversificado")
+
+
+def modelos_negocio(dados: dict, p: Periodo, corte: float = CORTE_MODELO) -> pd.DataFrame:
+    """Por grupo econômico: modelo pela composição do PE no período, PE, variação em um ano e índices sobre o PG."""
+    pe = _pe_grupo(dados, p)
+    total = pe.sum(axis=1)
+    pe, total = pe[total > 0], total[total > 0]
+    blocos = pd.DataFrame({"Automóvel": pe["Auto"], "Pessoas": pe["Pessoas Coletivo"] + pe["Pessoas Individual"],
+                           "Danos exceto auto": pe["Patrimonial"] + pe["Outros"]}).div(total, axis=0)
+    campos = ["pe", "premio_capitalizado", "premio_ganho", "sinistro", "comissao", "resseguro"]
+    q = _somar(_com_grupo(dados, dados["seguros"]), p, "grupo", campos).reindex(total.index)
+    q["pe_antes"] = _pe_grupo(dados, p.ano_antes).sum(axis=1).reindex(total.index).fillna(0.0)
+    q["modelo"] = blocos.idxmax(axis=1).where(blocos.max(axis=1) > corte, "Diversificado")
+    q["peso"] = blocos.max(axis=1)
+    return q.sort_values("pe", ascending=False)
+
+
+def indices_modelo(q: pd.DataFrame) -> pd.DataFrame:
+    """Índices de cada linha sobre o PG, com a mesma conta dos ramos."""
+    pg = q.premio_ganho
+    return pd.DataFrame({
+        "pe": q.pe, "variacao": variacao(q.pe, q.pe_antes), "capitalizado": _divide(q.premio_capitalizado, q.pe),
+        "comissao_pe": _divide(q.comissao, q.pe), "sinistralidade": _divide(q.sinistro, pg),
+        "comissionamento": _divide(q.comissao, pg), "resseguro": _divide(q.resseguro, pg),
+        "margem": _divide(pg - q.sinistro - q.comissao + q.resseguro, pg)})
+
+
 def participacao_ramo(dados: dict, ramo: str, p: Periodo) -> pd.DataFrame:
     """Participação de cada grupo num ramo e a mudança em um ano."""
     def soma(x):
@@ -490,18 +536,40 @@ def resseguradoras_locais(dados: dict, p: Periodo) -> pd.DataFrame:
 
 
 TIPOS_RESSEGURADORA = {"3": "Local", "4": "Admitida", "5": "Eventual"}
+# A retrocessão também pode ir para uma seguradora. O código 99999 da Susep não identifica quem recebeu.
+TIPOS_RETROCESSAO = {**TIPOS_RESSEGURADORA, "0": "Seguradora"}
 
 
-def cessoes(dados: dict, periodos: list[Periodo], n: int = 15) -> pd.DataFrame:
-    """Prêmio de resseguro cedido pelo mercado a cada resseguradora (locais, admitidas e eventuais)."""
+def cessoes(dados: dict, periodos: list[Periodo], n: int = 15, tipo: str = "Resseguro") -> pd.DataFrame:
+    """Prêmio cedido a cada companhia: resseguro (das seguradoras) ou retrocessão (das resseguradoras)."""
+    tipos = TIPOS_RESSEGURADORA if tipo == "Resseguro" else TIPOS_RETROCESSAO
     q = dados["cessoes_cia"]
-    q = q[(q.tipo == "Resseguro") & q.coenti.str[0].isin(list(TIPOS_RESSEGURADORA))]
+    q = q[(q.tipo == tipo) & q.coenti.str[0].isin(list(tipos))]
     tabela = pd.DataFrame({p.rotulo: _somar(q, p, "coenti", "cessao") for p in periodos}).fillna(0.0)
     tabela = tabela.sort_values(periodos[-1].rotulo, ascending=False)
     topo, resto = tabela.iloc[:n], tabela.iloc[n:]
     saida = pd.concat([topo, resto.sum().rename("Demais").to_frame().T, tabela.sum().rename("Total").to_frame().T])
-    saida.insert(0, "tipo", [TIPOS_RESSEGURADORA.get(str(i)[0], "") if i not in ("Demais", "Total") else "" for i in saida.index])
+    saida.insert(0, "tipo", [tipos.get(str(i)[0], "") if i not in ("Demais", "Total") else "" for i in saida.index])
     return saida
+
+
+def retrocessao(dados: dict, periodos: list[Periodo]) -> pd.DataFrame:
+    """Do prêmio das resseguradoras locais à parte repassada: retrocessão total, por destino e recuperação de sinistros."""
+    q = dados["cessoes_cia"]
+    q = q[(q.tipo == "Retrocessao") & q.coenti.str[0].isin(list(TIPOS_RETROCESSAO))]
+    contas = dados["balanco_cia"]
+    locais = contas[contas.coenti.str.startswith("3")].groupby("damesano").premios_emitidos.sum(min_count=1)
+    linhas = {}
+    for p in periodos:
+        x = q[q.damesano.between(p.ini, p.fim)]
+        destino = x.groupby(x.coenti.str[0].map(TIPOS_RETROCESSAO)).cessao.sum().reindex(list(TIPOS_RETROCESSAO.values()))
+        linhas[p.rotulo] = {"premios": locais.get(p.fim, np.nan), "retrocessao": x.cessao.sum(min_count=1),
+                            "recuperacao": x.recuperacao.sum(min_count=1), **destino.to_dict()}
+    s = pd.DataFrame(linhas).T
+    s["indice"] = _divide(s.retrocessao, s.premios)
+    s["exterior"] = _divide(s[["Admitida", "Eventual"]].sum(axis=1, min_count=1), s.retrocessao)
+    s["recuperado"] = _divide(s.recuperacao, s.retrocessao)
+    return s
 
 
 # =============================================================================
