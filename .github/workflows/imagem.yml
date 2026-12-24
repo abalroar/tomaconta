@@ -1,0 +1,26 @@
+name: Imagem Docker
+# Confere se a imagem ainda monta. O código entra por COPY e não muda o resultado da montagem; por isso só roda quando
+# muda um arquivo que participa dela.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements.txt
+      - .github/workflows/imagem.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements.txt
+      - .github/workflows/imagem.yml
+permissions:
+  contents: read
+jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t tomaconta .

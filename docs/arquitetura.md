@@ -43,7 +43,8 @@ já materializados e só fazem consultas ao vivo em poucos casos (seção 7).
 | `data/*.json` | Configurações editáveis: mapeamentos da DRE, grupos de peers, comentários de crédito, cadastro de reserva. |
 | `tests/` | Cerca de 150 arquivos e 2.100 testes `pytest`. |
 | `.github/workflows/atualizar-base.yml` | Consulta o BCB, prepara a prévia, publica e restaura o pacote do site público. |
-| `.github/workflows/tests.yml` | CI: roda os testes em Python 3.11 e faz `docker build` a cada pull request. |
+| `.github/workflows/tests.yml` | CI: roda os testes em Python 3.11, um processo por vCPU, a cada pull request e na `main`. |
+| `.github/workflows/imagem.yml` | CI: faz `docker build` quando muda o `Dockerfile`, o `.dockerignore` ou o `requirements.txt`. |
 | `.github/workflows/grandes_bancos.yml` | Robô de grandes bancos: agenda própria, lê os RIs e publica `data/bundled/grandes_bancos/`. |
 | `Dockerfile`, `docker-compose.yml` | Execução fora do Streamlit Cloud: o app e o processo de atualização no mesmo volume (ver `docs/aws.md`). |
 | `.streamlit/config.toml` | Tema e opções do Streamlit. Os segredos ficam fora do repositório (seção 9). |
@@ -303,8 +304,8 @@ os dois lugares; a ordem de preferência varia de variável para variável.
 
 ## 11. Como contribuir sem quebrar
 
-- Rodar os testes: `python -m pytest -q tests`. O CI usa Python 3.11; compile os arquivos
-  alterados com 3.11 antes do push (f-strings aceitas no 3.12 quebram no 3.11).
+- Rodar os testes: `python -m pytest -q -n 4 tests` (`-n` vem do `pip install pytest-xdist`; não é preciso
+  dividir a suíte à mão). O CI usa Python 3.11; compile os arquivos alterados com 3.11 antes do push (f-strings aceitas no 3.12 quebram no 3.11).
 - Tela nova: preferir um módulo em `tabs/` com `render(api)` a crescer o `app1.py`, e incluir a
   chave em `MENU_*` (`app1.py`) e em `NAVIGATION_GROUPS` (`utils/header_navigation.py`). O teste
   `tests/test_header_navigation.py` confere que as duas listas batem.
