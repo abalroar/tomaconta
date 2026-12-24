@@ -22,7 +22,7 @@ import requests
 import streamlit as st
 
 from grandes_bancos.gdes import carteira as CART
-from grandes_bancos.gdes import conferir, exportar, extrair, fetch, quadros, saida_excel, setorial
+from grandes_bancos.gdes import conferir, exportar, extrair, fetch, quadros, saida_excel
 from grandes_bancos.gdes import painel as PN
 from grandes_bancos.gdes import saida_html as H
 from grandes_bancos.gdes import vistas as V
@@ -42,7 +42,8 @@ SECOES = {
     "Visão geral": (),
     "Resultado": ("Máscara de resultado", "Rentabilidade e eficiência", "Capital e alavancagem", "Números revisados"),
     "Crédito": ("Inadimplência", "Cobertura e estágio 3", "Custo de crédito", "Painel de crédito"),
-    "Carteira": ("Comparativo entre bancos", "Por banco", "Evolução", "Setor econômico", "Setor por banco"),
+    "Carteira": ("Comparativo entre bancos", "Por banco", "Evolução"),
+    "Setores": ("Panorama dos setores", "Setor a setor", "Um setor", "Entre bancos", "Um banco", "O que entra na CRB"),
     "Guidance": (),
     "Fontes e atualização": (),
 }
@@ -218,10 +219,11 @@ def ultima_rodada() -> dict | None:
 
 
 # ---------------------------------------------------------------- peças da tela
-def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True, excel=None, pptx=None, fonte: str = "") -> None:
+def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True, excel=None, pptx=None, fonte: str = "", ate: str = "") -> None:
     """Título da vista com data-base e a última consulta aos sites, e os botões de exportação à direita.
-    `excel`/`pptx`: geradores próprios da vista (o painel de crédito); sem eles, a exportação padrão da Vista."""
-    meta = f"Dados até {D.ult}"
+    `excel`/`pptx`: geradores próprios da vista (o painel de crédito); sem eles, a exportação padrão da Vista.
+    `fonte`/`ate`: vista que não sai dos resultados trimestrais (setores) diz a própria fonte e data-base."""
+    meta = f"Dados até {ate or D.ult}"
     verif = ultima_verificacao()
     if fonte:
         meta += f"; fonte: {fonte}"
@@ -239,7 +241,7 @@ def cabecalho(D: V.Dados, v: V.Vista, exportar_ok: bool = True, excel=None, pptx
                     unsafe_allow_html=True, width="stretch")
         if exportar_ok:
             with st.container(horizontal=True, horizontal_alignment="right", width="content", gap="small", key="gb_exportar"):
-                nome = f"{v.chave}-{D.ult}"
+                nome = f"{v.chave}-{(ate or D.ult).replace('/', '-')}"
                 st.download_button("Excel", excel or (lambda: exportar.para_excel(v, "linha")), f"{nome}.xlsx", type="tertiary",
                                    on_click="ignore", icon=":material/download:", width="content",
                                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -445,58 +447,6 @@ def carteira_banco(D: V.Dados, mtime: float) -> None:
     st.write("")
     tabela(v)
     nota(mtime, v, [b])
-
-
-@st.cache_resource(show_spinner=False, max_entries=1)
-def _setor(mtime: float) -> setorial.Setor:
-    return setorial.Setor(setorial.ler())
-
-
-def setor() -> setorial.Setor | None:
-    if not setorial.arquivo().exists():
-        st.info("A carteira por setor ainda não foi carregada.")
-        return None
-    return _setor(setorial.arquivo().stat().st_mtime)
-
-
-def _cabecalho_setor(D: V.Dados, v: V.Vista, tri: str) -> None:
-    """A data-base desta vista é a do IF.data, que sai depois dos resultados."""
-    d = D.com(D.bancos)
-    d.ult = tri
-    cabecalho(d, v, fonte="IF.data")
-
-
-def setor_comparativo(D: V.Dados, mtime: float) -> None:
-    if (s := setor()) is None:
-        return
-    v = V.setor_comparativo(bancos_sel(D), s)
-    _cabecalho_setor(D, v, s.trimestres(setorial.PRUDENCIAL)[-1])
-    escolher_bancos(D)
-    st.write("")
-    tabela(v, "cheia")
-    html(H.nota(v.nota))
-
-
-def setor_banco(D: V.Dados, mtime: float) -> None:
-    if (s := setor()) is None:
-        return
-    opcoes = {quadros.CURTO[b]: b for b in D.bancos}
-    _lembrar("gb_banco_setor", next(iter(opcoes)))
-    _lembrar("gb_perimetro_setor", V.PERIMETROS[setorial.PRUDENCIAL])
-    banco = opcoes.get(st.session_state.get("gb_banco_setor"), D.bancos[0])
-    per = next((k for k, r in V.PERIMETROS.items() if r == st.session_state.get("gb_perimetro_setor")), setorial.PRUDENCIAL)
-    v = V.setor_banco(D, s, banco, per)
-    _cabecalho_setor(D, v, s.trimestres(per)[-1])
-    with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
-        st.segmented_control("Banco", list(opcoes), key="gb_banco_setor", label_visibility="collapsed",
-                             on_change=_guardar, args=("gb_banco_setor",), width="content")
-        st.segmented_control("Perímetro", list(V.PERIMETROS.values()), key="gb_perimetro_setor", label_visibility="collapsed",
-                             on_change=_guardar, args=("gb_perimetro_setor",), width="content")
-        html(H.info("<b>Prudencial:</b> desde o 1T25, todos os trimestres.<br><b>Financeiro:</b> até 2024, um trimestre por ano.",
-                    "O que cada perímetro cobre"))
-    st.write("")
-    tabela(v)
-    html(H.nota(v.nota))
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -838,6 +788,12 @@ def painel_credito(D: V.Dados, mtime: float) -> None:
     nota(mtime, v, DS.bancos)
 
 
+def _setores(nome: str, D: V.Dados) -> None:
+    """A seção Setores (tabela CRB do Pilar 3) mora em arquivo próprio e só carrega quando aberta."""
+    from tabs import grandes_bancos_setores
+    grandes_bancos_setores.VISTAS[nome](D)
+
+
 VISTAS = {
     "Visão geral": visao_geral,
     "Máscara de resultado": resultado,
@@ -862,8 +818,7 @@ VISTAS = {
         "e é anualizado na razão sobre a carteira (trimestre × 4)."),
     "Comparativo entre bancos": carteira_comparativo,
     "Por banco": carteira_banco,
-    "Setor econômico": setor_comparativo,
-    "Setor por banco": setor_banco,
+    **{nome: (lambda D, m, nome=nome: _setores(nome, D)) for nome in SECOES["Setores"]},
     "Números revisados": revisoes,
     "Evolução": lambda D, m: pagina_indicadores(
         D, m, "carteira-evolucao", "Carteira de crédito (R$ bi)", V.CARTEIRA, ["cm_total", "cm_pf"], V.NOTA_CARTEIRA),

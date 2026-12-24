@@ -29,6 +29,12 @@ def caixas(n: int, x0: float, y0: float, w: float, h: float, vao: float = 0.4) -
     return [(x0 + (ww + vao) * (i % 2), y0 + (hh + vao) * (i // 2), ww, hh) for i in range(min(n, 4))]
 
 
+def tom_hex(tom: float) -> str:
+    """O mesmo laranja da página, misturado ao branco: 0 = quase branco, 1 = mais forte."""
+    a = 0.06 + 0.64 * tom
+    return "".join(f"{round(255 + (c - 255) * a):02X}" for c in (0xEC, 0x70, 0x00))
+
+
 def _recorte(g: Graf, tipo: str, n_graficos: int) -> Graf:
     """Barras mostram só os últimos trimestres, para caber um rótulo em cada barra."""
     if tipo != "barras":
@@ -56,7 +62,8 @@ def _ultimo(vals: list) -> int:
 
 
 # ================================================================ Excel
-def para_excel(v: Vista, tipo: str = "linha") -> bytes:
+def para_excel(v: Vista, tipo: str = "linha", extra=None) -> bytes:
+    """`extra(wb)`: acrescenta abas próprias da vista antes de gravar."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -107,6 +114,8 @@ def para_excel(v: Vista, tipo: str = "linha") -> bytes:
                 x = ws.cell(lin, 2 + j, None if cel.v == "" else cel.v)
                 x.number_format, x.font = FMT_XL[cel.f], fonte
                 x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=cel.f == "txt")
+                if cel.tom is not None:
+                    x.fill = PatternFill("solid", fgColor=tom_hex(cel.tom))
                 if cel.f == "txt" and cel.v:
                     largura_txt = max(largura_txt, len(str(cel.v)))
             lin += 1
@@ -125,6 +134,8 @@ def para_excel(v: Vista, tipo: str = "linha") -> bytes:
         ws.print_options.horizontalCentered = True
     if v.graficos:
         _graficos_excel(wb, v, tipo)
+    if extra:
+        extra(wb)
     saida = io.BytesIO()
     wb.save(saida)
     return saida.getvalue()
