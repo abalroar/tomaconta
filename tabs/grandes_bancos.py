@@ -38,12 +38,13 @@ WORKFLOW = "grandes_bancos.yml"
 TOKENS = ("GDES_ACTIONS_TOKEN", "GITHUB_PAT", "GH_TOKEN", "GITHUB_TOKEN")
 INTERVALO_DISPARO = 6 * 3600          # o mesmo trimestre novo não dispara o robô mais de uma vez a cada 6 horas
 
+SETOR = "Carteira por setor (empresas)"
 SECOES = {
     "Visão geral": (),
     "Resultado": ("Máscara de resultado", "Rentabilidade e eficiência", "Capital e alavancagem", "Números revisados"),
-    "Crédito": ("Inadimplência", "Cobertura e estágio 3", "Custo de crédito", "Painel de crédito"),
-    "Carteira": ("Comparativo entre bancos", "Por banco", "Evolução"),
-    "Setores": ("Panorama dos setores", "Setor a setor", "Um setor", "Entre bancos", "Um banco", "O que entra na CRB"),
+    "Inadimplência": ("NPL acima de 90 dias", "Cobertura e estágio 3", "Custo de crédito", "Painel de crédito"),
+    "Carteira por produto": ("Comparativo entre bancos", "Por banco", "Evolução"),
+    SETOR: ("Comparativo entre bancos", "Panorama dos setores", "Por banco", "Por setor", "Evolução por setor", "Mapa de calor", "O que entra na CRB"),
     "Guidance": (),
     "Fontes e atualização": (),
 }
@@ -789,7 +790,7 @@ def painel_credito(D: V.Dados, mtime: float) -> None:
 
 
 def _setores(nome: str, D: V.Dados) -> None:
-    """A seção Setores (tabela CRB do Pilar 3) mora em arquivo próprio e só carrega quando aberta."""
+    """A carteira por setor (tabela CRB do Pilar 3) mora em arquivo próprio e só carrega quando aberta."""
     from tabs import grandes_bancos_setores
     grandes_bancos_setores.VISTAS[nome](D)
 
@@ -805,7 +806,7 @@ VISTAS = {
         D, m, "capital", "Capital e alavancagem", V.CAPITAL, ["cet1", "basileia"],
         "As fontes são as séries históricas e os relatórios de resultado. O CET1 vem dos relatórios de análise do Bradesco "
         "e do Itaú e da tabela de principais números da Caixa."),
-    "Inadimplência": lambda D, m: pagina_indicadores(
+    "NPL acima de 90 dias": lambda D, m: pagina_indicadores(
         D, m, "inadimplencia", "Inadimplência acima de 90 dias (% da carteira)", V.INADIMPLENCIA,
         ["npl90_total", "npl90_pf"], V.NOTA_CREDITO),
     "Cobertura e estágio 3": lambda D, m: pagina_indicadores(
@@ -818,7 +819,6 @@ VISTAS = {
         "e é anualizado na razão sobre a carteira (trimestre × 4)."),
     "Comparativo entre bancos": carteira_comparativo,
     "Por banco": carteira_banco,
-    **{nome: (lambda D, m, nome=nome: _setores(nome, D)) for nome in SECOES["Setores"]},
     "Números revisados": revisoes,
     "Evolução": lambda D, m: pagina_indicadores(
         D, m, "carteira-evolucao", "Carteira de crédito (R$ bi)", V.CARTEIRA, ["cm_total", "cm_pf"], V.NOTA_CARTEIRA),
@@ -827,19 +827,19 @@ VISTAS = {
 }
 
 
-def _navegar() -> str:
-    """Seção e, quando houver, a vista dentro dela; as escolhas voltam com o usuário à tela."""
+def _navegar() -> tuple[str, str]:
+    """(seção, vista); seção sem vistas repete o próprio nome. As escolhas voltam com o usuário à tela."""
     _lembrar("gb_secao", "Visão geral")
     with st.container(horizontal=True, vertical_alignment="center", gap="medium", key="gb_nav"):
         secao = st.segmented_control("Seção", list(SECOES), key="gb_secao", label_visibility="collapsed",
                                      on_change=_guardar, args=("gb_secao",)) or "Visão geral"
         vistas = SECOES[secao]
         if not vistas:
-            return secao
+            return secao, secao
         k = f"gb_vista_{secao}"
         _lembrar(k, vistas[0])
-        return st.selectbox("Vista", vistas, key=k, label_visibility="collapsed", on_change=_guardar, args=(k,),
-                            width=240) or vistas[0]
+        return secao, st.selectbox("Vista", vistas, key=k, label_visibility="collapsed", on_change=_guardar, args=(k,),
+                                   width=280) or vistas[0]
 
 
 def _ajuda() -> None:
@@ -861,6 +861,6 @@ def render() -> None:
     tema = "escuro" if tinta is H.TINTA["escuro"] else "claro"
     st.markdown(f"<style>.gdes{{{H.variaveis(tema)}}}\n{H.TABELAS}\n{CSS}</style>", unsafe_allow_html=True)
     D = dados(mtime)
-    vista = _navegar()
+    secao, vista = _navegar()
     st.write("")
-    VISTAS[vista](D, mtime)
+    _setores(vista, D) if secao == SETOR else VISTAS[vista](D, mtime)

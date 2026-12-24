@@ -15,7 +15,8 @@ LINHA = {b: quadros.cor(b, "claro") for b in quadros.CORES}     # cor de cada ba
 FUNDO = {b: quadros.cor(b, "fundo").lstrip("#") for b in quadros.CORES}   # cabeçalho com o nome do banco
 CM = 360000                                 # EMU por centímetro
 SLIDE_W, SLIDE_H = 33.867, 19.05            # 16:9 em cm
-FMT_XL = {"bi0": "#,##0", "bi1": "#,##0.0", "pct1": "0.0%", "pct0": "0%", "x1": "0.0", "int": "#,##0", "var": "+0.0%;-0.0%", "txt": "@"}
+FMT_XL = {"bi0": "#,##0", "bi1": "#,##0.0", "pct1": "0.0%", "pct0": "0%", "x1": "0.0", "int": "#,##0", "var": "+0.0%;-0.0%", "txt": "@",
+          "pp": "[>=0.05]+0.0;[<=-0.05]-0.0;0.0"}
 
 
 def caixas(n: int, x0: float, y0: float, w: float, h: float, vao: float = 0.4) -> list[tuple]:

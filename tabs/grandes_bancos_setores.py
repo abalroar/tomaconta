@@ -1,4 +1,4 @@
-"""Grandes Bancos, seção Setores: exposição e ativos problemáticos por setor econômico (tabela CRB do Pilar 3).
+"""Grandes Bancos, seção Carteira por setor: exposição e ativos problemáticos por setor econômico (tabela CRB do Pilar 3).
 
 O conteúdo vem de ``grandes_bancos/gdes/vistas_setor.py``; aqui ficam os controles e o desenho dos gráficos.
 Cores IBBA: laranja, preto e tons de cinza, com passos próprios no tema escuro.
@@ -253,6 +253,16 @@ def _kpis(p: W.Pagina) -> None:
 
 
 # ---------------------------------------------------------------- vistas
+def comparativo(D: V.Dados, S: crb.Setores) -> None:
+    bs, freq = _escolhas(S)
+    p = W.comparativo(S, bs, freq)
+    _abrir(D, p, V.data_base(S.comuns(bs, freq)[-1]))
+    _controles(freq)
+    st.write("")
+    T.html(H.tabela_html(p.tabela, p.titulo, "cheia" if len(bs) > 1 else "centro"))
+    _nota(p)
+
+
 def panorama(D: V.Dados, S: crb.Setores) -> None:
     bs, freq = _escolhas(S)
     T._lembrar("gb_crb_medida", "R$ bi")
@@ -302,10 +312,10 @@ def um_setor(D: V.Dados, S: crb.Setores) -> None:
     _nota(p)
 
 
-def entre_bancos(D: V.Dados, S: crb.Setores) -> None:
+def mapa(D: V.Dados, S: crb.Setores) -> None:
     bs, freq = _escolhas(S)
     T._lembrar("gb_crb_metrica", "exposicao")
-    p = W.entre_bancos(S, bs, freq, st.session_state["gb_crb_metrica"] or "exposicao")
+    p = W.mapa(S, bs, freq, st.session_state["gb_crb_metrica"] or "exposicao")
     _abrir(D, p, V.data_base(S.comuns(bs, freq)[-1]))
     _controles(freq, lambda: st.segmented_control("Medida", list(W.METRICAS), format_func=W.METRICAS.get, key="gb_crb_metrica", label_visibility="collapsed",
                                                   on_change=T._guardar, args=("gb_crb_metrica",), width="content"))
@@ -350,7 +360,7 @@ def o_que_entra(D: V.Dados, S: crb.Setores) -> None:
         f'<li>{H.e(b)}, {H.e(t)}: <a href="{H.e(u)}" target="_blank">{H.e(a)}</a></li>' for b, t, a, u in W.arquivos(S)) + "</ul>")
 
 
-_TELAS = dict(zip(T.SECOES["Setores"], (panorama, setor_a_setor, um_setor, entre_bancos, um_banco, o_que_entra)))
+_TELAS = dict(zip(T.SECOES[T.SETOR], (comparativo, panorama, um_banco, um_setor, setor_a_setor, mapa, o_que_entra)))
 
 
 def _abrir_tela(tela):
