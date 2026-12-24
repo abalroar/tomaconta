@@ -136,18 +136,36 @@ relatório no BB) e a frase de MPME do BB. O acervo vem da base publicada. O PR 
 o painel passa a terminar no 4T26, com a janela de 12 trimestres andando um trimestre. Nada é manual,
 a menos que um banco mude o leiaute: aí a âncora tenta achar o número e o aviso chega como issue.
 
-## Carteira por setor econômico
+## Setores: exposição e ativos problemáticos
 
-As vistas Setor econômico e Setor por banco usam o Relatório 12 do IF.data (crédito a pessoas jurídicas por atividade econômica).
-Os setores são os mesmos para todos os bancos. A base é `data/bundled/grandes_bancos/setor_pj.csv`, em R$ milhões, desde o 4T14.
+A seção **Setores** lê a tabela CRB do Relatório de Pilar 3 de cinco bancos: Itaú, Bradesco, BB, Santander e BTG. Seis vistas: panorama,
+um quadro por setor, um setor banco a banco, matriz entre bancos, um banco com os nomes que ele publica, e o que entra na CRB.
 
-- `python -m grandes_bancos.gdes.setorial` busca o que falta e relê os quatro últimos trimestres; `--todos` refaz a série (cerca de
-  20 segundos). O robô roda esse passo em toda execução agendada, porque o IF.data sai depois dos resultados.
-- Nada é gravado se a soma dos setores não fechar com o total publicado (tolerância de 0,5%).
-- Até o 4T24 o relatório é por conglomerado financeiro; desde o 1T25, por conglomerado prudencial. A tela mostra um perímetro por vez.
-- O 4T24 traz saldo alto sem setor em vários bancos (R$ 272 bi no Itaú). Não use esse trimestre como base de comparação.
-- O relatório não separa saúde, telecomunicações nem instituições financeiras: ficam em Outros setores. Para esses, a fonte é a tabela
-  CRB do Pilar 3, anual e com setores próprios de cada banco.
+- **O que o número mede.** Saldo líquido de provisões de empréstimos, títulos de dívida na carteira bancária, garantias prestadas e limites
+  que o banco não pode cancelar (Res. BCB 54, art. 11, § 2º). FIDC, CRI, CRA, cotas de fundos, ações e derivativos ficam fora. A tabela
+  completa, com o artigo de cada regra, está no bloco `escopo` de `config/crb.yaml` e aparece na vista *O que entra na CRB*.
+- **Setores comuns.** Cada banco usa a própria lista. O bloco `setores` do mesmo arquivo diz quais linhas formam cada um dos 14 setores
+  corporativos; `outros` traz financeiro, setor público, pessoa física e o que o banco não abre. As seis famílias só agrupam o gráfico.
+- **Base.** Em `data/bundled/grandes_bancos`: `crb_setor.csv` (nome original, R$ milhões), `crb_perimetro.csv` (CR1, CR4, SEC1 e OV1 do
+  mesmo relatório) e `crb_arquivos.csv` (de onde saiu cada trimestre).
+- **Frequência.** Itaú e Bradesco publicam todo trimestre. BB, Santander e BTG publicam uma vez por ano, com data-base de dezembro, em até
+  90 dias. O BTG abre por setor desde dez/24. O gráfico de evolução deixa de fora o banco com série mais curta e diz isso no título
+  (*ex-BTG*).
+- **Robô.** `python -m grandes_bancos.gdes.crb` busca os trimestres que faltam e roda junto com o robô dos resultados. Só entra trimestre em
+  que os setores somam o total (tolerância de 0,5%) e em que todo nome está no de-para; nome novo barra o arquivo e vira aviso no log.
+  `--todos` relê a série.
+- **Itaú.** O robô lê o relatório em PDF. A planilha de anexos, que traz a série desde 2020 já revisada, só sai pela página do site; para
+  usá-la: `python -m grandes_bancos.gdes.crb --itau-planilha arquivo.xlsx`. Comparados linha a linha, PDF e planilha são iguais desde
+  1T24, com uma exceção: em 2T25 a planilha não fecha com a CR1 dela mesma, e esse trimestre fica com o PDF (regra automática). Em 4T23 a
+  planilha traz saldos revistos pelo banco. Antes de 4T23 o texto do PDF não é legível por máquina e a planilha é a única leitura.
+- **Quebras.** `problematicos_desde` (até 4T21 era atraso acima de 90 dias), `corte_4966` e `quebras` (nova lista do Bradesco em set/25).
+  Variação que atravessa a troca de lista de um banco não inclui esse banco. `alertas` guarda movimentos que parecem reclassificação:
+  a variação aparece, com a ressalva embaixo. Os textos seguem o formato "Termo: explicação", com o termo no campo `chave`.
+- **PowerPoint.** `slides_setor.py` segue o padrão de comitê do Itaú BBA (título com a conclusão, quadros arredondados, tabela com cabeçalho
+  #000512, nada abaixo de 9 pt). O template do banco não fica neste repositório: o espaço do logo e do rodapé sai livre, e a fonte Itau
+  Display Pro precisa estar instalada em quem abre o arquivo. As outras seções continuam com o modelo de `exportar.py`.
+
+O IF.data (Relatório 12) deixou de ser usado: cobre só empréstimos, com setores amplos demais e trimestres com saldo sem classificação.
 
 ## Números revisados
 

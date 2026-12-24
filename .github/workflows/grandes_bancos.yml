@@ -47,12 +47,6 @@ jobs:
           fi
           python3 -m grandes_bancos.gdes.agenda
           python3 -m grandes_bancos.gdes.agenda --saida >> "$GITHUB_OUTPUT"
-      - id: setor
-        name: Carteira por setor do IF.data (sem dependências)
-        # O IF.data sai depois dos resultados, fora da agenda dos bancos. Falha aqui não segura o resto da rodada.
-        run: |
-          python3 -m grandes_bancos.gdes.setorial || echo "::warning::A carteira por setor não foi atualizada; a base anterior continua."
-          if [ -n "$(git status --porcelain data/bundled/grandes_bancos/setor_pj.csv)" ]; then echo "novo=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.agenda.outputs.rodar == 'true'
         uses: actions/setup-python@v7
         with:
@@ -70,6 +64,10 @@ jobs:
       - if: steps.agenda.outputs.rodar == 'true'
         run: python -m grandes_bancos.gdes atualizar ${{ github.event_name == 'workflow_dispatch' && '--todos' || '' }} ${{ github.event.inputs.acervo == 'true' && '--acervo' || '' }}
       - if: steps.agenda.outputs.rodar == 'true'
+        name: Setores (tabela CRB do Pilar 3)
+        # O Pilar 3 sai semanas depois do resultado. Falha aqui não segura o resto da rodada: a base anterior continua.
+        run: python -m grandes_bancos.gdes.crb || echo "::warning::A base por setor não foi atualizada; a anterior continua."
+      - if: steps.agenda.outputs.rodar == 'true'
         name: Painel estático (artefato da rodada, fora do git)
         uses: actions/upload-artifact@v7
         with:
@@ -79,7 +77,7 @@ jobs:
             data/bundled/grandes_bancos/mascara.xlsx
           if-no-files-found: ignore
           retention-days: 30
-      - if: steps.agenda.outputs.rodar == 'true' || steps.setor.outputs.novo == 'true'
+      - if: steps.agenda.outputs.rodar == 'true'
         name: Publicar a base (pull request)
         env:
           GH_TOKEN: ${{ secrets.GDES_ACTIONS_TOKEN || github.token }}

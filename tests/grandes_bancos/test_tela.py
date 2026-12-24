@@ -19,7 +19,8 @@ VISTAS = [("Visão geral", None), ("Resultado", "Máscara de resultado"), ("Resu
           ("Resultado", "Capital e alavancagem"), ("Crédito", "Inadimplência"), ("Crédito", "Cobertura e estágio 3"),
           ("Crédito", "Custo de crédito"), ("Crédito", "Painel de crédito"), ("Carteira", "Comparativo entre bancos"),
           ("Carteira", "Por banco"),
-          ("Carteira", "Evolução"), ("Carteira", "Setor econômico"), ("Carteira", "Setor por banco"),
+          ("Carteira", "Evolução"), ("Setores", "Panorama dos setores"), ("Setores", "Setor a setor"), ("Setores", "Um setor"),
+          ("Setores", "Entre bancos"), ("Setores", "Um banco"), ("Setores", "O que entra na CRB"),
           ("Resultado", "Números revisados"), ("Guidance", None), ("Fontes e atualização", None)]
 
 

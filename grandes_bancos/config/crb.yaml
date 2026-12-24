@@ -1,0 +1,303 @@
+# Exposição e ativos problemáticos por setor: tabela CRB do Relatório de Pilar 3 de cada banco.
+# A norma (Res. BCB 54, art. 11 e leiaute da CRB) manda abrir por setor uma vez por ano, em 31/dez, com a lista de setores
+# que o próprio banco usa para controlar concentração. Itaú e Bradesco publicam todo trimestre.
+
+inicio: 4T20                   # primeira CRB publicada com setor
+problematicos_desde: 1T22      # até 4T21 a tabela trazia atraso acima de 90 dias, outro conceito (Res. BCB 54, art. 11, § 3º)
+corte_4966: 1T25               # ativos problemáticos passam a seguir a Res. CMN 4.966 (leiaute da CR1)
+
+# Onde o robô busca. Mesmas plataformas de fontes.yaml; `titulo` filtra o arquivo quando a categoria tem mais de um.
+bancos:
+  itau:
+    frequencia: trimestre
+    mz_id: 42787847-4cf6-4461-94a5-40ed237dca33
+    categoria: central_gerenciamento_de_riscos_e_capital_pilar_3
+    arquivo: relatório em PDF   # a planilha do Itaú só sai pela página do site, que recusa acesso automático
+  bradesco:
+    frequencia: trimestre
+    mz_id: 80f2e993-0a30-421a-9470-a4d5c8ad5e9f
+    categoria: gerenciamento_de_riscos_anexos_pilar
+    arquivo: planilha de anexos
+  bb:
+    frequencia: dezembro
+    mz_id: 5760dff3-15e1-4962-9e81-322a0b3d0bbd
+    categoria: downloads-relatorio-de-gerenciamento-de-riscos
+    arquivo: planilha de anexos
+  santander:
+    frequencia: dezembro
+    mz_id: a2595886-9fbb-4339-8a38-71d6ce7c7d36
+    categoria: divulgacao_de_resultados_tabelas_gerenciamento_de_riscos_pilar_iii
+    arquivo: planilha de tabelas
+  btg:
+    frequencia: dezembro
+    desde: 4T24                  # antes disso o BTG não abria a CRB por setor
+    plataforma: solutions_ir
+    empresa_id: 78a5a309-f13a-41ed-a7d1-814e37b63259
+    categoria: gerenciamento_de_risco
+    titulo: Planilha Auxiliar
+    arquivo: planilha auxiliar
+
+# Trimestre em que o banco trocou a lista de setores: variação que atravessa essa data não é calculada para ele.
+quebras:
+  - banco: bradesco
+    tri: 3T25
+    chave: Bradesco, nova lista de setores
+    motivo: >-
+      em set/25, o banco deixou de abrir Serviços Diversos, Holding, Atacado, Cooperativa e Açúcar e Álcool, o que levou Demais Setores
+      a R$ 189 bi (R$ 91 bi em jun/25)
+
+# Movimentos que parecem classificação e não crédito. O número aparece como o banco publicou, com a ressalva embaixo.
+# `medida`: exposicao (padrão) ou problematicos. `tri`: quando começa. `ate`: última data em que uma comparação ainda é afetada
+# (sem ele, só o degrau em `tri`). `chave` abre o texto, em negrito nos slides.
+alertas:
+  - banco: itau
+    tri: 2T25
+    setores: [servicos, demais]
+    chave: Itaú, Serviços Diversos
+    texto: >-
+      a exposição subiu para R$ 134 bi em jun/25 (R$ 84 bi em mar/25), no mesmo trimestre em que a linha Diversos, fora dos 14 setores,
+      caiu R$ 37 bi. O movimento sugere troca de classificação e infla o crescimento de Serviços e da carteira corporativa
+  - banco: itau
+    medida: problematicos
+    tri: 2T25
+    ate: 4T25
+    setores: [servicos, demais]
+    chave: Itaú, problemáticos de Serviços Diversos
+    texto: >-
+      o saldo subiu para R$ 8,9 bi em jun/25 (R$ 1,2 bi em mar/25), enquanto o da linha Diversos caiu R$ 6 bi. Em dez/25, o saldo de
+      Serviços Diversos recuou para R$ 3,4 bi
+  - banco: bradesco
+    medida: problematicos
+    tri: 2T24
+    setores: [varejo, imobiliario]
+    chave: Bradesco, problemáticos de Varejo e Imobiliário
+    texto: >-
+      em jun/24, o saldo de Varejo subiu para R$ 11,4 bi (R$ 5,6 bi em mar/24) e o de Imobiliário caiu para R$ 3,3 bi (R$ 7,2 bi em
+      mar/24), com a exposição dos dois setores quase estável
+  - banco: bb
+    tri: 4T25
+    setores: [energia, telecom]
+    chave: BB, energia
+    texto: >-
+      a exposição caiu 24% nesta tabela em 2025, mas ficou estável na carteira que o banco divulga nos resultados. Como quase todos os
+      setores caíram, pode ter havido mudança de classificação
+  - banco: itau
+    tri: 1T25
+    ate: 2T25
+    setores: [financeiro, governo]
+    chave: Itaú, bancos e setor público
+    texto: >-
+      em mar/25, a linha de bancos subiu R$ 359 bi e a do setor público caiu R$ 356 bi. As duas voltaram para perto do nível anterior em
+      jun/25
+  - banco: bb
+    tri: 4T23
+    ate: 4T25
+    setores: [governo]
+    chave: BB, setor público
+    texto: >-
+      a linha somava R$ 393 bi em dez/23, R$ 179 bi em dez/24 e R$ 576 bi em dez/25, oscilação que afeta a variação de 12 meses do setor
+      público
+  - banco: santander
+    tri: 4T24
+    ate: 1T25
+    setores: [governo]
+    chave: Santander, dez/24
+    texto: a soma dos setores supera em R$ 71 bi o total da tabela CR1 do mesmo relatório
+  - banco: bradesco
+    medida: problematicos
+    tri: 1T22
+    ate: 2T23
+    setores: [pf, demais]
+    chave: Bradesco, pessoa física e Demais Setores
+    texto: >-
+      entre mar/22 e mar/23, os problemáticos das duas linhas parecem trocados entre si no arquivo do banco. Em mar/23, constam
+      R$ 0,1 bi em pessoa física e R$ 43,3 bi em Demais Setores
+
+# De-para: nome publicado por cada banco -> setor comum. Nome que não estiver aqui barra a entrada do arquivo na base.
+# A família só agrupa setores para o gráfico empilhado; os números são sempre a soma dos setores.
+familias: [Infraestrutura, Consumo, Indústria e serviços, Indústria de base, Agro e alimentos, Imobiliário e construção]
+setores:
+  energia:
+    nome: Energia e saneamento
+    familia: Infraestrutura
+    itau: ["ENERGIA & SANEAMENTO", "publico/ENERGIA"]
+    bradesco: [Energia Elétrica]
+    bb: [ENERGIA ELETRICA]
+    santander: [Energia, Saneamento]
+    btg: [Utilities, Water & Sewage]
+  transporte:
+    nome: Transporte e infraestrutura
+    familia: Infraestrutura
+    itau: [TRANSPORTES, OBRAS DE INFRA-ESTRUTURA]
+    bradesco: [Transportes e Concessão]
+    bb: [TRANSPORTES, CONSTRUCAO PESADA]
+    santander: [Transporte e Logística]
+    btg: [Infrastructure]
+  telecom:
+    nome: Telecom
+    familia: Infraestrutura
+    itau: [TELECOMUNICAÇÕES]
+    bradesco: [Telecomunicações]
+    bb: [TELECOMUNICACOES]
+    santander: [Telecomunicações]
+    btg: [Telecom]
+  petroleo:
+    nome: Petróleo, gás e química
+    familia: Indústria de base
+    itau: ["PETRÓLEO & GÁS", "PETROQUÍMICA & QUÍMICA", "publico/PETROQUÍMICA & QUÍMICA"]
+    bradesco: [Petróleo e Petroquímico, Química]
+    bb: [PETROLEIRO, QUIMICO]
+    santander: [Petróleo e Gás, Química e Petroquímica]
+    btg: [Oil & Gas, Petrochemicals]
+  mineracao:
+    nome: Mineração e metalurgia
+    familia: Indústria de base
+    itau: [MINERAÇÃO, METALURGIA/SIDERURGIA]
+    bradesco: [Extração, Siderurgia e Metalurgia]
+    bb: [MINERACAO E METALURGIA]
+    santander: [Mineração, Metalurgia e Siderurgia]
+    btg: [Metals & Mining]
+  papel:
+    nome: Papel, celulose e madeira
+    familia: Indústria de base
+    itau: [CELULOSE E PAPEL, MADEIRA & MÓVEIS, EMBALAGENS]
+    bradesco: [Papel e Celulose, Móveis e madeira, Embalagens]
+    bb: [PAPEL E CELULOSE, MADEIREIRO E MOVELEIRO]
+    santander: [Papel e Celulose, Madeira]
+    btg: [Forest Products & Paper]
+  agro:
+    nome: Agro, alimentos e bebidas
+    familia: Agro e alimentos
+    itau: [AGRO E FERTILIZANTES, ALIMENTOS E BEBIDAS, AÇÚCAR E ALCOOL]
+    bradesco: [Agricultura, Alimentícia, Açúcar e Álcool, Cooperativa, Fumo e bebidas]
+    bb: [AGRONEGOCIO DE ORIGEM ANIMAL, AGRONEGOCIO DE ORIGEM VEGETAL, BEBIDAS, INSUMOS AGRICOLAS]
+    santander: [Agropecuária, Alimentícios, Usinas]
+    btg: [Agribusiness, Food & Beverage]
+  imobiliario:
+    nome: Imobiliário e construção
+    familia: Imobiliário e construção
+    itau: [IMOBILIÁRIO, MAT CONSTRUÇÃO]
+    bradesco: [Atividades Imobiliárias e Construção, Material de Construção]
+    bb: [ATIVIDADES ESPECIFICAS DA CONSTRUCAO, IMOBILIARIO]
+    santander: [Construção, Incorporadora e Atividades Imobiliárias]
+    btg: [Real Estate]
+  varejo:
+    nome: Varejo, comércio e consumo
+    familia: Consumo
+    itau: [COMÉRCIO - DIVERSOS, VESTUÁRIO & CALÇADOS, UTILIDADES DOMÉSTICAS, TRADINGS]
+    bradesco: [Varejo, Atacado, Têxtil, Produtos de Higiene e Limpeza, Trading]
+    bb: [COMERCIO VAREJISTA, COMERCIO ATACADISTA E IND DIVERSAS, TEXTIL E CONFECCOES, COURO E CALCADOS]
+    santander: [Comércio, Têxtil e Vestuário]
+    btg: [Retail]
+  automotivo:
+    nome: Automotivo
+    familia: Consumo
+    itau: [VEÍCULOS/AUTO-PEÇAS]
+    bradesco: [Automobilística]
+    bb: [AUTOMOTIVO]
+    santander: [Automotivo, Locadoras de Automóveis]
+    btg: [Auto-Parts]
+  saude:
+    nome: Saúde e farma
+    familia: Consumo
+    itau: [SAÚDE, "FARMACÊUTICOS & COSMÉTICOS"]
+    bradesco: [Saúde]
+    santander: [Saúde, Farmacêutico, Cosméticos]
+    btg: [Healthcare]
+  tecnologia:
+    nome: Tecnologia, eletro e mídia
+    familia: Indústria e serviços
+    itau: ["ELETROELETRÔNICOS & TI", MÍDIA, EDITORIAL E GRÁFICO]
+    bradesco: [Tecnologia da Informação, Eletrodomésticos e eletroeletrônicos]
+    bb: [ELETROELETRONICO]
+    santander: [Eletroeletrônicos, Tecnologia da Informação, Comunicação]
+  industria:
+    nome: Indústria e bens de capital
+    familia: Indústria e serviços
+    itau: [BENS DE CAPITAL, INDÚSTRIA - DIVERSOS]
+    bradesco: [Bens de Capital, Indústria Geral]
+    santander: [Máquinas e Equipamentos, Indústria]
+    btg: [Industries]
+  servicos:
+    nome: Serviços, educação e lazer
+    familia: Indústria e serviços
+    itau: [SERVIÇOS - DIVERSOS, ENSINO, LAZER & TURISMO, TERCEIRO SETOR]
+    bradesco: [Serviços Diversos, Educação, Lazer e turismo]
+    bb: [SERVICOS]
+    santander: [Serviços, Educação, Hotéis, Lazer e Alimentação, Aluguéis não imobiliários e gestão de ativos intangíveis não-financeiros]
+
+# Fora da carteira corporativa: aparecem abaixo dos 14 setores, para a soma fechar com o total publicado.
+outros:
+  financeiro:
+    nome: Financeiro e holdings
+    itau: [BANCOS E OUTRAS INST. FINANC., SEGUROS & RESSEGUROS & PREVIDÊNCIA]
+    bradesco: [Financeiro, Holding]
+    bb: [INSTITUICOES E SERVICOS FINANCEIROS]
+    santander: [Atividades Financeiras e Seguradoras, Holdings e Sociedades de Participação]
+    btg: [Financial]
+  governo:
+    nome: Setor público
+    itau: ["publico/DIVERSOS"]
+    bb: [ADM PUBLICA]
+    santander: [Setor Público, "Administração pública, defesa e seguridade social"]
+    btg: [Government]
+  pf:
+    nome: Pessoa física
+    itau: [Pessoa Física]
+    bradesco: [Pessoa Física]
+    santander: [Pessoas Físicas, Pessoa Física]
+    btg: ["WM, Payroll and Consumer", Consumer Finance & Banking, Varejo]
+  demais:
+    nome: Demais, sem abertura
+    itau: [DIVERSOS]
+    bradesco: [Demais Setores]
+    bb: [DEMAIS ATIVIDADES, NAO SE APLICA]
+    santander: [Outros]
+    btg: [Others]
+
+# O que entra e o que fica fora do número, com a base na norma. entra: sim | parte | nao
+escopo:
+  - item: Empréstimos, financiamentos e arrendamento
+    entra: sim
+    regra: Entram pelo saldo líquido de provisões
+    base: Res. BCB 54, art. 11, § 2º, I
+  - item: Debêntures, bonds e notas comerciais
+    entra: sim
+    regra: Entram quando estão na carteira bancária, porque os títulos da carteira de negociação são tratados no risco de mercado
+    base: Res. BCB 54, art. 11, § 2º, II; Res. BCB 229, art. 3º
+  - item: Avais, fianças e outras garantias prestadas
+    entra: sim
+    regra: Entram pelo valor cheio, sem fator de conversão
+    base: Res. BCB 54, art. 11, § 2º, III; leiaute da CR1, linha 3
+  - item: Crédito contratado e ainda não liberado
+    entra: sim
+    regra: Entra o valor a liberar em até 360 dias
+    base: Res. BCB 54, art. 11, § 2º, III
+  - item: Limites de crédito não usados
+    entra: parte
+    regra: Entram, pelo valor cheio, só os limites que o banco não pode cancelar a qualquer momento
+    base: Res. BCB 54, art. 11, § 2º, III
+  - item: FIDC, CRI e CRA com mais de uma classe
+    entra: nao
+    regra: Ficam nas tabelas de securitização (SEC1 e SEC2)
+    base: Res. BCB 54, art. 11, § 2º, II, e art. 13
+  - item: FIDC, CRI e CRA de classe única
+    entra: nao
+    regra: São divulgados com as cotas de fundos
+    base: Res. BCB 54, art. 13, § 2º
+  - item: Cotas de fundos e FIPs
+    entra: nao
+    regra: Têm linha própria no relatório. Quando o fundo é consolidado no banco, os créditos dele entram como créditos do banco
+    base: Res. BCB 54, art. 2º, § 4º, IV; Res. BCB 229, art. 4º, § 2º
+  - item: Ações, ordinárias e preferenciais
+    entra: nao
+    regra: São tratadas como participação societária. A preferencial resgatável pode estar entre os títulos de dívida, mas nenhum banco a separa
+    base: Res. BCB 54, art. 11, § 2º; Res. BCB 229, art. 43, § 1º
+  - item: Derivativos, compromissadas e empréstimo de ativos
+    entra: nao
+    regra: Ficam no risco de crédito de contraparte
+    base: Res. BCB 54, art. 2º, § 4º, II, e art. 12
+  - item: Operações baixadas a prejuízo
+    entra: nao
+    regra: Já saíram do saldo e dos ativos problemáticos
+    base: Leiaute da CR1

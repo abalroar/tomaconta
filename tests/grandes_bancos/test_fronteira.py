@@ -1,7 +1,7 @@
 """O módulo de grandes bancos é separável: o tombamento pode levar só os dados públicos do BC.
 
 - o motor (grandes_bancos/) não importa nada do TomaConta (utils/, tabs/, app1);
-- do lado do TomaConta, só tabs/grandes_bancos.py importa o motor;
+- do lado do TomaConta, só as telas de Grandes Bancos (tabs/grandes_bancos*.py) importam o motor;
 - a tela pode sair do menu por variável de ambiente, sem mexer no código.
 """
 import ast
@@ -25,7 +25,7 @@ def test_motor_nao_importa_o_tomaconta():
         assert not _importados(arq) & {"utils", "tabs", "app1", "data_sources", "scripts"}, arq
 
 
-def test_so_a_tela_importa_o_motor():
+def test_so_as_telas_importam_o_motor():
     quem = []
     for pasta in ("utils", "tabs", "scripts", "data_sources"):
         for arq in (RAIZ / pasta).rglob("*.py"):
@@ -33,7 +33,7 @@ def test_so_a_tela_importa_o_motor():
                 quem.append(arq.relative_to(RAIZ).as_posix())
     if "grandes_bancos" in _importados(RAIZ / "app1.py"):
         quem.append("app1.py")
-    assert quem == ["tabs/grandes_bancos.py"]
+    assert sorted(quem) == ["tabs/grandes_bancos.py", "tabs/grandes_bancos_setores.py"]
 
 
 def test_app1_importa_a_tela_so_dentro_do_despacho():

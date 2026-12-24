@@ -69,6 +69,12 @@ TABELAS = """
 .gdes table.ap th:first-child,.gdes table.ap td:first-child{padding-left:0;padding-right:16px}
 .gdes table.ap td.gap,.gdes table.ap th.gap{padding:0;width:12px;min-width:12px}
 .gdes tr.sep td{height:14px;padding:0}
+.gdes td.bar,.gdes th.bar{text-align:left;min-width:158px;padding-left:22px}
+.gdes td.bar span{display:inline-block;width:50px;text-align:right;margin-right:7px}
+.gdes td.bar i{display:inline-block;height:11px;vertical-align:-1px;border-radius:0 2px 2px 0;background:var(--b-cinza,#757575)}
+.gdes td.bar i.laranja{background:#EC7000}
+.gdes td.bar i.preto{background:var(--fg)}
+.gdes td.tom{text-align:center}
 .gdes tr.forte td{font-weight:600}
 .gdes td.r1,.gdes table.ar td.r1{padding-left:14px}
 .gdes td.r2,.gdes table.ar td.r2{padding-left:28px}
@@ -296,9 +302,10 @@ def tabela_html(t, rotulo: str = "Tabela", largura: str = "") -> str:
             h.append('<th class="gap"></th>' + (th_banco(b, nome, k) if b else f'<th colspan="{k}">{e(nome)}</th>'))
             col += k
         h.append("</tr>")
+    com_barra = {j for l in t.linhas for j, c in enumerate(l.cels) if c is not None and c.barra}
     def th_col(j, c):
         b = t.bancos[j] if not t.grupos and j < len(t.bancos) else None
-        return th_banco(b, c) if b else f"<th>{e(c)}</th>"
+        return th_banco(b, c) if b else f'<th class="bar">{e(c)}</th>' if j in com_barra else f"<th>{e(c)}</th>"
     h.append(f"<tr><th>{e(t.canto)}</th>" + "".join(('<th class="gap"></th>' if j in inicios else "") + th_col(j, c) for j, c in enumerate(t.colunas)) + "</tr></thead><tbody>")
     total = 1 + n + len(inicios)
     for l in t.linhas:
@@ -316,7 +323,15 @@ def tabela_html(t, rotulo: str = "Tabela", largura: str = "") -> str:
                 h.append(f"{gap}<td>{c.html}</td>")
                 continue
             s = texto(c, t.vazio)
-            h.append(f'{gap}<td class="na">{e(s)}</td>' if c is None or c.v is None else f"{gap}<td>{e(s)}</td>")
+            if c is None or c.v is None:
+                h.append(f'{gap}<td class="na">{e(s)}</td>')
+            elif j in com_barra:
+                barra = f'<i class="{c.barra[1]}" style="width:{max(1, round(c.barra[0] * 84))}px"></i>' if c.barra else ""
+                h.append(f'{gap}<td class="bar"><span>{e(s)}</span>{barra}</td>')
+            elif c.tom is not None:
+                h.append(f'{gap}<td class="tom" style="background:rgba(236,112,0,{0.06 + 0.64 * c.tom:.2f})">{e(s)}</td>')
+            else:
+                h.append(f"{gap}<td>{e(s)}</td>")
         h.append("</tr>")
     h.append("</tbody></table>")
     return _rol("".join(h), rotulo, largura)
