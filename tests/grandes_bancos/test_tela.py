@@ -2,6 +2,8 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import tabs.grandes_bancos as T
+
 SCRIPT = '''
 import streamlit as st
 from grandes_bancos.gdes import fetch
@@ -15,13 +17,7 @@ for k, v in st.session_state.get("_preparo", {}).items():
 T.render()
 '''
 
-VISTAS = [("Visão geral", None), ("Resultado", "Máscara de resultado"), ("Resultado", "Rentabilidade e eficiência"),
-          ("Resultado", "Capital e alavancagem"), ("Crédito", "Inadimplência"), ("Crédito", "Cobertura e estágio 3"),
-          ("Crédito", "Custo de crédito"), ("Crédito", "Painel de crédito"), ("Carteira", "Comparativo entre bancos"),
-          ("Carteira", "Por banco"),
-          ("Carteira", "Evolução"), ("Setores", "Panorama dos setores"), ("Setores", "Setor a setor"), ("Setores", "Um setor"),
-          ("Setores", "Entre bancos"), ("Setores", "Um banco"), ("Setores", "O que entra na CRB"),
-          ("Resultado", "Números revisados"), ("Guidance", None), ("Fontes e atualização", None)]
+VISTAS = [(secao, vista) for secao, vistas in T.SECOES.items() for vista in vistas or (None,)]
 
 
 @pytest.mark.parametrize("secao,vista", VISTAS)
@@ -33,6 +29,12 @@ def test_vista_abre_sem_erro(secao, vista):
     assert any("Grandes Bancos" in m.value for m in app.markdown)
     if secao != "Fontes e atualização":
         assert any("<table" in m.value for m in app.markdown), "sem tabela"
+
+
+def test_nomes_das_secoes_dizem_o_que_tem_dentro():
+    assert list(T.SECOES) == ["Visão geral", "Resultado", "Inadimplência", "Carteira por produto", T.SETOR, "Guidance", "Fontes e atualização"]
+    assert T.SECOES["Carteira por produto"][0] == T.SECOES[T.SETOR][0] == "Comparativo entre bancos"
+    assert not [v for secao, vistas in T.SECOES.items() for v in vistas if v in T.SECOES]      # vista com nome de seção confunde
 
 
 def test_novidade_aparece_na_tela():
@@ -54,8 +56,6 @@ T.render()
 
 
 def test_disparo_automatico_respeita_o_intervalo(monkeypatch):
-    import tabs.grandes_bancos as T
-
     T._disparos.clear()
     chamadas = []
     monkeypatch.setattr(T, "disparar", lambda motivo: (chamadas.append(motivo) or (True, "ok")))

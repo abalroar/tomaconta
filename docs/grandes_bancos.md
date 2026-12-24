@@ -99,7 +99,7 @@ O motor é determinístico: nenhum número passa por modelo de linguagem.
 
 ## Painel de crédito e o histórico antes da Res. CMN 4.966
 
-Vista **Crédito → Painel de crédito**: quatro quadros (carteira renegociada em barras empilhadas, NPL acima
+Vista **Inadimplência → Painel de crédito**: quatro quadros (carteira renegociada em barras empilhadas, NPL acima
 de 90 dias de PF e de PMEs, custo de crédito sobre o produto bancário e cobertura do NPL acima de 90 dias)
 para os bancos escolhidos, com banco em foco (padrão Bradesco), trimestre final (padrão o mais novo da base),
 janela de 8 a 20 trimestres (padrão 12) e números revisados ou como divulgados. A tabela embaixo traz os
@@ -136,11 +136,14 @@ relatório no BB) e a frase de MPME do BB. O acervo vem da base publicada. O PR 
 o painel passa a terminar no 4T26, com a janela de 12 trimestres andando um trimestre. Nada é manual,
 a menos que um banco mude o leiaute: aí a âncora tenta achar o número e o aviso chega como issue.
 
-## Setores: exposição e ativos problemáticos
+## Carteira por setor: exposição e ativos problemáticos
 
-A seção **Setores** lê a tabela CRB do Relatório de Pilar 3 de cinco bancos: Itaú, Bradesco, BB, Santander e BTG. Seis vistas: panorama,
-um quadro por setor, um setor banco a banco, matriz entre bancos, um banco com os nomes que ele publica, e o que entra na CRB.
+A seção **Carteira por setor (empresas)** lê a tabela CRB do Relatório de Pilar 3 de cinco bancos: Itaú, Bradesco, BB, Santander e BTG.
+Sete vistas: comparativo entre bancos (o mesmo desenho do comparativo da carteira por produto), panorama, por banco (com os nomes que ele
+publica), por setor, evolução por setor, mapa de calor e o que entra na CRB.
 
+- **Porte.** A tabela reúne empresas de todos os portes, porque nenhum banco cruza setor com porte. Por isso a seção não se chama "grandes
+  empresas": em set/26, os 14 setores somam R$ 942 bi no Itaú, contra R$ 479 bi na linha Grandes Empresas da carteira por produto.
 - **O que o número mede.** Saldo líquido de provisões de empréstimos, títulos de dívida na carteira bancária, garantias prestadas e limites
   que o banco não pode cancelar (Res. BCB 54, art. 11, § 2º). FIDC, CRI, CRA, cotas de fundos, ações e derivativos ficam fora. A tabela
   completa, com o artigo de cada regra, está no bloco `escopo` de `config/crb.yaml` e aparece na vista *O que entra na CRB*.

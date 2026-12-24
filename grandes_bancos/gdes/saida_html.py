@@ -76,8 +76,8 @@ TABELAS = """
 .gdes td.bar i.preto{background:var(--fg)}
 .gdes td.tom{text-align:center}
 .gdes tr.forte td{font-weight:600}
-.gdes td.r1,.gdes table.ar td.r1{padding-left:14px}
-.gdes td.r2,.gdes table.ar td.r2{padding-left:28px}
+.gdes td.r1,.gdes table.ar td.r1,.gdes table.ap td.r1{padding-left:14px}
+.gdes td.r2,.gdes table.ar td.r2,.gdes table.ap td.r2{padding-left:28px}
 .gdes tr.pc td{color:var(--fg2);font-size:12px}
 .gdes td.na,.gdes tr.pc td.na{color:var(--muted)}
 .gdes tr.grp td{font-weight:600;padding-top:16px}

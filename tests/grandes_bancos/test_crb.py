@@ -172,9 +172,66 @@ def test_corporativo_mais_o_resto_fecha_com_o_total_na_tabela(S):
 
 
 def test_setor_que_o_banco_nao_separa_e_nd_e_nao_zero(S):
-    v = W.entre_bancos(S, CINCO, "dezembro")
+    v = W.mapa(S, CINCO, "dezembro")
     saude = next(l for l in v.tabela.linhas if l.rotulo == "Saúde e farma")
     assert saude.cels[CINCO.index("bb")].v is None and any("Saúde e farma" in a for a in v.avisos)
+
+
+# ---------------------------------------------------------------- comparativo entre bancos
+@pytest.mark.parametrize("bs,freq,colunas", [(CINCO, "dezembro", 4), (DOIS, "trimestre", 5)])
+def test_comparativo_traz_o_dado_de_cada_banco_na_coluna_dele(S, bs, freq, colunas):
+    t = W.comparativo(S, bs, freq).tabela
+    tri = S.comuns(bs, freq)[-1]
+    assert t.bancos == bs and [n for _, n in t.grupos] == [colunas] * len(bs) and len(t.colunas) == colunas * len(bs)
+    por = {l.rotulo: l.cels for l in t.linhas if l.cels}
+    for k in [crb.CORP, *S.setores, crb.TOTAL]:
+        cels = por[S.nomes[k]]
+        assert len(cels) == len(t.colunas)
+        for i, b in enumerate(bs):
+            c = dict(zip(t.colunas[:colunas], (x.v for x in cels[i * colunas:(i + 1) * colunas])))
+            x, p, ant = S.exposicao(b, tri, k), S.problematicos(b, tri, k), S.exposicao(b, crb.deslocar(tri, -4), k)
+            assert c[t.colunas[0]] == x and c["Probl."] == (None if x is None or p is None else pytest.approx(p / x))
+            if c["YoY"] is not None:
+                assert c["YoY"] == pytest.approx(x / ant - 1)
+            if c.get("QoQ") is not None:
+                assert c["QoQ"] == pytest.approx(x / S.exposicao(b, crb.deslocar(tri, -1), k) - 1)
+
+
+def test_comparativo_nao_calcula_variacao_por_cima_da_troca_de_lista(S):
+    t = W.comparativo(S, CINCO, "dezembro").tabela
+    i = CINCO.index("bradesco") * 4
+    por = {l.rotulo: l.cels for l in t.linhas if l.cels}
+    assert all(por[S.nomes[k]][i + 1].v is None and por[S.nomes[k]][i + 3].v is None for k in S.setores)
+    assert por[S.nomes[crb.TOTAL]][i + 1].v is not None                     # o total não depende da lista de setores
+    assert S.variacao(["bradesco"], "3T25", "energia", 1) is None and S.variacao(["bradesco"], "4T25", "energia", 1) is not None
+
+
+def test_pesos_do_comparativo_somam_100_por_cento(S):
+    t = W.comparativo(S, CINCO, "dezembro").tabela
+    pesos = [l.cels for l in t.linhas if l.rotulo.startswith("% ")]
+    for i in range(len(CINCO)):
+        assert sum(c[i * 4].v or 0 for c in pesos) == pytest.approx(1, abs=.005)
+
+
+def test_slides_do_comparativo_levam_todos_os_numeros_da_tela(S):
+    """Com muitos bancos a tabela sai em dois temas (exposição e problemáticos): juntos, eles têm de trazer tudo."""
+    from collections import Counter
+
+    from pptx import Presentation
+    from grandes_bancos.gdes.vistas import texto
+    for bs, freq, colunas in ((CINCO, "dezembro", 10), (DOIS, "trimestre", 10), (["bb", "btg", "itau", "santander"], "dezembro", 8)):
+        p = W.comparativo(S, bs, freq)
+        tabs = [f.table for s in Presentation(io.BytesIO(slides_setor.pptx(p))).slides for f in s.shapes if f.has_table]
+        assert all(len(t.columns) == colunas + 1 for t in tabs)
+        slide = Counter(c.text for t in tabs for r in list(t.rows)[2:] for c in list(r.cells)[1:] if c.text)
+        assert slide == Counter(x for l in p.tabela.linhas for c in l.cels if (x := texto(c, "N/D")))
+
+
+def test_pontos_percentuais_iguais_na_tela_e_no_excel():
+    from grandes_bancos.gdes.exportar import FMT_XL
+    from grandes_bancos.gdes.vistas import Cel, texto
+    assert [texto(Cel(v, "pp")) for v in (.31, -.31, .04, -.04, None)] == ["+0,3", "−0,3", "0,0", "0,0", ""]
+    assert FMT_XL["pp"] == "[>=0.05]+0.0;[<=-0.05]-0.0;0.0"
 
 
 # ---------------------------------------------------------------- perímetro
@@ -188,8 +245,9 @@ def test_perimetro_responde_as_perguntas_do_escopo():
 
 # ---------------------------------------------------------------- exportação
 def _paginas(S):
-    return [W.panorama(S, CINCO, "dezembro"), W.panorama(S, DOIS, "trimestre", True), W.setor_a_setor(S, CINCO, "dezembro"),
-            W.por_setor(S, CINCO, "dezembro", "telecom"), W.entre_bancos(S, CINCO, "dezembro", "indice"), W.por_banco(S, "itau"), W.o_que_entra(S, CINCO, "dezembro")]
+    return [W.comparativo(S, CINCO, "dezembro"), W.comparativo(S, DOIS, "trimestre"),
+            W.panorama(S, CINCO, "dezembro"), W.panorama(S, DOIS, "trimestre", True), W.setor_a_setor(S, CINCO, "dezembro"),
+            W.por_setor(S, CINCO, "dezembro", "telecom"), W.mapa(S, CINCO, "dezembro", "indice"), W.por_banco(S, "itau"), W.o_que_entra(S, CINCO, "dezembro")]
 
 
 def test_exportacao_leva_os_mesmos_numeros_da_tela(S):
@@ -198,7 +256,7 @@ def test_exportacao_leva_os_mesmos_numeros_da_tela(S):
 
     for p in _paginas(S):
         xl = load_workbook(io.BytesIO(exportar_setor.excel(p)))
-        assert len(xl["Gráficos"]._charts) == len(p.quadros), p.chave
+        assert len(xl["Gráficos"]._charts if p.quadros else []) == len(p.quadros), p.chave
         nums = [c.value for l in xl["Tabela"].iter_rows() for c in l if isinstance(c.value, (int, float))]
         assert nums == pytest.approx([c.v for l in p.tabela.linhas for c in l.cels if c is not None and isinstance(c.v, (int, float))]), p.chave
         graf = [f.chart for s in Presentation(io.BytesIO(slides_setor.pptx(p))).slides for f in s.shapes if f.has_chart]
@@ -222,10 +280,11 @@ def test_tabelas_extras_saem_nos_dois_formatos(S):
 
 def _recortes(S):
     for bs, freq in ((CINCO, "dezembro"), (DOIS, "trimestre"), (["btg"], "dezembro"), (["bb", "btg"], "dezembro")):
+        yield W.comparativo(S, bs, freq), ()
         yield W.panorama(S, bs, freq), ()
         yield W.setor_a_setor(S, bs, freq), ()
         yield from ((W.por_setor(S, bs, freq, k), ()) for k in S.setores)
-        yield from ((W.entre_bancos(S, bs, freq, m), ()) for m in W.METRICAS)
+        yield from ((W.mapa(S, bs, freq, m), ()) for m in W.METRICAS)
         yield W.o_que_entra(S, bs, freq), W.extras(S, bs, freq)
     yield from ((W.por_banco(S, b), ()) for b in CINCO)
 

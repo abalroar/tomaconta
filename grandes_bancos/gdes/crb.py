@@ -645,16 +645,20 @@ class Setores:
         """A troca de lista de setores do banco entre as duas datas, se houve."""
         return next((q for q in self.quebras if q["banco"] == banco and ordem(de) < ordem(q["tri"]) <= ordem(ate)), None)
 
-    def comparaveis(self, bancos_: list[str], tri: str, setor: str = CORP) -> list[str]:
-        """Bancos que podem ser comparados com um ano antes: têm dado nas duas datas e não trocaram a lista no meio."""
-        antes = deslocar(tri, -4)
+    def comparaveis(self, bancos_: list[str], tri: str, setor: str = CORP, passo: int = 4) -> list[str]:
+        """Bancos que podem ser comparados com `passo` trimestres antes: têm dado nas duas datas e não trocaram a lista no meio."""
+        antes = deslocar(tri, -passo)
         fixo = setor in (TOTAL, "pf", "governo")           # linhas que a troca de lista não altera
         return [b for b in bancos_ if self.exposicao(b, antes, setor) is not None and self.exposicao(b, tri, setor) is not None
                 and (fixo or not self.quebra(b, antes, tri))]
 
     def var12(self, bancos_: list[str], tri: str, setor: str) -> float | None:
-        bs = self.comparaveis(bancos_, tri, setor)
-        a, v = self.soma("exposicao", bs, deslocar(tri, -4), setor), self.soma("exposicao", bs, tri, setor)
+        return self.variacao(bancos_, tri, setor, 4)
+
+    def variacao(self, bancos_: list[str], tri: str, setor: str, passo: int) -> float | None:
+        """Crescimento da exposição contra `passo` trimestres antes (4 = um ano, 1 = trimestre anterior)."""
+        bs = self.comparaveis(bancos_, tri, setor, passo)
+        a, v = self.soma("exposicao", bs, deslocar(tri, -passo), setor), self.soma("exposicao", bs, tri, setor)
         return None if not a or a < .5 or v is None else v / a - 1      # base menor que R$ 500 milhões não dá variação útil
 
     def dif12(self, bancos_: list[str], tri: str, setor: str) -> float | None:

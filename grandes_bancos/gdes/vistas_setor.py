@@ -1,4 +1,4 @@
-"""Vistas da seção Setores: exposição e ativos problemáticos por setor econômico (tabela CRB do Pilar 3, crb.py).
+"""Vistas da seção Carteira por setor: exposição e ativos problemáticos por setor econômico (tabela CRB do Pilar 3, crb.py).
 
 Cada vista é uma Pagina: indicadores, quadros (gráficos) e tabela. O mesmo Quadro vira gráfico na tela (Altair), no Excel e no
 PowerPoint (exportar_setor.py), então os três mostram os mesmos números, cores e ordem.
@@ -25,6 +25,7 @@ PALETA = {
 COR_FAMILIA = dict(zip(crb.cfg()["familias"], PALETA))
 COR_BANCO = {"itau": "laranja", "bradesco": "preto", "bb": "laranja_claro", "santander": "cinza", "btg": "cinza_claro"}
 FREQUENCIAS = {"dezembro": "Dezembro, 5 bancos", "trimestre": "Trimestre, Itaú e Bradesco"}
+COLUNAS_NO_SLIDE = 12                    # tabela com mais colunas sai repartida em temas no PowerPoint
 TRIMESTRES = 12                          # barras no gráfico trimestral
 
 
@@ -65,6 +66,7 @@ class Pagina(Vista):
     pesos: tuple[float, ...] | None = None   # largura relativa das colunas da tabela no PowerPoint
     conclusao: str = ""                  # título do slide de gráficos: a mensagem com o número principal
     conclusao_tabela: str | tuple[str, ...] = ""   # idem, para o slide da tabela; tupla = um título por slide
+    partes: list[tuple] = field(default_factory=list)   # (títulos, tabela): a tabela larga repartida em temas no PowerPoint
     fonte: str = ""                      # linha de fontes do slide
     avisos: list[str] = field(default_factory=list)   # ressalvas do período à mostra, no formato "Termo: explicação"
 
@@ -146,6 +148,12 @@ def _sem_setor(S: Setores, bs: list[str]) -> str:
     return f"Setores sem abertura: {', e '.join(partes)}. O valor deles está somado em outra linha do banco." if partes else ""
 
 
+def _sem_linha(bs: list[str]) -> list[str]:
+    """Fora da carteira corporativa, a linha que falta em cada banco."""
+    return ["BB, pessoa física: o banco não abre essa linha, que está somada em Demais."] * ("bb" in bs) + \
+           ["Bradesco, setor público: a tabela do banco não traz essa linha."] * ("bradesco" in bs)
+
+
 def longos(S: Setores, bs: list[str], freq: str) -> list[str]:
     """Bancos com a série mais comprida: a evolução usa só estes quando um banco começou a publicar anos depois."""
     n = {b: len(S.comuns([b], freq)) for b in bs}
@@ -186,7 +194,63 @@ def evolucao(S: Setores, bs: list[str], freq: str, relativo: bool = False) -> li
     return [q for q in (a, b) if q]
 
 
-# ---------------------------------------------------------------- 1) panorama
+# ---------------------------------------------------------------- 1) comparativo entre bancos
+def _so_colunas(t: Tab, por_banco: int, manter: list[int]) -> Tab:
+    """A mesma tabela com parte das colunas de cada banco."""
+    js = [i * por_banco + k for i in range(len(t.bancos)) for k in manter]
+    linhas = [Linha(l.rotulo, [l.cels[j] for j in js] if l.cels else [], l.estilo) for l in t.linhas]
+    linhas = [l for l in linhas if not l.cels or any(c.v != "" for c in l.cels)]
+    return Tab(t.canto, [t.colunas[j] for j in js], linhas, [(n, len(manter)) for n, _ in t.grupos], vazio=t.vazio, bancos=t.bancos)
+
+
+def comparativo(S: Setores, bs: list[str], freq: str) -> Pagina:
+    """Banco ao lado de banco, no desenho do comparativo da carteira por produto: exposição, variações e problemáticos de cada um."""
+    tri = S.comuns(bs, freq)[-1]
+    data, antes = data_base(tri), deslocar(tri, -4)
+    cols = [data, "YoY", *(["QoQ"] if freq == "trimestre" else []), "Probl.", "p.p."]
+
+    def cels(k):
+        out = []
+        for b in bs:
+            d = S.dif12([b], tri, k)
+            out += [Cel(S.exposicao(b, tri, k), "bi1"), Cel(S.var12([b], tri, k), "var"),
+                    *([Cel(S.variacao([b], tri, k, 1), "var")] if freq == "trimestre" else []),
+                    Cel(S.indice([b], tri, k), "pct1"), Cel(None if d is None else d * 100, "pp")]
+        return out
+
+    def peso(k):
+        return [c for b in bs for c in (Cel(mascara._div(S.exposicao(b, tri, k), S.exposicao(b, tri, TOTAL)), "pct1"), *[Cel("", "txt")] * (len(cols) - 1))]
+
+    ks = sorted(S.setores, key=lambda k: -(S.soma("exposicao", bs, tri, k) or 0))
+    fora = [k for k in S.outros if S.soma("exposicao", bs, tri, k) is not None]
+    linhas = [Linha(S.nomes[CORP], cels(CORP), "forte"), *(Linha(S.nomes[k], cels(k), "recuo") for k in ks),
+              Linha("Fora da carteira corporativa", estilo="grp"), *(Linha(S.nomes[k], cels(k), "recuo") for k in fora),
+              Linha(S.nomes[TOTAL], cels(TOTAL), "forte"), Linha("", estilo="sep"),
+              *(Linha(f"% {S.nomes[k]}", peso(k), "mix") for k in (CORP, *fora))]
+    lider = max(bs, key=lambda b: S.exposicao(b, tri, CORP) or 0)
+    pior = max(bs, key=lambda b: S.indice([b], tri, CORP) or 0)
+    maior, indice = _bi(S.exposicao(lider, tri, CORP)), _pct(S.indice([pior], tri, CORP))
+    peso_corp = f"Carteira corporativa é {_pct(mascara._div(S.soma('exposicao', bs, tri, CORP), S.soma('exposicao', bs, tri, TOTAL)))} do total da CRB em {data}"
+    tab = Tab("R$ bi", cols * len(bs), linhas, [(quadros.NOMES[b], len(cols)) for b in bs], vazio="N/D", bancos=list(bs))
+    n = cols.index("Probl.")
+    partes = [((f"{quadros.CURTO[lider]} tem a maior exposição corporativa, com {maior} em {data}", peso_corp), _so_colunas(tab, len(cols), list(range(n)))),
+              ((f"{quadros.CURTO[pior]} tem o maior índice de problemáticos da carteira corporativa ({indice} em {data})",
+                f"Ativos problemáticos são {_pct(S.indice(bs, tri, TOTAL))} do total da CRB em {data}"), _so_colunas(tab, len(cols), list(range(n, len(cols)))))]
+    partes[1][1].canto = "% da exposição (p.p. YoY)"
+    return Pagina("carteira-setor-comparativo", f"Carteira por setor (R$ bi) – {data}",
+                  tab, partes=partes if len(tab.colunas) > COLUNAS_NO_SLIDE else [],
+                  conclusao_tabela=(f"{quadros.CURTO[lider]} tem {maior} de exposição corporativa em {data}, com {indice} em ativos problemáticos" if lider == pior else
+                                    f"{quadros.CURTO[lider]} tem a maior exposição ({maior}), e {quadros.CURTO[pior]} tem o maior índice de problemáticos ({indice})",
+                                    peso_corp),
+                  fonte=_fonte(S, bs, tri),
+                  nota=f"{FONTE} {CONCEITO} YoY é a variação da exposição em 12 meses" + (" e QoQ, em relação ao trimestre anterior" if freq == "trimestre" else "")
+                       + ". Probl. é o percentual de ativos problemáticos, e p.p. mostra quanto ele mudou em 12 meses. As últimas linhas trazem o peso de cada grupo no "
+                         "total da CRB. A tabela reúne empresas de todos os portes, porque nenhum banco cruza setor com porte.",
+                  avisos=[_nota_quebras(S, bs, antes, tri), *_alertas(bs, antes, tri), _sem_setor(S, bs),
+                          *_sem_linha(bs)])
+
+
+# ---------------------------------------------------------------- 2) panorama
 def _linha_setor(S: Setores, bs: list[str], tri: str, k: str, maior: float, maior_pct: float, estilo: str = "recuo") -> Linha:
     v, i, d = S.soma("exposicao", bs, tri, k), S.indice(bs, tri, k), S.dif12(bs, tri, k)
     barra = lambda x, m, cor: None if x is None or estilo != "recuo" else (min(1, x / m) if m else 0, cor)
@@ -223,7 +287,7 @@ def panorama(S: Setores, bs: list[str], freq: str, relativo: bool = False) -> Pa
     linhas += [_linha_setor(S, bs, tri, k, 0, 0, "mix") for k in S.outros if S.soma("exposicao", bs, tri, k) is not None]
     linhas.append(_linha_setor(S, bs, tri, TOTAL, 0, 0, "forte"))
     avisos = [_nota_quebras(S, bs, antes, tri), *alertas, _sem_setor(S, bs),
-              "BB, pessoa física: o banco não abre essa linha, que está somada em Demais." if "bb" in bs else ""]
+              *_sem_linha(bs)]
     return Pagina("setores-panorama", f"Exposição por setor, {_quem(bs)} – {data_base(tri)}",
                   Tab("R$ bi", ["Exposição", "Peso", "Em 12 meses", "Problemáticos", "% da exposição", "Em 12 meses, p.p."], linhas, vazio="N/D"),
                   conclusao=f"Exposição corporativa soma {_bi(exp)} em {data_base(tri)}, com {_pct(ind)} em ativos problemáticos", fonte=_fonte(S, bs, tri),
@@ -232,7 +296,7 @@ def panorama(S: Setores, bs: list[str], freq: str, relativo: bool = False) -> Pa
                   nota=f"{FONTE} {CONCEITO}", avisos=avisos, kpis=kpis, quadros=evolucao(S, bs, freq, relativo))
 
 
-# ---------------------------------------------------------------- 2) um quadro por setor
+# ---------------------------------------------------------------- 3) um quadro por setor
 def setor_a_setor(S: Setores, bs: list[str], freq: str) -> Pagina:
     """14 pares de gráficos pequenos: exposição em cima, problemáticos embaixo, do maior setor para o menor."""
     usados = longos(S, bs, freq)
@@ -278,7 +342,7 @@ def _marca(S: Setores, bs: list[str], tris: list[str]) -> str:
     return f"{q[0]['chave']} (linha tracejada): {q[0]['motivo']}." if q else ""
 
 
-# ---------------------------------------------------------------- 3) um setor, banco a banco
+# ---------------------------------------------------------------- 4) um setor, banco a banco
 def por_setor(S: Setores, bs: list[str], freq: str, setor: str) -> Pagina:
     com = [b for b in bs if S.separa(b, setor)]
     if not com:
@@ -319,12 +383,12 @@ def por_setor(S: Setores, bs: list[str], freq: str, setor: str) -> Pagina:
                   quadros=[q for q in (exp, prob) if q.cats])
 
 
-# ---------------------------------------------------------------- 4) entre bancos
+# ---------------------------------------------------------------- 5) mapa de calor
 METRICAS = {"exposicao": "Exposição", "peso": "Peso na carteira", "indice": "% problemáticos", "var12": "Em 12 meses"}
 TITULOS = {"exposicao": "Exposição", "peso": "Peso na carteira corporativa", "indice": "Ativos problemáticos em % da exposição", "var12": "Variação da exposição em 12 meses"}
 
 
-def entre_bancos(S: Setores, bs: list[str], freq: str, metrica: str = "exposicao") -> Pagina:
+def mapa(S: Setores, bs: list[str], freq: str, metrica: str = "exposicao") -> Pagina:
     """Matriz setor × banco. O tom de laranja acompanha o tamanho do número dentro da matriz inteira."""
     tri = S.comuns(bs, freq)[-1]
     f = {"exposicao": lambda b, k: S.exposicao(b, tri, k), "peso": lambda b, k: mascara._div(S.exposicao(b, tri, k), S.exposicao(b, tri, CORP)),
@@ -362,14 +426,14 @@ def entre_bancos(S: Setores, bs: list[str], freq: str, metrica: str = "exposicao
     inicio = {"exposicao": "A maior exposição", "peso": "O maior peso na carteira", "indice": "O maior índice de problemáticos"}.get(metrica)
     maior = f"{inicio} está em {S.nomes[k_]}, no {quadros.CURTO[b_]} ({_bi(v_) if metrica == 'exposicao' else _pct(v_)} em {data})" if inicio and v_ is not None else ""
     avisos = [_nota_quebras(S, bs, deslocar(tri, -4), tri), *_alertas(bs, deslocar(tri, -4), tri, S.setores, "exposicao")] if metrica == "var12" else []
-    return Pagina(f"setores-entre-bancos-{metrica}", f"{TITULOS[metrica]} por setor e banco – {data_base(tri)}",
+    return Pagina(f"setores-mapa-{metrica}", f"{TITULOS[metrica]} por setor e banco – {data_base(tri)}",
                   Tab("R$ bi" if metrica == "exposicao" else "%", [quadros.CURTO[b] for b in bs] + (["Juntos"] if len(bs) > 1 else []), linhas, vazio="N/D"),
                   conclusao=conclusao, conclusao_tabela=maior, fonte=_fonte(S, bs, tri),
                   nota=f"{FONTE}{extra} Como cada banco usa a própria lista de setores, o de-para está na vista O que entra na CRB.", avisos=[*avisos, _sem_setor(S, bs)],
                   quadros=[mix, probs])
 
 
-# ---------------------------------------------------------------- 5) um banco, com os nomes dele
+# ---------------------------------------------------------------- 6) um banco, com os nomes dele
 _PEQUENAS = {"e", "de", "da", "do", "das", "dos", "não", "sem", "em", "a", "o"}
 _SIGLAS = {"ti", "wm"}
 
@@ -425,7 +489,7 @@ def por_banco(S: Setores, b: str) -> Pagina:
                   linhas_por_slide=22, quadros=[q for q in qs if q])
 
 
-# ---------------------------------------------------------------- 6) o que entra na conta
+# ---------------------------------------------------------------- 7) o que entra na conta
 ENTRA = {"sim": "Sim", "parte": "Em parte", "nao": "Não"}
 PARTES = [("credito", "Empréstimos e financiamentos", "laranja"), ("outros_titulos", "Títulos privados", "preto"),
           ("fora_balanco", "Garantias e limites", "laranja_claro"), ("titulos_publicos", "Títulos públicos", "cinza")]

@@ -302,6 +302,14 @@ def _linhas_texto(l: Linha, larguras: list[float]) -> int:
     return max(math.ceil(len(t) * .074 / (w - .1)) if t else 1 for t, w in zip(textos, larguras))
 
 
+def _fio_esquerdo(celula, cor: str) -> None:
+    from lxml import etree
+
+    ns = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    ln = etree.fromstring(f'<a:lnL xmlns:a="{ns}" w="9525"><a:solidFill><a:srgbClr val="{cor}"/></a:solidFill></a:lnL>')
+    celula._tc.get_or_add_tcPr().insert(0, ln)                                # o esquema pede as bordas antes do preenchimento
+
+
 def _tabelas(prs, novo, t: Tab, pesos=None) -> None:
     """Uma tabela, em quantos slides precisar. `novo(i, n)` cria cada slide."""
     from pptx.dml.color import RGBColor
@@ -311,7 +319,11 @@ def _tabelas(prs, novo, t: Tab, pesos=None) -> None:
     cor = RGBColor.from_string
     n_col, w = 1 + len(t.colunas), X1 - X0
     w1 = min(w * .3, max(1.7, max([len(l.rotulo) for l in t.linhas] + [len(t.canto)]) * .078 + .3))
+    cab = 2 if t.grupos else 1                                                # com várias colunas por banco, o nome dele fica em cima
+    if t.grupos:
+        w1 = 2.6
     pesos = pesos or [1] * len(t.colunas)
+    inicios = {1 + sum(n for _, n in t.grupos[:i]) for i in range(len(t.grupos))}
     larguras = [w1] + [(w - w1) * p / sum(pesos) for p in pesos]
     de_texto = any(c is not None and c.f == "txt" and isinstance(c.v, str) and len(c.v) > 20 for l in t.linhas for c in l.cels)
     if de_texto:                                                              # pagina pela altura, porque o texto quebra linha
@@ -329,9 +341,9 @@ def _tabelas(prs, novo, t: Tab, pesos=None) -> None:
     for i, linhas in enumerate(paginas):
         s = novo(i, len(paginas))
         cheias = sum(1 for l in linhas if l.estilo != "sep")
-        h = min(.3, (Y1 - Y0 - .1 * (len(linhas) - cheias)) / (cheias + 1))
-        alturas = [h] + [(alt(l) if alt else .1 if l.estilo == "sep" else h) for l in linhas]
-        forma = s.shapes.add_table(len(linhas) + 1, n_col, Inches(X0), Inches(Y0 - .1), Inches(w), Inches(sum(alturas)))
+        h = min(.3, (Y1 - Y0 - .1 * (len(linhas) - cheias)) / (cheias + cab))
+        alturas = [h] * cab + [(alt(l) if alt else .1 if l.estilo == "sep" else h) for l in linhas]
+        forma = s.shapes.add_table(len(linhas) + cab, n_col, Inches(X0), Inches(Y0 - .1), Inches(w), Inches(sum(alturas)))
         tab = forma.table
         forma._element.graphic.graphicData.tbl.tblPr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}tableStyleId").text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
         tab.first_row = tab.horz_banding = False
@@ -350,11 +362,20 @@ def _tabelas(prs, novo, t: Tab, pesos=None) -> None:
                 c.fill.fore_color.rgb = cor(fundo)
             else:
                 c.fill.background()
+            if j in inicios:                                                  # fio entre um banco e o seguinte
+                _fio_esquerdo(c, "FFFFFF" if r < cab else BORDA)
 
+        if t.grupos:
+            cel(0, 0, "", XBOLD, "FFFFFF", TITULO)
+            for ini, (nome, n) in zip(sorted(inicios), t.grupos):
+                for j in range(ini, ini + n):
+                    cel(0, j, nome if j == ini else "", XBOLD, "FFFFFF", TITULO, corpo=11)
+                if n > 1:
+                    tab.cell(0, ini).merge(tab.cell(0, ini + n - 1))
         for j, nome in enumerate([t.canto, *t.colunas]):
-            cel(0, j, nome, XBOLD, "FFFFFF", TITULO)
+            cel(cab - 1, j, nome, XBOLD, "FFFFFF", TITULO)
         zebra = 0
-        for r, l in enumerate(linhas, 1):
+        for r, l in enumerate(linhas, cab):
             forte = l.estilo in ("forte", "grp")
             zebra = 0 if l.estilo in ("sep", "grp") else zebra + 1
             fundo = LISTRA if zebra and zebra % 2 == 0 else None
@@ -397,8 +418,9 @@ def pptx(p: Pagina, extras: list[tuple[str, str, Tab]] = ()) -> bytes:
         if isinstance(rotulo, tuple):
             return lambda i, n: _novo(prs, rotulo[min(i, len(rotulo) - 1)], fonte)
         return lambda i, n: _novo(prs, rotulo + (f" ({i + 1}/{n})" if n > 1 else ""), fonte)
-    if p.tabela is not None:
-        _tabelas(prs, novo(p.conclusao_tabela or p.titulo), p.tabela, p.pesos)
+    for rotulo, t in p.partes or [(p.conclusao_tabela or p.titulo, p.tabela)]:
+        if t is not None:
+            _tabelas(prs, novo(rotulo), t, p.pesos)
     for _, rotulo, t in extras:
         _tabelas(prs, novo(rotulo), t)
     if p.avisos:

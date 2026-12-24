@@ -15,7 +15,7 @@ from .periodo import deslocar, eh_trimestre, ordem
 @dataclass
 class Cel:
     v: float | str | None
-    f: str = "bi1"            # bi0 bi1 pct1 pct0 x1 int | var (variação com sinal) | txt
+    f: str = "bi1"            # bi0 bi1 pct1 pct0 x1 int | var (variação com sinal) | pp (já em pontos percentuais, com sinal) | txt
     html: str | None = None   # versão rica só para a página (ex.: guidance riscado)
     barra: tuple[float, str] | None = None   # (0 a 1, "cinza" ou "laranja"): barra ao lado do número
     tom: float | None = None  # 0 a 1: fundo laranja proporcional ao valor (mapa de calor)
@@ -115,6 +115,9 @@ def texto(c: Cel, vazio: str = "") -> str:
         return str(c.v)
     if c.f == "var":
         return ("+" if c.v >= 0 else "−") + mascara.fmt(abs(c.v), "pct1")
+    if c.f == "pp":
+        n = round(c.v, 1)
+        return ("+" if n > 0 else "−" if n < 0 else "") + mascara.fmt(abs(n), "x1")
     return mascara.fmt(c.v, c.f)
 
 
