@@ -20,6 +20,7 @@ from utils.ui_help import render_module_help
 VISOES = ("Destaques", "Mercado", "Participação", "Ramos", "Companhia", "Resseguradoras")
 RECORTES = {"Por ramo": Q.tabela_participacao, "Variação em um ano": Q.tabela_variacao,
             "Composição da carteira": Q.tabela_composicao, "Previdência": Q.tabela_previdencia}
+RECORTES_FIXOS = {"Concentração": Q.tabela_concentracao, "Modelos de negócio": Q.tabela_modelos}
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
 MIME_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -34,7 +35,16 @@ inteira a cada atualização. Valores em reais correntes.
 Mg Seguros = PG − sinistros ± resseguro − comissões.
 
 **Índices das seguradoras.** Vêm da DRE das companhias de seguros e previdência aberta. Combinado = despesas ÷ PG; combinado
-ampliado = despesas ÷ (PG + resultado financeiro). Por usarem a DRE, diferem um pouco da soma dos ramos.
+ampliado = despesas ÷ (PG + resultado financeiro). O PG dos ramos deixa de fora os seguros em regime de
+capitalização e as coberturas de risco da previdência, que entram na DRE. Por isso a sinistralidade das seguradoras fica um pouco
+abaixo da soma dos ramos.
+
+**Concentração.** Participação dos 5 e dos 10 maiores grupos em PE e HHI, a soma dos quadrados das participações (0 a 10.000).
+
+**Modelos de negócio.** O grupo entra no bloco que passa de {S.CORTE_MODELO:.0%} dos seus prêmios: automóvel, pessoas ou danos
+exceto auto. Sem bloco acima do corte, é diversificado. A classificação sai dos números do período, sem lista manual.
+
+**Retrocessão.** Prêmio que a resseguradora repassa a outra companhia. A Susep informa quem recebeu, não quem cedeu.
 
 **ROE\\*.** {S.NOTA_ROE.removeprefix("* ")}
 
@@ -232,7 +242,15 @@ def _mercado(v: str, dados: dict) -> None:
 def _participacao(v: str, dados: dict) -> None:
     periodos = {p.rotulo: p for p in Q.periodos_participacao(dados)}
     with st.container(horizontal=True, key="seg_filtros_part"):
-        recorte = _escolher("Tabela", list(RECORTES), "Por ramo", "seg_recorte")
+        recorte = _escolher("Tabela", [*RECORTES, *RECORTES_FIXOS], "Por ramo", "seg_recorte")
+        if recorte in RECORTES_FIXOS:  # comparam sempre o acumulado do ano com o mesmo período do ano anterior
+            periodos = {}
+    if not periodos:
+        if recorte == "Concentração":
+            _grafico(_montar("grafico_concentracao", v), 280)
+        st.html(html_tabela(_montar(RECORTES_FIXOS[recorte].__name__, v)))
+        return
+    with st.container(key="seg_filtro_periodo"):
         periodo = _escolher("Período", list(periodos), list(periodos)[-1], "seg_periodo")
     st.html(html_tabela(_montar(RECORTES[recorte].__name__, v, periodos[periodo])))
 
@@ -276,7 +294,8 @@ def _companhia(v: str, dados: dict) -> str:
 
 
 def _resseguradoras(v: str, dados: dict) -> None:
-    st.html(html_tabela(_montar("tabela_resseguradoras", v)) + html_tabela(_montar("tabela_cessoes", v)))
+    st.html(html_tabela(_montar("tabela_resseguradoras", v)) + html_tabela(_montar("tabela_cessoes", v))
+            + html_tabela(_montar("tabela_retrocessao", v)) + html_tabela(_montar("tabela_retrocessionarias", v)))
 
 
 # =============================================================================

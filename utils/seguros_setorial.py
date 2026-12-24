@@ -496,6 +496,71 @@ def tabela_composicao(dados: dict, p: S.Periodo, n: int = 25) -> Tabela:
         _notas_participacao(dados, q))
 
 
+def tabela_concentracao(dados: dict) -> Tabela:
+    """Top 5, top 10 e HHI no total e por ramo, contra o mesmo período do ano anterior."""
+    p = S.acumulado(dados["fim"])
+    a, b = p.ano_antes.rotulo, p.rotulo
+    linhas = []
+    for ramo, q in S.concentracao(dados, [p.ano_antes, p]).items():
+        x, y = q.loc[a], q.loc[b]
+        linhas.append(Linha(["Total Seguros" if ramo == "Total" else ramo, y.grupos, x.top5, y.top5, y.top5 - x.top5,
+                             x.top10, y.top10, y.top10 - x.top10, x.hhi, y.hhi], "negrito" if ramo == "Total" else ""))
+    return Tabela("concentracao", f"Concentração dos Prêmios Emitidos por Ramo - {b} vs {a}", [
+        Coluna("Ramo", largura=2, esquerda=True), Coluna("Grupos", "0"),
+        Coluna(a, "1%", "5 maiores", divisa=True), Coluna(b, "1%", "5 maiores"), Coluna("Δ", "pp", "5 maiores", 1.2),
+        Coluna(a, "1%", "10 maiores", divisa=True), Coluna(b, "1%", "10 maiores"), Coluna("Δ", "pp", "10 maiores", 1.2),
+        Coluna(a, "0", "HHI", divisa=True), Coluna(b, "0", "HHI")], linhas,
+        ["HHI = soma dos quadrados das participações, de 0 a 10.000. Quanto maior, mais concentrado.",
+         "Por grupo econômico, com a composição atual do cadastro da Susep em todos os períodos."])
+
+
+def grafico_concentracao(dados: dict) -> Grafico:
+    q = S.concentracao(dados, anos_premios(dados))["Total"]
+    series = [Serie("5 maiores", _lista(q.top5), LARANJA, "linha", marcador=True, fmt="0%", cor_rotulo=LARANJA_ESCURO),
+              Serie("10 maiores", _lista(q.top10), PRETO, "linha", marcador=True, fmt="0%")]
+    return Grafico("concentracao_ano", "Seguros - Participação dos Maiores Grupos em Prêmios Emitidos", list(q.index), series,
+                   (0, 1, .2, 1), fmt_eixo="0%")
+
+
+def tabela_modelos(dados: dict, n: int = 20) -> Tabela:
+    """Os modelos de negócio lado a lado e, dentro de cada um, os maiores grupos."""
+    p = S.acumulado(dados["fim"])
+    q = S.modelos_negocio(dados, p)
+    maiores, campos = set(q.index[:n]), ["pe", "variacao", "comissao_pe", "sinistralidade", "comissionamento", "resseguro", "margem"]
+    total = q.pe.sum()
+    soma = q.drop(columns=["modelo", "peso"])
+    por_modelo = S.indices_modelo(soma.groupby(q.modelo).sum())
+    por_grupo = S.indices_modelo(soma)
+
+    def valores(r):
+        return [r.pe / 1e9, r.variacao, r.pe / total, *[r[c] for c in campos[2:]]]
+
+    linhas = []
+    for modelo in S.MODELOS:
+        if modelo not in por_modelo.index:
+            continue
+        do_modelo = q[q.modelo == modelo]
+        linhas.append(Linha([f"{modelo} ({len(do_modelo)} grupos)", None, *valores(por_modelo.loc[modelo])], "negrito"))
+        for grupo in [g for g in do_modelo.index if g in maiores]:
+            r = por_grupo.loc[grupo]
+            linhas.append(Linha([S.nome_grupo(grupo) + (" †" if r.variacao > 1 else "") + (" ‡" if r.capitalizado > .2 else ""), do_modelo.peso[grupo], *valores(r)], "sub"))
+    linhas.append(Linha(["Total Seguros", None, *valores(S.indices_modelo(soma.sum().to_frame().T).iloc[0])], "total"))
+    notas = [f"O modelo é o bloco com mais de {texto(S.CORTE_MODELO, '0%')} dos prêmios do grupo no período: automóvel, pessoas "
+             "(coletivo e individual) ou danos exceto auto. Sem bloco acima do corte, o grupo é diversificado. "
+             f"Aparecem os {n} maiores grupos; o subtotal soma todos."]
+    if any("‡" in str(l.valores[0]) for l in linhas):
+        notas.append("‡ Mais de 20% do prêmio é de seguros em regime de capitalização. Ele fica fora do PG por ramo, mas a comissão entra: "
+                     "comissionamento e margem sobre o PG saem distorcidos. Para comparar, use comissões sobre PE.")
+    if any("†" in str(l.valores[0]) for l in linhas):
+        notas.append(NOTA_SALTO)
+    return Tabela("modelos", f"Modelos de Negócio - {p.rotulo}", [
+        Coluna("Modelo e Grupo Econômico", largura=2.6, esquerda=True), Coluna("Peso do bloco", "0%", largura=.9),
+        Coluna("Prêmios Emitidos R$ Bi", "1", divisa=True), Coluna(f"Var. vs {p.ano_antes.rotulo}", "+1%", largura=1.1),
+        Coluna("Market Share", "1%"), Coluna("Comissões / PE", "0%", largura=1.1),
+        Coluna("Sinistralidade", "0%", "(%) Prêmios Ganhos", 1.1, divisa=True), Coluna("Comissionamento", "0%", "(%) Prêmios Ganhos", 1.3), Coluna("Resseguros", "0%", "(%) Prêmios Ganhos"),
+        Coluna("Mg Seguros", "0%", "(%) Prêmios Ganhos")], linhas, notas, negativo_laranja=True)
+
+
 def tabela_previdencia(dados: dict, p: S.Periodo, n: int = 10) -> Tabela:
     q = S.participacao_previdencia(dados, p, n)
     linhas = []
@@ -536,7 +601,8 @@ def tabela_resumo_trimestral(dados: dict) -> Tabela:
             valores += [x[campo], y[campo], y[campo] - x[campo]]
         linhas.append(Linha(valores, "total" if ramo == "Total" else ""))
     return Tabela("resumo_trimestral", f"Resumo do Trimestre – {b} vs {a}", colunas, linhas,
-                  ["▲▼ em laranja: piora; em preto: melhora. Em sinistralidade e comissionamento, alta é piora."])
+                  ["▲▼ em laranja: piora; em preto: melhora. Em sinistralidade e comissionamento, alta é piora.",
+                   "O Total soma os ramos. O índice das seguradoras, nos destaques, usa a DRE e fica um pouco diferente."])
 
 
 def tabela_balanco(ficha: S.Ficha) -> Tabela:
@@ -625,16 +691,51 @@ def tabela_resseguradoras(dados: dict) -> Tabela:
 
 def tabela_cessoes(dados: dict, n: int = 15) -> Tabela:
     periodos = S.periodos_anuais(dados["fim"], S.ultimo_ano(dados["fim"]) - 3)
-    q, nomes = S.cessoes(dados, periodos, n), _nomes(dados)
+    return _tabela_cedidos(dados, "cessoes", "Prêmios de Resseguro Cedidos pelas Seguradoras - R$ MM", "Resseguradora",
+                           S.cessoes(dados, periodos, n), periodos,
+                           ["Inclui resseguradoras locais, admitidas e eventuais. As duas últimas não publicam balanço na Susep."])
+
+
+def _tabela_cedidos(dados: dict, chave: str, titulo: str, quem: str, q: pd.DataFrame, periodos: list[S.Periodo], notas: list[str]) -> Tabela:
+    nomes = _nomes(dados)
     ultimo = periodos[-1].rotulo
     linhas = [Linha([i if c not in ("Demais", "Total") else "--" if c == "Demais" else "", nomes.get(c, c), r.tipo,
                      *[r[p.rotulo] / 1e6 for p in periodos], r[ultimo] / q.at["Total", ultimo]],
                     "total" if c == "Total" else "") for i, (c, r) in enumerate(q.iterrows(), 1)]
-    return Tabela("cessoes", "Prêmios de Resseguro Cedidos pelas Seguradoras - R$ MM", [
-        Coluna("#", "0", largura=.35), Coluna("Resseguradora", largura=2.6, esquerda=True), Coluna("Tipo", esquerda=True),
+    return Tabela(chave, titulo, [
+        Coluna("#", "0", largura=.35), Coluna(quem, largura=2.6, esquerda=True), Coluna("Tipo", esquerda=True),
         *[Coluna(p.rotulo, "0", divisa=i == 0) for i, p in enumerate(periodos)],
-        Coluna(f"Share {ultimo}", "0%", divisa=True)], linhas,
-        ["Inclui resseguradoras locais, admitidas e eventuais. As duas últimas não publicam balanço na Susep."])
+        Coluna(f"Share {ultimo}", "0%", divisa=True)], linhas, notas)
+
+
+def _periodos_retrocessao(dados: dict, anos: int) -> list[S.Periodo]:
+    """Termina no último mês com balanço das resseguradoras, para dividir a retrocessão pelo prêmio do mesmo período."""
+    fim = S.fim_resseguradoras(dados)
+    return S.periodos_anuais(fim, max(2015, S.ultimo_ano(fim) - anos + 1))
+
+
+def tabela_retrocessao(dados: dict) -> Tabela:
+    periodos = _periodos_retrocessao(dados, 6)
+    q = S.retrocessao(dados, periodos)
+    linhas = [Linha([rotulo, *[v / 1e6 if fmt == "0" else v for v in q[campo]]], estilo, dica=fmt) for rotulo, campo, fmt, estilo in (
+        ("Prêmios emitidos das resseguradoras locais", "premios", "0", ""), ("Retrocessão", "retrocessao", "0", "negrito"),
+        *((f"Para {nome}", campo, "0", "sub") for nome, campo in (
+            ("resseguradora local", "Local"), ("resseguradora admitida", "Admitida"),
+            ("resseguradora eventual", "Eventual"), ("seguradora", "Seguradora"))),
+        ("Retrocessão / Prêmios emitidos", "indice", "1%", "negrito"),
+        ("Parte cedida a admitidas e eventuais", "exterior", "1%", "sub"),
+        ("Sinistros recuperados / Retrocessão", "recuperado", "1%", "sub"))]
+    return Tabela("retrocessao", "Retrocessão das Resseguradoras - R$ MM", [
+        Coluna("", largura=3, esquerda=True), *[Coluna(p.rotulo, "linha", divisa=i == 0) for i, p in enumerate(periodos)]], linhas,
+        ["Retrocessão é o resseguro da resseguradora: a parte do prêmio que ela repassa a outra companhia. A base da Susep mostra "
+         "quem recebeu, sem identificar quem cedeu.",
+         f"Último mês com balanço de pelo menos 90% das resseguradoras locais: {S.mes_curto(periodos[-1].fim)}."])
+
+
+def tabela_retrocessionarias(dados: dict, n: int = 10) -> Tabela:
+    periodos = _periodos_retrocessao(dados, 3)
+    return _tabela_cedidos(dados, "retrocessionarias", "Quem Recebe a Retrocessão - R$ MM", "Companhia",
+                           S.cessoes(dados, periodos, n, "Retrocessao"), periodos, [])
 
 
 # =============================================================================
@@ -717,6 +818,9 @@ def destaques_setor(dados: dict) -> Quadro:
         f"**{texto(atual.sinistralidade, '1%')} {_em(p)}, {texto(atual.sinistralidade - um_ano.sinistralidade, 'pp')} vs {ant.rotulo}**; "
         f"{_nivel(atual.sinistralidade, pre)} 2019, pré-pandemia ({texto(pre, '1%')}); pico da série em {pico} ({texto(valor_pico, '1%')})", 1)]
     ind = S.indices_por_ramo(dados, [ant, p])
+    soma = ind["Total"].iloc[1]
+    itens.append(Destaque(f"Pela soma dos ramos: {texto(soma.sinistralidade, '1%')}. O PG dos ramos é R$ {texto((atual.premios_ganhos - soma.pg) / 1e9, '1')} bi "
+                          "menor, porque deixa de fora seguros em regime de capitalização e coberturas de risco da previdência", 1))
     relevantes = {r: t for r, t in ind.items() if r not in ("Total", S.DEMAIS)}
     mov = pd.Series({r: t.sinistralidade.iloc[1] - t.sinistralidade.iloc[0] for r, t in relevantes.items()})
     for funcao, nome in (("idxmin", "Maior queda"), ("idxmax", "Maior alta")):
@@ -842,10 +946,12 @@ def conteudo(dados: dict) -> list[Grafico | Tabela]:
              grafico_indices(dados), grafico_ativos(dados), grafico_pla_cmr(dados), grafico_resultado(dados)]
     for p in periodos_participacao(dados):
         itens += [f(dados, p) for f in (tabela_participacao, tabela_variacao, tabela_composicao, tabela_previdencia)]
+    itens += [grafico_concentracao(dados), tabela_concentracao(dados), tabela_modelos(dados)]
     for trimestral in (False, True):
         for trio in TRIOS:
             itens += [g for ramo in trio for g in graficos_ramo(dados, ramo, trimestral)]
-    return [*itens, tabela_resumo_trimestral(dados), tabela_resseguradoras(dados), tabela_cessoes(dados)]
+    return [*itens, tabela_resumo_trimestral(dados), tabela_resseguradoras(dados), tabela_cessoes(dados),
+            tabela_retrocessao(dados), tabela_retrocessionarias(dados)]
 
 
 def conteudo_companhia(ficha: S.Ficha) -> list[Grafico | Tabela]:
