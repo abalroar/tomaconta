@@ -6,9 +6,10 @@ dois ficam em cima e embaixo com a largura toda, três ou quatro vão para os qu
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 
 from . import mascara, quadros
-from .vistas import Graf, Tab, Vista, n_barras, texto
+from .vistas import Graf, Linha, Tab, Vista, n_barras, texto
 
 LINHA = {b: quadros.cor(b, "claro") for b in quadros.CORES}     # cor de cada banco nas séries e nos rótulos de dados
 FUNDO = {b: quadros.cor(b, "fundo").lstrip("#") for b in quadros.CORES}   # cabeçalho com o nome do banco
@@ -202,6 +203,30 @@ def _graficos_excel(wb, v: Vista, tipo: str) -> None:
 
 
 # ================================================================ PowerPoint
+def paginar(linhas: list[Linha], maximo: int) -> list[list[Linha]]:
+    """Divide uma tabela longa em slides sem separar um bloco do seu título; bloco maior que o slide continua com o título repetido."""
+    if not maximo or len(linhas) <= maximo:
+        return [linhas]
+    blocos: list[list[Linha]] = [[]]
+    for l in linhas:
+        if l.estilo == "grp" and blocos[-1]:
+            blocos.append([])
+        if l.estilo != "sep":
+            blocos[-1].append(l)
+    paginas: list[list[Linha]] = [[]]
+    for bloco in blocos:
+        titulo = bloco[0] if bloco[0].estilo == "grp" else None
+        while len(bloco) > maximo:
+            if paginas[-1]:
+                paginas.append([])
+            paginas[-1] += bloco[:maximo]
+            bloco = ([Linha(f"{titulo.rotulo} (continuação)", estilo="grp")] if titulo else []) + bloco[maximo:]
+        if paginas[-1] and len(paginas[-1]) + 1 + len(bloco) > maximo:
+            paginas.append([])
+        paginas[-1] += ([Linha("", estilo="sep")] if paginas[-1] else []) + bloco
+    return paginas
+
+
 def para_pptx(v: Vista, tipo: str = "linha") -> bytes:
     from pptx import Presentation
     from pptx.dml.color import RGBColor
@@ -229,8 +254,8 @@ def para_pptx(v: Vista, tipo: str = "linha") -> bytes:
 
     area = (margem, topo, SLIDE_W - 2 * margem, SLIDE_H - topo - base)
 
-    if v.tabela is not None:
-        t: Tab = v.tabela
+    for linhas in paginar(v.tabela.linhas, v.linhas_por_slide) if v.tabela is not None else []:
+        t: Tab = replace(v.tabela, linhas=linhas)
         s = slide_com_titulo()
         n_cab = 2 if t.grupos else 1
         n_lin, n_col = n_cab + len(t.linhas), 1 + len(t.colunas)
@@ -243,7 +268,7 @@ def para_pptx(v: Vista, tipo: str = "linha") -> bytes:
         seps = sum(1 for l in t.linhas if l.estilo == "sep")
         alt = h / (n_lin - seps * 0.65)                                    # linha separadora tem 35% da altura
         pt = max(5.5, min(12.0, alt / 2.54 * 72 * 0.56))                   # corpo que cabe na altura da linha
-        txt = any(c.f == "txt" for l in t.linhas for c in l.cels)
+        txt = any(c.f == "txt" and c.v for l in t.linhas for c in l.cels)
         maior = max([len(l.rotulo) + {"recuo": 2, "pct": 4, "recuo2": 4}.get(l.estilo, 0) for l in t.linhas] + [len(t.canto)])
         w1 = min(w * 0.34, max(w * 0.12, maior * pt * 0.52 / 72 * 2.54 + 0.3))
         larg_col = (w - w1) / (n_col - 1)
@@ -262,6 +287,8 @@ def para_pptx(v: Vista, tipo: str = "linha") -> bytes:
             p = c.text_frame.paragraphs[0]
             p.text, p.alignment = "\u00a0" * (3 * recuo) + s_, alinh
             p.font.size, p.font.bold, p.font.color.rgb = Pt(tam or pt), negrito, cor
+            if not s_:                                                     # célula vazia: sem isto, a linha ganha a altura do corpo 18
+                p._p.get_or_add_endParaRPr().set("sz", str(int((tam or pt) * 100)))
             if fundo:
                 c.fill.solid()
                 c.fill.fore_color.rgb = RGBColor.from_string(fundo)

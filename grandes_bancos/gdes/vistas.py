@@ -8,7 +8,7 @@ import copy
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from . import carteira, extrair, mascara, quadros
+from . import carteira, extrair, mascara, quadros, setorial
 from .periodo import deslocar, eh_trimestre, ordem
 
 
@@ -52,6 +52,7 @@ class Vista:
     tabela: Tab | None = None
     graficos: list[Graf] = field(default_factory=list)
     nota: str = ""
+    linhas_por_slide: int = 0              # tabela mais longa que isto vira mais de um slide; 0 = sempre um só
 
 
 # ---------------------------------------------------------------- indicadores disponíveis
@@ -291,6 +292,120 @@ def carteira_banco(d: Dados, banco: str) -> Vista:
                       Linha(rotulo, [Cel(cols[t].get(chave), formato) for t in ts], "mix" if estilo == "it" else estilo))
     return Vista(f"carteira-{banco}", f"Carteira de crédito, {quadros.NOMES[banco]} (R$ bi) – {ts[-1]} a {ts[0]}",
                  Tab("R$ bi", ts, linhas, vazio="N/D"), nota=NOTA_CARTEIRA + (" " + NOTAS_BANCO[banco] if banco in NOTAS_BANCO else ""))
+
+
+NOTA_SETOR = ("Fonte: IF.data (Banco Central), Relatório 12: crédito a pessoas jurídicas pela atividade econômica do tomador. Não inclui "
+              "pessoas físicas, avais, fianças e títulos privados, por isso difere da carteira ampliada dos bancos. Outros setores reúne "
+              "serviços como saúde, telecomunicações e atividades financeiras, que o relatório não separa.")
+PERIMETROS = {setorial.PRUDENCIAL: "Conglomerado prudencial", setorial.FINANCEIRO: "Conglomerado financeiro"}
+_ROTULOS_SETOR = [(k, r, "recuo") for k, _, r in setorial.SETORES] + [
+    (k, r, "forte" if k == "total" else "recuo") for k, _, r in setorial.TOTAIS]
+
+
+def _pp(dif: float) -> str:
+    """Diferença entre dois percentuais, em pontos percentuais: 0,012 → '+1,2 p.p.'."""
+    n = round(dif * 100, 1)
+    return f"{'+' if n > 0 else '−' if n < 0 else ''}{abs(n):.1f} p.p.".replace(".", ",", 1)
+
+
+def setor_comparativo(d: Dados, s: setorial.Setor) -> Vista:
+    """Quem empresta para quem: saldo, peso na carteira PJ e variação em um ano, por setor e banco; embaixo, os vencidos."""
+    per = setorial.PRUDENCIAL
+    tri = s.trimestres(per)[-1]
+    antes = deslocar(tri, -4)
+    bs = [b for b in d.bancos if s.saldo(per, b, tri, "total") is not None]
+    linhas = []
+    for k, rotulo, estilo in _ROTULOS_SETOR:
+        cels = []
+        for b in bs:
+            v, a = s.saldo(per, b, tri, k), s.saldo(per, b, antes, k)
+            cels += [Cel(v, "bi1"), Cel(mascara._div(v, s.saldo(per, b, tri, "total")), "pct1"),
+                     Cel(None if v is None or not a or a < .5 else v / a - 1, "var")]
+        if any(c.v and c.v >= .05 for c in cels[::3]):
+            linhas.append(Linha(rotulo, cels, estilo))
+    linhas += [Linha("", estilo="sep"), Linha("Vencidos há 15 dias ou mais (% da carteira do setor)", estilo="grp")]
+    for k, _, rotulo in setorial.SETORES:
+        cels = []
+        for b in bs:
+            v, a = s.vencido(per, b, tri, k), s.vencido(per, b, antes, k)
+            cels += [Cel(v, "pct1"), Cel("", "txt"), Cel(None if v is None or a is None else _pp(v - a), "txt")]
+        linhas.append(Linha(rotulo, cels, "recuo"))
+    return Vista("carteira-setor", f"Carteira PJ por setor econômico (R$ bi) – {data_base(tri)}",
+                 Tab("R$ bi", [c for _ in bs for c in (tri, "% PJ", "YoY")], linhas, [(quadros.NOMES[b], 3) for b in bs], vazio="N/D", bancos=bs),
+                 nota=NOTA_SETOR + " Conglomerado prudencial. YoY: variação do saldo e, nos vencidos, diferença em p.p. A do saldo não aparece quando a base é menor que R$ 500 milhões.",
+                 linhas_por_slide=16)
+
+
+def setor_banco(d: Dados, s: setorial.Setor, banco: str, per: str = setorial.PRUDENCIAL, n: int = 8) -> Vista:
+    """Um banco no tempo, dentro de um perímetro só. No financeiro, um ponto por ano, no mesmo trimestre do
+    último dado, para comparar com o prudencial sem efeito sazonal."""
+    tris = s.trimestres(per, banco)
+    mesmo = s.trimestres(setorial.PRUDENCIAL)[-1][:2]
+    tris = (tris[-n:] if per == setorial.PRUDENCIAL else [t for t in tris if t.startswith(mesmo)])[::-1]
+    linhas = [Linha(r, [Cel(s.saldo(per, banco, t, k), "bi1") for t in tris], estilo) for k, r, estilo in _ROTULOS_SETOR]
+    linhas = [l for l in linhas if any(c.v and c.v >= .05 for c in l.cels)]
+    linhas += [Linha("", estilo="sep"), Linha("Participação na carteira PJ", estilo="grp")]
+    linhas += [Linha(r, [Cel(mascara._div(s.saldo(per, banco, t, k), s.saldo(per, banco, t, "total")), "pct1") for t in tris], "recuo")
+               for k, _, r in setorial.SETORES]
+    linhas += [Linha("", estilo="sep"), Linha("Vencidos há 15 dias ou mais (% da carteira do setor)", estilo="grp")]
+    linhas += [Linha(r, [Cel(s.vencido(per, banco, t, k), "pct1") for t in tris], "recuo") for k, _, r in setorial.SETORES]
+    faixa = f"{tris[-1]} a {tris[0]}" if tris else "sem dados"
+    return Vista(f"carteira-setor-{banco}-{per}", f"Carteira PJ por setor, {quadros.NOMES[banco]} (R$ bi) – {faixa}",
+                 Tab("R$ bi", tris, linhas, vazio="N/D"),
+                 nota=NOTA_SETOR + f" {PERIMETROS[per]}. O relatório passou do conglomerado financeiro para o prudencial no 1T25. Nos cinco maiores, "
+                 "3T24 e 1T25 ficam próximos; em BTG e Nubank a mudança pesa mais. O 4T24 é atípico: traz saldo alto sem setor (R$ 272 bi no "
+                 "Itaú) e não serve de base de comparação.",
+                 linhas_por_slide=18)
+
+
+# Índices que entram no quadro de revisões; os demais são contas sobre linhas que já aparecem nele.
+_INDICES_REVISADOS = {"roe", "cc_pb", "co_pb", "cet1", "basileia"}
+
+
+def _revisao(formato: str, orig, atual, seguinte) -> tuple | None:
+    """(diferença, crescimento sobre o revisado, crescimento sobre a primeira versão, tamanho) ou None se a mudança é pequena."""
+    if orig is None or atual is None:
+        return None
+    if formato.startswith("pct"):
+        dif = atual - orig
+        return (Cel(_pp(dif), "txt"), Cel(None, "var"), Cel(None, "var"), abs(dif) * 10) if abs(dif) >= .001 else None
+    if not orig or abs(atual / orig - 1) < .01 or abs(atual - orig) < .05:
+        return None
+    cresc = lambda antes: Cel(None if seguinte is None or not antes else seguinte / antes - 1, "var")
+    return Cel(atual / orig - 1, "var"), cresc(atual), cresc(orig), abs(atual / orig - 1)
+
+
+def revisoes(d: Dados) -> Vista:
+    """Onde o banco republicou o passado: primeira versão, valor atual e o crescimento em um ano com cada uma."""
+    catalogo = [(k, r, f, mascara) for k, r, f, _ in mascara.LINHAS if k and f != "int" and (f[:2] == "bi" or k in _INDICES_REVISADOS)] + \
+               [(k, r, f, carteira) for k, r, _, f in carteira.LINHAS if k and k.startswith("cm_")]
+    safras = sorted({r.safra for r in d.base}, key=ordem)
+    epocas = {s: extrair.visao(d.base, s) for s in safras if ordem(s) >= ordem(d.tris[0])}
+    linhas = []
+    for b in d.bancos:
+        do_banco = []
+        for p in d.tris[::-1]:
+            versoes = [{m: m.coluna(e.get(b, {}), p) for m in (mascara, carteira)} for s, e in epocas.items() if ordem(s) >= ordem(p)]
+            atual = {m: m.coluna(d.idx[b], p) for m in (mascara, carteira)}
+            um_ano = {m: m.coluna(d.idx[b], deslocar(p, 4)) for m in (mascara, carteira)}
+            achados, vistos = [], set()
+            for k, rotulo, f, m in catalogo:
+                orig, a = next((v[m].get(k) for v in versoes if v[m].get(k) is not None), None), atual[m].get(k)
+                x = _revisao(f, orig, a, um_ano[m].get(k))
+                if x and (par := (round(orig, 3), round(a, 3))) not in vistos:   # total e parte iguais aparecem uma vez só
+                    vistos.add(par)
+                    achados.append((x[-1], Linha(f"{rotulo.replace('Gdes', 'Grandes')}, {p}", [Cel(orig, f), Cel(a, f), *x[:3]], "recuo")))
+            do_banco += [l for _, l in sorted(achados, key=lambda x: -x[0])]
+        if do_banco:
+            linhas += [Linha(quadros.NOMES[b], estilo="grp"), *do_banco]
+    return Vista("revisoes", f"Números republicados pelos bancos – {d.tris[0]} a {d.ult}",
+                 Tab("R$ bi ou %", ["Primeira versão", "Revisado", "Diferença", "Cresc. em 1 ano", "Com a 1ª versão"],
+                     linhas or [Linha("Nenhuma revisão relevante nos bancos escolhidos")]),
+                 nota="Primeira versão é o número mais antigo que a base tem do trimestre. Para parte de 2025, ele já vem do arquivo do 4T25. "
+                      "Entram mudanças de 1% ou mais nos valores e de 0,1 p.p. ou mais nos índices. Cresc. em 1 ano vai do trimestre da linha "
+                      "ao mesmo trimestre do ano seguinte, com o número revisado; é o crescimento coerente. A última coluna mostra a distorção "
+                      "de partir da primeira versão.",
+                 linhas_por_slide=18)
 
 
 def guidance(d: Dados) -> Vista:
