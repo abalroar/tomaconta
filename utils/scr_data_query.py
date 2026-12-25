@@ -244,17 +244,26 @@ def filtrar(
         alvo = _como_lista(valor)
         if not alvo:
             continue
-        out = out[out[coluna].astype(str).isin(alvo)]
+        out = out[_mascara_texto(out[coluna], lambda t, alvo=alvo: t.isin(alvo))]
 
     if data_base_inicial is not None and "data_base" in out.columns:
-        out = out[out["data_base"].astype(str) >= str(data_base_inicial)]
+        out = out[_mascara_texto(out["data_base"], lambda t: t >= str(data_base_inicial))]
     if data_base_final is not None and "data_base" in out.columns:
-        out = out[out["data_base"].astype(str) <= str(data_base_final)]
+        out = out[_mascara_texto(out["data_base"], lambda t: t <= str(data_base_final))]
 
     if excluir_legado and "submodalidade" in out.columns:
         out = out[~out["submodalidade"].astype(str).isin(SUBMODALIDADES_LEGADO)]
 
     return out
+
+
+def _mascara_texto(serie: pd.Series, teste) -> Any:
+    """``teste(serie.astype(str))`` avaliado uma vez por categoria, não por linha."""
+    if not isinstance(serie.dtype, pd.CategoricalDtype):
+        return teste(serie.astype(str))
+    rotulos = pd.Series([*serie.cat.categories.astype(str), "nan"], dtype="object")
+    # Código -1 (ausente) cai na última posição, que é o texto que astype(str) produziria.
+    return pd.Series(teste(rotulos).to_numpy()[serie.cat.codes.to_numpy()], index=serie.index)
 
 
 def _como_lista(valor: Any) -> List[str]:
