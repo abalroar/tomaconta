@@ -5,8 +5,10 @@ import multiprocessing
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import threading
 import time
+import types
 
 import pandas as pd
 import pytest
@@ -217,6 +219,8 @@ def _complete_http_fixture_job(base, store_dir):
 
 
 def test_real_http_job_survives_worker_crash_and_client_server_restart(tmp_path, monkeypatch):
+    # O AppTest deixa o script da tela em `__main__`, e o spawn o reexecutaria no filho.
+    monkeypatch.setitem(sys.modules, "__main__", types.ModuleType("__main__"))
     backend, initial = setup_backend(tmp_path, lease=1)
     token = "portable-http-fixture-credential"
     verifier = TokenIdentityVerifier({token: ANALYST})
