@@ -113,12 +113,14 @@ def locked_cache_update(operation):
     @wraps(operation)
     def wrapped(self, *args, **kwargs):
         from .base import CacheResult
+        from .file_memo import leitura_integral
 
         try:
             with mutation_lock(self.base_dir, owner={"cache_type": self.config.nome}):
                 if hasattr(self, "_recover_local_transaction"):
                     self._recover_local_transaction()
-                return operation(self, *args, **kwargs)
+                with leitura_integral():
+                    return operation(self, *args, **kwargs)
         except UpdateBusyError as exc:
             return CacheResult(sucesso=False, mensagem=str(exc), fonte="nenhum")
     return wrapped

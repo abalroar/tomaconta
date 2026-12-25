@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from .diagnostics import max_period_from_values, sha256_file
+from .diagnostics import max_period_from_values
+from .file_memo import file_sha256
 
 
 def inspect_parquet_artifact(
@@ -34,7 +35,7 @@ def inspect_parquet_artifact(
         return result
 
     stat = artifact_path.stat()
-    result["sha256"] = sha256_file(artifact_path)
+    result["sha256"] = file_sha256(artifact_path)
     result["size_bytes"] = int(stat.st_size)
     result["mtime_utc"] = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat()
 
@@ -76,7 +77,7 @@ def build_bundle_id(artifacts: Mapping[str, Mapping[str, Any]]) -> str:
 def artifact_content_token(path: Path) -> str:
     """Token de cache derivado do conteúdo, sem depender de mtime."""
     artifact_path = Path(path)
-    digest = sha256_file(artifact_path)
-    if not digest:
+    if not artifact_path.is_file():
         return "missing"
+    digest = file_sha256(artifact_path)
     return f"sha256:{digest}:{artifact_path.stat().st_size}"

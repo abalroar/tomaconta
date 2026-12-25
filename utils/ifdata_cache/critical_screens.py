@@ -20,8 +20,8 @@ from .capital import normalizar_capital
 from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
 from .bloprudencial import load_bloprudencial_df_cached
-from .diagnostics import max_period_from_metadata, normalize_period_reference, sha256_file
-from .file_memo import read_json_shared
+from .diagnostics import max_period_from_metadata, normalize_period_reference
+from .file_memo import file_sha256, read_json_shared
 from .derived_metrics import (
     _acumular_dre_ytd_por_periodo,
     _anualizar_serie_por_periodo,
@@ -271,7 +271,7 @@ class CriticalScreensCache(BaseCache):
             )
 
         try:
-            metadata = _read_metadata_if_exists(self.bundled_metadata_file) or {}
+            metadata = json.loads(self.bundled_metadata_file.read_text(encoding="utf-8"))
             result = self.salvar_arquivo_local(self.bundled_data_file, metadata)
             if result.sucesso:
                 result.fonte = "bundle_local"
@@ -430,8 +430,8 @@ def get_critical_screens_runtime_status(
 
     local_ready = cache.existe() and _critical_screens_runtime_schema_valid(local_metadata)
     bundle_ready = cache.bundle_available() and _critical_screens_runtime_schema_valid(bundled_metadata)
-    local_sha256 = sha256_file(cache.arquivo_dados_runtime) if cache.arquivo_dados_runtime.exists() else None
-    bundled_sha256 = sha256_file(cache.bundled_data_file) if cache.bundled_data_file.exists() else None
+    local_sha256 = file_sha256(cache.arquivo_dados_runtime) if cache.arquivo_dados_runtime.exists() else None
+    bundled_sha256 = file_sha256(cache.bundled_data_file) if cache.bundled_data_file.exists() else None
     bundle_differs_from_local = bool(
         bundle_ready and local_ready and bundled_sha256 and bundled_sha256 != local_sha256
     )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -13,7 +14,6 @@ import pandas as pd
 
 from utils.periodos import ano_mes, referencia
 
-from .file_memo import file_sha256
 from .release_config import ReleaseConfig, get_release_config
 
 
@@ -98,7 +98,11 @@ def max_period_from_metadata(metadata: Mapping[str, Any] | None) -> str | None:
 def sha256_file(path: Path) -> str | None:
     if not path.exists() or not path.is_file():
         return None
-    return file_sha256(path)
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def find_placeholder_rows(
