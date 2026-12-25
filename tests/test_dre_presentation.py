@@ -24,9 +24,9 @@ def test_yoy_requires_positive_previous(screen, previous, current, expected):
         assert value == pytest.approx(expected)
 
 
-def _render(monkeypatch, screen, *, quarterly=False):
+def _render(monkeypatch, screen, *, quarterly=False, nomes=("BANCO A",) * 6, api_extra=None):
     common = {"Período": ["1/2025", "2/2025", "3/2025", "1/2026", "2/2026", "3/2026"],
-              "Instituição": ["BANCO A"] * 6, "CodInst": [123] * 6}
+              "Instituição": list(nomes), "CodInst": [123] * 6}
     dre = pd.DataFrame(common)
     for label in DRE_REQUIRED_COLUMNS.values():
         dre[label] = [4., 10., 20., 4., 20., 10.]
@@ -54,7 +54,7 @@ def _render(monkeypatch, screen, *, quarterly=False):
                carregar_metricas_derivadas_slice=lambda **kwargs: metrics.copy(),
                get_cosif_description_map_cached=lambda: {}, get_cosif_metadata_for_accounts=lambda *a, **kw: {},
                _timer_reset_if_selection_changed=Mock(), _timer_render_caption=Mock(), _timer_store_elapsed=Mock(),
-               _popover_exportar=export)
+               _popover_exportar=export, **(api_extra or {}))
     screen.render(api)
     html = next(c.args[0] for c in ui.markdown.call_args_list if "<table" in c.args[0])
     return html, export.call_args.args[1][0][1]
@@ -82,3 +82,20 @@ def test_cell_tooltips_use_full_year_with_june_of_same_year(monkeypatch, screen)
     if screen is dre_individual:
         assert "-12 ÷ 150 = -8,00%" in html
         assert "-8 ÷ 200 = -4,00%" in html
+
+
+def test_conglomerate_falls_back_to_equivalent_name(monkeypatch):
+    """Sem linhas do nome escolhido no ano, valem as do nome equivalente, com ou sem espaços nas pontas."""
+    esperado, _ = _render(monkeypatch, dre_conglomerado)
+    nomes = ["BANCO A"] * 3 + [" BANCO A - PRUDENCIAL "] * 3
+    html, _ = _render(monkeypatch, dre_conglomerado, nomes=nomes)
+    linha = lambda texto: texto.split("Desp. Captação")[1].split("</tr>")[0].split("</td>", 1)[1]
+    assert "-30" in linha(html)
+    assert [t for t in ("-30", "-25", "-5") if t in linha(html)] == [t for t in ("-30", "-25", "-5") if t in linha(esperado)]
+
+
+def test_conglomerate_does_not_normalize_names_per_row(monkeypatch):
+    normalizar = Mock(side_effect=app1.normalizar_nome_instituicao)
+    _render(monkeypatch, dre_conglomerado, api_extra={"normalizar_nome_instituicao": normalizar})
+    # A base sintética tem 1 nome em mais de 100 linhas (rubrica x período).
+    assert normalizar.call_count < 40

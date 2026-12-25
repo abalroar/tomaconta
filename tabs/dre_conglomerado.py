@@ -295,6 +295,8 @@ def render(api):
         df_ytd = _build_dre_ytd_ifdata_frame(df_valores)
         df_ytd = compute_yoy(df_ytd)
         df_ytd["PeriodoExib"] = df_ytd["Periodo"].apply(periodo_para_exibicao)
+        for quadro in (df_base, df_ytd):
+            quadro["Instituicao"] = quadro["Instituicao"].astype(str).str.strip()
         return df_ytd, dre_msg, df_base, df_valores
 
 
@@ -518,16 +520,12 @@ def render(api):
                     txt = txt[: -len(sufixo)].strip()
             return " ".join(txt.split())
 
-        df_base = df_base.copy()
-        df_ytd_base = df_ytd_base.copy()
-        df_base[instit_col] = df_base[instit_col].astype(str).str.strip()
-        df_ytd_base[instit_col] = df_ytd_base[instit_col].astype(str).str.strip()
+        def _linhas_com_nome(serie, transformar, alvo):
+            # São centenas de milhares de linhas para poucos milhares de nomes: transforma cada nome uma vez.
+            return serie.isin([nome for nome in serie.unique() if transformar(nome) == alvo])
+
         df_base["InstituicaoRaw"] = df_base[instit_col]
         df_ytd_base["InstituicaoRaw"] = df_ytd_base[instit_col]
-        df_base["InstituicaoExib"] = df_base[instit_col].apply(_alias_instituicao_dre)
-        df_ytd_base["InstituicaoExib"] = df_ytd_base[instit_col].apply(_alias_instituicao_dre)
-        df_base["InstituicaoKey"] = df_base[instit_col].apply(_chave_instituicao_dre)
-        df_ytd_base["InstituicaoKey"] = df_ytd_base[instit_col].apply(_chave_instituicao_dre)
 
         _instituicoes_dre_raw = set(df_base["InstituicaoRaw"].dropna().unique().tolist())
         _instituicoes_combinadas = {
@@ -685,11 +683,11 @@ def render(api):
         ].copy()
         if df_filtrado.empty and instituicao_alias_selecionada:
             df_filtrado = df_ytd_base[
-                _filtro_ano_ytd & (df_ytd_base["InstituicaoExib"] == instituicao_alias_selecionada)
+                _filtro_ano_ytd & _linhas_com_nome(df_ytd_base["InstituicaoRaw"], _alias_instituicao_dre, instituicao_alias_selecionada)
             ].copy()
         if df_filtrado.empty and _inst_key_sel:
             df_filtrado = df_ytd_base[
-                _filtro_ano_ytd & (df_ytd_base["InstituicaoKey"] == _inst_key_sel)
+                _filtro_ano_ytd & _linhas_com_nome(df_ytd_base["InstituicaoRaw"], _chave_instituicao_dre, _inst_key_sel)
             ].copy()
         df_filtrado_base = df_filtrado.copy()
         usar_lucro_trimestral = base_comparacao == "Lucro Líquido Trimestral"
