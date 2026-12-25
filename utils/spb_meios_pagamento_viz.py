@@ -89,7 +89,11 @@ def media_ponderada_por_valor(
     pesos = pd.to_numeric(base[valor], errors="coerce").astype(float)
     base = base.assign(_valor=pesos, _produto=pd.to_numeric(base[taxa], errors="coerce").astype(float) * pesos)
     base = base[base["_valor"] > 0]
-    grupos = base.groupby(chaves, as_index=False)[["_produto", "_valor"]].sum()
+    grupos = base.groupby(chaves, as_index=False, observed=True)[["_produto", "_valor"]].sum()
+    # Quem lê a tabela espera texto comum nas chaves (o índice de datas precisa aceitar max/min).
+    categorias = [c for c in chaves if isinstance(grupos[c].dtype, pd.CategoricalDtype)]
+    if categorias:
+        grupos = grupos.astype({c: grupos[c].cat.categories.dtype for c in categorias}).sort_values(chaves, ignore_index=True)
     grupos[taxa] = grupos["_produto"] / grupos["_valor"]
     return grupos[[*chaves, taxa]]
 
