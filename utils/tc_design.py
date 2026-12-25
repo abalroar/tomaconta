@@ -86,6 +86,10 @@ DESIGN_CSS = """
 .tc-kpi-valor.tc-alerta { color: var(--tc-alerta); }
 .tc-kpi-rotulo { font-size: .82rem; color: var(--tc-suave); }
 
+/* As colunas mudam de largura com o menu lateral e a orientação da tela. */
+.st-key-spb_pagina [data-testid="stPlotlyChart"],
+.st-key-fgc_limites [data-testid="stPlotlyChart"] { container: tc-grafico / inline-size; }
+
 /* Rodapé global. */
 .tc-rodape {
   display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.1rem;
@@ -119,6 +123,43 @@ def titulo_secao(texto: str, *, ajuda: str = "", unidade: str = "", sub: str = "
     if sub:
         html += f'<p class="tc-sub">{sub}</p>'
     return html
+
+
+def css_datas_grafico(fig, chave: str, *, trimestral: bool = False) -> str:
+    """Espaça as datas na tela sem alterar as marcas do Plotly ou a exportação."""
+    layout = fig.layout
+    # Pagamentos usa datas no eixo contínuo. O FGC usa categorias igualmente espaçadas.
+    datas = layout.xaxis.tickvals or range(len(fig.data[0].x))
+    if len(datas) < 2:
+        return ""
+    inicio, fim = layout.xaxis.range or (datas[0], datas[-1])
+    margens = layout.margin.l + layout.margin.r
+    # Largura de 3T26 ou Out/26 em Arial 12 px, com folga entre os rótulos.
+    espaco = 34 if trimestral else 46
+    if not layout.xaxis.tickvals:
+        espaco = 52  # A linha com marcadores do FGC tem folga nas duas extremidades.
+    eixo = f".st-key-{chave} .xaxislayer-above"
+
+    def abaixo_do_limite(intervalo, regra: str) -> str:
+        limite = margens + espaco * ((fim - inicio) / intervalo)
+        return f"@container tc-grafico (width < {limite:.1f}px) {{{regra}}}"
+
+    # Com dois eixos verticais pode faltar espaço até para as pontas.
+    regras = [abaixo_do_limite(
+        datas[-1] - datas[0],
+        f"{eixo} .xtick:first-child text {{text-anchor:end}}"
+        f"{eixo} .xtick:last-child text {{text-anchor:start}}",
+    )]
+    indices = list(range(len(datas)))
+    while len(indices) > 2:
+        intervalo = min(datas[b] - datas[a] for a, b in zip(indices, indices[1:]))
+        # Alterna a partir da última data. Com quatro marcas, ainda cabe testar uma intermediária.
+        manter = [0, indices[1], indices[-1]] if len(indices) == 4 else [0, *reversed(indices[-1:1:-2])]
+        ocultar = ",".join(f":nth-child({i + 1})" for i in indices if i not in manter)
+        regra = f"{eixo} .xtick:is({ocultar}):not(:last-child) {{visibility:hidden}}"
+        regras.append(abaixo_do_limite(intervalo, regra))
+        indices = manter
+    return "<style>" + "".join(regras) + "</style>"
 
 
 def kpis(itens: list[tuple[str, str, bool]]) -> str:

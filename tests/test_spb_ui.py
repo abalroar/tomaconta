@@ -10,6 +10,7 @@ from pptx import Presentation
 from streamlit.testing.v1 import AppTest
 
 from tabs import pagamentos as T
+from utils.tc_design import css_datas_grafico
 from utils import spb_painel as P
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -110,6 +111,23 @@ def test_janela_por_datas(series):
     assert min(datas) == pd.Timestamp("2023-03-01") and max(datas) == pd.Timestamp("2024-12-01")
 
 
+@pytest.mark.parametrize("frequencia", ["Mensal", "Trimestral"])
+def test_datas_responsivas_preservam_figura_e_recorte_de_um_periodo(series, frequencia):
+    op = T.Opcoes(janela="Máx.", frequencia=frequencia)
+    card = T.cards_visao_geral(series, op)[0]
+    original = card.fig.to_json()
+    css = css_datas_grafico(card.fig, f"spb_{card.chave}", trimestral=card.trimestral)
+    assert f".st-key-spb_{card.chave}" in css
+    assert ":nth-child(1)" not in css
+    assert f":nth-child({len(card.fig.layout.xaxis.tickvals)})" not in css
+    assert card.fig.to_json() == original
+
+    op.janela = "Datas"
+    op.de = op.ate = card.fig.layout.xaxis.tickvals[-1]
+    unico = T.cards_visao_geral(series, op)[0]
+    assert css_datas_grafico(unico.fig, f"spb_{unico.chave}", trimestral=unico.trimestral) == ""
+
+
 def test_exportacao_pptx_nativo_e_excel_com_periodos_nas_colunas(series):
     cards = T.cards_canais(series, T.Opcoes())
     apresentacao = Presentation(BytesIO(T.pptx(cards, "Teste")))
@@ -134,6 +152,7 @@ from types import SimpleNamespace
 import pandas as pd
 import streamlit as _st
 from tabs import pagamentos as T
+from utils.tc_design import css_datas_grafico
 from utils.ifdata_cache.revision_cache import revision_cache_data
 
 # O AppTest desta versão não serializa segmented_control de seleção única; o rádio tem o mesmo contrato.
