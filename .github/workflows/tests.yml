@@ -3,16 +3,48 @@ on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
+  actions: read
 jobs:
   testes:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      # O pull request testa o resultado do merge. Se a main não andou, o merge recria exatamente esses arquivos (mesma
+      # árvore do git), e repetir a suíte na main não testa nada novo. Na dúvida ou em erro da API, os testes rodam.
+      - id: arvore
+        name: Estes arquivos já passaram num pull request?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha) || exit 0
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then exit 0; fi
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=testada-$sha" --jq \
+            '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || n=0
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "testada=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Mesmos arquivos já testados no pull request; a suíte não se repete."
+          fi
+      - if: steps.arvore.outputs.testada != 'true'
+        uses: actions/checkout@v7
+      - if: steps.arvore.outputs.testada != 'true'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt pytest pytest-xdist
+      - if: steps.arvore.outputs.testada != 'true'
+        run: pip install -r requirements.txt pytest pytest-xdist
       # Um processo por vCPU do runner. A imagem Docker é conferida à parte, em imagem.yml.
-      - run: python -m pytest -q -n auto tests
+      - if: steps.arvore.outputs.testada != 'true'
+        run: python -m pytest -q -n auto tests
+      - if: github.event_name == 'pull_request' && steps.arvore.outputs.sha != ''
+        run: echo "$GITHUB_RUN_ID" > "$RUNNER_TEMP/testada.txt"
+      - if: github.event_name == 'pull_request' && steps.arvore.outputs.sha != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: testada-${{ steps.arvore.outputs.sha }}
+          path: ${{ runner.temp }}/testada.txt
+          retention-days: 7
+          overwrite: true
