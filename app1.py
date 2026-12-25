@@ -11572,6 +11572,25 @@ def _mapear_colunas_capital(df_capital: pd.DataFrame):
     return colunas_encontradas, colunas_faltantes, faltantes_composicao, tem_indice_basileia_precalc
 
 
+def _nomes_principal_por_periodo(periodos_set: set) -> dict:
+    """Código e nome do Resumo por período: é só o que a resolução de nomes do capital consulta.
+
+    Lê a mesma geração validada que alimenta a base preparada, sem anexar carteira e
+    funding nem recalcular métricas de todo o histórico.
+    """
+    manager = get_cache_manager()
+    cache_principal = manager.get_cache("principal") if manager else None
+    resultado = cache_principal.carregar() if cache_principal else None
+    if resultado is None or not resultado.sucesso or resultado.dados is None or "Período" not in resultado.dados:
+        return {}
+    nomes = resultado.dados[[c for c in ("CodInst", "Instituição", "Período") if c in resultado.dados]]
+    if periodos_set:
+        nomes = nomes[nomes["Período"].astype(str).isin(periodos_set)]
+    grupos = {str(periodo): grupo for periodo, grupo in nomes.groupby("Período", sort=False)}
+    # A ordem decide qual nome vale para um código repetido: do mais antigo ao mais novo, como na base preparada.
+    return {periodo: grupos[periodo] for periodo in ordenar_periodos(grupos)}
+
+
 def _preparar_df_capital_base(periodos_filter: Optional[tuple] = None) -> pd.DataFrame:
     dados_capital = st.session_state.get('dados_capital')
     if not dados_capital:
@@ -11595,14 +11614,9 @@ def _preparar_df_capital_base(periodos_filter: Optional[tuple] = None) -> pd.Dat
         if not dados_capital:
             return pd.DataFrame()
 
-    carregar_dados_periodos()
-    dados_periodos = st.session_state.get("dados_periodos")
-    if dados_periodos and periodos_set:
-        dados_periodos = {
-            periodo: df_periodo
-            for periodo, df_periodo in dados_periodos.items()
-            if str(periodo) in periodos_set
-        }
+    dados_periodos = _nomes_principal_por_periodo(periodos_set)
+    if dados_periodos:
+        st.session_state.setdefault("cache_fonte", "local (cache preparado)")
 
     df_capital = pd.concat(dados_capital.values(), ignore_index=True)
     df_capital = normalizar_colunas_capital(df_capital)
