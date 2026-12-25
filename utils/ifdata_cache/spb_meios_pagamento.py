@@ -35,6 +35,18 @@ SPB_CACHE_NAME = "spb_meios_pagamento"
 _MAIN_KEY = "nucleo_trimestral"
 
 
+# 684 mil linhas e no máximo 110 textos distintos por coluna: como texto, 389 MB; como categoria, 23 MB.
+_TEXTOS_INTERCAMBIO = ["trimestre", "produto", "bandeira", "funcao_cartao", "forma_captura", "segmento", "numero_parcelas"]
+
+
+def _ler_dataset(key: str, path) -> pd.DataFrame:
+    if key != "intercambio":
+        return pd.read_parquet(path)
+    import pyarrow.parquet as pq
+
+    return pq.read_table(path, read_dictionary=_TEXTOS_INTERCAMBIO).to_pandas()
+
+
 @dataclass(frozen=True)
 class _DatasetSpec:
     key: str
@@ -600,21 +612,21 @@ class SPBMeiosPagamentoCache(BaseCache):
             if forcar_remoto:
                 self._assert_writable()
             path = self._official_path(self.dataset_paths()[key])
-            return CacheResult(True, f"{key} carregado da revisão oficial", dados=pd.read_parquet(path), fonte="cache_local")
+            return CacheResult(True, f"{key} carregado da revisão oficial", dados=_ler_dataset(key, path), fonte="cache_local")
         if key == _MAIN_KEY:
             return self.carregar(forcar_remoto=forcar_remoto)
 
         path = self.dataset_paths()[key] if forcar_remoto else self.read_dataset_paths()[key]
         if not forcar_remoto and path.exists():
             try:
-                return CacheResult(sucesso=True, mensagem=f"{key} carregado do cache local", dados=pd.read_parquet(path), fonte="cache_local")
+                return CacheResult(sucesso=True, mensagem=f"{key} carregado do cache local", dados=_ler_dataset(key, path), fonte="cache_local")
             except Exception as exc:
                 self._log("warning", f"Falha ao ler {key} localmente: {exc}")
 
         bootstrap = self.bootstrap_local_assets(force=forcar_remoto)
         if not bootstrap.sucesso or not path.exists():
             return CacheResult(sucesso=False, mensagem=f"Dataset {key} indisponível: {bootstrap.mensagem}", fonte="nenhum")
-        return CacheResult(sucesso=True, mensagem=f"{key} baixado dos releases", dados=pd.read_parquet(path), fonte="github_releases")
+        return CacheResult(sucesso=True, mensagem=f"{key} baixado dos releases", dados=_ler_dataset(key, path), fonte="github_releases")
 
     @locked_cache_update
     def extrair_periodo(self, periodo: str, **kwargs) -> CacheResult:
