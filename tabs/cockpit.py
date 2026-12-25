@@ -175,6 +175,35 @@ def _read_portfolios(_store_object, kind):
     return _store_object.read()[0]
 
 
+def _current_draft(payload):
+    """Nome criado e ainda não salvo; some quando a carteira é salva ou outra é escolhida."""
+    draft = st.session_state.get("cockpit_draft")
+    if draft and (st.session_state.get("cockpit_name") != draft or cockpit_store.find(payload, draft)):
+        del st.session_state["cockpit_draft"]
+        return None
+    return draft
+
+
+def _new_portfolio(payload):
+    """Criar fica fora do seletor: a busca dele aceita letras soltas, e "Teste" + Enter abria "Matheus Prates"."""
+    # O aviso do Streamlit sai em inglês e cobre o nome no campo estreito.
+    st.html('<style>.st-key-cockpit_new_name [data-testid="InputInstructions"]{display:none}</style>')
+    with st.popover("Nova carteira", icon=":material/add:", type="tertiary"):
+        with st.form("cockpit_new", border=False):
+            name = cockpit_store.clean_name(st.text_input("Nome da nova carteira", max_chars=cockpit_store.MAX_NAME, key="cockpit_new_name"))
+            created = st.form_submit_button("Criar")
+        if not created:
+            return
+        same = cockpit_store.find(payload, name)
+        if not name:
+            st.error("Digite um nome.")
+        elif same:
+            st.error(f"Já existe uma carteira com o nome {same['nome']}. Escolha-a na lista.")
+        else:
+            st.session_state["cockpit_draft"] = st.session_state["cockpit_name_pending"] = name
+            st.rerun()
+
+
 def render(api):
     st.markdown(f"### {rotulo_menu('Cockpit')}")
     from utils.ui_help import render_module_help
@@ -196,9 +225,17 @@ def render(api):
     # O nome novo entra antes de o seletor existir: o Streamlit não aceita alterar um widget já criado.
     if "cockpit_name_pending" in st.session_state:
         st.session_state["cockpit_name"] = st.session_state.pop("cockpit_name_pending")
+    draft = _current_draft(payload)
+    options = [*names, draft] if draft else names
+    if st.session_state.get("cockpit_name") not in (None, *options):
+        st.session_state["cockpit_name"] = None
     left, right = st.columns([1, 3], vertical_alignment="top")
     with left:
-        name = st.selectbox("Nome da carteira", names, index=None, placeholder="Escolha uma carteira ou digite um nome novo", accept_new_options=True, key="cockpit_name")
+        name = st.selectbox("Nome da carteira", options, index=None, placeholder="Escolha uma carteira", key="cockpit_name")
+        if draft:
+            st.caption("Carteira nova, ainda não salva.")
+        else:
+            _new_portfolio(payload)
     name = cockpit_store.clean_name(name)
     existing = cockpit_store.find(payload, name) if name else None
     saved, gone = cockpit_store.resolve(existing, identities) if existing else ([], [])
@@ -240,6 +277,7 @@ def render(api):
                     cockpit_store.save(store, lambda current: cockpit_store.remove(current, name), f"Exclui carteira de {name}")
                     _read_portfolios.clear()
                     st.session_state.pop(state_key, None)
+                    st.session_state["cockpit_name_pending"] = None
                     st.rerun()
                 except Exception as exc:
                     st.error(f"Não foi possível excluir: {exc}")
