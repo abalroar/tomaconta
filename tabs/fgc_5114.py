@@ -18,7 +18,7 @@ import streamlit as st
 
 from utils import fgc_5114 as F
 from utils.sgs_credit_analytics import aplicar_estilo, formatar_numero
-from utils.tc_design import estimado, info, titulo_secao
+from utils.tc_design import css_datas_grafico, estimado, info, titulo_secao
 from utils.ui_help import render_module_help
 
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
@@ -209,6 +209,8 @@ def _mostrar(fig: go.Figure, chave: str) -> None:
                       hoverlabel={"bgcolor": "#FFFFFF", "bordercolor": "#D5DCE2",
                                   "font": {"family": "IBM Plex Sans, Arial, sans-serif", "size": 12,
                                            "color": "#26313B"}})
+    if chave == "fgc_limites" and (css := css_datas_grafico(fig, chave)):
+        st.html(css)
     st.plotly_chart(fig, config=PLOTLY_CONFIG, theme=None, key=chave, width="stretch")
 
 
@@ -401,7 +403,7 @@ def _por_instituicao(quadro: pd.DataFrame, posicao: pd.DataFrame, cenario: str, 
     st.html(titulo_secao(f"{nome}: VR frente aos limites do gatilho I", unidade="R$ bi",
                          sub=_resumo_instituicao(serie, cenario)))
     _mostrar(_grafico_limites(serie), "fgc_limites")
-    st.html(titulo_secao("Trilha do cálculo", ajuda=("Passe o cursor sobre o (i) para ver a regra de cada linha. "
+    st.html(titulo_secao("Trilha do cálculo", ajuda=("O (i) de cada linha mostra a regra de cálculo. "
                                                      "O Excel traz a série trimestral completa.")))
     # Oito trimestres cabem na largura; a série inteira vai para o Excel.
     st.html(_trilha_html(serie.tail(8), cenario))

@@ -26,7 +26,7 @@ from utils.sgs_credit_analytics import (
     line_figure,
     posicionar_rotulos_finais,
 )
-from utils.tc_design import titulo_secao
+from utils.tc_design import css_datas_grafico, titulo_secao
 
 CHAVE = "Pagamentos"
 AREAS = ("Visão geral", "Cartões", "Canais", "Metodologia")
@@ -563,9 +563,11 @@ def _grade(cards: list[Card]) -> None:
         colunas = st.columns(2, gap="large")
         for coluna, card in zip(colunas, cards[inicio:inicio + 2]):
             with coluna:
-                st.html(titulo_secao(card.titulo, unidade=card.unidade, ajuda=card.ajuda))
+                chave = f"spb_{card.chave}"
+                titulo = titulo_secao(card.titulo, unidade=card.unidade, ajuda=card.ajuda)
+                st.html(titulo + css_datas_grafico(card.fig, chave, trimestral=card.trimestral))
                 card.fig.update_layout(title_text="")
-                st.plotly_chart(card.fig, width="stretch", config=PLOTLY_CONFIG, key=f"spb_{card.chave}")
+                st.plotly_chart(card.fig, width="stretch", config=PLOTLY_CONFIG, key=chave)
                 datas = [pd.Timestamp(x) for trace in card.fig.data
                          for x, y in zip(trace.x, trace.y) if pd.notna(y)]
                 if datas:
