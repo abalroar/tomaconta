@@ -220,6 +220,7 @@ revision_cache_data = _revision_cache.revision_cache_data
 
 # Uma revisão global por render, pública ou do armazenamento institucional.
 from utils.ifdata_cache.public_reader import public_read
+from utils.ifdata_cache.file_memo import read_json_shared
 
 _public_snapshot, _public_read_warning = public_read()
 _official_read_snapshot = _official_store.begin_official_read(public_snapshot=_public_snapshot)
@@ -12456,7 +12457,7 @@ def _load_cache_metadata(cache_obj) -> dict:
     if not arquivo_metadata.exists():
         return {}
     try:
-        return json.loads(arquivo_metadata.read_text())
+        return read_json_shared(arquivo_metadata)
     except Exception:
         return {}
 

@@ -21,6 +21,7 @@ from .base import BaseCache, CacheConfig, CacheResult
 from .update_state import locked_cache_update
 from .bloprudencial import load_bloprudencial_df_cached
 from .diagnostics import max_period_from_metadata, normalize_period_reference, sha256_file
+from .file_memo import read_json_shared
 from .derived_metrics import (
     _acumular_dre_ytd_por_periodo,
     _anualizar_serie_por_periodo,
@@ -328,7 +329,7 @@ def _read_metadata_if_exists(path: Path) -> Optional[dict]:
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return read_json_shared(path)
     except Exception:
         return None
 

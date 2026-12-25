@@ -46,7 +46,7 @@ def inspect_parquet_artifact(
     result["columns"] = list(parquet_file.schema_arrow.names)
     if period_column in result["columns"]:
         periods = ds.dataset(artifact_path, format="parquet").to_table(columns=[period_column])
-        values = periods.column(period_column).to_pylist()
+        values = periods.column(period_column).unique().to_pylist()
         result["max_period"] = max_period_from_values(values)
 
     metadata_file = Path(metadata_path).resolve() if metadata_path else None
