@@ -13,6 +13,6 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests
-      - run: docker build -t tomaconta .
+      - run: pip install -r requirements.txt pytest pytest-xdist
+      # Um processo por vCPU do runner. A imagem Docker é conferida à parte, em imagem.yml.
+      - run: python -m pytest -q -n auto tests
