@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional, Sequence
 
@@ -93,6 +94,42 @@ class BloprudencialCache(BaseCache):
                 mensagem=f"Erro ao extrair BLOPRUDENCIAL {periodo}: {exc}",
                 fonte="nenhum",
             )
+
+@lru_cache(maxsize=8)
+def _pares_mes_documento(caminho: str, _versao: tuple) -> frozenset:
+    """Pares (mês, documento) do parquet, lidos uma vez por versão do arquivo."""
+    import pyarrow.parquet as pq
+
+    nomes = pq.read_schema(caminho).names
+    periodo = next((n for n in ("DATA_BASE", "Data_Base", "data_base", "Período") if n in nomes), None)
+    documento = next((n for n in ("DOCUMENTO", "Documento", "doc", "cadoc") if n in nomes), None)
+    if periodo is None or documento is None:
+        return frozenset()
+    pares = pq.read_table(caminho, columns=[periodo, documento]).group_by([periodo, documento]).aggregate([])
+    return frozenset(
+        (referencia(mes), "".join(ch for ch in str(doc) if ch.isdigit()))
+        for mes, doc in zip(pares[periodo].to_pylist(), pares[documento].to_pylist())
+    )
+
+
+def competencias_cobertas(cache: BaseCache, documento: Optional[str] = None) -> set[str]:
+    """Meses em que o parquet já traz o documento.
+
+    O parquet guarda o arquivo mensal inteiro do BCB. Conta sem linha num desses meses
+    não existe naquele mês, e reler o ZIP só repetiria a resposta vazia.
+    """
+    caminho = cache.arquivo_dados
+    if not caminho.exists():
+        return set()
+    info = caminho.stat()
+    pares = _pares_mes_documento(str(caminho), (info.st_ino, info.st_size, info.st_mtime_ns))
+    alvo = "".join(ch for ch in str(documento or "") if ch.isdigit())
+    cobertas = {mes for mes, doc in pares if mes and (not alvo or doc == alvo)}
+    if alvo == "4066":
+        # Balanço semestral: o BCB só publica em junho e dezembro.
+        cobertas |= {mes for mes, _ in pares if mes and mes[4:] not in {"06", "12"}}
+    return cobertas
+
 
 def load_bloprudencial_parquet_slice(
     cache: BaseCache,
