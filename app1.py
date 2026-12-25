@@ -821,7 +821,6 @@ st.markdown("""
 </script>
 <style>
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@100;200;300;400;500;600;700&display=swap');
-    @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
 
     /* ===========================================
        SIDEBAR - esconde completamente quando recolhido
@@ -859,6 +858,7 @@ st.markdown("""
 
     /* ===========================================
        ÍCONES - Material Symbols (corrige texto)
+       A fonte vem do próprio Streamlit; importar a do Google baixa 5,3 MB.
        =========================================== */
     /* Ícone do expander */
     [data-testid="stExpander"] summary span[data-testid="stExpanderToggleIcon"],
@@ -11787,6 +11787,9 @@ def _periodos_equivalentes(periodo_a: str, periodo_b: str) -> bool:
 def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
     """Carrega e processa o logo uma única vez, retornando base64.
 
+    A imagem sai com target_width pixels de largura: ela viaja inteira pelo
+    WebSocket em toda carga de página, antes do conteúdo da tela.
+
     Usa cache_resource para manter em memória entre reruns.
     """
     _perf_start("carregar_logo")
@@ -11795,9 +11798,9 @@ def _carregar_logo_base64(logo_path: str, target_width: int = 200) -> str:
         return ""
 
     logo_image = PILImage.open(logo_path)
-    if logo_image.width < target_width:
+    if logo_image.width != target_width:
         ratio = target_width / logo_image.width
-        new_height = int(logo_image.height * ratio)
+        new_height = round(logo_image.height * ratio)
         logo_image = logo_image.resize((target_width, new_height), PILImage.LANCZOS)
     buffer = BytesIO()
     logo_image.save(buffer, format="PNG", optimize=True)
@@ -13965,7 +13968,8 @@ else:
 # Blocos temáticos no desktop e lista vertical em telas estreitas.
 render_header_navigation(
     menu_atual,
-    _carregar_logo_base64(LOGO_PATH, target_width=48),
+    # Exibido com 36 px de altura (44 de largura): 132 px mantêm a nitidez em telas 3x.
+    _carregar_logo_base64(LOGO_PATH, target_width=132),
     _nav_para_menu,
     revision=st.session_state.get("_header_nav_revision", 0),
 )
