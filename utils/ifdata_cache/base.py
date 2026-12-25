@@ -22,6 +22,8 @@ from uuid import uuid4
 
 import pandas as pd
 
+from .file_memo import file_sha256, read_json_shared
+
 logger = logging.getLogger("ifdata_cache")
 
 
@@ -210,11 +212,7 @@ class BaseCache(ABC):
 
     @staticmethod
     def _sha256(path: Path) -> str:
-        digest = hashlib.sha256()
-        with path.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        return digest.hexdigest()
+        return file_sha256(path)
 
     @staticmethod
     def _sync_file(path: Path):
@@ -348,7 +346,7 @@ class BaseCache(ABC):
             if marker.exists():
                 raise ValueError("Metadata da geração persistida está ausente")
             return
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata = read_json_shared(metadata_path)
         integrity = metadata.get("integridade")
         if integrity:
             if (integrity.get("arquivo_dados") != data_path.name
@@ -572,7 +570,7 @@ class BaseCache(ABC):
             return {}
         path = self.bundled_dir / self.config.arquivo_metadata
         try:
-            metadata = json.loads(path.read_text())
+            metadata = read_json_shared(path)
             return metadata if metadata.get("publication_id") else {}
         except (OSError, ValueError):
             return {}
@@ -613,7 +611,7 @@ class BaseCache(ABC):
         if not bundled:
             return False
         try:
-            runtime = json.loads((metadata_path or self.arquivo_metadata_runtime).read_text(encoding="utf-8"))
+            runtime = read_json_shared(metadata_path or self.arquivo_metadata_runtime)
             # Uma versão antiga pôde ser salva com a baseline da própria correção.
             replaced = bundled.get("supersedes_sha256")
             if replaced and replaced in (
@@ -1069,7 +1067,7 @@ class BaseCache(ABC):
                     info["metadata_ausente"] = True
                     return info
                 metadata_before = metadata_path.read_bytes()
-                metadata = json.loads(metadata_before)
+                metadata = read_json_shared(metadata_path)
                 if not data_path.exists():
                     info["existe"] = False
                     return info
