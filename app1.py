@@ -12,7 +12,6 @@ import logging
 import requests
 import json
 import threading
-import plotly.express as px
 import plotly.graph_objects as go
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -333,9 +332,6 @@ import re
 import zipfile
 import unicodedata
 import xlsxwriter
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 
 CDSFN_BLOCKS = cdsfn_live_module.CDSFN_BLOCKS
 combine_normalized_blocks_cdsfn = cdsfn_live_module.combine_normalized_blocks_cdsfn
@@ -5656,6 +5652,8 @@ def _render_contas_cosif_unificado(periodos_yyyymm: Sequence[str]) -> None:
     with tab_graph:
         st.caption("Barras em valor absoluto; a tabela mantém o sinal dos saldos.")
         if len(df_top) <= 50:
+            import plotly.express as px
+
             if comparando_periodos:
                 ordem_inst = df_top.sort_values(col_abs_atual, ascending=True)["Instituição"].tolist()
                 df_plot = pd.concat([df_top[["Instituição", f"Valor {p} (abs)"]]
@@ -11500,6 +11498,11 @@ def _gerar_png_tabela_evolucao(
         footer_lines.append("† indisponibilidade com causa identificada")
     footer_extra = 0.38 * len(footer_lines) if footer_lines else 0.0
     fig_height = min(10, max(3, n_rows * 0.5 + footer_extra))
+    # Só esta exportação usa matplotlib: importar no topo atrasava a abertura do app.
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(fig_width, fig_height))
     ax.axis("off")
 

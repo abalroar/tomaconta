@@ -12,13 +12,6 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
-from pptx import Presentation
-from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.oxml.ns import qn
-from pptx.oxml.xmlchemy import OxmlElement
-from pptx.util import Inches, Pt
 
 from utils.formatting import formatar_numero_br
 
@@ -43,6 +36,18 @@ DEFAULT_HEADERS = {
 REQUIRED_TOP_LEVEL_KEYS = ("@cnpj", "@codigoDocumento", "@dataBase")
 REQUIRED_ACCOUNT_KEYS = ("@nivel", "@descricao", "@contaPai")
 CSV_REQUIRED_COLUMNS = ("CNPJ", "NOME DA INSTITUICAO")
+
+
+def _carregar_pptx() -> None:
+    """Importa o python-pptx só ao gerar o arquivo: no topo ele atrasava a abertura do app."""
+    global Presentation, RGBColor, MSO_SHAPE, MSO_ANCHOR, PP_ALIGN, qn, OxmlElement, Inches, Pt
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.ns import qn
+    from pptx.oxml.xmlchemy import OxmlElement
+    from pptx.util import Inches, Pt
 
 
 def _safe_response_json(response: Any, contexto: str) -> dict[str, Any]:
@@ -1005,12 +1010,12 @@ def _pptx_add_textbox(
     font_size: float = 11,
     color: str = _PPTX_BLACK,
     bold: bool = False,
-    align: Any = PP_ALIGN.LEFT,
+    align: Any = None,
     font_name: str = _PPTX_FONT,
 ) -> Any:
     shape = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     paragraph = _pptx_clear_text_frame(shape.text_frame)
-    paragraph.alignment = align
+    paragraph.alignment = PP_ALIGN.LEFT if align is None else align
     paragraph.space_after = Pt(0)
     paragraph.space_before = Pt(0)
     run = paragraph.add_run()
@@ -1029,18 +1034,18 @@ def _pptx_set_cell_text(
     font_size: float = 8,
     color: str = _PPTX_BLACK,
     bold: bool = False,
-    align: Any = PP_ALIGN.LEFT,
-    valign: Any = MSO_ANCHOR.MIDDLE,
+    align: Any = None,
+    valign: Any = None,
     word_wrap: bool = False,
     margin: float = 0.025,
 ) -> None:
-    cell.vertical_anchor = valign
+    cell.vertical_anchor = MSO_ANCHOR.MIDDLE if valign is None else valign
     cell.margin_left = Inches(margin)
     cell.margin_right = Inches(margin)
     cell.margin_top = Inches(0.01)
     cell.margin_bottom = Inches(0.01)
     paragraph = _pptx_clear_text_frame(cell.text_frame, word_wrap=word_wrap)
-    paragraph.alignment = align
+    paragraph.alignment = PP_ALIGN.LEFT if align is None else align
     paragraph.space_after = Pt(0)
     paragraph.space_before = Pt(0)
     run = paragraph.add_run()
@@ -1793,6 +1798,7 @@ def build_balanco_dre_dmpl_individual_pptx(
     periodo_anterior = str(periodo_anterior or "").strip() or None
     demonstrativos_norm = _pptx_normalize_demonstrativos(demonstrativos)
 
+    _carregar_pptx()
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
