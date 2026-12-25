@@ -197,6 +197,8 @@ def _serie(historia: pd.DataFrame, alias: str | tuple[str, ...] | None) -> pd.Se
     nomes = (alias,) if isinstance(alias, str) else alias
     if any(nome not in historia.columns for nome in nomes):
         return None
+    if len(nomes) == 1:
+        return pd.to_numeric(historia[nomes[0]], errors="coerce")
     colunas = historia[list(nomes)].apply(pd.to_numeric, errors="coerce")
     # Soma só quando todas as parcelas existem: meio total seria pior que lacuna.
     return colunas.sum(axis=1, min_count=len(nomes)).where(colunas.notna().all(axis=1))
@@ -449,10 +451,6 @@ class Foto:
 
 
 def _calcular(serie: pd.Series, coluna: ColunaFoto, mes: pd.Timestamp) -> float | None:
-    serie = serie.reindex(pd.date_range(serie.index.min(), max(serie.index.max(), mes), freq="MS"))
-    if coluna.calculo.startswith("acum"):
-        # Acumulado só com os 12 meses publicados: lacuna no meio subestimaria o fluxo.
-        serie = serie.rolling(12, min_periods=12).sum()
     atual = serie.get(mes)
     if atual is None or pd.isna(atual):
         return None
@@ -467,15 +465,24 @@ def _calcular(serie: pd.Series, coluna: ColunaFoto, mes: pd.Timestamp) -> float 
 
 
 def montar_foto(historia: pd.DataFrame, mes: pd.Timestamp) -> Foto:
-    historia = historia.sort_index()
+    # Só as séries da foto, em float64: cada leitura percorria as 459 colunas do quadro em Float64 com máscara.
+    usadas = {nome for linha in LINHAS for alias in linha.series.values() for nome in ((alias,) if isinstance(alias, str) else alias)}
+    historia = historia[[c for c in historia.columns if c in usadas]].apply(pd.to_numeric, errors="coerce").astype("float64").sort_index()
     mes = pd.Timestamp(mes)
+    historia = historia.reindex(pd.date_range(historia.index.min(), max(historia.index.max(), mes), freq="MS"))
     linhas: list[tuple[Linha, list[float | None]]] = []
     for linha in LINHAS:
         if linha.estilo == "secao":
             linhas.append((linha, []))
             continue
         series = {chave: _valores(historia, linha, POR_CHAVE[chave]) for chave in ("saldo", "concessoes", "inad", "atraso", "taxa")}
-        valores = [None if series[c.metrica] is None else _calcular(series[c.metrica], c, mes) for c in COLUNAS_FOTO]
+        if series["concessoes"] is not None:
+            # Acumulado só com os 12 meses publicados: lacuna no meio subestimaria o fluxo.
+            series["concessoes_acum"] = series["concessoes"].rolling(12, min_periods=12).sum()
+        valores = []
+        for c in COLUNAS_FOTO:
+            serie = series.get(f"{c.metrica}_acum" if c.calculo.startswith("acum") else c.metrica)
+            valores.append(None if serie is None else _calcular(serie, c, mes))
         if all(v is None for v in valores):
             continue
         linhas.append((linha, valores))
