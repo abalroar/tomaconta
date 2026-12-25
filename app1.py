@@ -6254,10 +6254,14 @@ def _build_peers_lookup(df: Optional[pd.DataFrame]) -> dict:
     return lookup
 
 
-def _obter_valor_peers(df: pd.DataFrame, banco: str, periodo: str, coluna: Optional[str]):
+def _obter_valor_peers(
+    df: pd.DataFrame, banco: str, periodo: str, coluna: Optional[str], lookup: Optional[dict] = None,
+):
+    """Lê uma célula. ``lookup`` é o índice que o chamador já montou para este mesmo quadro."""
     if coluna is None or df is None or df.empty:
         return None
-    lookup = _build_peers_lookup(df)
+    if lookup is None:
+        lookup = _build_peers_lookup(df)
     if not lookup:
         return None
     row = lookup.get((banco, periodo))
@@ -8210,6 +8214,7 @@ def _ajustar_lucro_acumulado_peers(
     banco: str,
     periodo: str,
     coluna: Optional[str],
+    lookup: Optional[dict] = None,
 ):
     """Retorna LL YTD do período.
 
@@ -8217,7 +8222,7 @@ def _ajustar_lucro_acumulado_peers(
     que sobrescreve a coluna 'Lucro Líquido Acumulado YTD' com o valor YTD.
     Aqui apenas lemos o valor já acumulado — NÃO somar Jun novamente.
     """
-    return _obter_valor_peers(df, banco, periodo, coluna)
+    return _obter_valor_peers(df, banco, periodo, coluna, lookup)
 
 
 def _calcular_metrica_extra_curada_peers(metric: str, row: Mapping[str, Any]) -> Optional[float]:
@@ -8484,7 +8489,7 @@ def _montar_tabela_peers(
                         tip = _tooltip_ratio_peers(label, valor_credito, valor_pl_v, valor)
                     elif coluna:
                         if label == "Lucro Líquido Acumulado":
-                            valor = _ajustar_lucro_acumulado_peers(df, banco, periodo, coluna)
+                            valor = _ajustar_lucro_acumulado_peers(df, banco, periodo, coluna, main_lookup)
                             tip = _tooltip_ll_peers(df, banco, periodo, coluna, valor)
                         else:
                             valor = _lk_main_get(banco, periodo, coluna)
@@ -8504,7 +8509,7 @@ def _montar_tabela_peers(
                         valor_base = extra_values[label].get((banco, periodo_base))
                     elif periodo_base and coluna:
                         if label == "Lucro Líquido Acumulado":
-                            valor_base = _ajustar_lucro_acumulado_peers(df, banco, periodo_base, coluna)
+                            valor_base = _ajustar_lucro_acumulado_peers(df, banco, periodo_base, coluna, main_lookup)
                         else:
                             valor_base = _lk_main_get(banco, periodo_base, coluna)
                     elif periodo_base and label == "Ativo Total / PL":
