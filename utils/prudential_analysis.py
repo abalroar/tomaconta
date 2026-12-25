@@ -87,8 +87,8 @@ class Sheet:
 
     def put(self, address, value=None, formula=None, style="body", fmt=None):
         self.cells[address] = Cell(value, formula, style, fmt)
-        letters, row = re.fullmatch(r"([A-Z]+)(\d+)", address).groups()
-        self.last_row = max(self.last_row, int(row))
+        letters = address.rstrip("0123456789")
+        self.last_row = max(self.last_row, int(address[len(letters):]))
         self.last_col = max(self.last_col, col_number(letters))
         return Ref(f"'{self.name}'!{address}", number(value))
 
@@ -236,7 +236,8 @@ class Builder:
         periods = sorted(set(period_key(p) for p in periods))
         if not periods or len(periods) > 8:
             raise ValueError("Selecione de uma a oito competências")
-        cosif = cosif.copy()
+        # Só a instituição pedida entra na análise: normalizar as demais custava a maior parte do tempo.
+        cosif = cosif[cosif.COD_CONGL.isin([value for value in cosif.COD_CONGL.unique() if text_id(value) == code])].copy()
         for col in ["DATA_BASE", "DOCUMENTO", "CONTA", "COD_CONGL"]:
             cosif[col] = cosif[col].map(text_id)
         self.all_cosif = cosif[cosif.COD_CONGL.eq(code)].copy()
@@ -745,11 +746,14 @@ class Builder:
         for (p,doc),index in self.indexes.items():
             if p not in self.a.periods:
                 continue
-            for parent,code in sorted(index.by_stem.items()):
-                descendants=sorted(x for x in index.by_stem if x!=parent and x.startswith(parent) and not is_totalizer(x))
+            ordered=sorted(index.by_stem.items())
+            for position,(parent,code) in enumerate(ordered):
+                # Em ordem alfabética, as descendentes de uma conta vêm logo depois dela.
                 children=[]
-                for candidate in descendants:
-                    if not any(candidate.startswith(x) for x in children):children.append(candidate)
+                for candidate,_ in ordered[position+1:]:
+                    if not candidate.startswith(parent):break
+                    if is_totalizer(candidate) or (children and candidate.startswith(children[-1])):continue
+                    children.append(candidate)
                 if not children:continue
                 parent_ref=self.account(p,doc,code)[0]
                 s=self.a.sheets["Mapa COSIF"];row=self.map_row;self.map_row+=1
