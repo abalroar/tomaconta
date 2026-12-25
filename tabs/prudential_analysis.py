@@ -40,7 +40,7 @@ def load_analysis(manager, code, periods, *, individual=False):
         return _load_individual_analysis(manager, code, periods)
     cache = manager.get_cache("bloprudencial")
     needed = required_periods(periods)
-    cosif = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=needed)
+    cosif = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=needed, codigos_congl=[code])
     cosif.attrs["prudential_provenance"] = {
         "filename": "bloprudencial/dados.parquet", "sha256": hashlib.sha256(cache.arquivo_dados.read_bytes()).hexdigest()}
     sources = {}

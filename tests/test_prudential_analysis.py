@@ -473,3 +473,32 @@ def test_individual_render_reloads_only_when_source_revision_changes(monkeypatch
             revisions[name] = "v2"
         screen.render(manager, revisions.get, individual=True)
         assert load.call_count == count
+
+
+def test_other_institutions_do_not_change_the_analysis(simple_sources):
+    outras = pd.concat([records([("1000000009", "Ativo", 7)], code=code) for code in ("C2", "C10", "XC1")])
+    outras.loc[outras.COD_CONGL.eq("C2"), "SALDO"] = float("nan")
+    antes = build_analysis(simple_sources, {}, "C1", ["202606"])
+    depois = build_analysis(pd.concat([outras, simple_sources, outras]), {}, "C1", ["202606"])
+    assert depois == antes
+    with pytest.raises(ValueError, match="sem dados COSIF"):
+        build_analysis(outras, {}, "C1", ["202606"])
+
+
+def test_hierarchy_checks_match_the_exhaustive_search():
+    codes = ["3000000007", "3010000004", "3011000001", "3011500006", "3090000000", "3999999009",
+             "1000000009", "1100000002", "1110000009", "1111000006", "1800000001", "1884000005", "1884500000"]
+    analysis = build_analysis(records([(code, code, 1) for code in codes]), {}, "C1", ["202606"])
+    from utils.prudential_analysis import is_totalizer
+    stems = {stem(code): code for code in codes}
+    esperado = set()
+    for parent, code in stems.items():
+        if any(x != parent and x.startswith(parent) and not is_totalizer(x) for x in stems):
+            esperado.add(code)
+    checks = {c["check"].split(": ")[1].split(" ")[0]: c for c in analysis.checks if c["check"].startswith("Subcontas")}
+    assert set(checks) == esperado
+    for parent, code in stems.items():
+        if code in checks:
+            abaixo = [x for x in sorted(stems) if x != parent and x.startswith(parent) and not is_totalizer(x)]
+            filhas = [x for x in abaixo if not any(x != y and x.startswith(y) for y in abaixo)]
+            assert checks[code]["difference"] == 1 - len(filhas)

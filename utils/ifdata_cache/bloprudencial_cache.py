@@ -100,6 +100,7 @@ def load_bloprudencial_parquet_slice(
     periodos_yyyymm: Sequence[str],
     contas_cosif: Optional[Sequence[str]] = None,
     documentos: Optional[Sequence[str]] = None,
+    codigos_congl: Optional[Sequence[str]] = None,
     columns: Optional[Sequence[str]] = None,
     batch_size: int = 32_768,
 ) -> pd.DataFrame:
@@ -156,11 +157,15 @@ def load_bloprudencial_parquet_slice(
 
     requested_columns = schema.names if columns is None else list(columns)
     output_columns = [name for name in requested_columns if name in schema_names]
+    if codigos_congl is not None and "COD_CONGL" not in schema_names:
+        return pd.DataFrame(columns=output_columns)
     filter_columns = [period_column]
     if requested_accounts and account_column is not None:
         filter_columns.append(account_column)
     if requested_documents and document_column is not None:
         filter_columns.append(document_column)
+    if codigos_congl is not None:
+        filter_columns.append("COD_CONGL")
     read_columns = list(dict.fromkeys([*output_columns, *filter_columns]))
     if not output_columns:
         return pd.DataFrame(columns=list(columns or ()))
@@ -174,6 +179,13 @@ def load_bloprudencial_parquet_slice(
         as_text = pc.cast(values, pa.string())
         canonical = pc.replace_substring_regex(as_text, pattern=r"\D", replacement="")
         return pc.is_in(canonical, value_set=pa.array(list(accepted), type=pa.string()))
+
+    codes = {str(code).strip() for code in codigos_congl or ()}
+
+    def _codes_mask(batch: pa.RecordBatch):
+        values = batch.column(batch.schema.get_field_index("COD_CONGL"))
+        accepted = [v for v in pc.unique(values).to_pylist() if v is not None and str(v).strip() in codes]
+        return pc.is_in(values, value_set=pa.array(accepted, type=values.type))
 
     frames: list[pd.DataFrame] = []
     for batch in parquet_file.iter_batches(
@@ -191,6 +203,8 @@ def load_bloprudencial_parquet_slice(
             mask = pc.and_(mask, _digits_mask(batch, account_column, requested_accounts))
         if requested_documents and document_column is not None:
             mask = pc.and_(mask, _digits_mask(batch, document_column, requested_documents))
+        if codigos_congl is not None:
+            mask = pc.and_(mask, _codes_mask(batch))
         filtered = batch.filter(pc.fill_null(mask, False))
         if filtered.num_rows == 0:
             continue

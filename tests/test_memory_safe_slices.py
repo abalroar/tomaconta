@@ -114,6 +114,26 @@ def test_bloprudencial_slice_filters_before_pandas_materialization(tmp_path):
     ]
 
 
+def test_bloprudencial_slice_by_institution_equals_filtering_afterwards(tmp_path):
+    parquet_path = tmp_path / "bloprudencial.parquet"
+    completo = pd.DataFrame({
+        "DATA_BASE": ["202603", "202603", "202602", "202603", "202603"],
+        "COD_CONGL": ["C1", "C2", "C1", None, "C1 "],
+        "CONTA": ["1", "2", "3", "4", "5"],
+        "SALDO": [1.0, 2.0, 3.0, 4.0, 5.0],
+    })
+    completo.to_parquet(parquet_path, index=False)
+    cache = SimpleNamespace(arquivo_dados=parquet_path)
+
+    inteiro = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=("202603",), batch_size=2)
+    recorte = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=("202603",), codigos_congl=("C1",), batch_size=2)
+    esperado = inteiro[inteiro["COD_CONGL"].fillna("").str.strip().eq("C1")].reset_index(drop=True)
+    pd.testing.assert_frame_equal(recorte, esperado)
+    assert recorte["CONTA"].tolist() == ["1", "5"]
+    ausente = load_bloprudencial_parquet_slice(cache, periodos_yyyymm=("202603",), codigos_congl=("C9",))
+    assert ausente.empty and list(ausente.columns) == list(completo.columns)
+
+
 def test_bloprudencial_slice_accepts_legacy_string_codes(tmp_path):
     parquet_path = tmp_path / "bloprudencial-string.parquet"
     pd.DataFrame(
