@@ -8,7 +8,7 @@ SCRIPT = '''
 import streamlit as st
 from grandes_bancos.gdes import fetch
 import tabs.grandes_bancos as T
-fetch.listar = lambda banco, ano: []
+fetch.listar = lambda banco, ano, **_: []
 T.ultima_rodada = lambda: None
 T._token = lambda: ""
 T.novidades.clear()
@@ -42,7 +42,7 @@ def test_novidade_aparece_na_tela():
 import streamlit as st
 from grandes_bancos.gdes import fetch
 import tabs.grandes_bancos as T
-fetch.listar = lambda banco, ano: ([{"periodo": "4T26", "tipo": "series", "data": "2027-02-05"}] if banco == "itau" else [])
+fetch.listar = lambda banco, ano, **_: ([{"periodo": "4T26", "tipo": "series", "data": "2027-02-05"}] if banco == "itau" else [])
 T.ultima_rodada = lambda: None
 T.disparar = lambda motivo: (True, "ok")
 T.novidades.clear(); T._disparos.clear()

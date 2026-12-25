@@ -170,6 +170,7 @@ def fetch_taxas_juros_datas_disponiveis(
     tipo_modalidade: str = "D",
     session: Optional[requests.Session] = None,
     timeout: int = 60,
+    max_attempts: int = 4,
 ) -> pd.DataFrame:
     params = {
         "$format": "json",
@@ -177,7 +178,8 @@ def fetch_taxas_juros_datas_disponiveis(
         "$orderby": "inicioPeriodo asc",
         "$filter": f"tipoModalidade eq '{_escape_odata_literal(tipo_modalidade)}'",
     }
-    payload = _request_json(_build_odata_url(CONSULTA_DATAS_URL, params), session=session, timeout=timeout)
+    payload = _request_json(_build_odata_url(CONSULTA_DATAS_URL, params), session=session, timeout=timeout,
+                            max_attempts=max_attempts)
     df = pd.DataFrame.from_records(payload.get("value") or [])
     if df.empty:
         return pd.DataFrame(columns=["inicio_periodo", "fim_periodo", "tipo_modalidade", "ano_inicio"])
@@ -989,9 +991,9 @@ def fetch_taxas_juros_historico_intervalo(
     return pd.concat(frames, ignore_index=True)
 
 
-def ultima_janela_taxas_juros_bc(*, timeout: int = 10) -> pd.Timestamp:
-    """Fim da janela diária mais recente publicada pelo BC (uma consulta leve)."""
-    datas = fetch_taxas_juros_datas_disponiveis(timeout=timeout)
+def ultima_janela_taxas_juros_bc(*, timeout: int | Tuple[int, int] = 10) -> pd.Timestamp:
+    """Fim da janela diária mais recente publicada pelo BC (uma consulta leve, uma tentativa)."""
+    datas = fetch_taxas_juros_datas_disponiveis(timeout=timeout, max_attempts=1)
     if datas.empty:
         return pd.NaT
     return pd.to_datetime(datas["fim_periodo"], errors="coerce").max()

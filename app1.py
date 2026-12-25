@@ -207,6 +207,7 @@ from utils.ifdata_cache import (
     describe_support_window,
 )
 from utils.ifdata_cache.capital import normalizar_capital
+from utils.consulta_externa import PRAZO_TELA, RespostaParcial, consultar
 from utils.periodos import ano_mes, referencia, trimestre_final
 from utils.snapshot_periods import PeriodosSnapshot, mesma_janela, periodos_cosif, registrar_escolha, resolver_periodos, rotulos_comparacao
 from utils.ifdata_cache import official_store as _official_store, revision_cache as _revision_cache
@@ -2096,7 +2097,7 @@ def carregar_conglomerados() -> list[dict]:
 
     for metodo in ("GET", "POST"):
         try:
-            resposta = requests.request(metodo, url, timeout=40, headers=headers)
+            resposta = requests.request(metodo, url, timeout=(3, 20), headers=headers)
             if resposta.status_code == 405:
                 continue
             resposta.raise_for_status()
@@ -3246,7 +3247,7 @@ def _carregar_manifest_release_cache(url: str, cache_token: str = "") -> dict:
         cache_parts = [str(cache_token).strip()] if str(cache_token or "").strip() else []
         cache_parts.append(str(int(time.time() // 60)))
         params = {"cache_bust": "|".join(cache_parts)}
-        response = requests.get(url, timeout=20, headers=headers, params=params)
+        response = requests.get(url, timeout=(3, 10), headers=headers, params=params)
         if response.status_code != 200:
             return {"_erro": f"HTTP {response.status_code}"}
         payload = response.json()
@@ -4737,19 +4738,20 @@ def _sondar_periodos_bloprudencial_bcb(candidatos_yyyymm: tuple[str, ...], probe
             f"Conglomerados-prudenciais/{ym}BLOPRUDENCIAL.csv.zip"
         )
         try:
-            resp = requests.head(url, timeout=12, allow_redirects=True)
+            resp = requests.head(url, timeout=PRAZO_TELA, allow_redirects=True)
             if resp.status_code == 200:
                 return ym
             if resp.status_code in {403, 405}:
-                resp_get = requests.get(url, timeout=20, stream=True)
+                resp_get = requests.get(url, timeout=PRAZO_TELA, stream=True)
                 try:
                     return ym if resp_get.status_code == 200 else None
                 finally:
                     resp_get.close()
-        except Exception:
-            return None
+        except requests.RequestException:
+            falhas.append(ym)
         return None
 
+    falhas: list[str] = []
     encontrados: list[str] = []
     with ThreadPoolExecutor(max_workers=min(6, max(1, len(candidatos)))) as executor:
         futuros = {executor.submit(_existe_no_bcb, ym): ym for ym in candidatos}
@@ -4757,6 +4759,9 @@ def _sondar_periodos_bloprudencial_bcb(candidatos_yyyymm: tuple[str, ...], probe
             ym_encontrado = futuro.result()
             if ym_encontrado:
                 encontrados.append(ym_encontrado)
+    if falhas:
+        # Sem resposta não é "não publicado": a exceção evita guardar a ausência por 6 horas.
+        raise RespostaParcial(sorted(encontrados), "BCB sem resposta para " + ", ".join(sorted(falhas)))
     return sorted(encontrados)
 
 
@@ -4852,8 +4857,7 @@ def _bloprud_pick_col(df_src: Optional[pd.DataFrame], candidates: list[str]) -> 
 def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> list[str]:
     """Lista competências YYYYMM disponíveis para BLOPRUDENCIAL.
 
-    Une o parquet persistido, arquivos brutos locais e a sondagem leve dos
-    arquivos mensais publicados pelo BCB depois do último mês conhecido.
+    Une o parquet persistido e os arquivos brutos locais.
     """
     _ = _cache_token_bloprud
     periodos: set[str] = set()
@@ -4911,13 +4915,17 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
     except Exception as exc:
         logging.getLogger(__name__).warning("Arquivos mensais COSIF indisponível: %s", exc)
 
-    try:
-        candidatos_bcb = _candidatos_sondagem_bloprudencial(periodos)
-        periodos.update(_sondar_periodos_bloprudencial_bcb(candidatos_bcb))
-    except Exception as exc:
-        logging.getLogger(__name__).warning("Sondagem COSIF no BCB indisponível: %s", exc)
-
     return sorted(periodos)
+
+
+def _somar_periodos_publicados_bcb(periodos: Sequence[str]) -> list[str]:
+    """Acrescenta os meses que o BCB já publicou; sem resposta, tenta de novo em 5 minutos."""
+    from utils.ifdata_cache.official_store import get_official_read_snapshot
+    if get_official_read_snapshot() is not None:
+        return list(periodos)
+    candidatos = _candidatos_sondagem_bloprudencial(periodos)
+    publicados = consultar(("bloprudencial", candidatos), lambda: _sondar_periodos_bloprudencial_bcb(candidatos), padrao=[])
+    return sorted({*periodos, *publicados})
 
 
 @revision_cache_data(ttl=3600, max_entries=16, show_spinner=False)
@@ -14928,7 +14936,8 @@ elif menu == "Rankings":
 elif menu == "Explorador COSIF":
     st.markdown("### Explorador COSIF")
     render_module_help("Explorador COSIF")
-    periodos_yyyymm = _listar_periodos_bloprudencial_disponiveis(_cache_version_token("bloprudencial"))
+    periodos_yyyymm = _somar_periodos_publicados_bcb(
+        _listar_periodos_bloprudencial_disponiveis(_cache_version_token("bloprudencial")))
     _render_contas_cosif_unificado(periodos_yyyymm)
 
 elif menu == "Balanço, DRE e DMPL (Ind.)":

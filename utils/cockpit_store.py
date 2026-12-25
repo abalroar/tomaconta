@@ -138,7 +138,7 @@ class GitHubStore:
             created.raise_for_status()
 
     def read(self):
-        response = self.client.get(f"{API}/{self.repo}/contents/{PATH}", params={"ref": BRANCH}, headers=self.headers, timeout=30)
+        response = self.client.get(f"{API}/{self.repo}/contents/{PATH}", params={"ref": BRANCH}, headers=self.headers, timeout=(3, 10))
         if response.status_code == 404:
             return empty(), None
         response.raise_for_status()

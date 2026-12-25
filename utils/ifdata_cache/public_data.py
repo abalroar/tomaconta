@@ -161,7 +161,7 @@ def install(store, info: dict, *, fetch=download_package):
 def read_pointer():
     """A referência pública é pequena. Somente o publicador usa a API autenticada."""
     url = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/ativa.json"
-    result = requests.get(url, timeout=(4, 10))
+    result = requests.get(url, timeout=(3, 6))
     if result.status_code == 404:
         return None
     result.raise_for_status()

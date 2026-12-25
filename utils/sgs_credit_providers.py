@@ -27,7 +27,7 @@ class SeriesProvider(Protocol):
 @dataclass
 class BCBSGSProvider:
     session: requests.Session | None = None
-    timeout: int = 60
+    timeout: int | tuple[int, int] = 60
     max_attempts: int = 4
 
     def fetch(self, spec: SeriesSpec, start: date, end: date) -> pd.DataFrame:
