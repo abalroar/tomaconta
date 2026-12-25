@@ -11,6 +11,8 @@ from streamlit.testing.v1 import AppTest
 
 from tabs import pagamentos as T
 from utils import spb_painel as P
+from utils.ifdata_cache.spb_meios_pagamento import _ler_dataset
+from utils.spb_meios_pagamento_viz import media_ponderada_por_valor
 
 RAIZ = Path(__file__).resolve().parents[1]
 BUNDLED = RAIZ / "data" / "bundled" / "spb_meios_pagamento"
@@ -110,6 +112,25 @@ def test_janela_por_datas(series):
     assert min(datas) == pd.Timestamp("2023-03-01") and max(datas) == pd.Timestamp("2024-12-01")
 
 
+def test_intercambio_lido_como_categoria_da_as_mesmas_series(series):
+    bases = {chave: _ler_dataset(chave, BUNDLED / f"{chave}.parquet") for chave in T.DATASETS}
+    assert isinstance(bases["intercambio"]["trimestre"].dtype, pd.CategoricalDtype)
+    novas = T.montar_series(bases)
+    assert novas.keys() == series.keys()
+    for chave, esperada in series.items():
+        pd.testing.assert_frame_equal(novas[chave], esperada, check_exact=True)
+    # O índice precisa aceitar max/min: a área Cartões recorta a janela por ele.
+    assert novas["intercambio"].index.max() == series["intercambio"].index.max()
+
+
+def test_media_ponderada_por_categoria_ignora_categoria_sem_linha_e_ordena():
+    df = pd.DataFrame({"trimestre": ["20252", "20251", "20251"], "funcao": ["D", "C", "C"],
+                       "taxa": [1.0, 2.0, 4.0], "valor": [10.0, 1.0, 3.0]})
+    esperado = media_ponderada_por_valor(df, "taxa", "valor", ("trimestre", "funcao"))
+    categorias = df.astype({"trimestre": "category", "funcao": pd.CategoricalDtype(["Z", "D", "C"])})
+    pd.testing.assert_frame_equal(media_ponderada_por_valor(categorias, "taxa", "valor", ("trimestre", "funcao")), esperado)
+
+
 def test_exportacao_pptx_nativo_e_excel_com_periodos_nas_colunas(series):
     cards = T.cards_canais(series, T.Opcoes())
     apresentacao = Presentation(BytesIO(T.pptx(cards, "Teste")))
@@ -135,6 +156,7 @@ import pandas as pd
 import streamlit as _st
 from tabs import pagamentos as T
 from utils.ifdata_cache.revision_cache import revision_cache_data
+from utils.ifdata_cache.spb_meios_pagamento import _ler_dataset
 
 # O AppTest desta versão não serializa segmented_control de seleção única; o rádio tem o mesmo contrato.
 class _St:
@@ -147,7 +169,7 @@ T.st = _St()
 
 BUNDLED = {str(BUNDLED)!r}
 def resultado(chave):
-    return SimpleNamespace(sucesso=True, dados=pd.read_parquet(f"{{BUNDLED}}/{{chave}}.parquet"))
+    return SimpleNamespace(sucesso=True, dados=_ler_dataset(chave, f"{{BUNDLED}}/{{chave}}.parquet"))
 cache = SimpleNamespace(carregar=lambda: resultado("nucleo_trimestral"), carregar_dataset=resultado)
 api = {{
     "get_cache_manager": lambda: SimpleNamespace(get_cache=lambda chave: cache),
