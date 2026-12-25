@@ -12,6 +12,10 @@ maxUploadSize       = 50
 [browser]
 gatherUsageStats    = false
 
+[runner]
+# O app não usa expressões soltas para escrever na tela; procurá-las custava ~0,7 s na primeira abertura.
+magicEnabled        = false
+
 [client]
 # Oculta o menu hamburger e o rodapé "Made with Streamlit"
 # (complementa os seletores CSS já existentes no app)
