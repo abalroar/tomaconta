@@ -3,6 +3,8 @@ import pandas as pd
 from utils.ifdata_extractor import parece_codigo_instituicao
 from utils.ifdata_cache.institutions import (
     canonicalize_institution_dataframe,
+    canonicalize_institution_name,
+    normalize_institution_name,
     stabilize_institution_names_by_code,
 )
 
@@ -66,3 +68,18 @@ def test_stabilize_institution_names_uses_latest_official_name_by_codinst():
         "Banco Atual",
     ]
     assert out.loc[out["CodInst"].eq("00042"), "Instituição"].tolist() == ["Banco 42"]
+
+
+def test_cache_de_nomes_nao_guarda_o_catalogo():
+    """O cache guarda o texto normalizado; trocar o catálogo muda o resultado do mesmo nome."""
+    nome = "Exemplo Crédito"
+
+    assert canonicalize_institution_name(nome, {"BANCO EXEMPLO CREDITO": "Banco A"}) == "Banco A"
+    assert canonicalize_institution_name(nome, {"BANCO EXEMPLO CREDITO": "Banco B"}) == "Banco B"
+    assert canonicalize_institution_name(nome, {"OUTRO NOME": "Banco C"}) == nome
+
+
+def test_normalizacao_aceita_valor_que_nao_e_texto():
+    assert normalize_institution_name(None) == ""
+    assert normalize_institution_name(321) == "321"
+    assert normalize_institution_name(float("nan")) == "NAN"

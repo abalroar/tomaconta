@@ -53,8 +53,13 @@ def normalize_institution_name(nome: str | None) -> str:
     """Normaliza nome oficial para chave estável de matching."""
     if nome is None:
         return ""
+    return _normalize_text(str(nome))
 
-    texto = str(nome).strip().upper()
+
+# As telas passam os mesmos poucos milhares de nomes a cada execução; o texto normalizado depende só do nome.
+@lru_cache(maxsize=65_536)
+def _normalize_text(nome: str) -> str:
+    texto = nome.strip().upper()
     texto = "".join(
         caractere
         for caractere in unicodedata.normalize("NFD", texto)
@@ -67,7 +72,11 @@ def normalize_institution_name(nome: str | None) -> str:
 
 def _significant_institution_tokens(nome: str | None) -> Tuple[str, ...]:
     """Retorna tokens significativos para canonicalização nominal auditável."""
-    texto = normalize_institution_name(nome)
+    return _tokens_from_normalized(normalize_institution_name(nome))
+
+
+@lru_cache(maxsize=65_536)
+def _tokens_from_normalized(texto: str) -> Tuple[str, ...]:
     if not texto:
         return ()
 
@@ -75,6 +84,11 @@ def _significant_institution_tokens(nome: str | None) -> Tuple[str, ...]:
     texto = re.sub(r"\bS A\b", "SA", texto)
     tokens = [token for token in texto.split() if token and token not in _GENERIC_TOKENS]
     return tuple(tokens)
+
+
+@lru_cache(maxsize=65_536)
+def _significant_token_set(nome: str) -> frozenset[str]:
+    return frozenset(_significant_institution_tokens(nome))
 
 
 def _project_root(base_dir: Path | None = None) -> Path:
@@ -284,11 +298,11 @@ def canonicalize_institution_name(
 
     tokens_brutos = _significant_institution_tokens(bruto)
     if tokens_brutos:
-        tokens_set = set(tokens_brutos)
+        tokens_set = frozenset(tokens_brutos)
         candidatos_subconjunto = {
             nome_canonico
             for chave_catalogo, nome_canonico in catalog.items()
-            if tokens_set.issubset(set(_significant_institution_tokens(chave_catalogo)))
+            if tokens_set <= _significant_token_set(chave_catalogo)
         }
         if len(candidatos_subconjunto) == 1:
             return next(iter(candidatos_subconjunto))
