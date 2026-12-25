@@ -392,6 +392,11 @@ def stabilize_institution_names_by_code(
     return out
 
 
+def _valores_sem_ausentes(coluna: pd.Series) -> list:
+    """Valores da coluna com todo código ausente virando None (NaN não é igual a si mesmo)."""
+    return coluna.astype(object).where(coluna.notna(), None).tolist()
+
+
 def build_code_to_name_map(
     *frames: pd.DataFrame | None,
     code_columns: Iterable[str] = ("CodInst", "COD_INST", "cod_inst", "CODINST"),
@@ -408,12 +413,14 @@ def build_code_to_name_map(
         name_col = next((col for col in name_cols if col in frame.columns), None)
         if not code_col or not name_col:
             continue
-        base = frame[[code_col, name_col]].dropna(subset=[code_col]).copy()
-        if base.empty:
-            continue
-        for _, row in base.iterrows():
-            code_val = row.get(code_col)
-            name_val = str(row.get(name_col) or "").strip()
+        base = frame[[code_col, name_col]].dropna(subset=[code_col])
+        # O mesmo par se repete a cada período e não muda o resultado; o tipo separa 1 de True.
+        pares = {
+            (type(code_val), type(name_val), code_val, name_val): None
+            for code_val, name_val in zip(base[code_col].tolist(), base[name_col].tolist())
+        }
+        for _, _, code_val, name_bruto in pares:
+            name_val = str(name_bruto or "").strip()
             if not name_val:
                 continue
             if is_placeholder_institution_name(name_val) or parece_codigo_instituicao(name_val):
@@ -441,13 +448,10 @@ def canonicalize_institution_dataframe(
     code_columns = [col for col in ("CodInst", "COD_INST", "cod_inst", "CODINST") if col in out.columns]
     canonical_by_name: Dict[str, str] = {}
 
-    def _resolve_name(row: pd.Series) -> str:
-        raw_name = str(row.get(name_column) or "").strip()
+    def _resolve_name(raw_value: object, code_values: tuple) -> str:
+        raw_name = str(raw_value or "").strip()
         code_key = ""
-        for code_col in code_columns:
-            code_val = row.get(code_col)
-            if pd.isna(code_val):
-                continue
+        for code_val in code_values:
             code_key = normalize_institution_code(code_val)
             if code_key:
                 break
@@ -462,7 +466,15 @@ def canonicalize_institution_dataframe(
             )
         return canonical_by_name[nome_base]
 
-    out[name_column] = out.apply(_resolve_name, axis=1)
+    # Nome e códigos definem o resultado: cada combinação distinta é resolvida uma vez.
+    resolvidos: Dict[tuple, str] = {}
+    nomes = []
+    for raw_value, *code_values in zip(out[name_column].tolist(), *(_valores_sem_ausentes(out[col]) for col in code_columns)):
+        chave = (type(raw_value), raw_value, *map(type, code_values), *code_values)
+        if chave not in resolvidos:
+            resolvidos[chave] = _resolve_name(raw_value, tuple(code_values))
+        nomes.append(resolvidos[chave])
+    out[name_column] = pd.Series(nomes, index=out.index)
     return out
 
 
