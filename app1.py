@@ -195,6 +195,7 @@ from utils.ifdata_cache import (
     materialize_critical_screens_cache as materialize_critical_screens_cache,
     load_critical_screens_filters_context,
     load_critical_screens_slice,
+    competencias_cobertas,
     load_bloprudencial_parquet_slice,
     load_institution_pairs_for_diagnostic,
     get_critical_screens_runtime_status,
@@ -5027,6 +5028,7 @@ def _carregar_bloprud_conta_por_periodos(
         return ag[colunas_saida]
 
     cache_bloprud = manager.get_cache("bloprudencial") if manager else None
+    periodos_cobertos: set[str] = set()
     if cache_bloprud is not None and cache_bloprud.arquivo_dados.exists():
         try:
             df_cache = load_bloprudencial_parquet_slice(
@@ -5044,6 +5046,7 @@ def _carregar_bloprud_conta_por_periodos(
                     "SALDO", "Saldo", "VALOR", "Valor",
                 ),
             )
+            periodos_cobertos |= competencias_cobertas(cache_bloprud, documento_norm)
         except Exception as exc:
             print(f"[BLOPRUD_SLICE] falha no parquet filtrado; usando fontes mensais: {exc}")
             df_cache = pd.DataFrame()
@@ -5056,7 +5059,6 @@ def _carregar_bloprud_conta_por_periodos(
 
     from utils.ifdata_cache import load_bloprudencial_df_cached
 
-    periodos_cobertos = set()
     for base_norm in bases_norm:
         if base_norm is not None and not base_norm.empty and "DATA_BASE" in base_norm.columns:
             periodos_cobertos.update(
@@ -5123,6 +5125,7 @@ def _catalogo_contas_bloprudencial(
                     "NOME_CONTA", "Nome_Conta", "nome_conta",
                 ),
             )
+            periodos_cobertos |= competencias_cobertas(cache_bloprud, documento_norm)
         except Exception as exc:
             print(f"[BLOPRUD_CATALOG] falha no parquet filtrado; usando fontes mensais: {exc}")
             df_catalogo_cache = pd.DataFrame()

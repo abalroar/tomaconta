@@ -7,6 +7,7 @@ import logging
 import re
 import time
 import zipfile
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -174,7 +175,8 @@ def download_bloprudencial_zip(
     url = build_bloprudencial_url(yyyymm)
     zip_path = dirs["zips"] / f"{yyyymm}{FILE_SUFFIX}"
 
-    if zip_path.exists() and not force_refresh:
+    # O BCB às vezes responde 200 com uma página HTML; ela não pode ficar guardada como ZIP.
+    if zip_path.exists() and not force_refresh and zipfile.is_zipfile(zip_path):
         logger.info("[BLOPRUDENCIAL] cache hit ZIP %s (%d bytes)", zip_path.name, zip_path.stat().st_size)
         return zip_path
 
@@ -182,6 +184,8 @@ def download_bloprudencial_zip(
     logger.info("[BLOPRUDENCIAL] cache miss ZIP %s -> GET %s", zip_path.name, url)
     resp = requests.get(url, timeout=timeout)
     resp.raise_for_status()
+    if not zipfile.is_zipfile(BytesIO(resp.content)):
+        raise ValueError(f"O BCB não devolveu um ZIP para {yyyymm}")
     zip_path.write_bytes(resp.content)
     dt = time.perf_counter() - t0
     logger.info("[BLOPRUDENCIAL] download concluído %s (%d bytes) em %.2fs", zip_path.name, zip_path.stat().st_size, dt)
