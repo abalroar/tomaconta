@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, 
 import numpy as np
 import pandas as pd
 
-from utils.periodos import ano_mes
+from utils.periodos import ano_mes, mapear_unicos
 
 from .availability import api_period_to_display, display_period_to_api, filter_supported_periods
 from .capital import normalizar_capital
@@ -530,6 +530,8 @@ def _pick_exact_cols(df: Optional[pd.DataFrame], candidates: Sequence[str]) -> L
 
 
 def _coerce_numeric_value(value) -> Optional[float]:
+    if type(value) is float:
+        return value if value == value else None
     if value is None or pd.isna(value):
         return None
     if type(value) in (int, float) or (
@@ -798,8 +800,8 @@ def _collect_bloprud_period_status(df_bloprudencial: Optional[pd.DataFrame]) -> 
     if df_work.empty:
         return {}
 
-    df_work["_yyyymm"] = df_work[col_data_base].map(display_period_to_api)
-    df_work["_conta"] = df_work[col_conta].astype(str).str.replace(r"\D", "", regex=True)
+    df_work["_yyyymm"] = mapear_unicos(df_work[col_data_base], display_period_to_api)
+    df_work["_conta"] = mapear_unicos(df_work[col_conta].astype(str), lambda conta: re.sub(r"\D", "", conta))
     grouped = df_work.groupby("_yyyymm", dropna=False)["_conta"].agg(lambda values: set(values.dropna().tolist()))
 
     out: Dict[str, Dict[str, bool]] = {}
@@ -1221,11 +1223,11 @@ def _build_bloprud_lookup(df_bloprudencial: Optional[pd.DataFrame], catalog_map:
         return {}
     col_data_base = _pick_col(df, ["DATA_BASE", "Data_Base", "data_base"])
     if col_data_base:
-        df["PeríodoApi"] = df[col_data_base].map(display_period_to_api)
+        df["PeríodoApi"] = mapear_unicos(df[col_data_base], display_period_to_api)
     else:
         df["PeríodoApi"] = df["Período"].map(display_period_to_api)
 
-    df["_conta"] = df[col_conta].astype(str).str.replace(r"\D", "", regex=True)
+    df["_conta"] = mapear_unicos(df[col_conta].astype(str), lambda conta: re.sub(r"\D", "", conta))
     df["_saldo"] = pd.to_numeric(df[col_saldo], errors="coerce")
     df = df[df["_conta"].isin({"1490000004", "1890000006", "3311000002", "3312000001", "3313000000"})].copy()
     if df.empty:
@@ -1387,15 +1389,11 @@ def _collect_variant_audit(*frames: Optional[pd.DataFrame]) -> dict:
             raw_to_canonical.setdefault(raw, canonical)
 
         if {"InstituiçãoKey", "Período", "InstituiçãoRaw"}.issubset(frame.columns):
-            dup = frame.groupby(["InstituiçãoKey", "Período"], dropna=False)["InstituiçãoRaw"].nunique()
-            for (inst_key, periodo), total in dup.items():
-                if int(total) <= 1:
-                    continue
+            grupos = frame.groupby(["InstituiçãoKey", "Período"], dropna=False)["InstituiçãoRaw"]
+            conflitos = frame.loc[grupos.transform("nunique").gt(1), ["InstituiçãoKey", "Período", "InstituiçãoRaw"]]
+            for (inst_key, periodo), raws_grupo in conflitos.groupby(["InstituiçãoKey", "Período"])["InstituiçãoRaw"]:
                 raws = (
-                    frame.loc[
-                        (frame["InstituiçãoKey"] == inst_key) & (frame["Período"] == periodo),
-                        "InstituiçãoRaw",
-                    ]
+                    raws_grupo
                     .dropna()
                     .astype(str)
                     .sort_values()

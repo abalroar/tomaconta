@@ -38,6 +38,13 @@ def _interpretar(texto: str, mensal: bool) -> tuple[int | None, int | None]:
     return ano, mes
 
 
+def mapear_unicos(serie, funcao):
+    """``serie.map(funcao)`` com uma chamada por valor distinto. A função depende só do valor."""
+    if serie.hasnans:
+        return serie.map(funcao)
+    return serie.map({valor: funcao(valor) for valor in serie.unique()}.__getitem__)
+
+
 def referencia(valor) -> str:
     ano, mes = ano_mes(valor)
     return f"{ano}{mes:02d}" if ano else ""

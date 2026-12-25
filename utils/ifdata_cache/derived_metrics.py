@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from utils.periodos import ano_mes as _parse_periodo
+from utils.periodos import ano_mes as _parse_periodo, mapear_unicos
 
 from .base import BaseCache, CacheConfig, CacheResult
 from .metric_registry import (
@@ -355,7 +355,7 @@ def _coerce_numeric(series: pd.Series) -> pd.Series:
 
 
 def _base_fluxo_semestral(df: pd.DataFrame, valores: pd.Series) -> pd.DataFrame:
-    periodo = df["Período"].astype(str).map(_parse_periodo)
+    periodo = mapear_unicos(df["Período"].astype(str), _parse_periodo)
     nome = df["InstituiçãoKey"] if "InstituiçãoKey" in df else df["Instituição"]
     identidade = nome.astype(str)
     if "CodInst" in df:
@@ -512,7 +512,7 @@ def atualizar_resultado_resumo(df: pd.DataFrame, *, individual: bool) -> pd.Data
 
 def _anualizar_serie_por_periodo(serie_valor: pd.Series, periodos: pd.Series) -> pd.Series:
     """Aplica fator 12/meses com base no período informado."""
-    meses = periodos.astype(str).apply(lambda x: _parse_periodo(x)[1])
+    meses = mapear_unicos(periodos.astype(str), lambda x: _parse_periodo(x)[1])
     meses = meses.where(meses.notna() & (meses > 0), pd.NA)
     fator_anualizacao = 12 / meses.astype("float32")
     return serie_valor * fator_anualizacao
@@ -536,7 +536,7 @@ def _media_captacoes_ytd(df_dre: pd.DataFrame, principal: pd.DataFrame) -> pd.Se
         df_valid = df_valid.sort_values(["Instituição", "Ano", "Mes", "Período", "_ord"])
         df_valid["Captações_Média_YTD"] = (
             df_valid.groupby(["Instituição", "Ano"], dropna=False)["Captações"]
-            .transform(lambda s: s.expanding().mean())
+            .expanding().mean().droplevel([0, 1])
         )
         df_aux.loc[df_valid.index, "Captações_Média_YTD"] = df_valid["Captações_Média_YTD"]
 
