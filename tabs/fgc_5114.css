@@ -70,7 +70,14 @@
 
 /* Trilha: grupos com régua e as linhas-chave em negrito. Sem rolagem no desktop, para a ajuda (i) não ser cortada. */
 .fgc-rolagem-trilha { overflow: visible; }
-@container fgc (max-width: 900px) { .fgc-rolagem-trilha { overflow-x: auto; -webkit-overflow-scrolling: touch; } }
+@container fgc (max-width: 900px) {
+    .fgc-rolagem-trilha { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    /* A dica cabe na coluna de rótulos. Nas últimas linhas, abre acima da célula. */
+    .fgc-trilha tbody th { position: relative; }
+    .fgc-trilha .tc-info { position: static; }
+    .fgc-trilha .tc-info::after { max-width: 100%; top: calc(100% + 4px); }
+    .fgc-trilha tr:nth-last-child(-n+3) .tc-info::after { top: auto; bottom: calc(100% + 4px); }
+}
 .fgc-trilha { font-size: .84rem; }
 .fgc-trilha tbody th { font-weight: 400; color: var(--fgc-texto); padding-right: 1.6rem; }
 .fgc-trilha tr.fgc-grupo th {

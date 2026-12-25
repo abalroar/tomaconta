@@ -39,7 +39,12 @@ DESIGN_CSS = """
   border: 1px solid var(--tc-regua-forte); color: var(--tc-suave); background: #fff;
   font: italic 600 .62rem/1 Georgia, serif; cursor: help; flex: none;
 }
-.tc-info:hover, .tc-info:focus-visible { color: var(--tc-tinta); border-color: var(--tc-suave); outline: none; }
+.tc-info:hover, .tc-info:focus-visible { color: var(--tc-tinta); border-color: var(--tc-suave); }
+.tc-info:focus-visible { outline: 2px solid #1f77b4; outline-offset: 2px; }
+/* Amplia a área de toque sem deslocar os títulos ou as linhas da tabela. */
+@media (any-pointer: coarse) {
+  .tc-info::before { content: ""; position: absolute; width: 2rem; height: 2rem; }
+}
 .tc-info::after {
   content: attr(data-tip); position: absolute; z-index: 30; left: 50%; top: calc(100% + 8px);
   transform: translateX(-50%) translateY(-2px); width: max-content; max-width: 19rem;
@@ -49,9 +54,11 @@ DESIGN_CSS = """
   box-shadow: 0 6px 24px rgba(16, 24, 32, .18);
   opacity: 0; pointer-events: none; transition: opacity .14s ease, transform .14s ease;
 }
-.tc-info:hover::after, .tc-info:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+.tc-info:is(:hover, :focus-visible)::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 .tc-info.tc-info-esq::after { left: 0; transform: translateY(-2px); }
-.tc-info.tc-info-esq:hover::after, .tc-info.tc-info-esq:focus-visible::after { transform: none; }
+.tc-info.tc-info-esq:is(:hover, :focus)::after { transform: none; }
+/* Um toque pode dar foco sem ativar :hover nem :focus-visible. */
+@media (hover: none) { .tc-info:focus::after { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tc-info::after { transition: none; } }
 
 /* Estimativa do app: "e" em sobrescrito; dado oficial não leva marcador. */
@@ -62,6 +69,12 @@ DESIGN_CSS = """
   display: flex; align-items: center; font-size: 1rem; font-weight: 600; line-height: 1.35;
   margin: 0; padding: 0; color: var(--tc-tinta); letter-spacing: -.005em;
 }
+/* A dica termina junto ao título e cabe na coluna mesmo quando o texto quebra. */
+.tc-secao:has(.tc-info-esq) {
+  position: relative; width: fit-content; min-width: min(19rem, 100%); max-width: 100%;
+}
+.tc-secao .tc-info-esq { position: static; }
+.tc-secao .tc-info-esq::after { left: auto; right: 0; max-width: min(19rem, 100%); }
 .tc-secao .tc-unidade { font-weight: 400; color: var(--tc-suave); margin-left: .45rem; font-size: .88rem; }
 .tc-sub { margin: .15rem 0 0; font-size: .86rem; color: var(--tc-suave); line-height: 1.45; max-width: 48rem; }
 

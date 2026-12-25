@@ -401,7 +401,7 @@ def _por_instituicao(quadro: pd.DataFrame, posicao: pd.DataFrame, cenario: str, 
     st.html(titulo_secao(f"{nome}: VR frente aos limites do gatilho I", unidade="R$ bi",
                          sub=_resumo_instituicao(serie, cenario)))
     _mostrar(_grafico_limites(serie), "fgc_limites")
-    st.html(titulo_secao("Trilha do cálculo", ajuda=("Passe o cursor sobre o (i) para ver a regra de cada linha. "
+    st.html(titulo_secao("Trilha do cálculo", ajuda=("O (i) de cada linha mostra a regra de cálculo. "
                                                      "O Excel traz a série trimestral completa.")))
     # Oito trimestres cabem na largura; a série inteira vai para o Excel.
     st.html(_trilha_html(serie.tail(8), cenario))
