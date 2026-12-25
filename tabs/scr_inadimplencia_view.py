@@ -268,20 +268,6 @@ def figura_por_regiao(geo, *, rotulo_metrica: str, titulo: str) -> go.Figure:
     return figura
 
 
-def _memo_pptx(chave: str, construir):
-    """Monta o deck só quando os filtros mudam.
-
-    Antes o arquivo era remontado a cada interação, mesmo sem ninguém clicar em
-    baixar: trocar um filtro reconstruía o deck inteiro antes de a tela
-    responder.
-    """
-    memo = st.session_state.setdefault("_scr_pptx_memo", {})
-    if memo.get("chave") != chave:
-        memo["chave"] = chave
-        memo["valor"] = construir()
-    return memo["valor"]
-
-
 def carregar_competencias_scr(cache) -> tuple[str, ...]:
     """Obtém as competências depois de disponibilizar os arquivos do SCR."""
     resultado = cache.bootstrap_local_assets()
@@ -583,11 +569,6 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
         if not paineis:
             st.info("Selecione ao menos uma modalidade.")
         else:
-            chave = "|".join([
-                "paineis", inicio, fim, str(cliente), _metrica, quebra_key,
-                str(incluir_total), *produtos,
-            ])
-
             def _construir_paineis():
                 return scr_pptx.exportar_paineis_pptx(
                     paineis,
@@ -595,18 +576,14 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
                     titulo_deck=f"SCR.data · {rotulo_metrica} · {data_base}",
                 )
 
-            try:
-                blob, meta = _memo_pptx(chave, _construir_paineis)
-                st.download_button(
-                    f"Baixar {meta['paineis']} gráficos desta aba em PPTX",
-                    data=blob,
-                    file_name=f"scr_paineis_{data_base}.pptx",
-                    mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    key="scr_pn_pptx", width="stretch",
-                    help="Gráficos Office nativos, editáveis; até 4 por slide.",
-                )
-            except Exception as exc:
-                st.error(f"Falha ao montar o PPTX: {exc}")
+            st.download_button(
+                f"Baixar {len(paineis)} gráficos desta aba em PPTX",
+                data=lambda: _construir_paineis()[0],
+                file_name=f"scr_paineis_{data_base}.pptx",
+                mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                on_click="ignore", key="scr_pn_pptx", width="stretch",
+                help="Gráficos Office nativos, editáveis; até 4 por slide.",
+            )
 
             # Dois por linha. Esticado pela tela inteira o painel perde
             # sensibilidade vertical; o nome de cada série continua na ponta da
@@ -655,25 +632,21 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
             titulo=f"{modalidade_regiao} por região",
         )
 
-        chave_regiao = "|".join([
-            "regiao", inicio, fim, str(cliente), _metrica, modalidade_regiao, nivel_geo,
-        ])
-
         def _construir_regiao():
             return exportar_figuras_pptx(
                 [figura_ufs, figura_regiao],
                 titulo_deck=f"SCR.data · {modalidade_regiao} · {rotulo_metrica} · {data_base}",
             )
 
-        blob_regiao, meta_regiao = _memo_pptx(chave_regiao, _construir_regiao)
+        n_regiao = sum(1 for figura in (figura_ufs, figura_regiao) if figura.data)
         export_col, csv_col = st.columns(2)
         with export_col:
             st.download_button(
-                f"Baixar {meta_regiao['paineis']} gráficos desta aba em PPTX",
-                data=blob_regiao,
+                f"Baixar {n_regiao} gráficos desta aba em PPTX",
+                data=lambda: _construir_regiao()[0],
                 file_name=f"scr_regiao_{data_base}.pptx",
                 mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                key="scr_regiao_pptx", width="stretch",
+                on_click="ignore", key="scr_regiao_pptx", width="stretch",
                 help=(
                     "Os dois gráficos abaixo, em formato Office nativo e editável. "
                     "O mapa não tem equivalente nativo no Office — a mesma métrica "
@@ -682,8 +655,9 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
             )
         with csv_col:
             st.download_button(
-                "Baixar dados (CSV)", data=dados_regiao.to_csv(index=False).encode("utf-8-sig"),
+                "Baixar dados (CSV)", data=lambda: dados_regiao.to_csv(index=False).encode("utf-8-sig"),
                 file_name=f"scr_data_{data_base}.csv", mime="text/csv", key="scr_download",
+                on_click="ignore",
             )
 
         resumo_cols = st.columns([1, 1, 1, 0.3])

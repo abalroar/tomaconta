@@ -1604,9 +1604,10 @@ def _render_tabela_mensal(wide: pd.DataFrame) -> None:
     with coluna_excel:
         st.download_button(
             "Baixar em Excel",
-            data=T.excel(historia, meses),
+            data=lambda: T.excel(historia, meses),
             file_name=f"tabela_mensal_credito_{meses[-1]:%Y%m}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            on_click="ignore",
             key="sgs_tabela_mensal_excel",
             help="A foto do mês e uma aba por métrica, com os meses nas colunas e a variação em 12 meses no fim.",
             width="stretch",
@@ -1614,9 +1615,10 @@ def _render_tabela_mensal(wide: pd.DataFrame) -> None:
     with coluna_ppt:
         st.download_button(
             "Baixar a foto em PowerPoint",
-            data=T.pptx_foto(foto),
+            data=lambda: T.pptx_foto(foto),
             file_name=f"foto_credito_{meses[-1]:%Y%m}.pptx",
             mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            on_click="ignore",
             key="sgs_tabela_mensal_pptx",
             help="Tabela editável, com PF e PJ quebrados em páginas.",
             width="stretch",
@@ -2088,7 +2090,9 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
         with export_slot:
             render_download(imobiliario_context)
 
+    figuras = [figura for figura in figuras if figura.data]
     if figuras:
+        from utils.scr_pptx_export import PAINEIS_POR_SLIDE
         from utils.sgs_credit_pptx_export import exportar_figuras_pptx
 
         detalhe = ""
@@ -2099,23 +2103,22 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
         elif selected == "Mercado Imobiliário":
             detalhe = str(st.session_state.get("imob_section") or "")
         pagina = " · ".join(item for item in (selected, detalhe) if item)
-        blob, meta_export = exportar_figuras_pptx(
-            figuras,
-            titulo_deck=f"{rotulo_menu(TITLE)} · {pagina}",
-        )
+        titulo = f"{rotulo_menu(TITLE)} · {pagina}"
         with export_slot:
             st.download_button(
-                f"Baixar {meta_export['paineis']} gráficos desta aba em PPTX",
-                data=blob,
+                f"Baixar {len(figuras)} gráficos desta aba em PPTX",
+                # Montado só no clique: refazer o arquivo a cada interação atrasava a tela.
+                data=lambda: exportar_figuras_pptx(figuras, titulo_deck=titulo)[0],
                 file_name="estatisticas_credito_bc.pptx",
                 mime=(
                     "application/vnd.openxmlformats-officedocument."
                     "presentationml.presentation"
                 ),
+                on_click="ignore",
                 key=f"sgs_pptx_{selected}_{detalhe}",
                 width="stretch",
                 help=(
                     "Gráficos Office nativos e editáveis, "
-                    f"até {meta_export['paineis_por_slide']} por slide."
+                    f"até {PAINEIS_POR_SLIDE} por slide."
                 ),
             )
