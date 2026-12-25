@@ -22,7 +22,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from .file_memo import file_sha256, read_json_shared
+from .file_memo import file_sha256, leitura_integral, read_json_shared
 
 logger = logging.getLogger("ifdata_cache")
 
@@ -31,7 +31,8 @@ def _requires_workspace(method):
     @wraps(method)
     def guarded(self, *args, **kwargs):
         self._assert_writable()
-        return method(self, *args, **kwargs)
+        with leitura_integral():
+            return method(self, *args, **kwargs)
     return guarded
 
 
@@ -212,7 +213,11 @@ class BaseCache(ABC):
 
     @staticmethod
     def _sha256(path: Path) -> str:
-        return file_sha256(path)
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
 
     @staticmethod
     def _sync_file(path: Path):
@@ -350,7 +355,7 @@ class BaseCache(ABC):
         integrity = metadata.get("integridade")
         if integrity:
             if (integrity.get("arquivo_dados") != data_path.name
-                    or integrity.get("sha256") != self._sha256(data_path)
+                    or integrity.get("sha256") != file_sha256(data_path)
                     or integrity.get("tamanho_bytes") != data_path.stat().st_size):
                 raise ValueError("Arquivos da geração persistida estão corrompidos ou divergentes")
         if marker.exists() and json.loads(marker.read_text(encoding="utf-8")) != integrity:
@@ -1072,7 +1077,7 @@ class BaseCache(ABC):
                     info["existe"] = False
                     return info
                 integrity = metadata.get("integridade")
-                if integrity and (integrity.get("sha256") != self._sha256(data_path)
+                if integrity and (integrity.get("sha256") != file_sha256(data_path)
                                   or integrity.get("tamanho_bytes") != data_path.stat().st_size):
                     raise ValueError("Dados e metadata pertencem a gerações diferentes")
                 if marker_path and marker_path.exists() and json.loads(marker_path.read_bytes()) != integrity:
