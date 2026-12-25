@@ -20,6 +20,9 @@ from zoneinfo import ZoneInfo
 from typing import Tuple
 import time
 import html as _html_mod
+from utils import coletor as _coletor
+
+_congelamento_resolvido = _coletor.congelamento_resolvido()
 
 
 # === PERFORMANCE TIMER ===
@@ -336,6 +339,10 @@ import xlsxwriter
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+
+# Primeira execução do processo: congela os módulos e recomeça antes de ler qualquer dado da tela.
+if not _congelamento_resolvido and _coletor.congelar_modulos_importados():
+    st.rerun()
 
 CDSFN_BLOCKS = cdsfn_live_module.CDSFN_BLOCKS
 combine_normalized_blocks_cdsfn = cdsfn_live_module.combine_normalized_blocks_cdsfn
