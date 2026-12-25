@@ -331,6 +331,7 @@ from tabs.dre_ifdata_schema import render_streamlit_app as render_dre_ifdata_sch
 import io
 import base64
 import re
+import zipfile
 import unicodedata
 import xlsxwriter
 import matplotlib
@@ -4728,11 +4729,18 @@ def _candidatos_sondagem_bloprudencial(periodos_locais: Iterable[str]) -> tuple[
 
 
 @revision_cache_data(ttl=6 * 3600, show_spinner=False)
-def _sondar_periodos_bloprudencial_bcb(candidatos_yyyymm: tuple[str, ...], probe_version: str = "v1") -> list[str]:
+def _sondar_periodos_bloprudencial_bcb(candidatos_yyyymm: tuple[str, ...], probe_version: str = "v2") -> list[str]:
     _ = probe_version
     candidatos = tuple(dict.fromkeys(p for p in (_validar_yyyymm_str(v) for v in candidatos_yyyymm) if p))
     if not candidatos:
         return []
+
+    def _e_zip(ym: str, resposta) -> Optional[str]:
+        # O BCB às vezes devolve uma página HTML com status 200, exista ou não o mês: não é resposta.
+        if "zip" in str(resposta.headers.get("Content-Type", "")).lower():
+            return ym
+        falhas.append(ym)
+        return None
 
     def _existe_no_bcb(ym: str) -> Optional[str]:
         url = (
@@ -4742,11 +4750,11 @@ def _sondar_periodos_bloprudencial_bcb(candidatos_yyyymm: tuple[str, ...], probe
         try:
             resp = requests.head(url, timeout=PRAZO_TELA, allow_redirects=True)
             if resp.status_code == 200:
-                return ym
+                return _e_zip(ym, resp)
             if resp.status_code in {403, 405}:
                 resp_get = requests.get(url, timeout=PRAZO_TELA, stream=True)
                 try:
-                    return ym if resp_get.status_code == 200 else None
+                    return _e_zip(ym, resp_get) if resp_get.status_code == 200 else None
                 finally:
                     resp_get.close()
         except requests.RequestException:
@@ -4909,6 +4917,8 @@ def _listar_periodos_bloprudencial_disponiveis(_cache_token_bloprud: str) -> lis
             if not cache_dir.exists():
                 continue
             for path in cache_dir.glob("*BLOPRUDENCIAL*"):
+                if path.suffix.lower() == ".zip" and not zipfile.is_zipfile(path):
+                    continue  # página HTML do BCB guardada como ZIP por versões anteriores
                 match = re.match(r"(\d{6})BLOPRUDENCIAL", path.name.upper())
                 if match:
                     ym = _validar_yyyymm_str(match.group(1))

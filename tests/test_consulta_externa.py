@@ -55,6 +55,36 @@ def test_resposta_parcial_aproveita_as_fontes_que_responderam():
     assert ce.consultar("k", parcial, padrao=[]) == ["itau"]
 
 
+ZIP, HTML = {"Content-Type": "application/x-zip-compressed"}, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@pytest.mark.parametrize("bloqueia_head", [False, True])
+def test_html_com_status_200_nao_vira_mes_publicado(monkeypatch, limpa, bloqueia_head):
+    """O BCB às vezes responde 200 com HTML até para mês inexistente; o mês real entra na consulta seguinte."""
+    import app1
+
+    app1._sondar_periodos_bloprudencial_bcb.clear()
+    tipos, consultas = {"202610": HTML, "202611": HTML}, []
+
+    def responder(url, **_):
+        mes = url.rsplit("/", 1)[1][:6]
+        consultas.append(mes)
+        tipo = tipos[mes]
+        return SimpleNamespace(status_code=200 if tipo else 404, headers=tipo or HTML, close=lambda: None)
+
+    monkeypatch.setattr(app1.requests, "get", responder)
+    monkeypatch.setattr(app1.requests, "head", (lambda url, **_: SimpleNamespace(status_code=403, headers=HTML))
+                        if bloqueia_head else responder)
+    monkeypatch.setattr(app1, "_candidatos_sondagem_bloprudencial", lambda periodos: ("202610", "202611"))
+    locais = ["202608", "202609"]
+    assert app1._somar_periodos_publicados_bcb(locais) == locais
+    assert app1._somar_periodos_publicados_bcb(locais) == locais and len(consultas) == 2
+    tipos.update({"202610": ZIP, "202611": None})
+    limpa.agora += ce.PRAZO_FALHA
+    assert app1._somar_periodos_publicados_bcb(locais) == [*locais, "202610"]
+    app1._sondar_periodos_bloprudencial_bcb.clear()
+
+
 def test_mes_novo_do_bcb_aparece_e_queda_nao_vira_ausencia(monkeypatch, limpa):
     import app1
 
@@ -65,7 +95,7 @@ def test_mes_novo_do_bcb_aparece_e_queda_nao_vira_ausencia(monkeypatch, limpa):
         assert kwargs["timeout"] == ce.PRAZO_TELA
         if not estado["no_ar"]:
             raise requests.ConnectTimeout("sem resposta")
-        return SimpleNamespace(status_code=200 if "202610" in url else 404)
+        return SimpleNamespace(status_code=200 if "202610" in url else 404, headers=ZIP)
     monkeypatch.setattr(app1.requests, "head", head)
     monkeypatch.setattr(app1, "_candidatos_sondagem_bloprudencial", lambda periodos: ("202610", "202611"))
     locais = ["202608", "202609"]
