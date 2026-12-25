@@ -43,6 +43,10 @@ def _sessao() -> requests.Session:
 
 
 SESSAO = _sessao()
+# A tela consulta a listagem enquanto abre: uma tentativa e prazo curto (conectar, responder). O robô usa SESSAO.
+SESSAO_TELA = requests.Session()
+SESSAO_TELA.headers["User-Agent"] = UA
+PRAZO_TELA = (3, 8)
 
 
 def fontes() -> dict:
@@ -50,11 +54,11 @@ def fontes() -> dict:
 
 
 # ---------------------------------------------------------------- plataformas
-def _mz(banco: str, cfg: dict, ano: int) -> list[dict]:
+def _mz(banco: str, cfg: dict, ano: int, sessao: requests.Session, prazo) -> list[dict]:
     por_cat = {v: k for k, v in cfg["categorias"].items()}
-    r = SESSAO.post(f"https://apicatalog.mziq.com/filemanager/company/{cfg['mz_id']}/filter/categories/year/meta",
+    r = sessao.post(f"https://apicatalog.mziq.com/filemanager/company/{cfg['mz_id']}/filter/categories/year/meta",
                     json={"year": ano, "categories": list(por_cat), "language": cfg.get("idioma", "pt_BR"), "published": True},
-                    timeout=60)
+                    timeout=prazo)
     r.raise_for_status()
     return [{"banco": banco, "tipo": por_cat[d["internal_name"]], "periodo": f"{d['file_quarter']}T{str(d['file_year'])[2:]}",
              "titulo": (d.get("file_title") or "").strip(), "data": (d.get("file_date") or "")[:10], "url": d["file_url"]}
@@ -64,12 +68,12 @@ def _mz(banco: str, cfg: dict, ano: int) -> list[dict]:
 _RX_TRI_TITULO = re.compile(r"\b([1-4])\s*[QT]\s*(\d{2}|\d{4})\b", re.IGNORECASE)
 
 
-def _solutions_ir(banco: str, cfg: dict, ano: int) -> list[dict]:
+def _solutions_ir(banco: str, cfg: dict, ano: int, sessao: requests.Session, prazo) -> list[dict]:
     """O filtro de ano da API é o parâmetro `date` (qualquer dia do ano). O trimestre sai do título ('3Q26 Spreadsheets'):
     a data de referência às vezes vem errada (o 1Q26 do BTG está com 02/03/2026)."""
     por_cat = {v: k for k, v in cfg["categorias"].items()}
-    r = SESSAO.get(f"https://api.solutions-ir.com/v2/files/{cfg['empresa_id']}",
-                   params={"language": cfg.get("idioma", "en"), "categories": ",".join(por_cat), "date": f"{ano}-12-01"}, timeout=60)
+    r = sessao.get(f"https://api.solutions-ir.com/v2/files/{cfg['empresa_id']}",
+                   params={"language": cfg.get("idioma", "en"), "categories": ",".join(por_cat), "date": f"{ano}-12-01"}, timeout=prazo)
     r.raise_for_status()
     docs = []
     for cat, itens in (r.json().get("categories") or {}).items():
@@ -85,10 +89,11 @@ def _solutions_ir(banco: str, cfg: dict, ano: int) -> list[dict]:
 PLATAFORMAS = {"mz": _mz, "solutions_ir": _solutions_ir}
 
 
-def listar(banco: str, ano: int) -> list[dict]:
+def listar(banco: str, ano: int, *, tela: bool = False) -> list[dict]:
     """Documentos publicados por um banco num ano, já com tipo e período, no mesmo formato para toda plataforma."""
     cfg = fontes()[banco]
-    return PLATAFORMAS[cfg.get("plataforma", "mz")](banco, cfg, ano)
+    return PLATAFORMAS[cfg.get("plataforma", "mz")](
+        banco, cfg, ano, SESSAO_TELA if tela else SESSAO, PRAZO_TELA if tela else 60)
 
 
 # ---------------------------------------------------------------- download

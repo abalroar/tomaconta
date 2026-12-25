@@ -17,6 +17,8 @@ import plotly.express as px
 import re
 import streamlit as st
 
+from utils.consulta_externa import PRAZO_TELA, consultar
+
 
 def render(api):
     RATE_HELP = api["RATE_HELP"]
@@ -972,14 +974,11 @@ def render(api):
 
     @st.cache_data(ttl=1800, show_spinner=False)
     def _ultima_janela_taxas_bc() -> Optional[pd.Timestamp]:
-        """Fim da janela mais recente no BC; None se o BC não responder (o botão some)."""
+        """Fim da janela mais recente no BC. Levanta exceção se o BC não responder: a falha não fica guardada."""
         consulta = getattr(taxas_juros_historico_module, "ultima_janela_taxas_juros_bc", None)
         if not callable(consulta):
             return None
-        try:
-            ultima = consulta(timeout=8)
-        except Exception:
-            return None
+        ultima = consulta(timeout=PRAZO_TELA)
         return None if pd.isna(ultima) else pd.Timestamp(ultima)
 
     def _render_atualizar_taxas_bc() -> None:
@@ -993,7 +992,7 @@ def render(api):
         atualizar = getattr(taxas_juros_historico_module, "atualizar_taxas_juros_recentes", None)
         if not usa_cache_historico_beta or _cache_taxas_tela is None or not callable(atualizar):
             return
-        ultima_bc = _ultima_janela_taxas_bc()
+        ultima_bc = consultar("taxas_ultima_janela", _ultima_janela_taxas_bc)  # None sem resposta: o botão some
         ultima_app = pd.to_datetime(df_datas_hist_beta.get("fim_periodo"), errors="coerce").max()
         if ultima_bc is None or pd.isna(ultima_app) or ultima_bc <= ultima_app:
             return

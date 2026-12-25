@@ -43,7 +43,7 @@ def read_remote(repo="abalroar/tomaconta", branch="main", *, client=requests, to
     headers = {"Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    response = client.get(f"https://api.github.com/repos/{repo}/contents/{GROUP_PATH}", params={"ref": branch}, headers=headers, timeout=15)
+    response = client.get(f"https://api.github.com/repos/{repo}/contents/{GROUP_PATH}", params={"ref": branch}, headers=headers, timeout=(3, 6))
     if response.status_code == 404:
         return None, None
     response.raise_for_status()

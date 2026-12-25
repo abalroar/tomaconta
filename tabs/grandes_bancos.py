@@ -15,6 +15,7 @@ import io
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import altair as alt
 import pandas as pd
@@ -27,6 +28,7 @@ from grandes_bancos.gdes import painel as PN
 from grandes_bancos.gdes import saida_html as H
 from grandes_bancos.gdes import vistas as V
 from grandes_bancos.gdes.periodo import deslocar, ordem
+from utils.consulta_externa import RespostaParcial, consultar, esquecer_falhas
 
 CHAVE = "Grandes Bancos"                  # chave do menu, dos links ?menu= e da ajuda
 TITULO = "Comparativo Trimestral Grandes Bancos"
@@ -128,22 +130,45 @@ def ultima_verificacao() -> dt.date | None:
 
 
 # ---------------------------------------------------------------- atualização: checagem no acesso e disparo do robô
-@st.cache_data(ttl=3600, show_spinner=False)
 def novidades(safras: dict) -> list[tuple[str, str, str]]:
-    """Consulta a listagem de arquivos dos sites de RI (APIs JSON públicas, ~2 s para os 7 bancos).
-    Devolve (banco, trimestre, data) dos trimestres já publicados que a base ainda não tem."""
-    hoje, novos = dt.date.today(), []
-    for banco, ultima in safras.items():
+    """(banco, trimestre, data) dos trimestres já publicados que a base ainda não tem. Checagem de hora em hora;
+    com algum site fora do ar, vale o que os outros responderam e tenta de novo em 5 minutos."""
+    return consultar(("gb_novidades", tuple(safras.items())), lambda: _consultar_novidades(safras), padrao=[])
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _consultar_novidades(safras: dict) -> list[tuple[str, str, str]]:
+    """Listagem de arquivos dos sites de RI (APIs JSON públicas), um banco por linha de execução."""
+    hoje, novos, sem_resposta = dt.date.today(), [], []
+
+    def documentos(banco: str) -> list[dict] | None:
         try:
-            docs = [d for ano in {hoje.year - 1, hoje.year} for d in fetch.listar(banco, ano)]
+            return [d for ano in {hoje.year - 1, hoje.year} for d in fetch.listar(banco, ano, tela=True)]
         except Exception:  # noqa: BLE001 — site fora do ar não derruba a tela
+            return None
+
+    with ThreadPoolExecutor(max_workers=max(1, len(safras))) as linhas:
+        respostas = list(linhas.map(documentos, safras))
+    for (banco, ultima), docs in zip(safras.items(), respostas):
+        if docs is None:
+            sem_resposta.append(banco)
             continue
         principais = {"series", "release"} & {d["tipo"] for d in docs}
         achados = sorted({(d["periodo"], d["data"]) for d in docs
                           if d["tipo"] in principais and ordem(d["periodo"]) > ordem(ultima)}, key=lambda x: ordem(x[0]))
         if achados:
             novos.append((banco, *achados[-1]))
+    if sem_resposta:
+        raise RespostaParcial(novos, "RI sem resposta: " + ", ".join(sem_resposta))
     return novos
+
+
+def _esquecer_novidades() -> None:
+    _consultar_novidades.clear()
+    esquecer_falhas("gb_novidades")
+
+
+novidades.clear = _esquecer_novidades
 
 
 def _token() -> str:

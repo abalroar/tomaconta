@@ -1959,22 +1959,26 @@ def _render_glossary(frame: pd.DataFrame, metadata: Mapping | None) -> None:
 def _competencia_publicada_no_bcb() -> str | None:
     """Última competência que o BCB já publicou, para comparar com o cache.
 
-    Consulta leve, de uma série só. Falha em silêncio: o aviso simplesmente
-    não aparece se o BCB estiver fora do ar.
+    Consulta leve, de uma série só, em uma tentativa. Sem resposta, levanta exceção
+    para a falha não ficar guardada por uma hora.
     """
+    from utils.consulta_externa import PRAZO_TELA
     from utils.ifdata_cache.sgs_credit import ultima_competencia_publicada
+    from utils.sgs_credit_providers import BCBSGSProvider
 
-    return ultima_competencia_publicada()
+    publicada = ultima_competencia_publicada(provider=BCBSGSProvider(timeout=PRAZO_TELA, max_attempts=1))
+    if publicada is None:
+        raise RuntimeError("SGS sem resposta")
+    return publicada
 
 
 def _aviso_de_defasagem(wide: pd.DataFrame) -> None:
     cache_ate = pd.DatetimeIndex(wide.index).max() if len(wide.index) else None
     if cache_ate is None:
         return
-    try:
-        publicada = _competencia_publicada_no_bcb()
-    except Exception:
-        return
+    from utils.consulta_externa import consultar
+
+    publicada = consultar("sgs_competencia", _competencia_publicada_no_bcb)
     if not publicada:
         return
     publicada_ts = pd.Timestamp(f"{publicada}-01")

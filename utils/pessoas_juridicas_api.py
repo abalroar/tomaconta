@@ -111,7 +111,7 @@ def consultar_pessoas_juridicas(
     cnpj: str,
     id_bacen: str = "",
     *,
-    timeout: int = 40,
+    timeout: tuple[float, float] = (3, 20),
 ) -> PessoasJuridicasApiResult:
     params = {"cnpj": raiz_cnpj(cnpj)}
     if id_bacen:
