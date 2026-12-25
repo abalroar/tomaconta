@@ -195,7 +195,6 @@ from utils.ifdata_cache import (
     materialize_critical_screens_cache as materialize_critical_screens_cache,
     load_critical_screens_filters_context,
     load_critical_screens_slice,
-    competencias_cobertas,
     load_bloprudencial_parquet_slice,
     load_institution_pairs_for_diagnostic,
     get_critical_screens_runtime_status,
@@ -5037,7 +5036,7 @@ def _carregar_bloprud_conta_por_periodos(
         return ag[colunas_saida]
 
     cache_bloprud = manager.get_cache("bloprudencial") if manager else None
-    periodos_cobertos: set[str] = set()
+    leitura_ok = False
     if cache_bloprud is not None and cache_bloprud.arquivo_dados.exists():
         try:
             df_cache = load_bloprudencial_parquet_slice(
@@ -5055,7 +5054,7 @@ def _carregar_bloprud_conta_por_periodos(
                     "SALDO", "Saldo", "VALOR", "Valor",
                 ),
             )
-            periodos_cobertos |= competencias_cobertas(cache_bloprud, documento_norm)
+            leitura_ok = True
         except Exception as exc:
             print(f"[BLOPRUD_SLICE] falha no parquet filtrado; usando fontes mensais: {exc}")
             df_cache = pd.DataFrame()
@@ -5067,7 +5066,10 @@ def _carregar_bloprud_conta_por_periodos(
                 bases_norm.append(df_cache_norm)
 
     from utils.ifdata_cache import load_bloprudencial_df_cached
+    from utils.ifdata_cache.cosif_zips import meses_que_exigem_zip, registrar_zip_lido
+    from utils.ifdata_cache.official_store import get_official_read_snapshot
 
+    periodos_cobertos: set[str] = set()
     for base_norm in bases_norm:
         if base_norm is not None and not base_norm.empty and "DATA_BASE" in base_norm.columns:
             periodos_cobertos.update(
@@ -5076,6 +5078,18 @@ def _carregar_bloprud_conta_por_periodos(
             )
     periodos_para_carregar = sorted(periodos_validos - periodos_cobertos)
 
+    # Conta ausente num mês da base só leva ao ZIP se a versão publicada no BCB puder trazê-la.
+    pasta_zips = Path(getattr(manager, "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial"
+    parquet = None
+    if leitura_ok and periodos_para_carregar and get_official_read_snapshot() is None:
+        try:
+            parquet = cache_bloprud.arquivo_dados
+            periodos_para_carregar = meses_que_exigem_zip(
+                parquet, periodos_para_carregar, documento_norm, conta_norm, pasta_zips)
+        except Exception as exc:
+            parquet = None
+            logging.getLogger(__name__).warning("Conferência dos ZIPs do COSIF falhou; lendo todos: %s", exc)
+
     for ym in periodos_para_carregar:
         yyyymm = _validar_yyyymm_str(ym)
         if not yyyymm:
@@ -5083,12 +5097,14 @@ def _carregar_bloprud_conta_por_periodos(
         try:
             df_ym = load_bloprudencial_df_cached(
                 yyyymm=yyyymm,
-                cache_dir=Path(getattr(get_cache_manager(), "base_dir", APP_DIR)) / "data/cache/bcb_bloprudencial",
+                cache_dir=pasta_zips,
                 force_refresh=False,
             )
         except Exception as exc:
             logging.getLogger(__name__).warning("Falha na carga COSIF de %s: %s", yyyymm, exc)
             continue
+        if parquet is not None:
+            registrar_zip_lido(parquet, yyyymm, df_ym, pasta_zips)
         tmp = _normalizar_bloprud_frame(df_ym, yyyymm_fallback=yyyymm)
         if tmp.empty:
             continue
@@ -5134,7 +5150,6 @@ def _catalogo_contas_bloprudencial(
                     "NOME_CONTA", "Nome_Conta", "nome_conta",
                 ),
             )
-            periodos_cobertos |= competencias_cobertas(cache_bloprud, documento_norm)
         except Exception as exc:
             print(f"[BLOPRUD_CATALOG] falha no parquet filtrado; usando fontes mensais: {exc}")
             df_catalogo_cache = pd.DataFrame()
