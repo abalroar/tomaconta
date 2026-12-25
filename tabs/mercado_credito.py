@@ -367,6 +367,17 @@ def _period_filter_silencioso(wide: pd.DataFrame) -> pd.DataFrame:
     return _filter_period_range(wide, inicio, fim)
 
 
+class _HistoriaCompartilhada(pd.DataFrame):
+    """História completa que viaja em ``attrs`` por referência.
+
+    O pandas faz deepcopy de ``attrs`` a cada operação derivada, até em
+    ``df[col]``. Quem lê a história não a altera: usa ``.copy()`` antes.
+    """
+
+    def __deepcopy__(self, memo=None):
+        return self
+
+
 def _filter_period_range(
     wide: pd.DataFrame,
     start: pd.Timestamp,
@@ -2004,7 +2015,9 @@ def render_mercado_credito(cache, *, get_cache_manager=None) -> None:
             st.caption(result.mensagem)
         return
 
-    full_wide = derive_credit_totals(to_wide(result.dados)) if sgs_available else pd.DataFrame()
+    full_wide = _HistoriaCompartilhada(
+        derive_credit_totals(to_wide(result.dados)) if sgs_available else None
+    )
 
     # As duas fontes da seção têm calendários diferentes, e dentro do próprio
     # SGS o bloco de endividamento das famílias sai depois do de crédito.
