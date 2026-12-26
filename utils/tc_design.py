@@ -9,6 +9,7 @@ Regras (dez/26):
 """
 from __future__ import annotations
 
+import re
 from html import escape
 
 DESIGN_CSS = """
@@ -86,10 +87,6 @@ DESIGN_CSS = """
 .tc-kpi-valor.tc-alerta { color: var(--tc-alerta); }
 .tc-kpi-rotulo { font-size: .82rem; color: var(--tc-suave); }
 
-/* As colunas mudam de largura com o menu lateral e a orientação da tela. */
-.st-key-spb_pagina [data-testid="stPlotlyChart"],
-.st-key-fgc_limites [data-testid="stPlotlyChart"] { container: tc-grafico / inline-size; }
-
 /* Rodapé global. */
 .tc-rodape {
   display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.1rem;
@@ -125,20 +122,33 @@ def titulo_secao(texto: str, *, ajuda: str = "", unidade: str = "", sub: str = "
     return html
 
 
-def css_datas_grafico(fig, chave: str, *, trimestral: bool = False) -> str:
+def css_datas_grafico(fig, chave: str, *, trimestral: bool = False, margem_extra: int = 0) -> str:
     """Espaça as datas na tela sem alterar as marcas do Plotly ou a exportação."""
+    if not fig.data:
+        return ""
     layout = fig.layout
-    # Pagamentos usa datas no eixo contínuo. O FGC usa categorias igualmente espaçadas.
-    datas = layout.xaxis.tickvals or range(len(fig.data[0].x))
+    eixo_x = layout.xaxis
+    datas = eixo_x.tickvals
+    if datas is None:
+        # O FGC usa categorias igualmente espaçadas.
+        datas = range(len(fig.data[0].x))
     if len(datas) < 2:
         return ""
-    inicio, fim = layout.xaxis.range or (datas[0], datas[-1])
-    margens = layout.margin.l + layout.margin.r
+    if eixo_x.tickvals is not None and eixo_x.categoryarray is not None:
+        # Estágios 4060 mostra só os trimestres, em uma série mensal.
+        datas = [eixo_x.categoryarray.index(data) for data in datas]
+        inicio, fim = 0, len(eixo_x.categoryarray) - 1
+    else:
+        inicio, fim = eixo_x.range or (datas[0], datas[-1])
+    margens = (layout.margin.l or 0) + (layout.margin.r or 0) + margem_extra
     # Largura de 3T26 ou Out/26 em Arial 12 px, com folga entre os rótulos.
     espaco = 34 if trimestral else 46
-    if not layout.xaxis.tickvals:
+    if eixo_x.tickvals is None:
         espaco = 52  # A linha com marcadores do FGC tem folga nas duas extremidades.
-    eixo = f".st-key-{chave} .xaxislayer-above"
+    # O Streamlit substitui acentos e espaços da chave por hífens na classe CSS.
+    seletor = ".st-key-" + re.sub(r"[^A-Za-z0-9_-]", "-", chave)
+    container = f'{seletor} [data-testid="stPlotlyChart"] {{container: tc-grafico / inline-size}}'
+    eixo = f"{seletor} .xaxislayer-above"
 
     def abaixo_do_limite(intervalo, regra: str) -> str:
         limite = margens + espaco * ((fim - inicio) / intervalo)
@@ -159,7 +169,7 @@ def css_datas_grafico(fig, chave: str, *, trimestral: bool = False) -> str:
         regra = f"{eixo} .xtick:is({ocultar}):not(:last-child) {{visibility:hidden}}"
         regras.append(abaixo_do_limite(intervalo, regra))
         indices = manter
-    return "<style>" + "".join(regras) + "</style>"
+    return "<style>" + container + "".join(regras) + "</style>"
 
 
 def kpis(itens: list[tuple[str, str, bool]]) -> str:

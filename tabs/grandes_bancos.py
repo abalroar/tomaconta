@@ -649,7 +649,9 @@ def _quebra(p: PN.Painel, dominio: list[float], tinta: dict, com_texto: bool = T
 
 def _cor(p: PN.Painel, ser: list, cores: dict, legenda: bool) -> alt.Color:
     nomes = [quadros.NOMES[b] for b, _ in ser]
-    leg = alt.Legend(orient="bottom", direction="horizontal", title=None, symbolType="square", labelFontSize=11) if legenda else None
+    # Cada coluna precisa acomodar o símbolo e o nome do banco, inclusive após a rotação.
+    leg = alt.Legend(orient="bottom", direction="horizontal", title=None, symbolType="square", labelFontSize=11,
+                     columns=alt.ExprRef(expr="max(2, floor(width / 110))")) if legenda else None
     return alt.Color("Banco:N", scale=alt.Scale(domain=nomes, range=[cores[b] for b, _ in ser]), legend=leg,
                      sort=nomes)
 

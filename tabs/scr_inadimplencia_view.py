@@ -13,6 +13,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from utils.ifdata_cache.revision_cache import revision_cache_data
+from utils.tc_design import css_datas_grafico
 
 
 def _scr_cache_for_render(manager_factory, legacy_factory):
@@ -614,17 +615,19 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
             # outra.
             for inicio_linha in range(0, len(paineis), 2):
                 colunas = st.columns(2)
-                for coluna, painel in zip(colunas, paineis[inicio_linha:inicio_linha + 2]):
+                for i, painel in enumerate(paineis[inicio_linha:inicio_linha + 2]):
+                    coluna = colunas[i]
                     with coluna:
                         _card_header(painel)
-                        st.plotly_chart(
-                            figura_painel(
-                        painel, quebra_spec, eixo_zero=eixo_zero,
-                        quebras_serie=painel_quebras,
-                        rotulo_metrica=scr_q.METRICAS[_metrica].rotulo,
-                    ),
-                            width="stretch", config=plotly_config,
+                        fig = figura_painel(
+                            painel, quebra_spec, eixo_zero=eixo_zero,
+                            quebras_serie=painel_quebras,
+                            rotulo_metrica=scr_q.METRICAS[_metrica].rotulo,
                         )
+                        chave_grafico = f"scr_painel_{inicio_linha + i}"
+                        if css := css_datas_grafico(fig, chave_grafico):
+                            st.html(css)
+                        st.plotly_chart(fig, width="stretch", config=plotly_config, key=chave_grafico)
 
     with aba_regiao:
         opcoes_regiao = scr_spec.modalidades_bcb_disponiveis(
@@ -776,4 +779,6 @@ def render_scr_inadimplencia(get_cache_manager) -> None:
             with st.popover("i", help="Metodologia regional"):
                 st.markdown("**Metodologia**")
                 _nota_metodologica()
-        st.plotly_chart(figura_regiao, width="stretch", config=plotly_config)
+        if css := css_datas_grafico(figura_regiao, "scr_regiao"):
+            st.html(css)
+        st.plotly_chart(figura_regiao, width="stretch", config=plotly_config, key="scr_regiao")
