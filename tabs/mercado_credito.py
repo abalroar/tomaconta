@@ -44,6 +44,7 @@ from utils.sgs_credit_analytics import (
 )
 from tabs.comentario_credito import render_comentario
 from utils.sgs_credit_registry import SGS_SERIES
+from utils.tc_design import css_datas_grafico
 from utils.ui_help import render_module_help
 from utils.credito_bc_glossario import (
     SGS_ROWS, SGS_READING, SCR_SECTIONS, SCR_SOURCES,
@@ -214,6 +215,13 @@ def _chart(fig: go.Figure, key: str) -> None:
     # ``undefined``. Uma string vazia remove o título interno com segurança;
     # o título visível do card permanece no cabeçalho acima do gráfico.
     fig.update_layout(title_text="")
+    if fig.layout.showlegend:
+        # Na tela a legenda pode ocupar várias linhas. Preserve as margens do PPTX.
+        fig = go.Figure(fig)
+        fig.update_layout(margin_autoexpand=True, margin_b=8, xaxis_automargin=True,
+                          legend=dict(yref="container", y=0, yanchor="bottom"))
+    if fig.layout.xaxis.tickvals is not None and (css := css_datas_grafico(fig, key)):
+        st.html(css)
     st.plotly_chart(fig, width="stretch", config=PLOTLY_CONFIG, key=key)
     # A competência real deste card, e não a do seletor: séries diferentes
     # fecham em meses diferentes e dois cards vizinhos podiam terminar em

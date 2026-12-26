@@ -64,6 +64,21 @@ def test_tela_formata_sem_erro():
     assert T._planilha(quadro, mes)[:2] == b"PK"
 
 
+def test_eixo_responsivo_conserva_trimestres_e_serie_mensal():
+    from tabs import estagios_4060 as T
+    from utils.tc_design import css_datas_grafico
+
+    meses = pd.date_range("2025-01", periods=12, freq="MS").strftime("%Y%m")
+    serie = pd.DataFrame({"mes": meses, "indice_problematicos": .04})
+    fig = T._grafico(serie, pd.Series(.03, index=meses), "Banco")
+    original = fig.to_json()
+    css = css_datas_grafico(fig, "est_grafico")
+    assert ".st-key-est_grafico" in css and "@container" in css
+    assert ":nth-child(2)" in css and ":nth-child(4)" not in css
+    assert len(fig.layout.xaxis.tickvals) == 4 and len(fig.data[0].x) == 12
+    assert fig.to_json() == original
+
+
 def test_variacao_em_pp_nao_mostra_menos_zero():
     from tabs import estagios_4060 as T
     assert T._pp(-0.00001) == "0,0"

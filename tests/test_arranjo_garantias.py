@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from tabs.arranjo_garantias import build_rows, detail_view, money, percent, render_table, sort_rows
+from tabs.arranjo_garantias import build_rows, detail_view, money, percent, ratio_figure, render_table, sort_rows
 from utils import arranjo_garantias as model
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +15,14 @@ BUNDLE = ROOT / "data/bundled/bloprudencial/dados.parquet"
 
 def _accounts(rows):
     return pd.DataFrame(rows, columns=["DATA_BASE", "COD_CONGL", "NOME_CONGL", "CONTA", "SALDO"]).assign(DOCUMENTO="4060")
+
+
+def test_legenda_reserva_espaco_abaixo_das_datas_ao_redimensionar():
+    series = pd.DataFrame({"COD_CONGL": ["A", "B"], "DATA_BASE": ["202601", "202601"], model.RATIO: [.2, .4]})
+    fig = ratio_figure(series, ["A", "B"], {"A": "Banco A", "B": "Banco B"})
+    legenda = fig.layout.legend
+    assert (legenda.yref, legenda.yanchor, legenda.y) == ("container", "bottom", 0)
+    assert fig.layout.xaxis.automargin
 
 
 def test_months_run_from_start_to_today_and_periods_shift_across_years():

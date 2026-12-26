@@ -18,6 +18,7 @@ import re
 import streamlit as st
 
 from utils.consulta_externa import PRAZO_TELA, consultar
+from utils.tc_design import css_datas_grafico
 
 
 def render(api):
@@ -299,19 +300,15 @@ def render(api):
         xaxis_title: str = "",
         yaxis_title: str = "",
         showlegend: bool = True,
-        legend_y: float = -0.28,
         margin: Optional[dict] = None,
         grid_axis: str = "y",
     ):
         margin = dict(margin or {"b": 92, "r": 68, "t": 18, "l": 58})
-        if showlegend:
-            # Reserva espaço para a legenda sem tirar altura útil do gráfico.
-            margin["b"] = max(88, 48 + 22 * math.ceil(len(fig.data) / 4))
-            legend_y = -0.17
         legend = {
             "orientation": "h",
-            "yanchor": "top",
-            "y": legend_y,
+            "yref": "container",
+            "yanchor": "bottom",
+            "y": 0,
             "xanchor": "left",
             "x": 0,
             "maxheight": 96,
@@ -1403,8 +1400,7 @@ def render(api):
                             fig_beta,
                             height=520,
                             yaxis_title=tipo_taxa_beta,
-                            legend_y=-0.18,
-                            margin={"b": 150, "r": 70, "t": 14, "l": 58},
+                            margin={"b": 8, "r": 70, "t": 14, "l": 58},
                         )
                         fig_beta.update_xaxes(
                             tickmode="array",
@@ -1420,6 +1416,9 @@ def render(api):
                         _adicionar_rotulos_finais_taxas_beta(fig_beta, df_chart_beta, tipo_taxa_beta, color_map_beta)
                         if len(bancos_sel_beta) > 6:
                             st.caption("Os rótulos destacam a maior e a menor taxa.")
+                        # O Plotly reserva espaço adicional para as setas e os valores à direita.
+                        if css := css_datas_grafico(fig_beta, "tj_beta_chart_monthly_line", margem_extra=90):
+                            st.html(css)
                         st.plotly_chart(
                             fig_beta,
                             width="stretch",
@@ -1475,13 +1474,20 @@ def render(api):
                                 font={"family": "IBM Plex Sans, sans-serif", "size": 12, "color": "#334155"},
                             )
                         )
-                        st.plotly_chart(
-                            fig_beta,
-                            width="stretch",
-                            theme=None,
-                            config=TAXAS_BETA_PLOTLY_CONFIG,
-                            key="tj_beta_chart_monthly_facets",
-                        )
+                        # Quatro datas e até 30 caracteres de título por coluna.
+                        colunas = min(facet_wrap_beta, len(bancos_sel_beta))
+                        st.html(f"""<style>
+                            .st-key-tj_paineis {{ overflow-x: auto; }}
+                            .st-key-tj_beta_chart_monthly_facets {{ min-width: {84 + 210 * colunas}px; }}
+                        </style>""")
+                        with st.container(key="tj_paineis"):
+                            st.plotly_chart(
+                                fig_beta,
+                                width="stretch",
+                                theme=None,
+                                config=TAXAS_BETA_PLOTLY_CONFIG,
+                                key="tj_beta_chart_monthly_facets",
+                            )
                     else:
                         df_rank_chart = df_rank_beta_display.copy()
                         df_rank_chart['_valor_plot'] = pd.to_numeric(df_rank_chart[tipo_taxa_beta], errors='coerce')
@@ -1636,8 +1642,7 @@ def render(api):
                             fig_daily_beta,
                             height=460,
                             yaxis_title=tipo_taxa_beta,
-                            legend_y=-0.18,
-                            margin={"b": 150, "r": 70, "t": 14, "l": 58},
+                            margin={"b": 8, "r": 70, "t": 14, "l": 58},
                         )
                         fig_daily_beta.update_xaxes(
                             tickformat="%d/%m/%y",

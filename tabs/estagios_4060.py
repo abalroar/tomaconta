@@ -16,6 +16,7 @@ import streamlit as st
 
 from utils import estagios_4060 as E
 from utils.sgs_credit_analytics import aplicar_estilo, formatar_numero
+from utils.tc_design import css_datas_grafico
 
 PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False, "responsive": True}
 COR_CONGLOMERADO, COR_SISTEMA = "#1F6FC5", "#9AA5AE"
@@ -261,10 +262,10 @@ def render() -> None:
         escolhido = st.selectbox("Conglomerado", nomes, format_func=nome_curto, key="est_conglomerado", width=320)
         serie = _serie(quadro, mes, escolhido)
         sistema = _sistema(quadro[quadro.mes <= mes])
+        fig = _grafico(serie, sistema, nome_curto(escolhido))
         st.html('<h4 class="est-grafico-titulo">Problemáticos sobre o total em estágios</h4>'
-                + _legenda(nome_curto(escolhido)))
-        st.plotly_chart(_grafico(serie, sistema, nome_curto(escolhido)), config=PLOTLY_CONFIG, theme=None,
-                        key="est_grafico", width="stretch")
+                + _legenda(nome_curto(escolhido)) + css_datas_grafico(fig, "est_grafico"))
+        st.plotly_chart(fig, config=PLOTLY_CONFIG, theme=None, key="est_grafico", width="stretch")
         st.html(_historico_html(_historico(serie.tail(12))))
 
         st.download_button(

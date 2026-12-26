@@ -15,6 +15,7 @@ import streamlit as st
 from utils import seguros_setorial as Q
 from utils import susep_seguros as S
 from utils.header_navigation import rotulo_menu
+from utils.tc_design import css_datas_grafico
 from utils.ui_help import render_module_help
 
 VISOES = ("Destaques", "Mercado", "Participação", "Ramos", "Companhia", "Resseguradoras")
@@ -140,10 +141,10 @@ def figura(g: Q.Grafico, altura: int = 330) -> go.Figure:
         height=altura, barmode="stack" if g.empilhado else "overlay", bargap=.3, hovermode="closest", hoverdistance=30,
         font=dict(family="Arial, sans-serif", size=11, color=f"#{Q.PRETO}"), plot_bgcolor="white", paper_bgcolor="white",
         margin=dict(l=8, r=8, t=10, b=8),
-        legend=dict(orientation="h", x=.5, xanchor="center", y=-.13 if not g.inclinar else -.26, yanchor="top",
+        legend=dict(orientation="h", x=.5, xanchor="center", yref="container", y=0, yanchor="bottom",
                     font=dict(size=11, color=f"#{Q.GRAFITE}"), itemclick=False, itemdoubleclick=False, traceorder="normal"),
         hoverlabel=dict(bgcolor="white", font=dict(family="Arial, sans-serif", size=12, color=f"#{Q.PRETO}")),
-        xaxis=dict(**base, range=[-.6, n - .4], tickvals=list(range(0, n, salto)), ticktext=g.categorias[::salto],
+        xaxis=dict(**base, automargin=True, range=[-.6, n - .4], tickvals=list(range(0, n, salto)), ticktext=g.categorias[::salto],
                    tickangle=-45 if g.inclinar else 0, showline=True, linecolor=f"#{Q.NEVOA}"),
         yaxis=dict(**base, range=[minimo, maximo], visible=g.mostrar_eixo, tickvals=marcas,
                    ticktext=[Q.texto(m, g.fmt_eixo) for m in marcas], automargin=True),
@@ -204,7 +205,11 @@ def html_tabela(t: Q.Tabela, *, titulo: bool = True) -> str:
 def _grafico(g: Q.Grafico, altura: int = 330) -> None:
     if g.titulo:
         st.html(f'<h4 class="seg-grafico-titulo">{escape(g.titulo)}</h4>')
-    st.plotly_chart(figura(g, altura), config=PLOTLY_CONFIG, theme=None, key=f"seg_fig_{g.chave}", width="stretch")
+    fig = figura(g, altura)
+    chave = f"seg_fig_{g.chave}"
+    if g.chave.startswith(("pg_tri_", "ind_tri_")) and (css := css_datas_grafico(fig, chave)):
+        st.html(css)
+    st.plotly_chart(fig, config=PLOTLY_CONFIG, theme=None, key=chave, width="stretch")
     if g.nota:
         st.html(f'<p class="seg-nota">{escape(g.nota)}</p>')
 
