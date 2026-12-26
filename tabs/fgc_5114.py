@@ -363,7 +363,9 @@ def _grafico_limites(serie: pd.DataFrame) -> go.Figure:
                                  line=dict(color=cor, width=2, dash=tracejado), marker=dict(size=6),
                                  hovertemplate=f"{rotulo_serie}: R$ %{{y:,.2f}} bi<extra></extra>"))
     aplicar_estilo(fig, title="", y_title="", height=320, legenda=True)
-    fig.update_layout(separators=",.", hovermode="x unified")
+    # Ao girar o celular, a legenda muda de altura. Reserve espaço para as datas acima dela.
+    fig.update_layout(separators=",.", hovermode="x unified", xaxis_automargin=True,
+                      legend={"yref": "container", "y": 0, "yanchor": "bottom"})
     return fig
 
 
