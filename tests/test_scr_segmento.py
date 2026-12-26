@@ -239,6 +239,7 @@ def test_eixo_mensal_usa_as_mesmas_categorias_das_series(n, compacto, marcas):
     fig = T._figura(pd.DataFrame({"S1": range(n)}, index=meses), titulo="Teste", compacto=compacto)
     eixo = fig.layout.xaxis
     assert eixo.type == "category" and eixo.range is None
+    assert eixo.ticks == ""
     assert eixo.categoryarray == fig.data[0].x
     assert len(eixo.tickvals) == marcas and eixo.tickvals == eixo.ticktext
     assert set(eixo.tickvals) <= set(eixo.categoryarray)

@@ -249,9 +249,9 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
     aplicar_estilo(fig, title=titulo, y_title="", height=altura, legenda=False, compacto=compacto)
     _, rotulos = _ticks(quadro.index, compacto)
     # Séries e eixo usam as mesmas categorias em português, inclusive nos meses sem valor.
+    # Marcas externas inserem traços antes dos rótulos e deslocam a contagem do CSS responsivo.
     fig.update_xaxes(type="category", categoryorder="array", categoryarray=meses, automargin=True,
-                     tickmode="array", tickvals=rotulos, ticktext=rotulos, tickangle=0,
-                     showgrid=False, ticks="outside", ticklen=3, tickcolor="#C9D1D8")
+                     tickmode="array", tickvals=rotulos, ticktext=rotulos, tickangle=0, showgrid=False, ticks="")
     fig.update_yaxes(ticksuffix=sufixo.strip() if sufixo.strip() == "%" else "", tickprefix="",
                      zeroline=zero, zerolinecolor="#9AA5AF", zerolinewidth=1, gridcolor="#EEF1F4")
     fig.update_layout(title_text=None, margin={"t": 8, "l": 44, "r": 12, "b": 30, "autoexpand": True},
