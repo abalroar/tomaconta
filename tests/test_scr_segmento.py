@@ -207,6 +207,8 @@ def test_linhas_quebram_nos_meses_sem_dado_e_cores_fixas_por_segmento():
     assert [t.name for t in fig.data] == ["S1", "S3"]
     assert fig.data[1].line.color == T.CORES_SEGMENTO["S3"]
     assert all(t.connectgaps is not True for t in fig.data)   # o mês sem dado interrompe a linha
+    assert fig.layout.xaxis.categoryarray == ("Jan/24", "Fev/24", "Mar/24", "Abr/24", "Mai/24", "Jun/24")
+    assert pd.isna(fig.data[0].y[2])
     assert fig.layout.showlegend is False                       # a legenda é única, em HTML
     assert fig.layout.meta["chart_title"] == "t"
 
@@ -227,6 +229,21 @@ def test_eixo_de_meia_largura_vai_de_seis_em_seis_meses_a_partir_do_ultimo():
     valores, rotulos = T._ticks(meses, compacto=True)
     assert rotulos[-1] == "Jul/26" and rotulos[-2] == "Jan/26" and len(rotulos) == 6
     assert len(T._ticks(meses, compacto=False)[1]) == 12
+
+
+@pytest.mark.parametrize("n, compacto, marcas", [(1, True, 1), (36, True, 6), (36, False, 12)])
+def test_eixo_mensal_usa_as_mesmas_categorias_das_series(n, compacto, marcas):
+    from tabs import credito_porte as T
+
+    meses = pd.date_range(end="2026-07-01", periods=n, freq="MS")
+    fig = T._figura(pd.DataFrame({"S1": range(n)}, index=meses), titulo="Teste", compacto=compacto)
+    eixo = fig.layout.xaxis
+    assert eixo.type == "category" and eixo.range is None
+    assert eixo.ticks == ""
+    assert eixo.categoryarray == fig.data[0].x
+    assert len(eixo.tickvals) == marcas and eixo.tickvals == eixo.ticktext
+    assert set(eixo.tickvals) <= set(eixo.categoryarray)
+    assert eixo.tickvals[-1] == "Jul/26"
 
 
 def test_destaques_mostram_apenas_produtos_com_referencia():

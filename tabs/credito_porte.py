@@ -27,6 +27,7 @@ from utils.sgs_credit_analytics import (
     passo_eixo_mensal,
     tracejado_de_linha,
 )
+from utils.tc_design import css_datas_grafico
 
 TITULO = "Crédito por porte (S1–S5)"
 VISOES = ("Segmentos", "Produtos e faixas", "Matriz")
@@ -232,12 +233,13 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
     """Linhas finas, sem legenda própria (a legenda é única, acima dos gráficos).
     Um mês sem dado interrompe a linha; ponto isolado ganha marcador."""
     fig = go.Figure()
+    meses = [formatar_competencia(m) for m in quadro.index]
     for posicao, coluna in enumerate(quadro.columns):
         serie = quadro[coluna] * escala
         isolados = serie.notna() & serie.shift().isna() & serie.shift(-1).isna()
         cor = _cor(coluna, posicao)
         fig.add_trace(go.Scatter(
-            x=[formatar_competencia(m) for m in serie.index], y=serie.values, name=str(coluna),
+            x=meses, y=serie.values, name=str(coluna),
             mode="lines+markers" if isolados.any() else "lines",
             marker={"size": isolados.astype(int) * 7, "color": cor},
             line={"color": cor, "width": LARGURA_LINHA,
@@ -245,24 +247,22 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
             hovertemplate=f"{prefixo}%{{y:,.{casas}f}}{sufixo}<extra>{escape(str(coluna))}</extra>",
         ))
     aplicar_estilo(fig, title=titulo, y_title="", height=altura, legenda=False, compacto=compacto)
-    valores, rotulos = _ticks(quadro.index, compacto)
-    # Eixo por categoria com rótulos em português: o formato de data do Plotly sai em inglês no hover.
-    fig.update_xaxes(type="category", tickmode="array", tickvals=rotulos, ticktext=rotulos, tickangle=0,
-                     showgrid=False, ticks="outside", ticklen=3, tickcolor="#C9D1D8")
+    _, rotulos = _ticks(quadro.index, compacto)
+    # Séries e eixo usam as mesmas categorias em português, inclusive nos meses sem valor.
+    # Marcas externas inserem traços antes dos rótulos e deslocam a contagem do CSS responsivo.
+    fig.update_xaxes(type="category", categoryorder="array", categoryarray=meses, automargin=True,
+                     tickmode="array", tickvals=rotulos, ticktext=rotulos, tickangle=0, showgrid=False, ticks="")
     fig.update_yaxes(ticksuffix=sufixo.strip() if sufixo.strip() == "%" else "", tickprefix="",
                      zeroline=zero, zerolinecolor="#9AA5AF", zerolinewidth=1, gridcolor="#EEF1F4")
     fig.update_layout(title_text=None, margin={"t": 8, "l": 44, "r": 12, "b": 30, "autoexpand": True},
                       hoverlabel={"bgcolor": "#FFFFFF", "bordercolor": "#D5DCE2",
                                   "font": {"family": "IBM Plex Sans, Arial, sans-serif", "size": 12,
                                            "color": "#26313B"}})
-    meses = pd.DatetimeIndex(quadro.index)
-    if len(meses):
+    if meses:
         # O hover unificado busca o ponto mais próximo de cada série; num mês excluído pegaria o
         # vizinho. O raio fica abaixo da distância entre dois meses.
         largura = LARGURA_COMPACTA_PX if compacto else LARGURA_CHEIA_PX
-        fig.update_layout(hoverdistance=max(2, int(0.45 * largura / max(len(meses), 1))))
-        folga = pd.Timedelta(days=15 if meses.min() == meses.max() else 4)
-        fig.update_xaxes(range=[meses.min() - folga, meses.max() + folga], type="date")
+        fig.update_layout(hoverdistance=max(2, int(0.45 * largura / len(meses))))
     return fig
 
 
@@ -270,7 +270,8 @@ def _mostrar(fig: go.Figure, chave: str, *, unidade: str = "",
              registrar: Optional[Callable[[go.Figure], None]] = None) -> None:
     titulo = fig.layout.meta["chart_title"]
     sufixo = f'<span class="porte-unidade">{escape(unidade)}</span>' if unidade else ""
-    st.html(f'<h4 class="porte-grafico-titulo">{escape(titulo)}{sufixo}</h4>')
+    css = css_datas_grafico(fig, chave) if fig.layout.xaxis.type == "category" else ""
+    st.html(f'<h4 class="porte-grafico-titulo">{escape(titulo)}{sufixo}</h4>' + css)
     st.plotly_chart(fig, config=PLOTLY_CONFIG, theme=None, key=chave, width="stretch")
     if registrar is not None:
         registrar(fig)
