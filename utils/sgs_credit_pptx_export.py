@@ -215,7 +215,14 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         if not validas.empty:
             inicio, fim = validas.min(), validas.max()
             ordem_categorias = [c for c in ordem_categorias if inicio <= c <= fim]
+    formato_primario = meta.get("formato_primario") or formato
     if temporal and tipo_grafico == "line" and formato in ("#,##0.0", "0.0%"):
+        # Com o Pix à direita, a régua de boletos, TED e cheques vai de 0 a
+        # 0,40 bi. Uma casa faz 0,35 e 0,40 aparecerem como 0,4 no PowerPoint.
+        if secundarias and formato_primario == "#,##0.0":
+            esquerda = series.loc[~series.serie.isin(secundarias), "valor"].dropna()
+            if 0 < esquerda.abs().max() < 1:
+                formato_primario = "#,##0.00"
         # Uma série pequena, como cheques em bilhões, pode terminar em 0,006.
         # Evita publicar 0,0 para um saldo diferente de zero.
         for nome, valor in series.groupby("serie").valor.last().dropna().items():
@@ -251,7 +258,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         tracejadas=[],
         metrica="sgs",
         carteira_final_rs_mil=0.0,
-        formato_numero=str(meta.get("formato_primario") or formato),
+        formato_numero=str(formato_primario),
         formatos_series=formatos_series,
         formato_secundario=str(meta.get("formato_secundario") or formato),
         series_secundarias=secundarias,

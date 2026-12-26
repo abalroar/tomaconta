@@ -108,12 +108,12 @@ def test_pptx_mensal_preserva_datas_numeros_pequenos_e_eixos():
                                 T.Opcoes(frequencia="Mensal"))
     deck = Presentation(BytesIO(T.pptx(cards, "Mensal")))
     quantidade, _, participacao, _ = [s.chart for s in deck.slides[0].shapes if s.has_chart]
-    assert len(quantidade._chartSpace.xpath(".//c:valAx")) == 2
+    assert quantidade._chartSpace.xpath(".//c:valAx/c:numFmt/@formatCode") == ["#,##0.00", "#,##0.0"]
     assert len(participacao._chartSpace.xpath(".//c:valAx")) == 1
     planilha = load_workbook(BytesIO(quantidade.part.chart_workbook.xlsx_part.blob)).active
     assert [v.value for v in planilha["A"][1:]] == datas.tolist()
-    cheque = next(v.column for v in planilha[1] if v.value == "Cheque")
-    assert planilha.cell(planilha.max_row, cheque).number_format == "#,##0.000"
+    formatos = {v.value: planilha.cell(planilha.max_row, v.column).number_format for v in planilha[1][1:]}
+    assert formatos == {"Pix": "#,##0.0", "Boleto": "#,##0.00", "Cheque": "#,##0.000"}
 
 
 def test_canais_poe_so_a_serie_fora_de_escala_no_eixo_da_direita(series):
