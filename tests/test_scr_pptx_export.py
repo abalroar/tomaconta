@@ -309,3 +309,4 @@ def test_eixo_de_meses_rala_os_rotulos():
     assert list(chart.plots[0].categories) == [X.rotulo_mes(m) for m in painel.series.data_base]
     assert chart.series[0].values[12] is None
     assert int(chart._chartSpace.xpath(".//c:tickLblSkip")[0].get("val")) > 1
+    assert chart._chartSpace.xpath(".//c:catAx/c:txPr/a:bodyPr/@rot") == ["1"]

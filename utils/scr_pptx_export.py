@@ -169,6 +169,12 @@ def _definir_intervalo_rotulos(category_axis, intervalo: int) -> None:
     elemento = category_axis._element
     if elemento.tag == qn("c:dateAx"):
         return
+    if intervalo > 1:
+        # O Impress ignora tickLblSkip e, com rotação automática ou zero,
+        # corta datas em eixos densos. A menor rotação do OOXML (1/60000°)
+        # mantém o texto horizontal e permite omitir os rótulos excedentes.
+        for corpo in elemento.xpath("./c:txPr/a:bodyPr"):
+            corpo.set("rot", "1")
     for tag in ("c:tickLblSkip", "c:tickMarkSkip"):
         no = elemento.find(qn(tag))
         if no is None:
@@ -420,6 +426,7 @@ def _estilizar_eixos(
     chart, total_categorias: int, formato_numero: str = FORMATO_PERCENTUAL,
     base_zero: bool = False,
     escala: Optional[Tuple[float, float]] = None,
+    periodos_em_texto: bool = False,
 ) -> None:
     eixo_valor = chart.value_axis
     if escala is not None:
@@ -451,7 +458,8 @@ def _estilizar_eixos(
     eixo_categoria.format.line.color.rgb = COR_GRADE
     eixo_categoria.major_tick_mark = XL_TICK_MARK.NONE
     eixo_categoria.minor_tick_mark = XL_TICK_MARK.NONE
-    _definir_intervalo_rotulos(eixo_categoria, 1)
+    intervalo = max(1, ceil(total_categorias / 6)) if periodos_em_texto else 1
+    _definir_intervalo_rotulos(eixo_categoria, intervalo)
 
 
 # Fração da largura reservada, à direita, para o rótulo do último ponto. Sem
@@ -1254,9 +1262,8 @@ def _adicionar_painel(
         grafico, len(categorias), formato_numero,
         base_zero=tipo_grafico in {"column_stacked", "column_line"},
         escala=escalas.get(False),
+        periodos_em_texto=meses_validos and not eixo_de_datas,
     )
-    if meses_validos and not eixo_de_datas:
-        _definir_intervalo_rotulos(grafico.category_axis, max(1, ceil(len(categorias) / 6)))
     if eixo_de_datas:
         # Eixo de datas nativo: intervalos diários e mensais são respeitados
         # pelo Office, e o workbook mantém as datas de todas as observações.
