@@ -21,6 +21,7 @@ Duas exigências de leitura que o módulo garante:
 from __future__ import annotations
 
 from io import BytesIO
+from math import ceil
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
@@ -966,9 +967,10 @@ def _adicionar_painel(
         for indice in indices
     )
     taxas = getattr(painel, "estilo_taxas", False)
-    datas_taxas = taxas and meses_validos
+    meses_nativos = getattr(painel, "meses_nativos", False)
+    eixo_de_datas = meses_validos and (taxas or meses_nativos)
     diaria = getattr(painel, "formato_data", None) == "diaria"
-    if datas_taxas:
+    if eixo_de_datas:
         categorias = [pd.Timestamp(indice).to_pydatetime() for indice in indices]
     elif meses_validos:
         datas = [pd.Timestamp(f"{indice[:7]}-01") for indice in indices]
@@ -983,8 +985,9 @@ def _adicionar_painel(
 
     dados = CategoryChartData()
     dados.categories = categorias
-    if datas_taxas:
-        dados.categories.number_format = "dd/mm/yyyy" if diaria else "mmm/yy"
+    if eixo_de_datas:
+        formato_mes = "[$-416]mmm/yy" if meses_nativos else "mmm/yy"
+        dados.categories.number_format = "dd/mm/yyyy" if diaria else formato_mes
     ordem = [s for s in painel.ordem_series if s in tabela.columns]
     formatos_series = getattr(painel, "formatos_series", {})
     for nome in ordem:
@@ -1225,15 +1228,19 @@ def _adicionar_painel(
         base_zero=tipo_grafico in {"column_stacked", "column_line"},
         escala=escalas.get(False),
     )
-    if datas_taxas:
+    if eixo_de_datas:
         # Eixo de datas nativo: intervalos diários e mensais são respeitados
         # pelo Office, e o workbook mantém as datas de todas as observações.
         eixo_data = grafico.category_axis
-        eixo_data.tick_labels.number_format = "dd/mm/yy" if diaria else "mmm/yy"
+        eixo_data.tick_labels.number_format = "dd/mm/yy" if diaria else formato_mes
         eixo_data.tick_labels.number_format_is_linked = False
         eixo_data.tick_labels.font.size = Pt(10 if int(width) > int(Inches(8)) else 8)
-        unidades = (categorias[-1] - categorias[0]).days if diaria else len(categorias)
-        intervalo = max(1, -(-unidades // (7 if int(width) > int(Inches(8)) else 4)))
+        if meses_nativos:
+            # Até seis rótulos, incluindo os dois extremos na janela padrão de 36 meses.
+            intervalo = max(1, ceil((len(categorias) - 1) / 5))
+        else:
+            unidades = (categorias[-1] - categorias[0]).days if diaria else len(categorias)
+            intervalo = max(1, -(-unidades // (7 if int(width) > int(Inches(8)) else 4)))
         elemento = eixo_data._element
         for tag, valor in (("c:baseTimeUnit", "days" if diaria else "months"),
                            ("c:majorUnit", str(intervalo)),
