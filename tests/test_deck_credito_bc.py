@@ -293,6 +293,22 @@ def test_nenhum_grafico_passa_da_margem_inferior(deck):
                 assert forma.top + forma.height <= limite + 1
 
 
+def test_linhas_mensais_reservam_espaco_para_as_datas_no_powerpoint(deck):
+    _, _, apresentacao = deck
+    for slide in apresentacao.slides:
+        for forma in slide.shapes:
+            if not forma.has_chart:
+                continue
+            xml = forma.chart._chartSpace
+            if not xml.xpath(".//c:dateAx") or not xml.xpath(".//c:lineChart"):
+                continue
+            layout = xml.xpath(".//c:plotArea/c:layout/c:manualLayout")[0]
+            topo = float(layout.find(qn("c:y")).get("val"))
+            altura = float(layout.find(qn("c:h")).get("val"))
+            fonte = forma.chart.category_axis.tick_labels.font.size.pt
+            assert (1 - topo - altura) * forma.height.pt >= 2 * fonte - 0.01
+
+
 def test_rotulo_traz_nome_da_serie_junto_do_valor(deck):
     """O rótulo do último ponto identifica a linha sozinho, como na tela."""
     from lxml import etree

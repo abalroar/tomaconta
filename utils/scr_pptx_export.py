@@ -264,6 +264,9 @@ GUTTER_ROTULO_LINHA_MINIMO = 0.16
 # polegadas: é o que a régua e o nome da série ocupam de fato no papel.
 LARGURA_MINIMA_FAIXA_IN = 0.95
 LARGURA_REGUA_DIREITA_IN = 0.62
+# Altura máxima da área de plotagem. Colunas empilhadas têm mais itens de legenda.
+ALTURA_PLOT_LINHA = 0.86
+ALTURA_PLOT_COLUNA = 0.84
 
 
 def gutter_para(
@@ -308,6 +311,7 @@ def _escalonar_no_gutter(
     gutter: float = GUTTER_ROTULO_LINHA,
     secundarias: Sequence[str] = (),
     escalas: Optional[Dict[bool, Tuple[float, float]]] = None,
+    altura_plot: float = ALTURA_PLOT_LINHA,
 ) -> Dict[str, float]:
     """Posição vertical de cada rótulo na faixa da direita, sem sobreposição.
 
@@ -334,7 +338,7 @@ def _escalonar_no_gutter(
         texto = f"{rotulo_fn(nome)}; 00,0%"
         return max(1, -(-len(texto) // por_linha)) * unidade
 
-    topo, base = 0.04, 0.04 + ALTURA_PLOT_LINHA
+    topo, base = 0.04, 0.04 + altura_plot
     # Cada série é lida na régua do próprio eixo, a mesma que o gráfico usa.
     # Normalizar pelo intervalo dos valores finais jogava o rótulo do eixo da
     # direita para o rodapé, longe da linha que ele nomeia.
@@ -471,11 +475,6 @@ GUTTER_ROTULO_COLUNA = 0.24
 GUTTER_LEGENDA_MAXIMO = 0.30
 # Piso da faixa de legenda, em polegadas: o quadrado da cor mais um nome curto.
 LARGURA_MINIMA_LEGENDA_IN = 1.05
-# Altura da área de plotagem. O resto do quadro é o eixo de categorias e a
-# legenda. A coluna precisa de mais folga embaixo: a legenda tem mais itens e
-# entrava por cima dos meses.
-ALTURA_PLOT_LINHA = 0.86
-ALTURA_PLOT_COLUNA = 0.84
 
 
 # Ordem exigida para os filhos de <c:legend> (CT_Legend).
@@ -1139,12 +1138,18 @@ def _adicionar_painel(
     gutter_linha = gutter_para(
         finais_de_linha, int(width), rotulo_serie_fn, recuo_in=recuo_in
     )
+    fonte_data = 10 if width > Inches(8) else 8
+    altura_plot = ALTURA_PLOT_COLUNA if tipo_grafico == "column_stacked" else ALTURA_PLOT_LINHA
+    if meses_nativos and tipo_grafico != "column_stacked":
+        # Em quadros baixos, 10% de rodapé corta as datas no PowerPoint do Mac.
+        # Após os 4% do topo, reserve o espaço do texto e a distância até o eixo.
+        altura_plot = min(altura_plot, 0.96 - Pt(2 * fonte_data) / altura_grafico)
     alturas_rotulo = (
         {} if tipo_grafico == "column_stacked"
         else _escalonar_no_gutter(
             finais_de_linha, int(altura_grafico), int(width), rotulo_serie_fn,
             gutter=gutter_linha, secundarias=series_secundarias,
-            escalas=escalas,
+            escalas=escalas, altura_plot=altura_plot,
         )
     )
     x_rotulo = 1 - gutter_linha + recuo_eixo
@@ -1233,7 +1238,7 @@ def _adicionar_painel(
                 # O layout relativo parte do ponto da série. Usar a posição
                 # absoluta como deslocamento encolhe o gráfico e estica as guias.
                 piso, teto = escalas[eh_secundaria]
-                y = 0.04 + ALTURA_PLOT_LINHA * (teto - coluna.iloc[ultimo_valido]) / (teto - piso)
+                y = 0.04 + altura_plot * (teto - coluna.iloc[ultimo_valido]) / (teto - piso)
                 x = 0.06 + (0.94 - gutter_linha) * (ultimo_valido + 0.5) / len(categorias)
                 _layout_do_rotulo(rotulo, x_rotulo - x, alturas_rotulo[nome] - y, modo="factor")
                 for guia in serie._element.xpath("./c:dLbls/c:showLeaderLines"):
@@ -1270,7 +1275,7 @@ def _adicionar_painel(
         eixo_data = grafico.category_axis
         eixo_data.tick_labels.number_format = "dd/mm/yy" if diaria else formato_mes
         eixo_data.tick_labels.number_format_is_linked = False
-        eixo_data.tick_labels.font.size = Pt(10 if int(width) > int(Inches(8)) else 8)
+        eixo_data.tick_labels.font.size = Pt(fonte_data)
         if meses_nativos:
             # Até seis rótulos, incluindo os dois extremos na janela padrão de 36 meses.
             meses = (categorias[-1].year - categorias[0].year) * 12 + categorias[-1].month - categorias[0].month
@@ -1312,7 +1317,7 @@ def _adicionar_painel(
         _layout_manual_do_plot(
             grafico._chartSpace.chart.plotArea,
             gutter,
-            ALTURA_PLOT_COLUNA if empilhado else ALTURA_PLOT_LINHA,
+            altura_plot,
         )
     if grafico.has_legend and not taxas:
         _layout_manual_da_legenda(
