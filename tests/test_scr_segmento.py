@@ -246,6 +246,33 @@ def test_eixo_mensal_usa_as_mesmas_categorias_das_series(n, compacto, marcas):
     assert eixo.tickvals[-1] == "Jul/26"
 
 
+def test_pptx_mantem_meses_de_anos_distintos_valores_e_lacunas():
+    from zipfile import ZipFile
+
+    from openpyxl import load_workbook
+    from openpyxl.utils.datetime import from_excel
+    from pptx import Presentation
+    from tabs.credito_porte import _figura
+    from utils.sgs_credit_pptx_export import exportar_figuras_pptx, figura_para_painel
+
+    meses = pd.date_range("2023-08-01", periods=36, freq="MS")
+    valores = list(range(36))
+    valores[12] = None
+    fig = _figura(pd.DataFrame({"S1": valores}, index=meses), titulo="Carteira")
+    assert figura_para_painel(fig).ordem_categorias == meses.strftime("%Y-%m").tolist()
+
+    blob, _ = exportar_figuras_pptx([fig], titulo_deck="Crédito por porte")
+    slide = Presentation(BytesIO(blob)).slides[0]
+    grafico = next(forma.chart for forma in slide.shapes if forma.has_chart)
+    assert grafico.category_axis.tick_labels.number_format == "[$-416]mmm/yy"
+    assert [from_excel(float(c)) for c in grafico.plots[0].categories] == meses.tolist()
+    assert list(grafico.series[0].values) == valores
+    with ZipFile(BytesIO(blob)) as pptx:
+        planilha = next(nome for nome in pptx.namelist() if nome.endswith(".xlsx"))
+        linhas = list(load_workbook(BytesIO(pptx.read(planilha)), data_only=True).active.values)
+    assert linhas[1:] == list(zip(meses, valores))
+
+
 def test_destaques_mostram_apenas_produtos_com_referencia():
     from tabs import credito_porte as T
     html = T._html_destaques((

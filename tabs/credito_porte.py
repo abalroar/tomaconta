@@ -247,6 +247,12 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
             hovertemplate=f"{prefixo}%{{y:,.{casas}f}}{sufixo}<extra>{escape(str(coluna))}</extra>",
         ))
     aplicar_estilo(fig, title=titulo, y_title="", height=altura, legenda=False, compacto=compacto)
+    # O PPTX precisa do mês original. Rótulos como "Jan/24" podem ser lidos como dia 24.
+    fig.update_layout(meta={
+        **fig.layout.meta,
+        "competencias_por_rotulo": dict(zip(meses, quadro.index.strftime("%Y-%m"))),
+        "preservar_lacunas": True,
+    })
     _, rotulos = _ticks(quadro.index, compacto)
     # Séries e eixo usam as mesmas categorias em português, inclusive nos meses sem valor.
     # Marcas externas inserem traços antes dos rótulos e deslocam a contagem do CSS responsivo.

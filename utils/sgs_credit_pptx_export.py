@@ -75,6 +75,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
     """Converte traces Plotly em uma especificação aceita pelo exportador."""
     formato, escala = _formato_e_escala(fig)
     meta = _meta(fig)
+    competencias = meta.get("competencias_por_rotulo")
     linhas: list[dict[str, Any]] = []
     ordem: list[str] = []
     ordem_categorias: list[str] = []
@@ -126,6 +127,8 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
             if horizontal:
                 categoria = str(data)
                 cores_categorias[categoria] = cores[nome]
+            elif competencias:
+                categoria = competencias[data]
             else:
                 try:
                     formato_data = "%Y-%m-%d" if taxas and meta.get("formato_data") == "diaria" else "%Y-%m"
@@ -188,6 +191,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         preservar_lacunas=taxas or bool(meta.get("preservar_lacunas")),
         mostrar_fonte_compacta=bool(meta.get("source_footer")) or meta.get("source_provider") == "Olinda/MercadoImobiliario",
         formato_data=meta.get("formato_data") if taxas else None,
+        meses_nativos=bool(competencias),
         cores_categorias=cores_categorias,
         inverter_categorias=horizontal and fig.layout.yaxis.autorange == "reversed",
     )
