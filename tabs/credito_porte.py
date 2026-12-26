@@ -247,11 +247,18 @@ def _figura(quadro: pd.DataFrame, *, titulo: str, sufixo: str = "", prefixo: str
             hovertemplate=f"{prefixo}%{{y:,.{casas}f}}{sufixo}<extra>{escape(str(coluna))}</extra>",
         ))
     aplicar_estilo(fig, title=titulo, y_title="", height=altura, legenda=False, compacto=compacto)
-    # O PPTX precisa do mês original. Rótulos como "Jan/24" podem ser lidos como dia 24.
+    # O gráfico na tela já está em pontos percentuais ou bilhões. No Office,
+    # o formato percentual multiplica a fração por 100 uma única vez.
+    percentual = sufixo == "%"
+    unidade = "%" if percentual else (prefixo + sufixo.strip()).strip()
+    formato = ("0" if percentual else "#,##0") + ("." + "0" * casas if casas else "")
     fig.update_layout(meta={
         **fig.layout.meta,
         "competencias_por_rotulo": dict(zip(meses, quadro.index.strftime("%Y-%m"))),
-        "preservar_lacunas": True,
+        "subtitulo": " · ".join(filter(None, [unidade, f"{meses[0]} a {meses[-1]}" if meses else ""])),
+        "value_format": formato + ("%" if percentual else ""),
+        "value_scale": 0.01 if percentual else 1.0,
+        "source": "Fonte: Banco Central do Brasil · SCR.data",
     })
     _, rotulos = _ticks(quadro.index, compacto)
     # Séries e eixo usam as mesmas categorias em português, inclusive nos meses sem valor.
@@ -537,6 +544,7 @@ def _risco_crescimento(leitura: pd.DataFrame, total: Dict[str, pd.DataFrame], me
         carteira = linha["Carteira (R$ bi)"]
         bolhas.add_trace(go.Scatter(
             x=[linha["Carteira 12m (%)"]], y=[linha["Inadimplência (%)"]],
+            meta={"carteira_bi": float(carteira)},
             mode="markers+text" if rotular else "markers", name=str(nome),
             text=[str(nome)] if rotular else None, textposition="top center",
             textfont={"size": 11, "color": "#4A5763"},
@@ -547,6 +555,11 @@ def _risco_crescimento(leitura: pd.DataFrame, total: Dict[str, pd.DataFrame], me
         ))
     aplicar_estilo(bolhas, title=f"Risco e crescimento em {formatar_competencia(mes)}",
                    y_title="Inadimplência (%)", height=340, legenda=False)
+    bolhas.update_layout(meta={
+        **bolhas.layout.meta, "tipo_grafico": "bubble",
+        "subtitulo": "Crescimento em 12 meses (X) · Inadimplência (Y) · Carteira em R$ bi (área)",
+        "source": "Fonte: Banco Central do Brasil · SCR.data",
+    })
     bolhas.update_xaxes(title_text="Crescimento da carteira em 12 meses (%)", tickmode="auto", tickvals=None,
                         ticktext=None, tickformat=",.2~f", ticksuffix="%", zeroline=True,
                         zerolinecolor="#C9D1D8")

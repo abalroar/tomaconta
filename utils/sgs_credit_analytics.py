@@ -1002,7 +1002,7 @@ def line_figure(
             destino = endpoints_secundario if secundario else endpoints
             destino.append((pd.Timestamp(valid.index[-1]), value, texto, color))
 
-    fig.update_layout(meta={"source_aliases": _source_aliases(wide, aliases)})
+    fig.update_layout(meta={"source_aliases": _source_aliases(wide, aliases), "decimais": decimals})
     aplicar_estilo(
         fig,
         title=title,

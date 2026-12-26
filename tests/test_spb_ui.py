@@ -91,6 +91,29 @@ def test_cartoes_mdr_e_intercambio_dividem_a_mesma_escala(series):
     assert {"mdr", "intercambio", "mdr_menos_intercambio", "cartoes_valor",
             "cartoes_ativos", "cartoes_emitidos"} <= set(cards)
     assert list(cards["mdr"].fig.layout.yaxis.range) == list(cards["intercambio"].fig.layout.yaxis.range)
+    deck = Presentation(BytesIO(T.pptx(list(cards.values()), "Cartões")))
+    mdr, inter, diferenca = [s.chart for s in deck.slides[0].shapes if s.has_chart][:3]
+    assert mdr.value_axis.maximum_scale == inter.value_axis.maximum_scale
+    assert diferenca.value_axis.tick_labels.number_format == '0.00" p.p."'
+    assert list(mdr.plots[0].categories) == [P.rotulo_trimestre(d) for d in cards["mdr"].fig.data[0].x]
+
+
+def test_pptx_mensal_preserva_datas_numeros_pequenos_e_eixos():
+    from openpyxl import load_workbook
+
+    datas = pd.date_range("2024-01-01", periods=24, freq="MS")
+    base = pd.DataFrame({"Pix": 8., "Boleto": .3, "Cheque": .006}, index=datas)
+    base.loc[datas[8], "Boleto"] = None
+    cards = T.cards_visao_geral({"nucleo_men_quantidade": base, "nucleo_men_valor": base},
+                                T.Opcoes(frequencia="Mensal"))
+    deck = Presentation(BytesIO(T.pptx(cards, "Mensal")))
+    quantidade, _, participacao, _ = [s.chart for s in deck.slides[0].shapes if s.has_chart]
+    assert len(quantidade._chartSpace.xpath(".//c:valAx")) == 2
+    assert len(participacao._chartSpace.xpath(".//c:valAx")) == 1
+    planilha = load_workbook(BytesIO(quantidade.part.chart_workbook.xlsx_part.blob)).active
+    assert [v.value for v in planilha["A"][1:]] == datas.tolist()
+    cheque = next(v.column for v in planilha[1] if v.value == "Cheque")
+    assert planilha.cell(planilha.max_row, cheque).number_format == "#,##0.000"
 
 
 def test_canais_poe_so_a_serie_fora_de_escala_no_eixo_da_direita(series):

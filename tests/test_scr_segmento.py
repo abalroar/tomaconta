@@ -272,6 +272,38 @@ def test_pptx_mantem_meses_de_anos_distintos_valores_e_lacunas():
         linhas = list(load_workbook(BytesIO(pptx.read(planilha)), data_only=True).active.values)
     assert linhas[1:] == list(zip(meses, valores))
 
+    fig = _figura(pd.DataFrame({"S1": [4.74]}, index=meses[:1]), titulo="Inadimplência", sufixo="%", casas=2)
+    blob, _ = exportar_figuras_pptx([fig], titulo_deck="Crédito por porte")
+    slide = Presentation(BytesIO(blob)).slides[0]
+    grafico = next(forma.chart for forma in slide.shapes if forma.has_chart)
+    celula = load_workbook(BytesIO(grafico.part.chart_workbook.xlsx_part.blob)).active["B2"]
+    assert celula.value == pytest.approx(0.0474)
+    assert grafico.value_axis.tick_labels.number_format == celula.number_format == "0.00%"
+
+
+def test_pptx_risco_e_crescimento_usa_bolhas_com_os_tres_valores(monkeypatch):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+    from tabs import credito_porte as T
+    from utils.sgs_credit_pptx_export import exportar_figuras_pptx
+
+    mes = pd.Timestamp("2026-07-01")
+    leitura = pd.DataFrame({"Carteira 12m (%)": [-3.2, 6.0], "Inadimplência (%)": [2.34, 0.0],
+                            "Carteira (R$ bi)": [14.5, 10.0]}, index=["A", "B"])
+    total = {k: pd.DataFrame({"Total": [1.]}, index=[mes]) for k in ("crescimento_aa", "inadimplencia")}
+    figuras = []
+    monkeypatch.setattr(T, "_mostrar", lambda fig, *a, **kw: figuras.append(fig))
+    T._risco_crescimento(leitura, total, mes)
+    blob, _ = exportar_figuras_pptx(figuras, titulo_deck="Produtos")
+    slide = Presentation(BytesIO(blob)).slides[0]
+    grafico = next(forma.chart for forma in slide.shapes if forma.has_chart)
+    assert grafico.chart_type == XL_CHART_TYPE.BUBBLE
+    assert len(grafico.series) == len(leitura)
+    assert not grafico._chartSpace.xpath(".//c:dateAx")
+    for serie, linha in zip(grafico.series, leitura.values):
+        assert [float(serie._ser.xpath(f"./c:{tag}//c:pt/c:v")[0].text)
+                for tag in ("xVal", "yVal", "bubbleSize")] == pytest.approx(linha)
+
 
 def test_destaques_mostram_apenas_produtos_com_referencia():
     from tabs import credito_porte as T
