@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from types import SimpleNamespace
 from typing import Any, Sequence
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -47,11 +50,46 @@ def _formato_e_escala(fig: Any) -> tuple[str, float]:
     eixo_y = getattr(fig.layout, "yaxis", None)
     titulo_y = str(getattr(getattr(eixo_y, "title", None), "text", None) or "")
     texto = titulo_y.lower()
+    casas = meta.get("decimais", 1)
+    numero = "0" + ("." + "0" * casas if casas else "")
     if "p.p." in texto and "%" not in texto:
-        return FORMATO_PP, 1.0
+        return numero + '" p.p."', 1.0
     if "%" in texto or "percent" in texto:
-        return "0.0%", 0.01
-    return "0.0", 1.0
+        return numero + "%", 0.01
+    if texto == "x":
+        return numero + '"x"', 1.0
+    return "#,##" + numero, 1.0
+
+
+def _categoria(valor, diaria: bool) -> str:
+    # Só datas e textos ISO têm calendário inequívoco. Um número passado a
+    # Timestamp vira nanossegundos desde 1970 e "Jan/24" pode virar dia 24.
+    if isinstance(valor, (date, np.datetime64)) or (
+        isinstance(valor, str) and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", valor)
+    ):
+        return pd.Timestamp(valor).strftime("%Y-%m-%d" if diaria else "%Y-%m")
+    return str(valor)
+
+
+def _serie_destacada(traces, ordem, unidade):
+    """Só separa uma linha se o recorte realmente comprimir as demais."""
+    if len(traces) < 3:
+        return None
+    for i, trace in enumerate(traces):
+        alias = trace.meta.get("series_alias") if isinstance(trace.meta, dict) else None
+        if alias not in {"saldo_livre_pf_consignado_privado", "inad_livre_pf_cartao_rotativo", "Pix"}:
+            continue
+        if alias == "Pix" and unidade != "bi":
+            continue
+        serie = pd.Series(trace.y).dropna()
+        demais = pd.Series([x for outro in traces if outro is not trace for x in outro.y]).dropna()
+        if len(serie) < 2 or demais.empty or serie.min() < 0:
+            continue
+        pico = demais.abs().max()
+        # Séries em patamares separados ou uma série que cresce uma ordem de grandeza.
+        if pico > 0 and (serie.min() > 3 * pico or serie.max() > 10 * pico):
+            return ordem[i]
+    return None
 
 
 def _tipo_grafico(fig: Any, tipos: set[str]) -> str:
@@ -76,6 +114,13 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
     formato, escala = _formato_e_escala(fig)
     meta = _meta(fig)
     competencias = meta.get("competencias_por_rotulo")
+    if meta.get("tipo_grafico") == "bubble":
+        return SimpleNamespace(
+            tipo_grafico="bubble", titulo=_titulo(fig), subtitulo=meta["subtitulo"],
+            fonte=meta["source"],
+            bolhas=[(t.name, float(t.x[0]), float(t.y[0]), t.meta["carteira_bi"], t.marker.color)
+                    for t in fig.data],
+        )
     linhas: list[dict[str, Any]] = []
     ordem: list[str] = []
     ordem_categorias: list[str] = []
@@ -83,6 +128,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
     tipos: set[str] = set()
     secundarias: list[str] = []
     taxas = perfil == "taxas"
+    formato_data = meta.get("formato_data")
     horizontal = taxas and bool(fig.data) and all(
         getattr(trace, "type", None) == "bar"
         and getattr(trace, "orientation", None) == "h"
@@ -97,9 +143,10 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
     empilhado = {str(getattr(t, "type", "scatter")) for t in traces} == {"bar"}
     formatos_series = {}
     em_pp = [isinstance(t.meta, dict) and t.meta.get("em_pp", False) for t in traces]
-    if any(em_pp):
+    misto = any(em_pp) and not all(em_pp)
+    if misto:
         # Um eixo misto usa a mesma escala visual para 20% e 2 p.p.
-        formato, escala = (FORMATO_PP if all(em_pp) else "0.0"), 1.0
+        formato, escala = "0.0", 1.0
 
     for posicao, trace in enumerate(traces):
         meta_trace = trace.meta if isinstance(trace.meta, dict) else {}
@@ -113,7 +160,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         if nome in ordem:
             nome = f"{nome} ({posicao + 1})"
         ordem.append(nome)
-        if any(em_pp):
+        if misto:
             formatos_series[nome] = FORMATO_PP if em_pp[posicao] else '0.0"%"'
         cores[nome] = _cor_trace(trace, posicao, empilhado=empilhado)
         tipos.add(str(getattr(trace, "type", "scatter")))
@@ -130,11 +177,7 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
             elif competencias:
                 categoria = competencias[data]
             else:
-                try:
-                    formato_data = "%Y-%m-%d" if taxas and meta.get("formato_data") == "diaria" else "%Y-%m"
-                    categoria = pd.Timestamp(data).strftime(formato_data)
-                except (TypeError, ValueError):
-                    categoria = str(data)
+                categoria = _categoria(data, taxas and formato_data == "diaria")
             if categoria not in ordem_categorias:
                 ordem_categorias.append(categoria)
             linhas.append({
@@ -145,7 +188,10 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
             })
 
     tipo_grafico = _tipo_grafico(fig, tipos)
-    if taxas and not horizontal:
+    temporal = not horizontal and bool(ordem_categorias) and all(
+        re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", item) for item in ordem_categorias
+    )
+    if temporal:
         ordem_categorias.sort()
     if horizontal:
         tipo_grafico = "bar_horizontal"
@@ -156,25 +202,49 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
             ordem_categorias = ordenadas + [item for item in ordem_categorias if item not in ordenadas]
     if tipo_grafico == "column_line" and not secundarias:
         tipo_grafico = "line"
+    if tipo_grafico == "line" and not taxas and not secundarias and not any(em_pp):
+        destacada = _serie_destacada(traces, ordem, fig.layout.yaxis.title.text)
+        if destacada:
+            secundarias.append(destacada)
+
+    series = pd.DataFrame(linhas)
+    if temporal and not taxas and not competencias and not meta.get("preservar_lacunas"):
+        # Limite da publicação de cada painel. Meses vazios entre dois dados
+        # continuam na planilha e interrompem a linha.
+        validas = series.loc[series.valor.notna(), "data_base"]
+        if not validas.empty:
+            inicio, fim = validas.min(), validas.max()
+            ordem_categorias = [c for c in ordem_categorias if inicio <= c <= fim]
+    if temporal and tipo_grafico == "line" and formato in ("#,##0.0", "0.0%"):
+        # Uma série pequena, como cheques em bilhões, pode terminar em 0,006.
+        # Evita publicar 0,0 para um saldo diferente de zero.
+        for nome, valor in series.groupby("serie").valor.last().dropna().items():
+            exibido = abs(valor) * (100 if formato == "0.0%" else 1)
+            if 0 < exibido < 0.05:
+                formatos_series[nome] = formato.replace(".0", ".000" if exibido < 0.01 else ".00")
 
     fonte = str(
         meta.get("source") or "fonte: Banco Central do Brasil · BCData/SGS"
     )
     titulo_y = getattr(getattr(fig.layout, "yaxis", None), "title", None)
-    subtitulo = getattr(titulo_y, "text", None) or "Série mensal"
-    if taxas:
-        subtitulo = meta.get("subtitulo") or subtitulo
+    subtitulo = meta.get("subtitulo") or getattr(titulo_y, "text", None) or "Série mensal"
     if tipo_grafico == "column_line":
         subtitulo = (
             f"{meta.get('titulo_eixo_primario', subtitulo)} · "
             f"{meta.get('titulo_eixo_secundario', 'eixo direito')} à direita"
         )
+    elif secundarias:
+        unidade_direita = meta.get("titulo_eixo_secundario")
+        direita = ", ".join(secundarias)
+        if unidade_direita and unidade_direita != subtitulo:
+            direita += f" ({unidade_direita})"
+        subtitulo = f"{subtitulo} · {direita} à direita"
     return SimpleNamespace(
         titulo=_titulo(fig),
         subtitulo=str(subtitulo),
         fonte=fonte,
         produto=_titulo(fig),
-        series=pd.DataFrame(linhas),
+        series=series,
         ordem_series=ordem,
         ordem_categorias=ordem_categorias,
         cores=cores or {"Série": ITAU_MID_GRAY},
@@ -188,10 +258,11 @@ def figura_para_painel(fig: Any, *, perfil: str | None = None) -> Any:
         tipo_grafico=tipo_grafico,
         rotular_todos_pontos=bool(meta.get("label_all_points", False)),
         estilo_taxas=taxas,
-        preservar_lacunas=taxas or bool(meta.get("preservar_lacunas")),
+        preservar_lacunas=temporal or taxas or bool(meta.get("preservar_lacunas")),
         mostrar_fonte_compacta=bool(meta.get("source_footer")) or meta.get("source_provider") == "Olinda/MercadoImobiliario",
-        formato_data=meta.get("formato_data") if taxas else None,
-        meses_nativos=bool(competencias),
+        formato_data=formato_data,
+        meses_nativos=temporal and not taxas and formato_data != "trimestral",
+        escala_pptx=tuple(limite * escala for limite in meta["escala_pptx"]) if "escala_pptx" in meta else None,
         cores_categorias=cores_categorias,
         inverter_categorias=horizontal and fig.layout.yaxis.autorange == "reversed",
     )
@@ -220,7 +291,7 @@ def _paineis_taxas(fig: Any) -> list[Any]:
         separada = go.Figure(data=traces)
         separada.update_layout(meta=meta, yaxis_title=fig.layout.yaxis.title.text)
         painel = figura_para_painel(separada, perfil="taxas")
-        painel.escala_taxas = escala_compartilhada
+        painel.escala_pptx = escala_compartilhada
         paineis.append(painel)
     return paineis
 
@@ -250,6 +321,10 @@ def exportar_figuras_pptx(
     paineis = [figura_para_painel(fig) for fig in figuras if getattr(fig, "data", None)]
     if not paineis:
         raise ValueError("nenhum gráfico com dados para exportar")
+    # Na Matriz há só uma série. Em Produtos a legenda das bolhas e as
+    # linhas por produto dividem a largura e podem usar toda a altura.
+    if len(paineis) <= 2 and _meta(figuras[0]).get("competencias_por_rotulo"):
+        return exportar_paineis_pptx(paineis, titulo_deck=titulo_deck, blocos_por_slide=[len(paineis)])
     return exportar_paineis_pptx(paineis, titulo_deck=titulo_deck)
 
 

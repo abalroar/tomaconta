@@ -27,12 +27,13 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import pandas as pd
 from lxml import etree
 from pptx import Presentation
-from pptx.chart.data import CategoryChartData
+from pptx.chart.data import BubbleChartData, CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import (
     XL_CHART_TYPE,
     XL_DATA_LABEL_POSITION,
     XL_LEGEND_POSITION,
+    XL_TICK_LABEL_POSITION,
     XL_TICK_MARK,
 )
 from pptx.enum.dml import MSO_LINE_DASH_STYLE
@@ -43,7 +44,6 @@ from pptx.util import Emu, Inches, Pt
 from .sgs_credit_analytics import (
     ITAU_BLACK,
     cor_do_rotulo,
-    eixo_datas_adaptativo,
     escala_de_eixo,
     formatar_competencia,
 )
@@ -164,19 +164,23 @@ def _definir_tick_lbl_pos(eixo, valor: str) -> None:
     _ordenar_filhos(elemento, ORDEM_DATE_AX if elemento.tag == qn("c:dateAx") else ORDEM_CAT_AX)
 
 
-def _definir_intervalo_rotulos(category_axis, total_categorias: int) -> int:
-    """Mantém todas as categorias; os meses intermediários têm rótulo vazio."""
-    intervalo = 1
+def _definir_intervalo_rotulos(category_axis, intervalo: int) -> None:
+    """Espaça os rótulos no eixo, sem apagar categorias da planilha."""
     elemento = category_axis._element
     if elemento.tag == qn("c:dateAx"):
-        return intervalo
+        return
+    if intervalo > 1:
+        # O Impress ignora tickLblSkip e, com rotação automática ou zero,
+        # corta datas em eixos densos. A menor rotação do OOXML (1/60000°)
+        # mantém o texto horizontal e permite omitir os rótulos excedentes.
+        for corpo in elemento.xpath("./c:txPr/a:bodyPr"):
+            corpo.set("rot", "1")
     for tag in ("c:tickLblSkip", "c:tickMarkSkip"):
         no = elemento.find(qn(tag))
         if no is None:
             no = etree.SubElement(elemento, qn(tag))
         no.set("val", str(intervalo))
     _ordenar_filhos(elemento, ORDEM_CAT_AX)
-    return intervalo
 
 
 # Ordem exigida para os filhos de <c:dLbl> (CT_DLbl).
@@ -236,13 +240,8 @@ def _rotular_todos_os_pontos(
         _rotular_apenas_ultimo_ponto(serie, indice, formato_numero, com_nome)
 
 
-def _layout_do_rotulo(rotulo, x: float, y: float) -> None:
-    """Fixa a posição de um rótulo dentro do quadro do gráfico.
-
-    ``x`` e ``y`` são frações do gráfico, medidas da borda. É o que permite
-    empurrar todos os rótulos finais para a faixa à direita da área de
-    plotagem, escalonados, em vez de deixá-los sobre as próprias linhas.
-    """
+def _layout_do_rotulo(rotulo, x: float, y: float, *, modo="edge") -> None:
+    """Posição em frações do gráfico, da borda (edge) ou do ponto (factor)."""
     elemento = rotulo._dLbl
     existente = elemento.find(qn("c:layout"))
     if existente is not None:
@@ -250,8 +249,8 @@ def _layout_do_rotulo(rotulo, x: float, y: float) -> None:
     layout = etree.Element(qn("c:layout"))
     elemento.insert(0, layout)
     manual = etree.SubElement(layout, qn("c:manualLayout"))
-    _definir(manual, "c:xMode", "edge")
-    _definir(manual, "c:yMode", "edge")
+    _definir(manual, "c:xMode", modo)
+    _definir(manual, "c:yMode", modo)
     for tag, valor in (("c:x", round(x, 4)), ("c:y", round(y, 4))):
         no = etree.SubElement(manual, qn(tag))
         no.set("val", str(valor))
@@ -360,33 +359,22 @@ def _escalonar_no_gutter(
     alvos = {nome: alvo(nome, valor) for nome, valor in finais}
 
     ordem = sorted(alvos, key=lambda nome: alvos[nome])
-    necessario = sum(alturas(nome) for nome in ordem)
-    def empilhar(fator: float = 1.0) -> Dict[str, float]:
-        """Encosta um rótulo no outro, de cima para baixo, na ordem das séries."""
-        posicao, resultado = topo, {}
-        for nome in ordem:
-            resultado[nome] = posicao
-            posicao += alturas(nome) * fator
-        return resultado
-
-    if necessario > base - topo:
-        # Não cabe nem encostando um no outro: comprime na proporção da altura
-        # de cada rótulo. Repartir a faixa em fatias iguais dava a um nome de
-        # duas linhas o mesmo espaço de um de uma, e os dois se sobrepunham.
-        return empilhar((base - topo) / necessario)
-
+    # O Office alinha o meio da caixa ao ponto. Reserva espaço nos dois
+    # lados quando um nome curto é seguido por outro de duas linhas.
+    passos = {
+        a: max(alturas(a), (alturas(a) + alturas(b)) / 2) + 0.15 * unidade
+        for a, b in zip(ordem, ordem[1:])
+    }
+    passos[ordem[-1]] = alturas(ordem[-1])
+    fator = min(1.0, (base - topo) / sum(passos.values()))
     posicoes = dict(alvos)
     for anterior, atual in zip(ordem, ordem[1:]):
-        posicoes[atual] = max(posicoes[atual], posicoes[anterior] + alturas(anterior))
-    fundo = posicoes[ordem[-1]] + alturas(ordem[-1])
-    if fundo > base:
-        folga_acima = posicoes[ordem[0]] - topo
-        if fundo - base > folga_acima:
-            # Não há de onde subir: encosta todos a partir do topo. Cabe, já
-            # que a soma das alturas foi conferida acima.
-            return empilhar()
-        for nome in posicoes:
-            posicoes[nome] -= fundo - base
+        posicoes[atual] = max(posicoes[atual], posicoes[anterior] + passos[anterior] * fator)
+    # Reposiciona apenas o grupo que ultrapassou a borda inferior.
+    limite = base
+    for nome in reversed(ordem):
+        posicoes[nome] = min(posicoes[nome], limite - passos[nome] * fator)
+        limite = posicoes[nome]
     return posicoes
 
 
@@ -438,6 +426,7 @@ def _estilizar_eixos(
     chart, total_categorias: int, formato_numero: str = FORMATO_PERCENTUAL,
     base_zero: bool = False,
     escala: Optional[Tuple[float, float]] = None,
+    periodos_em_texto: bool = False,
 ) -> None:
     eixo_valor = chart.value_axis
     if escala is not None:
@@ -469,7 +458,8 @@ def _estilizar_eixos(
     eixo_categoria.format.line.color.rgb = COR_GRADE
     eixo_categoria.major_tick_mark = XL_TICK_MARK.NONE
     eixo_categoria.minor_tick_mark = XL_TICK_MARK.NONE
-    _definir_intervalo_rotulos(eixo_categoria, total_categorias)
+    intervalo = max(1, ceil(total_categorias / 6)) if periodos_em_texto else 1
+    _definir_intervalo_rotulos(eixo_categoria, intervalo)
 
 
 # Fração da largura reservada, à direita, para o rótulo do último ponto. Sem
@@ -713,7 +703,8 @@ def _mover_para_eixo_secundario(
 
     # Eixo de categorias espelhado e oculto: o Office exige o par, mas quem lê
     # o slide só deve ver um eixo de meses.
-    cat_ax = etree.SubElement(plot_area, qn("c:catAx"))
+    tag_categoria = "c:dateAx" if plot_area.find(qn("c:dateAx")) is not None else "c:catAx"
+    cat_ax = etree.SubElement(plot_area, qn(tag_categoria))
     _definir(cat_ax, "c:axId", str(id_categoria))
     escala_cat = etree.SubElement(cat_ax, qn("c:scaling"))
     _definir(escala_cat, "c:orientation", "minMax")
@@ -832,6 +823,43 @@ def _definir(pai, tag: str, valor: str):
 ALTURA_TITULO_COMPACTO = Inches(0.46)
 
 
+def _estilo_grafico(grafico) -> None:
+    # As máscaras do Office usam a sintaxe internacional. O idioma é separado
+    # da máscara para manter números editáveis e respeitar o separador regional.
+    espaco = grafico._chartSpace
+    idioma = espaco.find(qn("c:lang"))
+    if idioma is None:
+        idioma = etree.SubElement(espaco, qn("c:lang"))
+    idioma.set("val", "pt-BR")
+    _sem_preenchimento_nem_contorno(espaco, ORDEM_CHART_SPACE)
+
+
+def _adicionar_bolhas(slide, painel, left, top, width, height):
+    """Crescimento e inadimplência em pontos da escala de 0 a 100, área em R$ bi."""
+    dados = BubbleChartData(number_format="#,##0.0")
+    for nome, x, y, saldo, _ in painel.bolhas:
+        dados.add_series(nome, number_format='0.00"%"').add_data_point(x, y, saldo)
+    grafico = slide.shapes.add_chart(XL_CHART_TYPE.BUBBLE, left, top, width, height, dados).chart
+    _estilo_grafico(grafico)
+    grafico.has_title = False
+    grafico.has_legend = True
+    grafico.legend.position = XL_LEGEND_POSITION.RIGHT
+    grafico.legend.font.size = Pt(9)
+    grafico.plots[0].bubble_scale = 60
+    for serie, (_, _, _, _, cor) in zip(grafico.series, painel.bolhas):
+        serie.format.fill.solid()
+        serie.format.fill.fore_color.rgb = _hex_para_rgb(cor)
+        serie.format.line.color.rgb = RGBColor(255, 255, 255)
+    for eixo in (grafico.category_axis, grafico.value_axis):
+        eixo.tick_labels.number_format = '0.0"%"'
+        eixo.tick_labels.number_format_is_linked = False
+        eixo.tick_labels.font.size = Pt(FONTE_EIXO_PT)
+        eixo.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+        eixo.major_tick_mark = XL_TICK_MARK.NONE
+    return {"titulo": painel.titulo, "series": len(painel.bolhas), "categorias": 0,
+            "rotulos": 0, "eixo_secundario": False}
+
+
 def _adicionar_ranking_horizontal(
     slide, painel: Any, tabela: pd.DataFrame, *, left: Emu, top: Emu,
     width: Emu, height: Emu,
@@ -847,7 +875,7 @@ def _adicionar_ranking_horizontal(
         XL_CHART_TYPE.BAR_CLUSTERED, left, top, width, height, dados
     ).chart
     grafico.has_title = grafico.has_legend = False
-    _sem_preenchimento_nem_contorno(grafico._chartSpace, ORDEM_CHART_SPACE)
+    _estilo_grafico(grafico)
     plot = grafico.plots[0]
     plot.gap_width = 55
     plot.has_data_labels = False
@@ -936,6 +964,8 @@ def _adicionar_painel(
 
     topo_grafico = top + altura_cabecalho
     altura_grafico = height - altura_cabecalho
+    if getattr(painel, "tipo_grafico", None) == "bubble":
+        return _adicionar_bolhas(slide, painel, left, topo_grafico, width, altura_grafico)
 
     # `data_base` e `serie` chegam como categóricas com TODAS as categorias da
     # série histórica. Sem virar texto antes, o pivot recria as data-bases
@@ -948,7 +978,11 @@ def _adicionar_painel(
         observed=True,
     ).sort_index()
     ordem_categorias = getattr(painel, "ordem_categorias", None)
-    if ordem_categorias:
+    if not ordem_categorias:
+        # O SCR direto já fornece os meses observados nas linhas do painel.
+        # O pivot descarta os que têm lacuna em todas as séries.
+        tabela = tabela.reindex(sorted(plano["data_base"].unique()))
+    else:
         presentes = (
             list(ordem_categorias) if getattr(painel, "preservar_lacunas", False)
             else [categoria for categoria in ordem_categorias if categoria in tabela.index]
@@ -972,30 +1006,31 @@ def _adicionar_painel(
     diaria = getattr(painel, "formato_data", None) == "diaria"
     if eixo_de_datas:
         categorias = [pd.Timestamp(indice).to_pydatetime() for indice in indices]
+    elif meses_validos and getattr(painel, "formato_data", None) == "trimestral":
+        from .spb_painel import rotulo_trimestre
+        categorias = [rotulo_trimestre(indice) for indice in indices]
     elif meses_validos:
-        datas = [pd.Timestamp(f"{indice[:7]}-01") for indice in indices]
-        selecionadas, _ = eixo_datas_adaptativo(datas)
-        meses_selecionados = {data.strftime("%Y-%m") for data in selecionadas}
-        categorias = [
-            rotulo_mes(indice) if indice[:7] in meses_selecionados else "\u00a0"
-            for indice in indices
-        ]
+        categorias = [rotulo_mes(indice) for indice in indices]
     else:
         categorias = indices
 
     dados = CategoryChartData()
     dados.categories = categorias
     if eixo_de_datas:
-        formato_mes = "[$-416]mmm/yy" if meses_nativos else "mmm/yy"
+        formato_mes = "[$-416]mmm/yy"
         dados.categories.number_format = "dd/mm/yyyy" if diaria else formato_mes
     ordem = [s for s in painel.ordem_series if s in tabela.columns]
-    formatos_series = getattr(painel, "formatos_series", {})
+    formato_numero = getattr(painel, "formato_numero", FORMATO_PERCENTUAL)
+    series_secundarias = set(getattr(painel, "series_secundarias", ()) or ())
+    formatos_series = dict(getattr(painel, "formatos_series", {}))
+    for nome in series_secundarias:
+        formatos_series.setdefault(nome, getattr(painel, "formato_secundario", formato_numero))
     for nome in ordem:
         coluna = tabela[nome]
         valores = [None if pd.isna(v) else float(v) for v in coluna]
         dados.add_series(
             rotulo_serie_fn(nome), valores,
-            number_format=formatos_series.get(nome, getattr(painel, "formato_numero", FORMATO_PERCENTUAL) if taxas else None),
+            number_format=formatos_series.get(nome, formato_numero),
         )
 
     tipo_grafico = getattr(painel, "tipo_grafico", "line")
@@ -1007,8 +1042,6 @@ def _adicionar_painel(
         chart_type = XL_CHART_TYPE.COLUMN_CLUSTERED
     else:
         chart_type = XL_CHART_TYPE.LINE
-    formato_numero = getattr(painel, "formato_numero", FORMATO_PERCENTUAL)
-    series_secundarias = set(getattr(painel, "series_secundarias", ()) or ())
     grafico = slide.shapes.add_chart(
         chart_type, left, topo_grafico, width, altura_grafico, dados
     ).chart
@@ -1022,7 +1055,7 @@ def _adicionar_painel(
         vazios.set("val", "gap")
     # Sem o spPr explícito, o Office desenha o contorno do estilo padrão em
     # volta do gráfico. O deck não tem moldura em lugar nenhum.
-    _sem_preenchimento_nem_contorno(grafico._chartSpace, ORDEM_CHART_SPACE)
+    _estilo_grafico(grafico)
 
     # Gráfico de linhas não leva legenda: o nome da série já vai no rótulo do
     # último ponto, e a legenda embaixo disputava espaço com os meses do eixo.
@@ -1091,8 +1124,8 @@ def _adicionar_painel(
                     else None
                 ),
             )
-    if getattr(painel, "escala_taxas", None) is not None:
-        escalas[False] = tuple(painel.escala_taxas)
+    if getattr(painel, "escala_pptx", None) is not None:
+        escalas[False] = painel.escala_pptx
     # Com eixo secundário, a régua da direita ocupa a borda da área de
     # plotagem: o rótulo precisa começar depois dela, senão cai sobre os
     # próprios números do eixo. A régua ocupa uma largura em polegadas, não
@@ -1114,13 +1147,7 @@ def _adicionar_painel(
             escalas=escalas,
         )
     )
-    # O Office ancora o rótulo pelo centro da caixa, e não pela borda esquerda:
-    # a coordenada é o meio da faixa, senão o nome mais longo cresce para a
-    # esquerda e cai por cima dos números do eixo.
-    x_rotulo = (
-        0.06 + (0.94 - gutter_linha) + recuo_eixo
-        + (gutter_linha - recuo_eixo) / 2
-    )
+    x_rotulo = 1 - gutter_linha + recuo_eixo
     for posicao, nome in enumerate(ordem):
         serie = plot.series[posicao]
         serie.smooth = False
@@ -1193,8 +1220,9 @@ def _adicionar_painel(
             elif taxas:
                 rotulo.position = XL_DATA_LABEL_POSITION.ABOVE
             elif not rotular_todos:
-                rotulo.position = posicoes_rotulos.get(
-                    nome, XL_DATA_LABEL_POSITION.RIGHT
+                rotulo.position = (
+                    posicoes_rotulos.get(nome, XL_DATA_LABEL_POSITION.RIGHT)
+                    if len(categorias) <= 2 else XL_DATA_LABEL_POSITION.RIGHT
                 )
             if (
                 not eh_coluna
@@ -1202,7 +1230,14 @@ def _adicionar_painel(
                 and nome in alturas_rotulo
                 and indice_rotulo == ultimo_valido
             ):
-                _layout_do_rotulo(rotulo, x_rotulo, alturas_rotulo[nome])
+                # O layout relativo parte do ponto da série. Usar a posição
+                # absoluta como deslocamento encolhe o gráfico e estica as guias.
+                piso, teto = escalas[eh_secundaria]
+                y = 0.04 + ALTURA_PLOT_LINHA * (teto - coluna.iloc[ultimo_valido]) / (teto - piso)
+                x = 0.06 + (0.94 - gutter_linha) * (ultimo_valido + 0.5) / len(categorias)
+                _layout_do_rotulo(rotulo, x_rotulo - x, alturas_rotulo[nome] - y, modo="factor")
+                for guia in serie._element.xpath("./c:dLbls/c:showLeaderLines"):
+                    guia.set("val", "0")
             rotulo.font.size = Pt(
                 (10 if int(width) > int(Inches(8)) else 8) if taxas
                 else FONTE_ROTULO_COLUNA_PT if eh_coluna
@@ -1227,6 +1262,7 @@ def _adicionar_painel(
         grafico, len(categorias), formato_numero,
         base_zero=tipo_grafico in {"column_stacked", "column_line"},
         escala=escalas.get(False),
+        periodos_em_texto=meses_validos and not eixo_de_datas,
     )
     if eixo_de_datas:
         # Eixo de datas nativo: intervalos diários e mensais são respeitados
@@ -1237,7 +1273,8 @@ def _adicionar_painel(
         eixo_data.tick_labels.font.size = Pt(10 if int(width) > int(Inches(8)) else 8)
         if meses_nativos:
             # Até seis rótulos, incluindo os dois extremos na janela padrão de 36 meses.
-            intervalo = max(1, ceil((len(categorias) - 1) / 5))
+            meses = (categorias[-1].year - categorias[0].year) * 12 + categorias[-1].month - categorias[0].month
+            intervalo = max(1, ceil(meses / 5))
         else:
             unidades = (categorias[-1] - categorias[0]).days if diaria else len(categorias)
             intervalo = max(1, -(-unidades // (7 if int(width) > int(Inches(8)) else 4)))

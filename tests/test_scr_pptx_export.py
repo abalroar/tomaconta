@@ -28,7 +28,7 @@ def _painel(titulo="Inad (> 90 d) - Cheque especial", n_meses=6, series=None):
         "Acima de 20 salários mínimos": [0.04, 0.041, 0.042, 0.043, 0.044, 0.045],
         T.SERIE_TOTAL: [0.07, 0.072, 0.075, 0.078, 0.08, 0.082],
     }
-    meses = [f"2026-{m:02d}" for m in range(1, n_meses + 1)]
+    meses = pd.date_range("2026-01-01", periods=n_meses, freq="MS").strftime("%Y-%m")
     linhas = []
     for nome, valores in series.items():
         for mes, valor in zip(meses, valores[:n_meses]):
@@ -301,12 +301,12 @@ def test_titulo_do_deck_e_opcional():
 
 
 def test_eixo_de_meses_rala_os_rotulos():
-    # 36 meses num quadrante pequeno: sem intervalo, os rótulos empilham.
-    painel = _painel(n_meses=6, series={
-        "Até 1 salário mínimo": [0.1] * 6, T.SERIE_TOTAL: [0.08] * 6,
-    })
-    longo = painel.series.copy()
+    valores = [0.08] * 36
+    valores[12] = None
+    painel = _painel(n_meses=36, series={T.SERIE_TOTAL: valores})
     blob, _ = X.exportar_paineis_pptx([painel])
     chart = [s for s in _abrir(blob).slides[0].shapes if s.has_chart][0].chart
-    assert "tickLblSkip" in chart._chartSpace.xml
-    assert not longo.empty
+    assert list(chart.plots[0].categories) == [X.rotulo_mes(m) for m in painel.series.data_base]
+    assert chart.series[0].values[12] is None
+    assert int(chart._chartSpace.xpath(".//c:tickLblSkip")[0].get("val")) > 1
+    assert chart._chartSpace.xpath(".//c:catAx/c:txPr/a:bodyPr/@rot") == ["1"]

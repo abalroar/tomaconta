@@ -97,5 +97,7 @@ def render(janela, *, silencioso, cards_em_grade):
                              decimals=2 if alias in ("il_bancario", "basileia_sfn") else 1,
                              suffix=unidade, compacto=True)
         figura.update_traces(mode="lines+markers", marker_size=5)
+        if trimestral:
+            figura.update_layout(meta={**figura.layout.meta, "formato_data": "trimestral"})
         cards.append((figura, f"sgs_liquidez_{alias}"))
     cards_em_grade(cards)

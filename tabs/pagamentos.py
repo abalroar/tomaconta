@@ -178,6 +178,10 @@ def _figura(
     fig.update_xaxes(hoverformat="%b/%y")
     meta = dict(fig.layout.meta) if isinstance(fig.layout.meta, dict) else {}
     meta.update({"chart_title": titulo, "source": FONTE})
+    if trimestral:
+        meta["formato_data"] = "trimestral"
+    if faixa:
+        meta["escala_pptx"] = faixa
     if formato:
         meta.update({"value_format": formato[0], "value_scale": formato[1]})
     fig.update_layout(meta=meta)
@@ -303,7 +307,7 @@ def cards_cartoes(series: Mapping[str, pd.DataFrame], op: Opcoes) -> list[Card]:
                 "mdr_menos_intercambio", "MDR menos intercâmbio", "p.p.",
                 "O que fica com o credenciador depois de pagar o emissor, antes da tarifa de bandeira. "
                 "As duas taxas vêm de bases do BC com aberturas diferentes; leia como ordem de grandeza.",
-                _figura(diferenca, "MDR menos intercâmbio", "p.p.", decimais=2, formato=("0.00", 1.0)),
+                _figura(diferenca, "MDR menos intercâmbio", "p.p.", decimais=2, formato=('0.00" p.p."', 1.0)),
             ))
     for chave, titulo, eixo, unidade, ajuda in (
         ("cartoes_valor", "Valor transacionado no país", "R$ bi", "R$ bi por trimestre",
